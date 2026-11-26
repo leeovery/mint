@@ -11,15 +11,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/ledger-engine/scripts/engine.cjs\" session cleanup"
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/ledger-engine/scripts/engine.cjs\" session cleanup",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/ledger-engine/scripts/engine.cjs\" presence cleanup"
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/ledger-engine/scripts/engine.cjs\" presence cleanup",
+            "timeout": 10
           },
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/ledger-engine/scripts/engine.cjs\" conversation end"
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/ledger-engine/scripts/engine.cjs\" conversation end",
+            "timeout": 10
           }
         ]
       }
