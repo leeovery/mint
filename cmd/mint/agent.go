@@ -35,7 +35,9 @@ func parseAgentArgs(args []string) (string, error) {
 	if extra := fs.Args(); len(extra) > 0 {
 		return "", fmt.Errorf("agent takes one topic, got %s %s", topic, strings.Join(extra, " "))
 	}
-	if _, ok := agentguide.Guide(topic); !ok {
+	// Guide("") is the index, which only a bare `mint agent` asks for: a topic typed
+	// empty is as unknown as a misspelt one.
+	if _, ok := agentguide.Guide(topic); topic == "" || !ok {
 		return "", fmt.Errorf("unknown agent topic %q (topics: %s)", topic, strings.Join(agentguide.Topics(), ", "))
 	}
 	return topic, nil

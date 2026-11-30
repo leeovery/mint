@@ -1033,12 +1033,23 @@ func TestGuide_AgentFileSectionNamesTheHeadingAndPointer(t *testing.T) {
 	section := agentFileSection(t)
 	for _, want := range []string{
 		"## " + agentguide.SectionHeading,
-		"Run `mint agent release` before any release",
+		"Run `mint agent release` before releasing or suggesting a\n    release, and `mint agent` for mint's other guides.",
 		"CLAUDE.md or AGENTS.md, whichever the repo keeps",
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("agent-file section does not say %q", want)
 		}
+	}
+}
+
+// The procedure closes by naming the files setup wrote, which a release refuses
+// to run past until they are committed.
+func TestGuide_ProcedureClosesWithTheFilesToCommit(t *testing.T) {
+	t.Parallel()
+
+	const want = "Name the files you wrote or changed (.mint.toml, ./release,\nthe agent file), and say they need committing before the next release, since a\nrelease refuses a tree that isn't clean."
+	if !strings.Contains(setupguide.Guide(), want) {
+		t.Errorf("procedure's closing does not say %q", want)
 	}
 }
 
@@ -1053,6 +1064,8 @@ func TestGuide_AgentFileSectionAsksWhoReleases(t *testing.T) {
 		"- the agent, once the user approves",
 		"- the agent, on its own.",
 		"keep that choice unless the user asks to change it",
+		"read what the file already says about releasing",
+		"put that to the\n   user as the proposed answer",
 		"mint itself never",
 		"Never remove it without the",
 	} {
@@ -1084,13 +1097,20 @@ func TestGuide_AgentFileLinesMatchTheReleaseGuide(t *testing.T) {
 }
 
 // A re-run brings an older setup current: the procedure checks the shim, through
-// mint init and never --force, then the agent file's section.
+// mint init on the user's yes and never --force, then the agent file's section.
 func TestGuide_ProcedureChecksTheShimAndTheAgentFile(t *testing.T) {
 	t.Parallel()
 
 	body := setupguide.Guide()
-	if step := numberedStep(body, "7."); !strings.Contains(step, "run `mint init`") || !strings.Contains(step, "Never pass --force") {
-		t.Errorf("procedure step 7 must run mint init for a missing shim, never --force; got %q", step)
+	step7 := numberedStep(body, "7.")
+	for _, want := range []string{
+		"tell the user what `mint init` will write: the shim, and a .mint.toml with no settings where there is none.",
+		"With their yes, run `mint init`",
+		"Never pass --force",
+	} {
+		if !strings.Contains(step7, want) {
+			t.Errorf("procedure step 7 must say what mint init writes, run it on the user's yes, never --force: missing %q in %q", want, step7)
+		}
 	}
 	if step := numberedStep(body, "8."); !strings.Contains(step, `"`+agentguide.SectionHeading+`" section`) {
 		t.Errorf("procedure step 8 must name the agent file's section; got %q", step)

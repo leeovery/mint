@@ -273,14 +273,18 @@ func procedure() string {
    step to confirm the file is accepted: run a mint command that reads the
    config (release, regenerate or commit). mint init, setup, agent and version
    never read it, so they cannot confirm it.
-7. Check the repo has the ./release shim. Where it is missing, run ` + "`mint init`" + `: it
-   writes only what is missing, and leaves a .mint.toml that is there alone.
-   Never pass --force: the shim and the config are the project's once written.
+7. Check the repo has the ./release shim. Where it is missing, tell the user
+   what ` + "`mint init`" + ` will write: the shim, and a .mint.toml with no settings
+   where there is none. With their yes, run ` + "`mint init`" + `: it writes only what
+   is missing, and leaves a .mint.toml that is there alone. Never pass --force:
+   the shim and the config are the project's once written.
 8. Give the repo's agent file its "` + agentguide.SectionHeading + `" section, as the
    agent-file section below says.
 
 Then tell the user what you set up, what was already in place, and who
-releases the repo.`
+releases the repo. Name the files you wrote or changed (.mint.toml, ./release,
+the agent file), and say they need committing before the next release, since a
+release refuses a tree that isn't clean.`
 }
 
 // pipelineSection carries mint's pipeline/stage model — the ordered stages and
@@ -488,7 +492,10 @@ edits the agent file; you do, with the user agreeing. The file calls the user
    keeps both, or neither, ask the user which.
 2. Look for the section headed "## ` + agentguide.SectionHeading + `". Where it is there, it
    records who releases: keep that choice unless the user asks to change it.
-   Where it is not, ask the user who should release this repo from now on:
+   Where it is not, read what the file already says about releasing. Where it
+   already says who releases, such as "only release when I ask", put that to the
+   user as the proposed answer. Otherwise ask the user who should release this
+   repo from now on:
    - the user (the default): the agent says when a release is due, hands over
      the command, and releases only when asked;
    - the agent, once the user approves the version and notes it shows them;
@@ -507,7 +514,8 @@ The section:
     ## ` + agentguide.SectionHeading + `
 
     This repo releases with mint: ` + "`./release`" + ` runs ` + "`mint release`" + `, passing its
-    flags through. Run ` + "`mint agent release`" + ` before any release, to learn how.
+    flags through. Run ` + "`mint agent release`" + ` before releasing or suggesting a
+    release, and ` + "`mint agent`" + ` for mint's other guides.
 
     <the line for who releases>
 

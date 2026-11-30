@@ -64,13 +64,13 @@ func TestRunAgent_HelpExitsZero(t *testing.T) {
 	}
 }
 
-// TestRunAgent_BadArgsAreUsageErrors proves an unknown topic, a second topic and
-// an unknown flag each fail as a usage error: exit 2, a diagnostic on stderr and
+// TestRunAgent_BadArgsAreUsageErrors proves an unknown topic, an empty one, a
+// second topic and an unknown flag each fail as a usage error: exit 2, a diagnostic on stderr and
 // no guide on stdout.
 func TestRunAgent_BadArgsAreUsageErrors(t *testing.T) {
 	t.Parallel()
 
-	for _, args := range [][]string{{"releases"}, {"release", "commit"}, {"--nope"}} {
+	for _, args := range [][]string{{"releases"}, {""}, {"release", "commit"}, {"--nope"}} {
 		var out, errBuf bytes.Buffer
 		if code := runAgent(args, &out, &errBuf); code != usageExitCode {
 			t.Errorf("mint agent %s exited %d, want the usage error %d", strings.Join(args, " "), code, usageExitCode)

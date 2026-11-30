@@ -3,10 +3,8 @@ package agentguide_test
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"mint/internal/agentguide"
-	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/version"
 )
@@ -140,16 +138,79 @@ func TestRelease_QuotesTheNotInteractiveMessage(t *testing.T) {
 	}
 }
 
-// The preview flow reuses the dry run's notes "within the hour": the notes
-// cache's lifetime. A changed lifetime must change the guide.
-func TestRelease_StatesTheNotesCacheLifetime(t *testing.T) {
+// The preview's real run ships the notes the person approved from a file, never
+// notes the AI writes afresh that nobody saw.
+func TestRelease_PreviewReleasesWithTheApprovedNotesFile(t *testing.T) {
 	t.Parallel()
 
-	if notescache.TTL != time.Hour {
-		t.Fatalf("notescache.TTL = %v: the release guide says the preview's notes last \"within the hour\"", notescache.TTL)
+	body := guide(t, agentguide.TopicRelease)
+	for _, want := range []string{
+		"Run `./release -m --dry-run`.",
+		"Release with the same bump plus `--notes-file <file> -y`",
+		"mint ships that file's text as it is, and calls no AI",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("release guide does not say %q", want)
+		}
 	}
-	if !strings.Contains(guide(t, agentguide.TopicRelease), "within the hour") {
-		t.Error("release guide does not say how long the preview's notes last")
+}
+
+// The remote check refuses only a branch behind its remote: the release pushes
+// the agent's unpushed commits with the tag.
+func TestRelease_NeedsABranchNotBehindItsRemote(t *testing.T) {
+	t.Parallel()
+
+	body := guide(t, agentguide.TopicRelease)
+	for _, want := range []string{
+		"on the release branch, not behind its remote.",
+		"Your commits needn't be pushed: the release pushes them with the tag.",
+		`Being behind the remote is the person's to settle: mint says "pull and review"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("release guide does not say %q", want)
+		}
+	}
+}
+
+// A failure after the push only warns and still exits 0, so the guide sends the
+// agent to the output, not only the exit code.
+func TestRelease_ExitZeroCanCarryAWarning(t *testing.T) {
+	t.Parallel()
+
+	body := guide(t, agentguide.TopicRelease)
+	for _, want := range []string{
+		"the release stands, and the run still exits 0.",
+		"read the output for a warning, not only the exit code",
+		"Exit 0 means the release happened, though it may carry a warning from after the push",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("release guide does not say %q", want)
+		}
+	}
+}
+
+// The steps an unwind that can't finish lists are the person's to run.
+func TestRelease_UnwindStepsGoToThePerson(t *testing.T) {
+	t.Parallel()
+
+	if want := "Take those steps to the person, and never run them yourself."; !strings.Contains(guide(t, agentguide.TopicRelease), want) {
+		t.Errorf("release guide does not say %q", want)
+	}
+}
+
+// ./release is the project's script and may do more than run mint, so the agent
+// reads it before using it.
+func TestRelease_ReadsTheReleaseScriptFirst(t *testing.T) {
+	t.Parallel()
+
+	body := guide(t, agentguide.TopicRelease)
+	for _, want := range []string{
+		"Read `./release` first.",
+		"you can't release: the person does.",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("release guide does not say %q", want)
+		}
 	}
 }
 
@@ -180,5 +241,26 @@ func TestCommit_LeavesCommittingToTheAgentUnlessAsked(t *testing.T) {
 
 	if want := "Write your own commits unless the person asks you to use mint."; !strings.Contains(guide(t, agentguide.TopicCommit), want) {
 		t.Errorf("commit guide does not say %q", want)
+	}
+}
+
+// -a and -A sweep in the person's changes too, so the guide's example stages the
+// agent's own files and leaves those flags to the person.
+func TestCommit_ExampleStagesYourOwnFiles(t *testing.T) {
+	t.Parallel()
+
+	body := guide(t, agentguide.TopicCommit)
+	for _, want := range []string{
+		"git add <your files>\nmint commit -y\n",
+		"`-a` and `-A` take every change in the tree, the person's included, so use them only when the person asks.",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("commit guide does not say %q", want)
+		}
+	}
+	for _, unwanted := range []string{"mint commit -a", "mint commit -A"} {
+		if strings.Contains(body, unwanted) {
+			t.Errorf("commit guide's example must not use %q", unwanted)
+		}
 	}
 }

@@ -15,7 +15,7 @@
 // and `mint release regenerate`, and `commit` covers `mint commit`. The texts
 // are embedded markdown rather than Go strings because they are prose dense with
 // backticks; the facts they state that live elsewhere in mint (the flags, the
-// unattended-gate message, the notes cache's lifetime) are pinned by tripwire
+// unattended-gate message, the first release's versions) are pinned by tripwire
 // tests instead of spliced, so a change to any of them turns a test red.
 package agentguide
 
