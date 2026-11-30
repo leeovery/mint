@@ -69,7 +69,9 @@ To configure mint for your project, give your AI of choice (Claude, Codex, or wh
 Run `mint setup` and follow what it prints.
 ```
 
-`mint setup` prints a setup guide matched to the installed version: the agent inspects your project and proposes a config for you to approve. The guide is the source of truth for setup, so this README doesn't repeat it.
+`mint setup` prints a setup guide matched to the installed version: the agent inspects your project and proposes a config for you to approve. It also asks who should release the project, you or the agent, and records the answer in a short section of the repo's `CLAUDE.md` or `AGENTS.md` that points the agents working there at `mint agent`. The guide is the source of truth for setup, so this README doesn't repeat it.
+
+Run it again after you upgrade mint: the agent checks what's already set up and brings the rest up to date.
 
 ## Commands
 
@@ -80,6 +82,7 @@ Run `mint setup` and follow what it prints.
 | [`mint release regenerate`](#release-regenerate) | Rewrites the notes of a release that's already out, on GitHub, in `CHANGELOG.md`, or both |
 | [`mint commit`](#commit) | Writes a commit message from your diff and commits when you accept it |
 | [`mint setup`](#setup-1) | Prints the setup guide for an AI agent to follow |
+| [`mint agent`](#agent) | Prints the guide an AI agent reads before releasing or committing with mint |
 | [`mint version`](#version) | Prints mint's version |
 | [`mint help`](#help) | Lists the commands |
 
@@ -232,6 +235,14 @@ mint commit --no-ai        # skip the AI, write it yourself
 ### `setup`
 
 Prints a setup guide for an AI agent to follow: what mint does, every config key with its default, and a procedure for inspecting your project and proposing a `.mint.toml`. It matches the installed version, takes no flags beyond `--help`, and runs anywhere, no repo needed. See [Setup](#setup).
+
+### `agent`
+
+Prints the guide an AI agent reads before it uses mint in a repo, so the repo's `CLAUDE.md` names who releases and never mint's flags, which would go stale. `mint agent release` covers releasing and rewriting notes, and `mint agent commit` covers committing. Like `mint setup`, it matches the installed version and runs anywhere.
+
+```bash
+mint agent release
+```
 
 ### `version`
 

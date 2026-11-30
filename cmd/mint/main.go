@@ -107,6 +107,9 @@ func run(args []string) int {
 		// setup spawns nothing to interrupt and resolves no repo, so — like version —
 		// it takes only IO descriptors and no ctx.
 		return runSetup(rest, os.Stdout, os.Stderr)
+	case commandAgent:
+		// agent, like setup, spawns nothing and resolves no repo.
+		return runAgent(rest, os.Stdout, os.Stderr)
 	default:
 		fmt.Fprintln(os.Stderr, unknownCommandMessage)
 		return usageExitCode
@@ -116,7 +119,7 @@ func run(args []string) int {
 // unknownCommandMessage is the stderr diagnostic for an unrecognised or empty
 // command. It enumerates every wired command (so a typo names the full surface),
 // and is a named const so a coverage test can pin that every route is listed.
-const unknownCommandMessage = "mint: unknown command (only `mint release`, `mint release regenerate`, `mint init`, `mint version`, `mint commit`, and `mint setup` are wired)"
+const unknownCommandMessage = "mint: unknown command (only `mint release`, `mint release regenerate`, `mint init`, `mint version`, `mint commit`, `mint setup`, and `mint agent` are wired)"
 
 // runRegenerate parses and validates the `mint release regenerate` flag surface,
 // runs the applicable preflight subset, then dispatches to the single-version
@@ -423,6 +426,10 @@ const (
 	// (setup instructions are commonly read before `cd`-ing into the target repo).
 	// The cwd-confirm safety net lives in the emitted guide, not a cmd-layer guard.
 	commandSetup
+	// commandAgent is the `mint agent [topic]` verb — a top-level verb that emits
+	// the guide an AI agent reads before using mint in a repo (the index, or the
+	// release or commit topic). Like setup it needs NO git repo and drives no gate.
+	commandAgent
 )
 
 // classifyCommand resolves the route for an invocation's args and returns the
@@ -446,6 +453,9 @@ func classifyCommand(args []string) (commandKind, []string) {
 	}
 	if args[0] == "setup" {
 		return commandSetup, args[1:]
+	}
+	if args[0] == "agent" {
+		return commandAgent, args[1:]
 	}
 	if args[0] != "release" {
 		return commandUnknown, nil
