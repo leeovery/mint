@@ -89,6 +89,18 @@ func TestClassifyCommand(t *testing.T) {
 			wantKind: commandSetup,
 			wantRest: []string{"--help"},
 		},
+		{
+			name:     "agent is a top-level verb",
+			args:     []string{"agent"},
+			wantKind: commandAgent,
+			wantRest: []string{},
+		},
+		{
+			name:     "agent carries its topic through",
+			args:     []string{"agent", "release"},
+			wantKind: commandAgent,
+			wantRest: []string{"release"},
+		},
 	}
 
 	for _, tt := range tests {

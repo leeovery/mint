@@ -20,6 +20,7 @@ commands:
   commit                mint an AI commit message and create the commit
   init                  scaffold .mint.toml and the release shim into a repo
   setup                 print the AI-assisted setup guide for configuring mint
+  agent                 print the guide an AI agent reads before using mint
   version               print mint's own version (also: mint --version)
 
 Run 'mint <command> --help' for that command's options.
@@ -95,6 +96,19 @@ const setupUsage = `usage: mint setup [--help]
 Print the AI-assisted setup guide to stdout for an AI agent to follow when
 configuring mint. Takes no flags beyond --help and runs anywhere — no git
 repository required.
+`
+
+// agentUsage documents the `mint agent` surface (agent.go). Like setup it takes no
+// flags beyond --help and runs anywhere; its one positional picks the topic.
+const agentUsage = `usage: mint agent [release | commit]
+
+Print the guide an AI agent reads before using mint in a repo. With no topic it
+prints the index; each topic is the guide for one surface:
+
+  release    releasing (mint release, ./release) and mint release regenerate
+  commit     committing with mint commit
+
+Takes no flags beyond --help and runs anywhere — no git repository required.
 `
 
 // isHelpCommand reports whether the invocation is a top-level help request:

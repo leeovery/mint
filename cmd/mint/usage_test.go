@@ -33,6 +33,7 @@ func TestParseFlags_HelpSurfacesErrHelp(t *testing.T) {
 		"commit":     func(a []string) error { _, err := parseCommitFlags(a); return err },
 		"init":       func(a []string) error { _, err := parseInitFlags(a); return err },
 		"setup":      func(a []string) error { return parseSetupFlags(a) },
+		"agent":      func(a []string) error { _, err := parseAgentArgs(a); return err },
 	}
 	for name, parse := range parsers {
 		for _, helpArg := range []string{"-h", "--help"} {
@@ -56,6 +57,7 @@ func TestRunVerb_Help_ExitsZero(t *testing.T) {
 		"commit":     func() int { return runCommit(ctx, []string{"--help"}) },
 		"init":       func() int { return runInit(ctx, []string{"--help"}) },
 		"setup":      func() int { return runSetup([]string{"--help"}, io.Discard, io.Discard) },
+		"agent":      func() int { return runAgent([]string{"--help"}, io.Discard, io.Discard) },
 	}
 	for name, run := range runs {
 		if code := run(); code != 0 {
@@ -182,6 +184,7 @@ func TestUsageTexts_CoverTheirFlagSets(t *testing.T) {
 		{"commit", commitUsage, []string{"--all", "--add-all", "--push", "--yes", "--no-ai", "--plain"}},
 		{"init", initUsage, []string{"--force", "--plain"}},
 		{"setup", setupUsage, []string{"--help"}},
+		{"agent", agentUsage, []string{"--help", "release", "commit"}},
 	} {
 		for _, f := range tc.flags {
 			if !strings.Contains(tc.usage, f) {
@@ -192,7 +195,7 @@ func TestUsageTexts_CoverTheirFlagSets(t *testing.T) {
 			t.Errorf("%s usage text must open with the synopsis line, got %q…", tc.name, tc.usage[:20])
 		}
 	}
-	for _, verb := range []string{"release", "regenerate", "commit", "init", "version", "setup"} {
+	for _, verb := range []string{"release", "regenerate", "commit", "init", "version", "setup", "agent"} {
 		if !strings.Contains(rootUsage, verb) {
 			t.Errorf("root usage is missing the %s command", verb)
 		}

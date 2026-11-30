@@ -1,0 +1,31 @@
+# Committing with mint: a guide for an AI agent
+
+`mint commit` has the AI write a Conventional Commits message for the change you're about to commit, then commits it. Write your own commits unless the person asks you to use mint.
+
+## What it commits
+
+- With no flag, what's staged. With nothing staged, it refuses.
+- `-a` adds the changes to tracked files, as `git commit -a` does.
+- `-A` adds everything, untracked files too, as `git add -A` does.
+
+mint stages nothing until the message is accepted, so a refusal or a failure leaves the index as it was.
+
+## Running it
+
+```sh
+mint commit -a -y
+```
+
+Your shell has no terminal, so without `-y` mint stops at its review and exits 1. With `-y` it commits the AI's message as written, unseen: where the person wants to see the message first, write the commit yourself.
+
+`-p` pushes after the commit. When the push fails, the commit stays and mint exits 1 with git's error: fix what git said, and push.
+
+## When it can't
+
+mint stops and exits 1 where it would need a person: the AI fails, or the change is too large for one prompt. `--no-ai` opens an editor, so it's never for you. Write the commit yourself then.
+
+On a branch with no commits yet, mint commits "Initial commit", with no AI.
+
+## Reading what mint says
+
+Without a terminal, mint writes plain text, as `--plain` does at one. Exit 0 is done, 1 is a failure or a refusal, and 2 means the command was wrong. `mint commit --help` lists every flag.
