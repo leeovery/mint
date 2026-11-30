@@ -5,30 +5,24 @@ package engine_test
 // mint recomputes the cache key (the SAME post-diff_exclude diff + computed version +
 // resolved prompt/context hash the dry run wrote under) and looks it up:
 //
-//   - a key MATCH of the AI's notes, however old, reuses the cached body and SKIPS the
-//     AI call;
-//   - a key MISS regenerates silently (the stale note is never shipped);
-//   - a match of the commit subjects a --no-ai preview showed regenerates too: they are
-//     never shipped as the AI's notes.
+//   - a key MATCH, however old, reuses the cached body and SKIPS the AI call;
+//   - a key MISS regenerates silently (the stale note is never shipped).
 //
 // Reuse is automatic (no flag). The reused-or-regenerated body flows through the
 // notes-review gate identically. Tests pre-seed the cache with a 4-7 Write, drive the
 // REAL notes path over the FakeRunner, and record the gate via the RecordingPresenter.
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"mint/internal/engine"
-	"mint/internal/notes"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
-	"mint/internal/version"
 )
 
 // realRunClock is the deterministic real-run clock the reuse tests inject: the dry-run
@@ -49,13 +43,13 @@ func newDepsWithRealRunCache(rec *presentertest.RecordingPresenter, f *runner.Fa
 	return deps
 }
 
-// seedCacheEntry writes the AI's notes to the cache exactly as a prior --dry-run (4-7)
-// would: under the canonical key (post-exclusion diff + bare version + DEFAULT prompt)
-// stamped with the dry-run write clock. It is the PRE-SEED a reuse test relies on.
+// seedCacheEntry writes a cache entry exactly as a prior --dry-run (4-7) would: under
+// the canonical key (post-exclusion diff + bare version + DEFAULT prompt) stamped with
+// the dry-run write clock. It is the PRE-SEED a reuse test relies on.
 func seedCacheEntry(t *testing.T, cacheBase, root, diff, version, body string) {
 	t.Helper()
 	store := notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })
-	if err := store.Write(root, cachedInputs(diff, version), notescache.Entry{Body: body, Kind: notes.KindNormalAI}); err != nil {
+	if err := store.Write(root, cachedKey(diff, version), body, nil); err != nil {
 		t.Fatalf("pre-seeding cache entry: %v", err)
 	}
 }
@@ -194,31 +188,14 @@ func TestRelease_RealRun_KeyMiss_RegeneratesSilently(t *testing.T) {
 // corrupt bytes (rather than missing the file) and surfaces a decode error.
 func seedCorruptCacheEntry(t *testing.T, cacheBase, root, diff, version string) {
 	t.Helper()
-	seedRawCacheEntry(t, cacheBase, root, cachedKey(diff, version), "{not valid json")
-}
-
-// seedRawCacheEntry writes doc as the entry under key for root, as an older mint or a
-// killed write might have left it.
-func seedRawCacheEntry(t *testing.T, cacheBase, root, key, doc string) {
-	t.Helper()
-	entryPath := notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock }).EntryPath(root, key)
+	store := notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })
+	entryPath := store.EntryPath(root, cachedKey(diff, version))
 	if err := os.MkdirAll(filepath.Dir(entryPath), 0o755); err != nil {
 		t.Fatalf("creating cache dir: %v", err)
 	}
-	if err := os.WriteFile(entryPath, []byte(doc), 0o644); err != nil {
-		t.Fatalf("writing raw cache entry: %v", err)
+	if err := os.WriteFile(entryPath, []byte("{not valid json"), 0o644); err != nil {
+		t.Fatalf("writing corrupt cache entry: %v", err)
 	}
-}
-
-// kindlessEntry is an entry as mint wrote one before it recorded kinds: body and its
-// write time alone.
-func kindlessEntry(t *testing.T, body string) string {
-	t.Helper()
-	doc, err := json.Marshal(map[string]any{"body": body, "written_at": cacheWriteClock})
-	if err != nil {
-		t.Fatalf("encoding the old entry: %v", err)
-	}
-	return string(doc)
 }
 
 // TestRelease_RealRun_CorruptCacheEntry_RegeneratesAndDoesNotAbort proves the
@@ -297,72 +274,6 @@ func TestRelease_RealRun_EntryOlderThanAnHour_IsStillReused(t *testing.T) {
 	}
 	if got := tagAnnotationBody(t, f, nextTag); got != cachedReuseBody {
 		t.Errorf("tag annotation body = %q, want the reused cached body %q", got, cachedReuseBody)
-	}
-}
-
-// TestRelease_RealRun_EntryWithNoKind_ReadsAsTheAIsAndIsReused proves an entry written
-// before kinds were recorded, when only the AI's notes were cached, is offered as the
-// AI's.
-func TestRelease_RealRun_EntryWithNoKind_ReadsAsTheAIsAndIsReused(t *testing.T) {
-	t.Parallel()
-
-	root := t.TempDir()
-	cacheBase := t.TempDir()
-	seedRawCacheEntry(t, cacheBase, root, cachedKey(priorTagDiff, "1.2.4"), kindlessEntry(t, cachedReuseBody))
-
-	f := runner.NewFakeRunner()
-	seedRealRunReuseGit(f, root, priorTagDiff)
-	f.Seed("gh", runner.Result{}, nil)
-	rec := &presentertest.RecordingPresenter{}
-
-	if err := engine.Release(t.Context(), newDepsWithRealRunCache(rec, f, cacheBase, func() time.Time { return realRunClock }), priorTagNormalAIOptions()); err != nil {
-		t.Fatalf("Release returned unexpected error: %v", err)
-	}
-
-	if !reuseConfirmPrompted(rec) || notesCallMade(f) {
-		t.Errorf("an entry with no kind was not reused as the AI's (asked %v, AI called %v)", reuseConfirmPrompted(rec), notesCallMade(f))
-	}
-	if got := tagAnnotationBody(t, f, nextTag); got != cachedReuseBody {
-		t.Errorf("tag annotation body = %q, want the old entry's body %q", got, cachedReuseBody)
-	}
-}
-
-// TestRelease_RealRun_AfterANoAIDryRun_WritesTheAIsNotesAfresh proves a plain release
-// after a --dry-run --no-ai never ships the commit subjects that preview showed as if
-// they were the AI's notes: the cached-notes question isn't asked, the AI writes the
-// notes, and they replace the entry.
-func TestRelease_RealRun_AfterANoAIDryRun_WritesTheAIsNotesAfresh(t *testing.T) {
-	t.Parallel()
-
-	repo := newPreviewRepo(t, "")
-	noAI := engine.ReleaseOptions{Bump: version.BumpPatch, Now: fixedClock, NoAI: true}
-	shown := repo.preview(t, noAI, &previewAI{body: "never"}, func(f *runner.FakeRunner) {
-		seedPriorTagReadGates(f, repo.root, "main")
-		f.SeedSequence("git", ScriptedOut(priorTagDiff), ScriptedOut(commitSubjects)) // diff, log --format=%s
-	})
-	if shown != commitSubjects {
-		t.Fatalf("the --no-ai dry run showed %q, want the commit subjects %q", shown, commitSubjects)
-	}
-
-	f := runner.NewFakeRunner()
-	seedPriorTagReadGates(f, repo.root, "main")
-	seedNormalAINotes(f)
-	seedRecordTagPush(f, repo.root)
-	rec := &presentertest.RecordingPresenter{}
-	tr := &previewAI{body: aiBody}
-
-	if err := engine.Release(t.Context(), repo.deps(rec, f, tr, realRunClock), priorTagNormalAIOptions()); err != nil {
-		t.Fatalf("Release returned unexpected error: %v", err)
-	}
-
-	if reuseConfirmPrompted(rec) {
-		t.Errorf("the cached-notes question was asked over a --no-ai preview's commit subjects")
-	}
-	if got := tagAnnotationBody(t, f, nextTag); got != aiBody {
-		t.Errorf("tag annotation body = %q, want the AI's notes %q", got, aiBody)
-	}
-	if entry := readCacheEntry(t, repo.cacheBase, repo.root, cachedKey(priorTagDiff, "1.2.4")); entry.Body != aiBody || entry.Kind != notes.KindNormalAI {
-		t.Errorf("cache entry = (%q, %v), want the AI's notes in place of the subjects", entry.Body, entry.Kind)
 	}
 }
 

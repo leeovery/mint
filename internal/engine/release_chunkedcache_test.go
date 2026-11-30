@@ -284,8 +284,9 @@ func TestRelease_ALaterRunWithAChangedDiff_LeavesNothingOfTheEarlierChunkedEntry
 			t.Errorf("%s holds the earlier entry's chunk notes", e.Name())
 		}
 	}
-	if want := []string{cachedKey(later, "1.2.4") + ".json"}; !slices.Equal(names, want) {
-		t.Errorf("cache dir = %q, want only the later run's entry %q", names, want)
+	// The later dry run's preview record sits beside its entry.
+	if want := []string{cachedKey(later, "1.2.4") + ".json", "preview.record"}; !slices.Equal(names, want) {
+		t.Errorf("cache dir = %q, want only the later run's entry and preview %q", names, want)
 	}
 }
 

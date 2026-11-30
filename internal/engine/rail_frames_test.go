@@ -427,7 +427,7 @@ var railRuns = map[string]railRun{
 	"release-from-preview-100": {run: func(t *testing.T) (string, error) {
 		w := newRailWorld(t, "", "", true)
 		w.previewed(t, priorTagDiff)
-		seedPriorTagBinding(w.f, w.root, priorTagDiff)
+		seedPriorTagBinding(w.f, w.root, ScriptedOut(priorTagDiff))
 		w.recorded()
 		w.pushed()
 		w.published(ScriptedOut(railURL + "\n"))
@@ -438,7 +438,7 @@ var railRuns = map[string]railRun{
 	"release-from-preview-refused-100": {aborted: true, run: func(t *testing.T) (string, error) {
 		w := newRailWorld(t, preTagHookConfig, "", true)
 		w.previewed(t, priorTagDiff)
-		seedPriorTagBinding(w.f, w.root, otherDiff)
+		seedPriorTagBinding(w.f, w.root, ScriptedOut(otherDiff))
 		return w.release(t, func(o *engine.ReleaseOptions) { o.FromPreview = true })
 	}},
 	// The exclusion check's pause answered keep, the answer committed.

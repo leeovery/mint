@@ -1,0 +1,182 @@
+package notescache_test
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"mint/internal/notes"
+	"mint/internal/notescache"
+)
+
+const (
+	previewDiff         = "diff --git a/a.go b/a.go\n+x\n"
+	previewInstructions = "the prompt"
+)
+
+func previewStore(t *testing.T) *notescache.Store {
+	t.Helper()
+	return notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
+}
+
+func readPreview(t *testing.T, store *notescache.Store, root string) notescache.Preview {
+	t.Helper()
+	p, found, err := store.ReadPreview(root)
+	if err != nil || !found {
+		t.Fatalf("ReadPreview = (found %v, err %v), want the preview", found, err)
+	}
+	return p
+}
+
+func TestPreview_RoundTripsWhatTheDryRunShowed(t *testing.T) {
+	t.Parallel()
+
+	store, root := previewStore(t), t.TempDir()
+	merge := &notes.MergeInputs{}
+	want := notescache.Preview{Body: "## Notes\n", Kind: notes.KindNormalAI, Merge: merge, Version: "1.2.4"}
+	if err := store.WritePreview(root, want, previewDiff, previewInstructions); err != nil {
+		t.Fatalf("WritePreview: %v", err)
+	}
+
+	got := readPreview(t, store, root)
+	if got.Body != want.Body || got.Kind != want.Kind || got.Version != want.Version || got.Merge == nil {
+		t.Errorf("preview = %+v, want %+v", got, want)
+	}
+	if !got.WrittenAt.Equal(fixedClock) {
+		t.Errorf("WrittenAt = %v, want the store's clock %v", got.WrittenAt, fixedClock)
+	}
+}
+
+// Each kind keeps the hash of what it came from and nothing else: a first release
+// neither, the empty diff's stub and --no-ai's subjects the diff, the AI's notes and the
+// fallback both.
+func TestPreview_HashesWhatItsKindCameFrom(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		kind                             notes.Kind
+		diff, instructions, readsCommits bool
+	}{
+		{kind: notes.KindFirstRelease},
+		{kind: notes.KindDegenerate, diff: true},
+		{kind: notes.KindNoAI, diff: true, readsCommits: true},
+		{kind: notes.KindNormalAI, diff: true, instructions: true},
+		{kind: notes.KindFallback, diff: true, instructions: true, readsCommits: true},
+	} {
+		store, root := previewStore(t), t.TempDir()
+		if err := store.WritePreview(root, notescache.Preview{Body: "b", Kind: tc.kind, Version: "1.2.4"}, previewDiff, previewInstructions); err != nil {
+			t.Fatalf("WritePreview of kind %v: %v", tc.kind, err)
+		}
+		p := readPreview(t, store, root)
+
+		if p.ReadsDiff() != tc.diff || p.ReadsInstructions() != tc.instructions || p.ReadsCommits() != tc.readsCommits {
+			t.Errorf("kind %v reads (diff %v, instructions %v, commits %v), want (%v, %v, %v)",
+				tc.kind, p.ReadsDiff(), p.ReadsInstructions(), p.ReadsCommits(), tc.diff, tc.instructions, tc.readsCommits)
+		}
+		if tc.diff && (!p.SameDiff(previewDiff) || p.SameDiff(previewDiff+"y")) {
+			t.Errorf("kind %v: SameDiff doesn't tell its diff from another", tc.kind)
+		}
+		if tc.instructions && (!p.SameInstructions(previewInstructions) || p.SameInstructions("another prompt")) {
+			t.Errorf("kind %v: SameInstructions doesn't tell its instructions from others", tc.kind)
+		}
+
+		raw, err := os.ReadFile(store.PreviewPath(root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatal(err)
+		}
+		if _, has := doc["diff_sha256"]; has != tc.diff {
+			t.Errorf("kind %v records a diff hash %v, want %v", tc.kind, has, tc.diff)
+		}
+		if _, has := doc["instructions_sha256"]; has != tc.instructions {
+			t.Errorf("kind %v records an instructions hash %v, want %v", tc.kind, has, tc.instructions)
+		}
+	}
+}
+
+func TestPreview_ANewOneReplacesTheLast(t *testing.T) {
+	t.Parallel()
+
+	store, root := previewStore(t), t.TempDir()
+	for _, body := range []string{"first", "second"} {
+		if err := store.WritePreview(root, notescache.Preview{Body: body, Kind: notes.KindNoAI, Version: "1.2.4"}, previewDiff, ""); err != nil {
+			t.Fatalf("WritePreview: %v", err)
+		}
+	}
+
+	if got := readPreview(t, store, root); got.Body != "second" {
+		t.Errorf("preview body = %q, want the second", got.Body)
+	}
+}
+
+func TestPreview_ClearLeavesNone_AndClearingNoneIsNoError(t *testing.T) {
+	t.Parallel()
+
+	store, root := previewStore(t), t.TempDir()
+	if err := store.ClearPreview(root); err != nil {
+		t.Fatalf("ClearPreview with no preview: %v", err)
+	}
+	if err := store.WritePreview(root, notescache.Preview{Body: "b", Kind: notes.KindNormalAI, Version: "1.2.4"}, previewDiff, previewInstructions); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ClearPreview(root); err != nil {
+		t.Fatalf("ClearPreview: %v", err)
+	}
+
+	if _, found, err := store.ReadPreview(root); found || err != nil {
+		t.Errorf("ReadPreview after a clear = (found %v, err %v), want none", found, err)
+	}
+}
+
+// A record that can't be decoded, or names a kind mint doesn't know, is an error,
+// never no preview.
+func TestPreview_ARecordThatCantBeReadIsAnError(t *testing.T) {
+	t.Parallel()
+
+	for _, doc := range []string{"{not json", `{"body":"b","kind":"supplied","version":"1.2.4"}`} {
+		store, root := previewStore(t), t.TempDir()
+		path := store.PreviewPath(root)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, found, err := store.ReadPreview(root); err == nil || found {
+			t.Errorf("ReadPreview of %q = (found %v, err %v), want an error", doc, found, err)
+		}
+	}
+}
+
+func TestPreview_ASuppliedBodyIsNeverRecorded(t *testing.T) {
+	t.Parallel()
+
+	store, root := previewStore(t), t.TempDir()
+	if err := store.WritePreview(root, notescache.Preview{Body: "b", Kind: notes.KindSupplied, Version: "1.2.4"}, "", ""); err == nil {
+		t.Fatal("WritePreview of a supplied body returned no error")
+	}
+	if _, found, _ := store.ReadPreview(root); found {
+		t.Error("a supplied body was recorded as the preview")
+	}
+}
+
+// Pruning the reuse cache keeps the preview record beside the entry it keeps.
+func TestPreview_PruneNeverRemovesIt(t *testing.T) {
+	t.Parallel()
+
+	store, root := previewStore(t), t.TempDir()
+	if err := store.WritePreview(root, notescache.Preview{Body: "b", Kind: notes.KindNoAI, Version: "1.2.4"}, previewDiff, ""); err != nil {
+		t.Fatal(err)
+	}
+	store.Prune(root, notescache.Key("other", "1.2.4", ""))
+
+	if got := readPreview(t, store, root); got.Body != "b" {
+		t.Errorf("preview body after a prune = %q, want it kept", got.Body)
+	}
+}

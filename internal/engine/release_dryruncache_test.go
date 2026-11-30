@@ -4,9 +4,9 @@ package engine_test
 // notes preview is generated, mint writes the generated body to the note cache (a
 // user-level, per-project store — a t.TempDir() here) keyed by a hash of the
 // post-diff_exclude diff + the computed version + the resolved prompt/context (NOT
-// the HEAD sha), stamped with its write time. The dry run reuses a matching entry of
-// the AI's notes SILENTLY (it asks for nothing); the real run prompts use/regenerate.
-// Every other kind a dry run shows is cached too, for --from-preview
+// the HEAD sha), stamped with its write time. The dry run reuses a matching entry
+// SILENTLY (it asks for nothing); the real run prompts use/regenerate. What a dry run
+// shows of any kind is recorded apart, as the preview --from-preview ships
 // (release_frompreview_test.go).
 //
 // Tests drive the REAL notes path over the FakeRunner (scripting the diff + the
@@ -66,12 +66,7 @@ func runDryRunNormalAI(t *testing.T, root, cacheBase, diff, aiBody string, opts 
 // post-exclusion diff and bare version, using the DEFAULT prompt (no override /
 // context configured in these tests).
 func cachedKey(diff, version string) string {
-	return cachedInputs(diff, version).Key()
-}
-
-// cachedInputs are the inputs cachedKey hashes.
-func cachedInputs(diff, version string) notescache.Inputs {
-	return notescache.Inputs{Diff: diff, Version: version, Instructions: notes.DefaultPrompt}
+	return notescache.Key(diff, version, notes.DefaultPrompt)
 }
 
 // readCacheEntry decodes the on-disk cache entry at the store's path for

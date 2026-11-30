@@ -7,12 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"mint/internal/notes"
 	"mint/internal/notescache"
 )
 
-// fixedClock is the deterministic write time the store tests inject so the stamp
-// recorded with each entry is exactly assertable.
+// fixedClock is the deterministic write time the store tests inject so the
+// stamp recorded with each entry is exactly assertable.
 var fixedClock = time.Date(2026, 6, 11, 12, 0, 0, 0, time.UTC)
 
 // keyInputs is a representative set of the three cache-key components: the
@@ -20,17 +19,6 @@ var fixedClock = time.Date(2026, 6, 11, 12, 0, 0, 0, time.UTC)
 // resolved prompt/context instructions.
 func keyInputs() (diff, version, instructions string) {
 	return "diff --git a/auth.go b/auth.go\n+package auth\n", "1.2.4", "DEFAULT PROMPT + context"
-}
-
-// inputs is keyInputs as an Inputs.
-func inputs() notescache.Inputs {
-	diff, version, instructions := keyInputs()
-	return notescache.Inputs{Diff: diff, Version: version, Instructions: instructions}
-}
-
-// aiEntry is an entry of the AI's notes with body.
-func aiEntry(body string) notescache.Entry {
-	return notescache.Entry{Body: body, Kind: notes.KindNormalAI}
 }
 
 // TestKey_Deterministic proves the key is a stable function of its three inputs:
@@ -46,9 +34,6 @@ func TestKey_Deterministic(t *testing.T) {
 	}
 	if first == "" {
 		t.Errorf("Key returned empty string")
-	}
-	if got := inputs().Key(); got != first {
-		t.Errorf("Inputs.Key = %q, want Key of its fields %q", got, first)
 	}
 }
 
@@ -98,75 +83,31 @@ func TestKey_InvariantToFieldBoundaries(t *testing.T) {
 	}
 }
 
-// TestStore_Write_PersistsTheEntryWithWhatItWasKeyedOn proves a write stores the note
-// body, its kind, the version it was keyed on and the write time under the key of its
-// inputs, recoverable from the on-disk entry.
-func TestStore_Write_PersistsTheEntryWithWhatItWasKeyedOn(t *testing.T) {
+// TestStore_Write_PersistsBodyAndStamp proves a write stores BOTH the note
+// body and the write time under the computed key, recoverable
+// from the on-disk entry. The write time is the injected clock, so it is
+// deterministic.
+func TestStore_Write_PersistsBodyAndStamp(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
 	repoRoot := t.TempDir()
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
+
+	diff, version, instructions := keyInputs()
+	key := notescache.Key(diff, version, instructions)
 	const body = "TL;DR: cached preview body.\n"
 
-	if err := store.Write(repoRoot, inputs(), notescache.Entry{Body: body, Kind: notes.KindNoAI}); err != nil {
+	if err := store.Write(repoRoot, key, body, nil); err != nil {
 		t.Fatalf("Write returned unexpected error: %v", err)
 	}
 
-	entry := readEntry(t, cacheRoot, repoRoot, inputs().Key())
+	entry := readEntry(t, cacheRoot, repoRoot, key)
 	if entry.Body != body {
 		t.Errorf("entry Body = %q, want %q", entry.Body, body)
 	}
-	if entry.Kind != notes.KindNoAI {
-		t.Errorf("entry Kind = %v, want KindNoAI", entry.Kind)
-	}
-	if entry.Version != inputs().Version {
-		t.Errorf("entry Version = %q, want %q", entry.Version, inputs().Version)
-	}
 	if !entry.WrittenAt.Equal(fixedClock) {
 		t.Errorf("entry WrittenAt = %v, want the injected write time %v", entry.WrittenAt, fixedClock)
-	}
-}
-
-// TestStore_Write_RecordsEveryKindARunShows proves each kind a run can show round-trips
-// through an entry, and a kind no run caches is refused.
-func TestStore_Write_RecordsEveryKindARunShows(t *testing.T) {
-	t.Parallel()
-
-	for _, kind := range []notes.Kind{notes.KindNormalAI, notes.KindFallback, notes.KindNoAI, notes.KindDegenerate, notes.KindFirstRelease} {
-		repoRoot := t.TempDir()
-		store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
-		if err := store.Write(repoRoot, inputs(), notescache.Entry{Body: "body", Kind: kind}); err != nil {
-			t.Fatalf("Write of kind %v returned unexpected error: %v", kind, err)
-		}
-		entry, found, err := store.Lookup(repoRoot, inputs().Key())
-		if err != nil || !found || entry.Kind != kind {
-			t.Errorf("Lookup = (%v, found %v, err %v), want an entry of kind %v", entry.Kind, found, err, kind)
-		}
-	}
-	for _, kind := range []notes.Kind{notes.KindSupplied, notes.KindFloor} {
-		store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
-		if err := store.Write(t.TempDir(), inputs(), notescache.Entry{Body: "body", Kind: kind}); err == nil {
-			t.Errorf("Write of kind %v returned no error, want it refused", kind)
-		}
-	}
-}
-
-// TestStore_Lookup_AnEntryWithNoKindReadsAsTheAIs proves an entry written before kinds
-// were recorded, when only the AI's notes were cached, reads as the AI's.
-func TestStore_Lookup_AnEntryWithNoKindReadsAsTheAIs(t *testing.T) {
-	t.Parallel()
-
-	repoRoot := t.TempDir()
-	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
-	writeRaw(t, store, repoRoot, inputs().Key(), `{"body":"old body","written_at":"2026-06-11T12:00:00Z"}`)
-
-	entry, found, err := store.Lookup(repoRoot, inputs().Key())
-	if err != nil || !found {
-		t.Fatalf("Lookup = (found %v, err %v), want the old entry", found, err)
-	}
-	if entry.Kind != notes.KindNormalAI || entry.Body != "old body" {
-		t.Errorf("entry = (%v, %q), want the old body as KindNormalAI", entry.Kind, entry.Body)
 	}
 }
 
@@ -181,12 +122,13 @@ func TestStore_Write_RepoScoped(t *testing.T) {
 
 	repoA := t.TempDir()
 	repoB := t.TempDir()
-	key := inputs().Key()
+	diff, version, instructions := keyInputs()
+	key := notescache.Key(diff, version, instructions)
 
-	if err := store.Write(repoA, inputs(), aiEntry("body A")); err != nil {
+	if err := store.Write(repoA, key, "body A", nil); err != nil {
 		t.Fatalf("Write repoA: %v", err)
 	}
-	if err := store.Write(repoB, inputs(), aiEntry("body B")); err != nil {
+	if err := store.Write(repoB, key, "body B", nil); err != nil {
 		t.Fatalf("Write repoB: %v", err)
 	}
 
@@ -203,29 +145,37 @@ func TestStore_Write_RepoScoped(t *testing.T) {
 	}
 }
 
-// TestStore_Lookup_ReturnsAnEntryHoweverOld proves a Lookup of a written key returns
-// the entry and found=true whenever it is read: an entry never expires, as its key
-// already says whether anything that shapes the notes changed.
-func TestStore_Lookup_ReturnsAnEntryHoweverOld(t *testing.T) {
+// TestStore_Lookup_ReturnsTheEntry proves a Lookup of a just-written key returns
+// the entry and found=true; the body and the write time
+// round-trip through the read.
+func TestStore_Lookup_ReturnsTheEntry(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
 	repoRoot := t.TempDir()
 	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
+
+	diff, version, instructions := keyInputs()
+	key := notescache.Key(diff, version, instructions)
 	const body = "TL;DR: cached preview body.\n"
-	if err := writeStore.Write(repoRoot, inputs(), aiEntry(body)); err != nil {
+	if err := writeStore.Write(repoRoot, key, body, nil); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 
-	for _, age := range []time.Duration{0, time.Hour + time.Minute, 400 * 24 * time.Hour} {
-		readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(age) })
-		entry, found, err := readStore.Lookup(repoRoot, inputs().Key())
-		if err != nil {
-			t.Fatalf("Lookup %v after the write returned unexpected error: %v", age, err)
-		}
-		if !found || entry.Body != body || !entry.WrittenAt.Equal(fixedClock) {
-			t.Errorf("Lookup %v after the write = (%q, %v, found %v), want the entry written at %v", age, entry.Body, entry.WrittenAt, found, fixedClock)
-		}
+	// The reading store reads half an hour after the write.
+	readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(30 * time.Minute) })
+	entry, found, err := readStore.Lookup(repoRoot, key)
+	if err != nil {
+		t.Fatalf("Lookup returned unexpected error: %v", err)
+	}
+	if !found {
+		t.Fatalf("Lookup found=false for a just-written entry")
+	}
+	if entry.Body != body {
+		t.Errorf("Lookup Body = %q, want %q", entry.Body, body)
+	}
+	if !entry.WrittenAt.Equal(fixedClock) {
+		t.Errorf("Lookup WrittenAt = %v, want %v", entry.WrittenAt, fixedClock)
 	}
 }
 
@@ -247,111 +197,71 @@ func TestStore_Lookup_AbsentKeyNotFound(t *testing.T) {
 	}
 }
 
+// TestStore_Lookup_AnEntryNeverExpires proves an entry is found however long after its
+// write it is read: the key already says whether anything that shapes the notes
+// changed.
+func TestStore_Lookup_AnEntryNeverExpires(t *testing.T) {
+	t.Parallel()
+
+	cacheRoot := t.TempDir()
+	repoRoot := t.TempDir()
+	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
+
+	diff, version, instructions := keyInputs()
+	key := notescache.Key(diff, version, instructions)
+	if err := writeStore.Write(repoRoot, key, "old body", nil); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+
+	for _, age := range []time.Duration{time.Hour + time.Minute, 400 * 24 * time.Hour} {
+		readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(age) })
+		entry, found, err := readStore.Lookup(repoRoot, key)
+		if err != nil {
+			t.Fatalf("Lookup %v after the write returned unexpected error: %v", age, err)
+		}
+		if !found || entry.Body != "old body" {
+			t.Errorf("Lookup %v after the write = (%q, found %v), want the entry", age, entry.Body, found)
+		}
+	}
+}
+
 // TestStore_Lookup_CorruptEntry proves the chosen READ contract (option a): a present
 // but undecodable entry (corrupt JSON — e.g. a partial file left by a killed dry-run
 // process) is NOT silently swallowed as a miss. Lookup returns a non-nil decode error
 // AND found=false, so the engine caller can DISTINGUISH a corrupt read from a clean
-// miss. The store stays honest about the read failure; the degrade-to-regeneration
-// decision lives at the engine seam, matching the warn-only WRITE side.
+// miss and warn before regenerating. The store stays honest about the read failure;
+// the degrade-to-regeneration decision lives at the engine seam, matching the
+// warn-only WRITE side.
 func TestStore_Lookup_CorruptEntry(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
 	repoRoot := t.TempDir()
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
-	key := inputs().Key()
-	writeRaw(t, store, repoRoot, key, "{not valid json")
+
+	diff, version, instructions := keyInputs()
+	key := notescache.Key(diff, version, instructions)
+
+	// Pre-write a corrupt (undecodable) entry at the key's path, as a killed write or a
+	// filesystem glitch might leave behind. EntryPath gives the exact location Lookup
+	// reads; the directory must exist first.
+	entryPath := store.EntryPath(repoRoot, key)
+	if err := os.MkdirAll(filepath.Dir(entryPath), 0o755); err != nil {
+		t.Fatalf("creating cache dir: %v", err)
+	}
+	if err := os.WriteFile(entryPath, []byte("{not valid json"), 0o644); err != nil {
+		t.Fatalf("writing corrupt entry: %v", err)
+	}
 
 	entry, found, err := store.Lookup(repoRoot, key)
 	if err == nil {
 		t.Fatalf("Lookup of a corrupt entry returned nil error; a decode failure must surface")
 	}
 	if found {
-		t.Errorf("Lookup found=true for a corrupt entry; a corrupt read is never a match")
+		t.Errorf("Lookup found=true for a corrupt entry; a corrupt read is never a live match")
 	}
 	if entry != (notescache.Entry{}) {
 		t.Errorf("Lookup returned a non-zero entry %+v for a corrupt read; want the zero Entry", entry)
-	}
-}
-
-// TestStore_Explain_NamesWhatChangedSinceTheNewestEntry proves Explain measures the
-// inputs a lookup missed on against the newest entry: no entry, then the version,
-// then the diff, then the instructions, and an entry that recorded none of them.
-func TestStore_Explain_NamesWhatChangedSinceTheNewestEntry(t *testing.T) {
-	t.Parallel()
-
-	diff, version, instructions := keyInputs()
-	for _, tc := range []struct {
-		name   string
-		lookup notescache.Inputs
-		raw    string
-		want   notescache.Miss
-	}{
-		{name: "no entry", lookup: inputs(), want: notescache.MissNoEntry},
-		{name: "another version", lookup: notescache.Inputs{Diff: diff + "+more\n", Version: "1.3.0", Instructions: instructions + "!"}, want: notescache.MissVersion},
-		{name: "another diff", lookup: notescache.Inputs{Diff: diff + "+more\n", Version: version, Instructions: instructions + "!"}, want: notescache.MissDiff},
-		{name: "other instructions", lookup: notescache.Inputs{Diff: diff, Version: version, Instructions: instructions + "!"}, want: notescache.MissInstructions},
-		{name: "an entry that recorded none", lookup: inputs(), raw: `{"body":"old","written_at":"2026-06-11T12:00:00Z"}`, want: notescache.MissUnrecorded},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			repoRoot := t.TempDir()
-			store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
-			switch {
-			case tc.raw != "":
-				writeRaw(t, store, repoRoot, "old", tc.raw)
-			case tc.want != notescache.MissNoEntry:
-				if err := store.Write(repoRoot, inputs(), aiEntry("previewed")); err != nil {
-					t.Fatalf("Write: %v", err)
-				}
-			}
-
-			miss, newest := store.Explain(repoRoot, tc.lookup)
-			if miss != tc.want {
-				t.Errorf("Explain = %v, want %v", miss, tc.want)
-			}
-			if tc.want == notescache.MissVersion && newest.Version != version {
-				t.Errorf("Explain's entry is for version %q, want %q", newest.Version, version)
-			}
-		})
-	}
-}
-
-// TestStore_Explain_ReadsTheNewestEntry proves that where entries a prune left behind
-// remain, Explain measures against the one written last, skipping any it can't read.
-func TestStore_Explain_ReadsTheNewestEntry(t *testing.T) {
-	t.Parallel()
-
-	repoRoot := t.TempDir()
-	cacheRoot := t.TempDir()
-	diff, _, instructions := keyInputs()
-	older := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
-	newer := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(time.Minute) })
-	if err := newer.Write(repoRoot, notescache.Inputs{Diff: diff, Version: "1.3.0", Instructions: instructions}, aiEntry("newer")); err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-	if err := older.Write(repoRoot, inputs(), aiEntry("older")); err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-	writeRaw(t, older, repoRoot, "corrupt", "{not valid json")
-
-	miss, newest := older.Explain(repoRoot, notescache.Inputs{Diff: diff, Version: "1.3.0", Instructions: instructions + "!"})
-	if miss != notescache.MissInstructions || newest.Body != "newer" {
-		t.Errorf("Explain = (%v, %q), want MissInstructions against the newer entry", miss, newest.Body)
-	}
-}
-
-// writeRaw writes doc as the entry under key for repoRoot, as an older mint or a
-// killed write might have left it.
-func writeRaw(t *testing.T, store *notescache.Store, repoRoot, key, doc string) {
-	t.Helper()
-	path := store.EntryPath(repoRoot, key)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatalf("creating cache dir: %v", err)
-	}
-	if err := os.WriteFile(path, []byte(doc), 0o644); err != nil {
-		t.Fatalf("writing raw entry: %v", err)
 	}
 }
 
@@ -372,7 +282,8 @@ func readEntry(t *testing.T, cacheRoot, repoRoot, key string) notescache.Entry {
 }
 
 // TestStore_Prune proves prune bounds the cache to the kept entry: it deletes every
-// other entry, leaves the kept one intact, and is a no-op on an unwritten cache dir.
+// other entry, leaves the kept one intact, never touches the .gitignore guard, and is
+// a no-op on an unwritten cache dir.
 func TestStore_Prune(t *testing.T) {
 	t.Parallel()
 
@@ -382,20 +293,20 @@ func TestStore_Prune(t *testing.T) {
 	// No-op on an untouched store (the cache dir does not exist yet).
 	store.Prune(repoRoot, notescache.Key("d", "1.0.0", "p"))
 
-	keep := notescache.Inputs{Diff: "keep-diff", Version: "1.0.0", Instructions: "prompt"}
-	staleA := notescache.Inputs{Diff: "stale-A", Version: "1.0.0", Instructions: "prompt"}
-	staleB := notescache.Inputs{Diff: "stale-B", Version: "0.9.0", Instructions: "prompt"}
-	for _, in := range []notescache.Inputs{keep, staleA, staleB} {
-		if err := store.Write(repoRoot, in, aiEntry("body-"+in.Diff)); err != nil {
-			t.Fatalf("Write(%s): %v", in.Diff, err)
+	keepKey := notescache.Key("keep-diff", "1.0.0", "prompt")
+	staleA := notescache.Key("stale-A", "1.0.0", "prompt")
+	staleB := notescache.Key("stale-B", "0.9.0", "prompt")
+	for _, k := range []string{keepKey, staleA, staleB} {
+		if err := store.Write(repoRoot, k, "body-"+k, nil); err != nil {
+			t.Fatalf("Write(%s): %v", k, err)
 		}
 	}
 
-	store.Prune(repoRoot, keep.Key())
+	store.Prune(repoRoot, keepKey)
 
 	// The cache lives under the store's base (not in the repo), per project; derive the
 	// dir from EntryPath so the test never hardcodes the layout.
-	cacheDir := filepath.Dir(store.EntryPath(repoRoot, keep.Key()))
+	cacheDir := filepath.Dir(store.EntryPath(repoRoot, keepKey))
 	entries, err := os.ReadDir(cacheDir)
 	if err != nil {
 		t.Fatalf("reading cache dir: %v", err)
@@ -404,12 +315,12 @@ func TestStore_Prune(t *testing.T) {
 	for _, e := range entries {
 		got = append(got, e.Name())
 	}
-	if len(got) != 1 || got[0] != keep.Key()+".json" {
-		t.Errorf("after prune cache entries = %v, want only %q", got, keep.Key()+".json")
+	if len(got) != 1 || got[0] != keepKey+".json" {
+		t.Errorf("after prune cache entries = %v, want only %q", got, keepKey+".json")
 	}
 
 	// The kept entry is still readable after the prune.
-	if _, found, err := store.Lookup(repoRoot, keep.Key()); err != nil || !found {
+	if _, found, err := store.Lookup(repoRoot, keepKey); err != nil || !found {
 		t.Errorf("kept entry not readable after prune (found=%v, err=%v)", found, err)
 	}
 }

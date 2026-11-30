@@ -9,74 +9,106 @@ import (
 	"mint/internal/notes"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
-	"mint/internal/runner"
 )
 
-// errNoPreview is a --from-preview release finding no preview of the repo's to ship.
-var errNoPreview = errors.New("no preview exists for this repo")
+// previewRefusal is why a --from-preview release won't ship the preview, in words an
+// agent can pass on: there is none, or what changed since it.
+type previewRefusal string
 
-// bindPreview is the notes the last dry run showed for this release, which a
-// --from-preview run ships, or nil for any other run. It keys the tree as the dry run
-// did and looks the notes up. A miss fails preflight naming what changed since the
-// preview, with the move to preview again, and returns an exit-1 *AbortError; so does
-// a tree it can't key, the run having nothing to bind.
-func bindPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, versionKey string, opts ReleaseOptions) (*notescache.Entry, error) {
+func (r previewRefusal) Error() string { return string(r) }
+
+// The refusals a preview's check can give besides another version and a record that
+// can't be read, which name what they found.
+const (
+	errNoPreview           previewRefusal = "no preview exists for this repo"
+	errLastReleaseChanged  previewRefusal = "the last release changed since the preview"
+	errCodeChanged         previewRefusal = "the code changed since the preview"
+	errInstructionsChanged previewRefusal = "the notes prompt or context changed since the preview"
+	errCommitsChanged      previewRefusal = "the commits changed since the preview"
+)
+
+// bindPreview is the preview record a --from-preview run ships, or nil for any other
+// run. A preview that doesn't match the release fails preflight naming why, with the
+// move to preview again, and returns an exit-1 *AbortError; so does a tree it can't
+// read, without the move.
+func bindPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, versionKey string, opts ReleaseOptions) (*notescache.Preview, error) {
 	if !opts.FromPreview {
 		return nil, nil
 	}
 	p := deps.Presenter
-	in, err := previewInputs(ctx, deps.Runner, root, cfg, state, versionKey)
-	if err != nil {
-		return nil, surface(p, stagePreflight, err)
-	}
-	entry, err := lookUpPreview(deps.NoteCache, root, in, cfg.Release.TagPrefix)
-	if err != nil {
+	preview, err := matchPreview(ctx, deps, root, cfg, state, versionKey)
+	var refusal previewRefusal
+	switch {
+	case errors.As(err, &refusal):
 		surfaceStageFailure(p, stagePreflight, err)
 		p.NextMoves(previewAgainMoves(releaseRerun(opts)))
 		return nil, abort(err)
+	case err != nil:
+		return nil, surface(p, stagePreflight, err)
 	}
-	return &entry, nil
+	return &preview, nil
 }
 
-// previewInputs are the inputs a dry run of versionKey over root's tree as it stands
-// keyed the notes it showed on.
-func previewInputs(ctx context.Context, r runner.CommandRunner, root string, cfg config.Config, state notes.SelectState, versionKey string) (notescache.Inputs, error) {
-	assembler := notes.NewAssembler(r, root, notesExcludeConfig(cfg))
-	keyed, err := notes.KeyInputs(ctx, assembler, root, state, cfg.Release)
-	if err != nil {
-		return notescache.Inputs{}, err
+// matchPreview reads root's preview and checks it against the release of versionKey
+// over the tree as it stands: the version, whether this is still a first release, and
+// then what the preview's kind came from (checkInputs). A previewRefusal says why it
+// doesn't match; any other error is a read of the tree that failed.
+func matchPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, versionKey string) (notescache.Preview, error) {
+	if deps.NoteCache == nil {
+		return notescache.Preview{}, errNoPreview
 	}
-	return notescache.Inputs{Diff: keyed.Diff, Version: versionKey, Instructions: keyed.Instructions}, nil
+	preview, found, err := deps.NoteCache.ReadPreview(root)
+	switch {
+	case err != nil:
+		return notescache.Preview{}, previewRefusal("the preview can't be read: " + err.Error())
+	case !found:
+		return notescache.Preview{}, errNoPreview
+	case preview.Version != versionKey:
+		prefix := cfg.Release.TagPrefix
+		return notescache.Preview{}, previewRefusal(fmt.Sprintf("the preview was for %s, and this release is %s", prefix+preview.Version, prefix+versionKey))
+	case (preview.Kind == notes.KindFirstRelease) != state.FirstRelease:
+		return notescache.Preview{}, errLastReleaseChanged
+	}
+	if err := checkInputs(ctx, deps, root, cfg, state.LastTag, preview); err != nil {
+		return notescache.Preview{}, err
+	}
+	return preview, nil
 }
 
-// lookUpPreview is the entry keyed on in, whatever its kind, or the error naming why
-// none is, its versions named with tagPrefix. An entry that can't be read is no
-// preview, as is a run with no cache.
-func lookUpPreview(cache NoteCacheReader, root string, in notescache.Inputs, tagPrefix string) (notescache.Entry, error) {
-	if cache == nil {
-		return notescache.Entry{}, errNoPreview
+// checkInputs reads, without writing anything, each input preview's kind came from
+// since lastTag, and refuses the first that changed: the diff for every kind but a
+// first release's, the prompt and context for the AI's notes and the fallback, and the
+// commit subjects for --no-ai's and the fallback's, which an amended message changes
+// though the diff doesn't.
+func checkInputs(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, lastTag string, preview notescache.Preview) error {
+	if preview.ReadsDiff() {
+		diff, err := notes.NewAssembler(deps.Runner, root, notesExcludeConfig(cfg)).AssembleDiff(ctx, lastTag)
+		if err != nil {
+			return err
+		}
+		if !preview.SameDiff(diff) {
+			return errCodeChanged
+		}
 	}
-	if entry, found, err := cache.Lookup(root, in.Key()); err == nil && found {
-		return entry, nil
+	if preview.ReadsInstructions() {
+		instructions, err := notes.ResolveInstructions(root, cfg.Release)
+		if err != nil {
+			return fmt.Errorf("resolving notes instructions: %w", err)
+		}
+		if !preview.SameInstructions(instructions) {
+			return errInstructionsChanged
+		}
 	}
-	miss, newest := cache.Explain(root, in)
-	return notescache.Entry{}, previewMiss(miss, tagPrefix+newest.Version, tagPrefix+in.Version)
-}
-
-// previewMiss is the refusal for miss, in words an agent can pass on: previewed is
-// the version the newest preview was of, releasing the run's.
-func previewMiss(miss notescache.Miss, previewed, releasing string) error {
-	switch miss {
-	case notescache.MissNoEntry:
-		return errNoPreview
-	case notescache.MissVersion:
-		return fmt.Errorf("the preview was for %s, and this release is %s", previewed, releasing)
-	case notescache.MissDiff:
-		return errors.New("the code changed since the preview")
-	case notescache.MissInstructions:
-		return errors.New("the notes prompt or context changed since the preview")
+	if preview.ReadsCommits() {
+		subjects, err := notes.NoAIBody(ctx, deps.Runner, lastTag)
+		if err != nil {
+			return err
+		}
+		if subjects != preview.Body {
+			return errCommitsChanged
+		}
 	}
-	return errors.New("the preview doesn't match this release")
+	return nil
 }
 
 // previewAgainMoves is the way on from a refused --from-preview: preview again, the
