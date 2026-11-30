@@ -100,16 +100,21 @@ func (s *Selector) WithExclusionCheck(check *ExclusionCheck) *Selector {
 	return &c
 }
 
-// CacheInputs carries the dry-run note-cache key components the NORMAL-AI path
-// produced: the post-diff_exclude diff fed to the AI and the resolved
-// prompt/context instructions. Together with the caller's computed version these
-// are exactly the three fields the cache key hashes (notescache.Key). Cacheable is
-// true ONLY for the normal-AI path — the one path that produced a stochastic AI
-// body worth caching; every other Kind leaves it false and the dry-run write is
-// skipped (nothing to cache).
+// CacheInputs carries the note-cache key components of the path that wrote a body.
+// Together with the caller's computed version these are exactly the three fields the
+// cache key hashes (notescache.Key). Each path is keyed on what the run that binds a
+// preview (KeyInputs) can read from the tree before any notes are written, so a dry
+// run's body of any kind is found again:
+//
+//   - a first release on neither the diff nor the instructions: its body is fixed;
+//   - an empty diff on the diff alone: its body is the stub;
+//   - every path past those (--no-ai, the AI's, its fallback) on the diff and the
+//     instructions, --no-ai's included though it reads neither, as nothing on the
+//     tree tells a --no-ai preview from the AI's.
 type CacheInputs struct {
-	// Cacheable is true only when an AI body was produced (KindNormalAI). When false
-	// Diff and Instructions are zero and the caller must not write a cache entry.
+	// Cacheable is false where the body has nothing to key it on: a supplied body, or a
+	// --no-ai body whose instructions failed to resolve. When false Diff and
+	// Instructions are zero and the caller must not write a cache entry.
 	Cacheable bool
 	// Diff is the post-diff_exclude diff handed to the AI — the SAME filtered diff
 	// the prompt carried, NOT the HEAD sha. It is a cache-key component.
@@ -120,11 +125,46 @@ type CacheInputs struct {
 	Instructions string
 }
 
+// firstReleaseInputs keys a first release's fixed body.
+var firstReleaseInputs = CacheInputs{Cacheable: true}
+
+// degenerateInputs keys the stub of the empty diff.
+func degenerateInputs(diff string) CacheInputs {
+	return CacheInputs{Cacheable: true, Diff: diff}
+}
+
+// keyedInputs keys a body past the empty-diff check on diff and instructions.
+func keyedInputs(diff, instructions string) CacheInputs {
+	return CacheInputs{Cacheable: true, Diff: diff, Instructions: instructions}
+}
+
+// KeyInputs are the cache-key inputs a dry run over the tree as it stands keyed the
+// body it showed on, whichever path wrote it, read without writing any notes: the
+// diff assembler assembles, the instructions resolved from root and rel. state names
+// no supplied body, which is never keyed.
+func KeyInputs(ctx context.Context, assembler *Assembler, root string, state SelectState, rel config.Release) (CacheInputs, error) {
+	if state.FirstRelease {
+		return firstReleaseInputs, nil
+	}
+	diff, err := assembler.AssembleDiff(ctx, state.LastTag)
+	if err != nil {
+		return CacheInputs{}, err
+	}
+	if IsDegenerate(diff) {
+		return degenerateInputs(diff), nil
+	}
+	instructions, err := ResolveInstructions(root, rel)
+	if err != nil {
+		return CacheInputs{}, fmt.Errorf("resolving notes instructions for cache key: %w", err)
+	}
+	return keyedInputs(diff, instructions), nil
+}
+
 // ReuseFunc is the real-run note-cache reuse hook (task 4-8) the selector consults
 // on the NORMAL-AI path AFTER the cache-key inputs (the post-diff_exclude diff and
 // the resolved prompt/context instructions) are known but BEFORE the notes call.
 // Given those inputs it returns a cached body to reuse INSTEAD of generating, with
-// reused=true; reused=false means no live cache match (regenerate via the AI). A
+// reused=true; reused=false means no cache match (regenerate via the AI). A
 // non-nil error aborts. The selector knows nothing of the cache, the version, or the
 // clock — the engine closes over those and the selector merely offers the pre-AI
 // interception point so the precedence (and the single diff/instructions resolution)
@@ -156,15 +196,12 @@ func (s *Selector) SelectBody(ctx context.Context, state SelectState, cfg config
 	return body, kind, err
 }
 
-// SelectBodyWithCacheInputs is SelectBody plus the dry-run note-cache key inputs.
-// It runs the identical precedence and additionally surfaces, for the NORMAL-AI
-// path only, the post-diff_exclude diff and the resolved prompt/context
-// instructions (CacheInputs) so the caller can compute the cache key WITHOUT
-// re-assembling the diff or re-resolving the prompt. Every non-AI path returns a
-// zero, non-Cacheable CacheInputs (there is no AI body to cache). SelectBody is the
-// thin wrapper that discards the inputs, so its behaviour is byte-identical. It is
-// SelectBodyWithReuse with NO reuse hook (always generate) — the dry-run WRITE path,
-// which generates the preview to cache.
+// SelectBodyWithCacheInputs is SelectBody plus the note-cache key inputs of the path
+// that wrote the body (CacheInputs), so the caller can compute the cache key WITHOUT
+// re-assembling the diff or re-resolving the prompt; a supplied body's are zero and
+// not Cacheable. SelectBody is the thin wrapper that discards the inputs, so its
+// behaviour is byte-identical. It is SelectBodyWithReuse with NO reuse hook (always
+// generate).
 func (s *Selector) SelectBodyWithCacheInputs(ctx context.Context, state SelectState, cfg config.Config) (string, Kind, CacheInputs, error) {
 	return s.SelectBodyWithReuse(ctx, state, cfg, nil)
 }
@@ -172,21 +209,19 @@ func (s *Selector) SelectBodyWithCacheInputs(ctx context.Context, state SelectSt
 // SelectBodyWithReuse runs the identical precedence as SelectBodyWithCacheInputs and,
 // on the NORMAL-AI path ONLY, consults the optional reuse hook AFTER the cache-key
 // inputs (the post-diff_exclude diff + resolved prompt/context instructions) are
-// resolved but BEFORE the notes call. When the hook reports a live cache match the
-// cached body is returned as KindNormalAI and no notes call is made; otherwise (a
-// miss, or a nil hook) the AI generates as before. Either way the returned CacheInputs
-// carry the resolved diff + instructions, so a reused body still surfaces a coherent
-// (Cacheable) key — the real run does not re-write the cache, so this is informational.
+// resolved but BEFORE the notes call. When the hook reports a cache match the cached
+// body is returned as KindNormalAI and no notes call is made; otherwise (a miss, or a
+// nil hook) the AI generates as before. Either way the returned CacheInputs carry the
+// resolved diff + instructions.
 //
-// A nil reuse hook makes this byte-identical to the always-generate path, so the
-// dry-run write path passes nil and gets unchanged behaviour.
+// A nil reuse hook makes this byte-identical to the always-generate path.
 func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, cfg config.Config, reuse ReuseFunc) (string, Kind, CacheInputs, error) {
 	if state.Supplied != nil {
 		return *state.Supplied, KindSupplied, CacheInputs{}, nil
 	}
 
 	if state.FirstRelease {
-		return record.FirstReleaseBody, KindFirstRelease, CacheInputs{}, nil
+		return record.FirstReleaseBody, KindFirstRelease, firstReleaseInputs, nil
 	}
 
 	diff, err := s.assembler.AssembleDiff(ctx, state.LastTag)
@@ -195,15 +230,11 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 	}
 
 	if IsDegenerate(diff) {
-		return StubBody(), KindDegenerate, CacheInputs{}, nil
+		return StubBody(), KindDegenerate, degenerateInputs(diff), nil
 	}
 
 	if state.NoAI {
-		body, err := NoAIBody(ctx, s.runner, state.LastTag)
-		if err != nil {
-			return "", KindNoAI, CacheInputs{}, err
-		}
-		return body, KindNoAI, CacheInputs{}, nil
+		return s.noAIBody(ctx, state.LastTag, diff, cfg.Release)
 	}
 
 	instructions, err := ResolveInstructions(s.root, cfg.Release)
@@ -216,12 +247,12 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 		return "", KindNormalAI, CacheInputs{}, err
 	}
 	if IsDegenerate(diff) {
-		return StubBody(), KindDegenerate, CacheInputs{}, nil
+		return StubBody(), KindDegenerate, degenerateInputs(diff), nil
 	}
 
-	cacheInputs := CacheInputs{Cacheable: true, Diff: diff, Instructions: instructions}
+	cacheInputs := keyedInputs(diff, instructions)
 
-	// Real-run reuse: with a live cache match the cached body is reused and no notes call
+	// Real-run reuse: with a cache match the cached body is reused and no notes call
 	// is made. The hook is consulted ONLY here (the one cacheable path) and
 	// only when wired (the dry-run write path passes nil).
 	if reuse != nil {
@@ -237,9 +268,27 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 	body, err := s.generator.GenerateFromDiff(ctx, state.LastTag, diff, cfg)
 	if err != nil {
 		body, kind, ferr := s.resolveNormalPathFailure(ctx, err, state.LastTag, cfg.Release)
-		return body, kind, CacheInputs{}, ferr
+		if ferr != nil {
+			return body, kind, CacheInputs{}, ferr
+		}
+		return body, kind, cacheInputs, nil
 	}
 	return body, KindNormalAI, cacheInputs, nil
+}
+
+// noAIBody is the --no-ai body over lastTag's commits, keyed on diff and the
+// instructions rel resolves to; where they don't resolve, the body still ships, and
+// is not Cacheable.
+func (s *Selector) noAIBody(ctx context.Context, lastTag, diff string, rel config.Release) (string, Kind, CacheInputs, error) {
+	body, err := NoAIBody(ctx, s.runner, lastTag)
+	if err != nil {
+		return "", KindNoAI, CacheInputs{}, err
+	}
+	instructions, err := ResolveInstructions(s.root, rel)
+	if err != nil {
+		return body, KindNoAI, CacheInputs{}, nil
+	}
+	return body, KindNoAI, keyedInputs(diff, instructions), nil
 }
 
 // checkExclusions runs the exclusion check over diff when one is wired and returns the

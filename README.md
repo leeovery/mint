@@ -125,6 +125,7 @@ mint release [-p | -m | -M | --set-version X.Y.Z] [options]
 | `-M, --major` | major bump |
 | `--set-version V` | explicit version `X.Y.Z`, higher than the latest (can't be combined with a bump flag) |
 | `-d, --dry-run` | preview the run: print the plan and the notes, change nothing in the repo |
+| `--from-preview` | release with exactly the notes the last dry run showed, or refuse where anything they came from changed (can't be combined with `-d`, `--no-ai` or `--notes-file`) |
 | `-y, --yes` | accept the version and the notes without asking |
 | `--no-ai` | skip the AI; release with the commit-subject list |
 | `--notes-file P` | release with the finished notes in file P (no AI; can't be combined with `--no-ai`) |
@@ -132,7 +133,7 @@ mint release [-p | -m | -M | --set-version X.Y.Z] [options]
 | `--any-branch` | release from the current branch, whatever `release_branch` says |
 | `--plain` | force plain (un-styled) output |
 
-At the notes review gate: **`y`** accept (Enter also accepts), **`n`** abort, **`e`** edit in your editor, **`r`** regenerate, with an optional line of extra context for the AI. At a terminal each is a single keypress; with `--plain` or piped output, type the key and press Enter. Ctrl-C aborts. Notes the AI didn't write (`--notes-file`, `--no-ai`, the commit-subject list) get `y`, `n` and `e`, since there's no AI output for `r` to redo.
+At the notes review gate: **`y`** accept (Enter also accepts), **`n`** abort, **`e`** edit in your editor, **`r`** regenerate, with an optional line of extra context for the AI. At a terminal each is a single keypress; with `--plain` or piped output, type the key and press Enter. Ctrl-C aborts. Notes the AI didn't write on this run (`--notes-file`, `--no-ai`, the commit-subject list, a preview's under `--from-preview`) get `y`, `n` and `e`, since there's no AI output of the run's for `r` to redo.
 
 Under `--no-ai` the notes are the commit subjects since the last tag (`git log --format=%s`), less mint's own answers commits. Without `--notes-file`, a first release ships `Initial release.` and a release whose diff is empty once exclusions are taken out ships `Maintenance release — no notable source changes`, with or without the AI. When the diff holds only changes users don't meet, the AI writes that same line.
 
@@ -141,6 +142,7 @@ mint release                        # patch release, interactive
 mint release -m -y                  # minor release, unattended
 mint release --set-version 2.0.0    # explicit version
 mint release -d                     # preview the full plan, change nothing
+mint release -y --from-preview      # ship the notes that preview showed
 mint release -y --notes-file /tmp/notes.md  # finished notes, no AI
 ```
 
@@ -377,7 +379,9 @@ P may sit in the repo, untracked or a tracked file with uncommitted edits. Mint 
 
 <img src="art/dry-run.webp" alt="mint release -m --dry-run: the hooks left hollow, the exclusion question and the notes review previewed without asking, the notes written in 5 parts, ending at v1.4.0 dry run, nothing changed" width="840">
 
-The previewed notes are cached for an hour, outside the repo. A real run within the hour whose diff, version and prompt match asks `Cached notes found for this diff — use them?` (`y` uses them, `r` writes new ones; `-y` uses them) instead of calling the AI for the notes again. A real run that stops before the push leaves its notes cached the same way. Since a dry run skips the hooks, a `pre_tag` that changes files, or an Exclude you answer in the real run, changes the diff, and the real run writes fresh notes.
+The notes a dry run shows are cached outside the repo, however they were written: by the AI, as the commit-subject list, or as `Initial release.` or the maintenance line. They're keyed on the diff, the version and the prompt, so they never expire: they match only while none of the three has changed, and mint keeps one entry per repo. A real run whose diff, version and prompt match the AI's cached notes asks `Cached notes found for this diff — use them?` (`y` uses them, `r` writes new ones; `-y` uses them) instead of calling the AI for the notes again. It never offers the commit subjects of a `--no-ai` or fallback preview as the AI's notes. A real run that stops before the push leaves the AI's notes cached the same way. Since a dry run skips the hooks, a `pre_tag` that changes files, or an Exclude you answer in the real run, changes the diff, and the real run writes fresh notes.
+
+`--from-preview` releases exactly the cached notes, the ones the last dry run showed, or refuses. Once mint's own checks pass, and before any hook runs, it keys the tree as the dry run did and looks the notes up. A match ships whatever the preview showed, with no AI call and no exclusion check, even where `pre_tag` goes on to change the diff, since the notes were approved for the code, not the build. Where the repo has no preview, or the version, the code, or the notes prompt or context has changed since it, the run stops before changing anything, says which, and exits `1`: preview again with the same flags and `--dry-run`. An attended run still shows the notes at the review gate (`y`, `n`, `e`), and never asks about cached notes; `-y` accepts them. A dry run with `--notes-file` caches nothing, so release with the file again.
 
 ### Regenerating every version
 

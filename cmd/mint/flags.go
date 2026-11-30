@@ -55,12 +55,16 @@ type releaseFlags struct {
 	NotesFile string
 	// NotesFileSet reports that --notes-file was given, an empty value included.
 	NotesFileSet bool
+	// FromPreview is the --from-preview flag: ship exactly the notes the last dry run
+	// showed, or refuse before changing anything. parseReleaseFlags refuses it beside
+	// --dry-run, --notes-file and --no-ai, each of which would change what it ships.
+	FromPreview bool
 }
 
 // ReleaseOptions converts the parsed flags into the engine's run options, binding
 // the production clock (time.Now) so the changelog date is the real release date.
 func (f releaseFlags) ReleaseOptions() engine.ReleaseOptions {
-	return engine.ReleaseOptions{Bump: f.Bump, SetVersion: f.SetVersion, Now: time.Now(), NoAI: f.NoAI, AutoStash: f.AutoStash, AnyBranch: f.AnyBranch, DryRun: f.DryRun, NotesFile: f.NotesFile, NotesFileSet: f.NotesFileSet}
+	return engine.ReleaseOptions{Bump: f.Bump, SetVersion: f.SetVersion, Now: time.Now(), NoAI: f.NoAI, AutoStash: f.AutoStash, AnyBranch: f.AnyBranch, DryRun: f.DryRun, NotesFile: f.NotesFile, NotesFileSet: f.NotesFileSet, FromPreview: f.FromPreview}
 }
 
 // parseReleaseFlags parses the `mint release [bump] [options]` arguments into a
@@ -72,7 +76,7 @@ func parseReleaseFlags(args []string) (releaseFlags, error) {
 	fs := flag.NewFlagSet("release", flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // main prints its own error; suppress flag's default usage dump
 
-	var patch, minor, major, yes, plain, noAI, autoStash, anyBranch, dryRun bool
+	var patch, minor, major, yes, plain, noAI, autoStash, anyBranch, dryRun, fromPreview bool
 	var setVersion, notesFile string
 	fs.BoolVar(&patch, "p", false, "patch bump (default)")
 	fs.BoolVar(&patch, "patch", false, "patch bump (default)")
@@ -90,6 +94,7 @@ func parseReleaseFlags(args []string) (releaseFlags, error) {
 	fs.BoolVar(&anyBranch, "any-branch", false, "bypass the release-branch gate")
 	fs.BoolVar(&dryRun, "d", false, "read-only run: print the plan, make no changes")
 	fs.BoolVar(&dryRun, "dry-run", false, "read-only run: print the plan, make no changes")
+	fs.BoolVar(&fromPreview, "from-preview", false, "release with the notes the last dry run showed, or refuse")
 
 	if err := fs.Parse(args); err != nil {
 		return releaseFlags{}, err
@@ -106,7 +111,31 @@ func parseReleaseFlags(args []string) (releaseFlags, error) {
 	if notesFileSet && noAI {
 		return releaseFlags{}, fmt.Errorf("can't combine --notes-file with --no-ai")
 	}
-	return releaseFlags{Bump: bump, SetVersion: setVersion, Yes: yes, Plain: plain, NoAI: noAI, AutoStash: autoStash, AnyBranch: anyBranch, DryRun: dryRun, NotesFile: notesFile, NotesFileSet: notesFileSet}, nil
+	if fromPreview {
+		if err := refuseBesidePreview(dryRun, notesFileSet, noAI); err != nil {
+			return releaseFlags{}, err
+		}
+	}
+	return releaseFlags{Bump: bump, SetVersion: setVersion, Yes: yes, Plain: plain, NoAI: noAI, AutoStash: autoStash, AnyBranch: anyBranch, DryRun: dryRun, NotesFile: notesFile, NotesFileSet: notesFileSet, FromPreview: fromPreview}, nil
+}
+
+// refuseBesidePreview fails --from-preview beside the first of the flags given that
+// would change what it ships: a dry run ships nothing, and a notes file and --no-ai
+// each pick other notes than the preview's.
+func refuseBesidePreview(dryRun, notesFile, noAI bool) error {
+	for _, f := range []struct {
+		given bool
+		name  string
+	}{
+		{dryRun, "--dry-run"},
+		{notesFile, "--notes-file"},
+		{noAI, "--no-ai"},
+	} {
+		if f.given {
+			return fmt.Errorf("can't combine --from-preview with %s", f.name)
+		}
+	}
+	return nil
 }
 
 // resolveVersionSelection enforces the version-selection rules and returns the

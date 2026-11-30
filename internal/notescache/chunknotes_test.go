@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"mint/internal/notes"
 	"mint/internal/notescache"
 )
 
@@ -66,11 +67,12 @@ func TestChunkNotes_Save_SavedFileOutlivesTheNoteCachePrune(t *testing.T) {
 		t.Fatalf("Save returned unexpected error: %v", err)
 	}
 	cache := notescache.NewStore(filepath.Join(userCache, "mint", "cache"), func() time.Time { return fixedClock })
-	if err := cache.Write(root, "keep", "previewed body", nil); err != nil {
+	keep := notescache.Inputs{Diff: "diff", Version: "1.4.0", Instructions: "prompt"}
+	if err := cache.Write(root, keep, notescache.Entry{Body: "previewed body", Kind: notes.KindNormalAI}); err != nil {
 		t.Fatalf("cache Write returned unexpected error: %v", err)
 	}
 
-	cache.Prune(root, "keep")
+	cache.Prune(root, keep.Key())
 
 	if got := readFile(t, path); got != "- saved notes" {
 		t.Errorf("saved file after the cache prune = %q, want it untouched", got)

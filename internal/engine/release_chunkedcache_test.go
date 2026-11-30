@@ -194,7 +194,9 @@ func TestRelease_RegenOnNotesReusedFromAChunkedRunAbortedAtTheReviewGate_MakesOn
 	}
 }
 
-func TestRelease_ChunkedEntryOlderThanTheTTL_IsNotOfferedAndTheNotesAreWrittenAfresh(t *testing.T) {
+// An entry never expires: a day after the dry run its notes are still offered, and
+// writing them afresh replaces the entry, part notes and all.
+func TestRelease_ChunkedEntryADayOld_IsStillOfferedAndWritingAfreshReplacesIt(t *testing.T) {
 	t.Parallel()
 
 	repo := newChunkedCacheRepo(t)
@@ -207,22 +209,22 @@ func TestRelease_ChunkedEntryOlderThanTheTTL_IsNotOfferedAndTheNotesAreWrittenAf
 	seedFourPartNotes(f, diff)
 	seedRecordTagPush(f, repo.root)
 	f.Seed("gh", runner.Result{}, nil)
-	rec := &presentertest.RecordingPresenter{}
-	expired := cacheWriteClock.Add(notescache.TTL + time.Minute)
+	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes, presenter.ChoiceRegen, presenter.ChoiceYes}}
+	later := cacheWriteClock.Add(24 * time.Hour)
 
-	if err := engine.Release(t.Context(), repo.deps(rec, f, fresh, expired), priorTagNormalAIOptions()); err != nil {
+	if err := engine.Release(t.Context(), repo.deps(rec, f, fresh, later), priorTagNormalAIOptions()); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
-	if got := gateQuestions(rec); slices.Contains(got, reuseQuestion) {
-		t.Errorf("gates asked %q, want no cached-notes prompt for an expired entry", got)
+	if got := gateQuestions(rec); !slices.Contains(got, reuseQuestion) {
+		t.Errorf("gates asked %q, want the cached-notes prompt for a day-old entry", got)
 	}
 	if got := len(fresh.prompts); got != 5 {
 		t.Errorf("AI calls = %d, want four chunk calls and the merge", got)
 	}
 	entry := repo.entry(t, diff)
-	if entry.Body != freshBody || !entry.WrittenAt.Equal(expired) {
-		t.Errorf("cache entry = (%q, %v), want the fresh notes written at %v", entry.Body, entry.WrittenAt, expired)
+	if entry.Body != freshBody || !entry.WrittenAt.Equal(later) {
+		t.Errorf("cache entry = (%q, %v), want the fresh notes written at %v", entry.Body, entry.WrittenAt, later)
 	}
 	raw := readFileString(t, filepath.Join(repo.cacheDir(diff), cachedKey(diff, "1.2.4")+".json"))
 	if strings.Contains(raw, "dry notes") || !strings.Contains(raw, "fresh notes for part 4 of 4") {

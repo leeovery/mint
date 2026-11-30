@@ -422,6 +422,25 @@ var railRuns = map[string]railRun{
 		w.published(ScriptedOut(railURL + "\n"))
 		return w.release(t, func(o *engine.ReleaseOptions) { o.NotesFile, o.NotesFileSet = notesFile, true })
 	}},
+	// A release of the notes a dry run showed, --from-preview under -y: no check, no AI,
+	// the notes from the preview.
+	"release-from-preview-100": {run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, "", "", true)
+		w.previewed(t, priorTagDiff)
+		seedPriorTagBinding(w.f, w.root, priorTagDiff)
+		w.recorded()
+		w.pushed()
+		w.published(ScriptedOut(railURL + "\n"))
+		return w.release(t, func(o *engine.ReleaseOptions) { o.FromPreview = true })
+	}},
+	// --from-preview over code that changed since the preview: preflight refuses it
+	// before any hook or write, saying how to go on.
+	"release-from-preview-refused-100": {aborted: true, run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, preTagHookConfig, "", true)
+		w.previewed(t, priorTagDiff)
+		seedPriorTagBinding(w.f, w.root, otherDiff)
+		return w.release(t, func(o *engine.ReleaseOptions) { o.FromPreview = true })
+	}},
 	// The exclusion check's pause answered keep, the answer committed.
 	"release-kept-100": {run: func(t *testing.T) (string, error) {
 		w := newRailWorld(t, "", "y\nk\ny\n", false)

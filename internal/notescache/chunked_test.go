@@ -9,6 +9,11 @@ import (
 	"mint/internal/notescache"
 )
 
+var (
+	chunkedInputs = notescache.Inputs{Diff: "chunked diff", Version: "1.2.4", Instructions: "PROMPT"}
+	singleInputs  = notescache.Inputs{Diff: "single diff", Version: "1.2.4", Instructions: "PROMPT"}
+)
+
 // mergeInputsOf decodes doc into the merge inputs a chunked run would have kept.
 func mergeInputsOf(t *testing.T, doc string) notes.MergeInputs {
 	t.Helper()
@@ -26,12 +31,12 @@ func TestStore_LookupOfAChunkedEntry_ReturnsItsMergeInputsWithItsBody(t *testing
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 	merge := mergeInputsOf(t, `{"instructions":"PROMPT","change_map":"MAP","part_notes":["- part 1","- part 2","- part 3"]}`)
 
-	if err := store.Write(repoRoot, "chunked", "merged body", &merge); err != nil {
+	if err := store.Write(repoRoot, chunkedInputs, notescache.Entry{Body: "merged body", Merge: &merge, Kind: notes.KindNormalAI}); err != nil {
 		t.Fatalf("Write returned unexpected error: %v", err)
 	}
-	entry, found, err := store.Lookup(repoRoot, "chunked")
+	entry, found, err := store.Lookup(repoRoot, chunkedInputs.Key())
 	if err != nil || !found {
-		t.Fatalf("Lookup = (found %v, err %v), want a live entry", found, err)
+		t.Fatalf("Lookup = (found %v, err %v), want the entry", found, err)
 	}
 
 	if entry.Body != "merged body" {
@@ -56,12 +61,12 @@ func TestStore_LookupOfASinglePassEntry_CarriesNoMergeInputs(t *testing.T) {
 	repoRoot := t.TempDir()
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 
-	if err := store.Write(repoRoot, "single", "single-pass body", nil); err != nil {
+	if err := store.Write(repoRoot, singleInputs, notescache.Entry{Body: "single-pass body", Kind: notes.KindNormalAI}); err != nil {
 		t.Fatalf("Write returned unexpected error: %v", err)
 	}
-	entry, found, err := store.Lookup(repoRoot, "single")
+	entry, found, err := store.Lookup(repoRoot, singleInputs.Key())
 	if err != nil || !found {
-		t.Fatalf("Lookup = (found %v, err %v), want a live entry", found, err)
+		t.Fatalf("Lookup = (found %v, err %v), want the entry", found, err)
 	}
 
 	if entry.Merge != nil {

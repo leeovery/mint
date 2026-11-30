@@ -84,20 +84,28 @@ func (r releasePlan) stages() presenter.Plan {
 }
 
 // notesRoute is the notes path a release will take, as far as it is known before the
-// notes stage: its plan detail, and whether the exclusion check runs on it. A diff
-// that turns out empty, or a keep list covering every path, still skips the check,
-// whose node is then settled saying so.
+// notes stage: its plan detail, whether the exclusion check runs on it, and whether it
+// ships the preview --from-preview bound. A diff that turns out empty, or a keep list
+// covering every path, still skips the check, whose node is then settled saying so.
 type notesRoute struct {
 	detail string
 	checks bool
+	bound  bool
 }
 
+// previewSource is where a bound preview's notes come from, as the plan and the notes
+// stage name it.
+const previewSource = "from the preview"
+
 // releaseNotesRoute follows the notes precedence over what it is decided by before
-// any diff is read; overridden is a test's injected body, which takes no path.
-func releaseNotesRoute(state notes.SelectState, overridden bool) notesRoute {
+// any diff is read; overridden is a test's injected body, which takes no path, and
+// bound a preview --from-preview bound, which takes none of the precedence's.
+func releaseNotesRoute(state notes.SelectState, overridden, bound bool) notesRoute {
 	switch {
 	case overridden:
 		return notesRoute{}
+	case bound:
+		return notesRoute{detail: previewSource, bound: true}
 	case state.Supplied != nil:
 		return notesRoute{detail: "from the notes file"}
 	case state.FirstRelease:
@@ -107,6 +115,30 @@ func releaseNotesRoute(state notes.SelectState, overridden bool) notesRoute {
 	default:
 		return notesRoute{detail: "written by the AI", checks: true}
 	}
+}
+
+// settle narrates stage's success over a body of kind, notesFile's for a supplied one:
+// a bound preview's names the preview in both modes, as nothing on the run wrote it.
+func (r notesRoute) settle(stage *notesStage, kind notes.Kind, notesFile string) {
+	if r.bound {
+		stage.stage.done(previewSource)
+		return
+	}
+	stage.doneFrom(kind, notesFile)
+}
+
+// reviewGate is the review gate for a body of kind on this route: the four-choice
+// y/n/e/r gate for the AI's notes the run wrote (the one body with an AI to
+// regenerate), and the y/n/e gate for every other — offering `r` there would be
+// meaningless (no AI to nudge), would contradict --no-ai, and on a bound preview
+// would write notes nobody previewed.
+func (r notesRoute) reviewGate(kind notes.Kind) presenter.Gate {
+	gate := FirstReleaseReviewGate()
+	if kind == notes.KindNormalAI && !r.bound {
+		gate = presenter.ReleaseReviewGate()
+	}
+	gate.Stage = stageNotes
+	return gate
 }
 
 // hookDetail is a hook's commands as its node shows them, joined as they run: each

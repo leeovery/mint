@@ -179,7 +179,7 @@ func TestUsageTexts_CoverTheirFlagSets(t *testing.T) {
 		usage string
 		flags []string
 	}{
-		{"release", releaseUsage, []string{"--patch", "--minor", "--major", "--set-version", "--dry-run", "--yes", "--no-ai", "--notes-file", "--autostash", "--any-branch", "--plain"}},
+		{"release", releaseUsage, []string{"--patch", "--minor", "--major", "--set-version", "--dry-run", "--from-preview", "--yes", "--no-ai", "--notes-file", "--autostash", "--any-branch", "--plain"}},
 		{"regenerate", regenerateUsage, []string{"--source", "--notes-file", "--target", "--all", "--yes", "--plain"}},
 		{"commit", commitUsage, []string{"--all", "--add-all", "--push", "--yes", "--no-ai", "--plain"}},
 		{"init", initUsage, []string{"--force", "--plain"}},

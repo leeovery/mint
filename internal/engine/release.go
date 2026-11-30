@@ -209,13 +209,16 @@ type ReleaseDeps struct {
 	// transport configured by the loaded schema.
 	Transport notes.Transport
 	// NoteCache is the note-cache seam, written and read by dry and real runs alike. A
-	// run that generates AI notes writes the body, with a chunked run's merge inputs,
-	// keyed by a hash of (the post-diff_exclude diff + the computed version + the
-	// resolved prompt/context) with a TTL stamp. A later run recomputes the SAME key and
-	// Looks it up: a live (within-TTL) match reuses the exact bytes and SKIPS the notes calls, and
-	// `r` on reused chunked notes re-merges the cached part notes; a miss (or an expired
-	// entry) regenerates. When nil both the write and the reuse lookup are skipped (the
-	// run always generates); production wires a user-cache-dir notescache.Store.
+	// dry run writes whatever notes it shows, of any kind but a supplied body's, and a
+	// real run the AI's notes it writes, each with its kind and a chunked run's merge
+	// inputs, keyed by a hash of (the post-diff_exclude diff + the computed version +
+	// the resolved prompt/context). A later run recomputes the SAME key and Looks it up,
+	// however old the entry: a match of the AI's notes reuses the exact bytes and SKIPS
+	// the notes calls, and `r` on reused chunked notes re-merges the cached part notes;
+	// a miss regenerates. --from-preview ships a match of any kind, and refuses a miss.
+	// When nil both the write and the reuse lookup are skipped (the run always
+	// generates, and --from-preview finds no preview); production wires a
+	// user-cache-dir notescache.Store.
 	NoteCache NoteCache
 	// ChunkNotes keeps a failed chunked notes run's finished chunk notes, so the
 	// failure can name the file they were saved to. When nil none are kept.
@@ -272,33 +275,34 @@ type NoteCache interface {
 	NoteCacheReader
 }
 
-// NoteCacheWriter is the engine's note-cache WRITE seam: it persists a generated note
-// body, with the merge inputs of the chunked run that wrote it, under a precomputed
-// key, scoped to a repo root, with its own TTL stamp. It is defined HERE (the
-// consumer) per the accept-interfaces convention; notescache.Store satisfies it.
+// NoteCacheWriter is the engine's note-cache WRITE seam: it persists a note body, its
+// kind and the merge inputs of the chunked run that wrote it, under the key of the
+// inputs it was keyed on, scoped to a repo root. It is defined HERE (the consumer) per
+// the accept-interfaces convention; notescache.Store satisfies it.
 type NoteCacheWriter interface {
-	// Write persists body and merge, nil for notes a single pass wrote, under key for
-	// repoRoot. A non-nil error means the cache entry could not be written; the run
-	// warns and carries on.
-	Write(repoRoot, key, body string, merge *notes.MergeInputs) error
+	// Write persists entry under the key of in for repoRoot, recording what in holds.
+	// A non-nil error means the cache entry could not be written; the run warns and
+	// carries on.
+	Write(repoRoot string, in notescache.Inputs, entry notescache.Entry) error
 	// Prune deletes every cached note for repoRoot except keepKey's, bounding the
 	// per-project cache to the current diff's note so stale entries never accumulate.
 	// Best-effort housekeeping — there is no error to handle (a leftover entry is
-	// harmless; the cache is only an optimization).
+	// harmless).
 	Prune(repoRoot, keepKey string)
 }
 
 // NoteCacheReader is the engine's note-cache REUSE seam: it looks up previously
-// written notes by their precomputed key, reporting found ONLY for a
-// live (within-TTL) entry. The TTL check lives behind the seam (the store owns the
-// clock), so an EXPIRED entry yields found=false and the real run regenerates rather
-// than ever reusing a stale preview. It is defined HERE (the consumer) per the
-// accept-interfaces convention; notescache.Store satisfies it.
+// written notes by their precomputed key, and says why a lookup missed. It is defined
+// HERE (the consumer) per the accept-interfaces convention; notescache.Store satisfies
+// it.
 type NoteCacheReader interface {
-	// Lookup returns the cached entry for (repoRoot, key) and whether a FRESH one
-	// exists. found is true ONLY for an entry within TTL; an absent or expired entry is
-	// (zero, false, nil). A non-nil error is a genuine read/decode failure.
+	// Lookup returns the cached entry for (repoRoot, key) and whether one exists; an
+	// absent entry is (zero, false, nil). A non-nil error is a genuine read/decode
+	// failure.
 	Lookup(repoRoot, key string) (notescache.Entry, bool, error)
+	// Explain says why no entry for repoRoot is keyed on in, measured against the
+	// newest entry, which it returns too.
+	Explain(repoRoot string, in notescache.Inputs) (notescache.Miss, notescache.Entry)
 }
 
 // ReleaseOptions carries the per-run parsed inputs. Bump selects the version
@@ -394,10 +398,21 @@ type ReleaseOptions struct {
 	// run NEVER reaches the lock-resilient Mutator and the repo is byte-for-byte
 	// unchanged (this guarantee now holds for the --autostash combo too). The -d/--dry-run
 	// flag is wired in production (cmd/mint) and sets this field. Outside the repo, a
-	// dry run still writes the AI note it previews to the user-level dry-run cache, so
-	// the following real run can reuse it, and a failed chunked run's finished chunk
-	// notes to their file, as a real run does.
+	// dry run still writes the notes it previews, whichever path wrote them, to the
+	// user-level notes cache, so a following real run can reuse the AI's or ship them
+	// with FromPreview, and a failed chunked run's finished chunk notes to their file,
+	// as a real run does. A dry run with NotesFile caches nothing: the file is the
+	// source, and the real run takes it again.
 	DryRun bool
+	// FromPreview is the --from-preview flag: the run ships exactly the notes the last
+	// dry run showed for this repo, or refuses before changing anything. Once mint's
+	// own preflight gates pass, and before the preflight hook, it keys the tree as the
+	// dry run did and looks the notes up: a match is the run's body whatever its kind,
+	// with no AI call and no exclusion check, though pre_tag later changes the diff;
+	// a miss fails preflight naming what changed, with the move to preview again. The
+	// review gate still shows the body, without `r`, and the cached-notes question is
+	// never asked. The CLI refuses it beside DryRun, NotesFile or NoAI.
+	FromPreview bool
 }
 
 // Release runs the Phase 1 first-release spine in strict order and returns nil on
@@ -593,6 +608,15 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		}
 	}
 
+	// --from-preview binds the dry run's notes here: the gates have passed and no hook
+	// has run, so the tree is the one the dry run, which runs none, keyed them on. A
+	// miss fails preflight with nothing to unwind.
+	state := selectState(current, cfg, opts, supplied)
+	preview, err := bindPreview(ctx, deps, root, cfg, state, versionKey, opts)
+	if err != nil {
+		return err
+	}
+
 	// Stage 2 — project preflight hook. After mint's built-in gates pass and BEFORE
 	// any mutation (and before startingHEAD is even captured), the project's optional
 	// preflight hook runs for project-specific gates/validation. An absent or empty
@@ -614,7 +638,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// out now, ahead of the first slow one, in a Quiet plan. The steps plain prints
 	// still follow the notes, where its line has always been.
 	versionDetail := versionPreview(current, next, cfg.Release.TagPrefix, bumpKind)
-	route := releaseNotesRoute(selectState(current, cfg, opts, supplied), opts.NotesBody != "")
+	route := releaseNotesRoute(state, opts.NotesBody != "", preview != nil)
 	branch := pushedBranch(releaseBranch, head, opts.AnyBranch)
 	p.ShowPlan(releasePlan{
 		cfg:       cfg,
@@ -698,7 +722,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	stage := startNotesStage(p, deps.clock())
 	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, tag)
 	answers := &answersCommit{root: root, tag: tag, keepOut: keepOut}
-	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), root, cfg, selectState(current, cfg, opts, supplied), chunkNotes, versionKey, opts, stage, answers)
+	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), root, cfg, state, chunkNotes, versionKey, opts, preview, stage, answers)
 	if answers.landed {
 		made.Commits++
 		answers.position = made.Commits
@@ -731,7 +755,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		}
 	} else {
 		stage.settleUncheckedCheck(route.checks)
-		stage.doneFrom(kind, opts.NotesFile)
+		route.settle(stage, kind, opts.NotesFile)
 		chunkNotes.warnUnsaved(p)
 		if opts.DryRun {
 			stage.warnDryRunFallback(releaseRerun(opts))
@@ -752,7 +776,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// tagging, pushing, or publishing. The working tree is byte-for-byte unchanged
 	// (hooks were skipped-and-reported above; the notes were generated read-only).
 	if opts.DryRun {
-		review := gateForKind(kind)
+		review := route.reviewGate(kind)
 		review.Quiet = true
 		p.PreviewGate(review)
 		return finishDryRun(ctx, deps, cfg, root, versionKey, env)
@@ -763,7 +787,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// why ReleaseReviewGate's wording says "release", not "accept".
 	regens := stage.regens(func(lowerCap int) { hintLowerCap(p, lowerCap) })
 	regen := regens.review(perRunRegenerator(deps, generator, chunkNotes, regens, current.String(cfg.Release.TagPrefix), cfg), chunkNotes)
-	body, err = chunkNotes.reviewGate(ctx, deps, regen, gateForKind(kind), body, versionKey, releaseRerun(opts))
+	body, err = chunkNotes.reviewGate(ctx, deps, regen, route.reviewGate(kind), body, versionKey, releaseRerun(opts))
 	if err != nil {
 		// Unwind, not surfaceAndUnwind: reviewGate surfaces every failure it returns
 		// that needs a StageFailed, input closed at its question or at r's context line
@@ -1158,11 +1182,16 @@ func readNotesFile(path string, set bool) (*string, error) {
 //     selector and returns (opts.NotesBody, opts.NotesKind, nil generator, nil). The
 //     gate's `r` is never reached for the no-AI Kinds these overrides use, so a nil
 //     generator is fine; a normal-AI override test supplies its own deps.Regenerator.
+//   - preview, the dry run's notes --from-preview bound, bypasses the selector the
+//     same way: its body and kind, with no generator, as its gate offers no `r`.
 //   - otherwise the selector is built from deps.Runner (now that root is resolved) and
 //     SelectBody runs the precedence over the run's SelectState.
-func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, chunkNotes *chunkNotesKeeper, versionKey string, opts ReleaseOptions, stage *notesStage, answers *answersCommit) (string, notes.Kind, *notes.Generator, error) {
-	if opts.NotesBody != "" {
+func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, chunkNotes *chunkNotesKeeper, versionKey string, opts ReleaseOptions, preview *notescache.Entry, stage *notesStage, answers *answersCommit) (string, notes.Kind, *notes.Generator, error) {
+	switch {
+	case opts.NotesBody != "":
 		return opts.NotesBody, opts.NotesKind, nil, nil
+	case preview != nil:
+		return preview.Body, preview.Kind, nil, nil
 	}
 
 	// One Assembler (the single git seam) is shared by the Generator and the Selector
@@ -1181,9 +1210,9 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 	// SelectBodyWithReuse runs the precedence and surfaces, for the normal-AI path, the
 	// diff the exclusions and the check's Exclude answers leave + resolved prompt/context
 	// the cache key hashes. After the exclusion check, it consults the reuse hook BEFORE the notes
-	// calls — a live cache match skips them and reuses the cached body. The hook differs
-	// by mode: a real run PROMPTS (use/regenerate) on a match, a dry run reuses SILENTLY
-	// (a dry run asks for nothing).
+	// calls — a cache match of the AI's notes skips them and reuses the cached body. The
+	// hook differs by mode: a real run PROMPTS (use/regenerate) on a match, a dry run
+	// reuses SILENTLY (a dry run asks for nothing).
 	// reuse records that the body came from the cache, so the write below skips a no-op
 	// re-write, and keeps a chunked entry's merge inputs for the gate's `r`.
 	reused := false
@@ -1195,22 +1224,29 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 	if err != nil {
 		return "", kind, nil, err
 	}
-	// Cache a freshly-generated, cacheable (normal-AI) body so a LATER run for the SAME
-	// diff can reuse it (a dry run caches its preview so a following real run reuses it).
-	// A reused body is already cached, so it is not re-written; a write failure is
-	// warn-only (the cache is an optimization, never load-bearing).
-	if cacheInputs.Cacheable && deps.NoteCache != nil {
-		key := notescache.Key(cacheInputs.Diff, versionKey, cacheInputs.Instructions)
-		if !reused {
-			if werr := deps.NoteCache.Write(root, key, body, chunkNotes.merged); werr != nil {
-				warnNoteCacheFailed(deps.Presenter, werr)
-			}
-		}
-		// Housekeeping: keep only the current diff's note, pruning entries left by earlier
-		// runs (older diffs/versions) so the per-project cache never accumulates.
-		deps.NoteCache.Prune(root, key)
+	if cacheInputs.Cacheable {
+		in := notescache.Inputs{Diff: cacheInputs.Diff, Version: versionKey, Instructions: cacheInputs.Instructions}
+		cacheShown(deps, root, in, notescache.Entry{Body: body, Kind: kind, Merge: chunkNotes.merged}, reused, opts.DryRun)
 	}
 	return body, kind, generator, nil
+}
+
+// cacheShown caches entry, the notes a run shows, under the key of in, so a later run
+// keyed on the same inputs can reuse them: a dry run's of any kind, so --from-preview
+// can ship whatever it previewed, and a real run's only the AI's, so its --no-ai or
+// fallback body never takes a preview's place. Notes the cache gave (reused) are not
+// written again, and a failed write only warns. Either way the cache keeps no other
+// entry of root's, so it holds the notes of the latest run that cached any.
+func cacheShown(deps ReleaseDeps, root string, in notescache.Inputs, entry notescache.Entry, reused, dryRun bool) {
+	if deps.NoteCache == nil || !dryRun && entry.Kind != notes.KindNormalAI {
+		return
+	}
+	if !reused {
+		if err := deps.NoteCache.Write(root, in, entry); err != nil {
+			warnNoteCacheFailed(deps.Presenter, err)
+		}
+	}
+	deps.NoteCache.Prune(root, in.Key())
 }
 
 // exclusionCheck is the release's exclusion check, pausing on its suggestions on an
@@ -1492,19 +1528,21 @@ func describeMatches(m notes.Matches) string {
 // (the post-diff_exclude diff + the bare version + the resolved prompt/context) and
 // Looks it up:
 //
-//   - a clean MISS, an expired entry, or a READ/DECODE error (Lookup found=false, or a
-//     non-nil err from a corrupt/partial entry or a permissions glitch) → return
-//     reused=false so the selector regenerates fresh via the AI. There is nothing to
-//     reuse, so this is SILENT — the "generating release notes…" spinner is the only
-//     narration needed (a changed diff is self-evident: the code changed). A stale or
-//     corrupt body is never shipped (the AI regenerates; the fresh write overwrites a
-//     corrupt entry). The cache is purely an optimization, so a read failure must NEVER
-//     abort the release.
-//   - a live (within-TTL) match → hand the entry to reuse and return its body, so the
-//     selector SKIPS the notes calls. The two modes differ ONLY here: a real run PROMPTS first
-//     (use/regenerate — the spinner is suspended around reuseConfirmGate, so "regenerate"
-//     re-runs the AI under a live spinner; under -y the gate auto-accepts "use"), while a
-//     dry run reuses SILENTLY (a dry run asks for nothing — it is a no-action preview).
+//   - a clean MISS, an entry of another kind than the AI's (a --no-ai or fallback
+//     preview's commit subjects, keyed as the AI's notes are), or a READ/DECODE error
+//     (Lookup found=false, or a non-nil err from a corrupt/partial entry or a
+//     permissions glitch) → return reused=false so the selector regenerates fresh via
+//     the AI. There is nothing to reuse, so this is SILENT — the "generating release
+//     notes…" spinner is the only narration needed (a changed diff is self-evident: the
+//     code changed). A stale, corrupt or non-AI body is never shipped as the AI's (the
+//     AI regenerates; the fresh write overwrites the entry). The cache is purely an
+//     optimization here, so a read failure must NEVER abort the release.
+//   - a match of the AI's notes, however old → hand the entry to reuse and return its
+//     body, so the selector SKIPS the notes calls. The two modes differ ONLY here: a
+//     real run PROMPTS first (use/regenerate — the spinner is suspended around
+//     reuseConfirmGate, so "regenerate" re-runs the AI under a live spinner; under -y
+//     the gate auto-accepts "use"), while a dry run reuses SILENTLY (a dry run asks for
+//     nothing — it is a no-action preview).
 func cacheReuse(deps ReleaseDeps, root, versionKey string, dryRun bool, reuse func(notescache.Entry)) notes.ReuseFunc {
 	// Guard: a nil NoteCache (no cache wired) yields a nil hook — always generate.
 	if deps.NoteCache == nil {
@@ -1513,10 +1551,10 @@ func cacheReuse(deps ReleaseDeps, root, versionKey string, dryRun bool, reuse fu
 	return func(diff, instructions string) (string, bool, error) {
 		key := notescache.Key(diff, versionKey, instructions)
 		entry, found, err := deps.NoteCache.Lookup(root, key)
-		if err != nil || !found {
+		if err != nil || !found || entry.Kind != notes.KindNormalAI {
 			return "", false, nil
 		}
-		// A live entry matches this exact diff. A dry run reuses it without asking — a
+		// The AI's notes for this exact diff. A dry run reuses them without asking — a
 		// preview prompts for nothing.
 		if dryRun {
 			reuse(entry)
@@ -1874,8 +1912,9 @@ func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, roo
 		// diff_exclude (the normal case) — reuse holds even though this hook is skipped.
 		// If a pre_tag hook changes a NON-excluded (real source) path, the dry-run
 		// (hook-skipped) and real (post-hook) diffs genuinely differ, so the key
-		// correctly misses and the real run regenerates. The cache WRITE happens at the
-		// dry-run boundary (finishDryRun), not here.
+		// correctly misses and the real run regenerates, unless it runs --from-preview,
+		// which bound the notes before this hook ran. The cache WRITE happens in
+		// resolveBody, not here.
 		reportHookSkipped(deps.Presenter, "pre_tag")
 		return false, nil
 	}
@@ -2236,20 +2275,6 @@ func reviewGate(ctx context.Context, deps ReleaseDeps, regen reviewRegen, gate p
 	}
 }
 
-// gateForKind selects the review-gate variant for the precedence path that
-// produced the body: notes.KindNormalAI gets the four-choice y/n/e/r gate (the one
-// path with an AI to regenerate), and EVERY other Kind gets the y/n/e gate with no
-// `r` — offering `r` there would be meaningless (no AI to nudge) and, under --no-ai,
-// would contradict the flag.
-func gateForKind(kind notes.Kind) presenter.Gate {
-	gate := FirstReleaseReviewGate()
-	if kind == notes.KindNormalAI {
-		gate = presenter.ReleaseReviewGate()
-	}
-	gate.Stage = stageNotes
-	return gate
-}
-
 // regenerateBody runs the `r` regenerate step and returns the regenerated body.
 // It reads a one-time context line via the presenter's AskLine input seam (the
 // engine NEVER reads stdin directly), an EMPTY answer being legal (regenerate with
@@ -2410,8 +2435,9 @@ func warnPostReleaseFailed(p presenter.Presenter, cause error) {
 
 // warnNoteCacheFailed emits the warn-only notice when the dry-run note cache write
 // fails: the preview was already shown and the dry run made no destructive change,
-// so the run still finishes successfully — the only consequence is that the
-// subsequent real run regenerates the notes instead of reusing the cached preview.
+// so the run still finishes successfully — the only consequence is that a later
+// real run finds no cached notes: it regenerates them, or under --from-preview
+// refuses.
 func warnNoteCacheFailed(p presenter.Presenter, cause error) {
 	p.Warn(presenter.Warning{
 		Label:   dryRunLabel,
