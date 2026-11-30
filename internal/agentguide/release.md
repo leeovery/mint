@@ -27,7 +27,7 @@ Changes are worth releasing once they've landed on the release branch and matter
 
 Read `./release` first. It is the project's script: it runs `mint release` with the flags you pass, but may run steps of its own before that. Use `./release` where it exists, and `mint release` only where the repo has none.
 
-Where `./release` does something before mint starts that needs a terminal, such as unlocking a keychain, you can't release: the person does.
+Where `./release` does something before mint starts that needs a terminal, such as unlocking a keychain, you can't release: the person does. You can still preview, as a dry run runs no hooks: run `mint release <bump> --dry-run --plain` directly.
 
 ### Choosing the version
 
@@ -53,9 +53,9 @@ Never edit the version file or `CHANGELOG.md` for a release: mint writes both. A
 
 ### Releasing after a preview
 
-1. Run `./release -m --dry-run`. It runs mint's checks, except gh's sign-in, and has the AI write the notes, then shows the version, the plan and the notes. It changes nothing, runs no hooks and asks nothing, so it needs no `-y`.
+1. Run `./release -m --dry-run --plain`. It runs mint's checks, except gh's sign-in, and has the AI write the notes, then shows the version, the plan and the notes. It changes nothing, runs no hooks and asks nothing, so it needs no `-y`. `--plain` prints the notes exactly as they would ship: they are the lines between `--- release notes v<version> ---` and `--- end notes ---`, not including those two. Without it, a shell with a terminal gets mint's drawn view, which reshapes the notes for display.
 2. Show the person the version and the notes as mint wrote them.
-3. On their yes, write the notes they approved, as shown or as they changed them, to a file outside the repo. Release with the same bump plus `--notes-file <file> -y`: `./release -m --notes-file <file> -y`. mint ships that file's text as it is, and calls no AI, so the notes that ship are the notes the person saw.
+3. On their yes, write those lines, as shown or as the person changed them, to a file outside the repo. Release with the same bump plus `--notes-file <file> -y`: `./release -m --notes-file <file> -y`. mint ships that file's text as it is, and calls no AI, so the notes that ship are the notes the person saw.
 
 ### While it runs
 
@@ -95,4 +95,4 @@ It has no dry run. A changelog rewrite commits `CHANGELOG.md` and pushes it.
 
 ## Reading what mint says
 
-Without a terminal, mint writes plain text, as `--plain` does at one. Exit 0 means the release happened, though it may carry a warning from after the push; 1 is a failure or a refusal, and 2 means the command was wrong. `mint release --help` and `mint release regenerate --help` list every flag.
+Without a terminal, mint writes plain text, as `--plain` does at one. Exit 0 means it finished. For a real release, that means the release happened, though it may carry a warning from after the push; for a dry run, that nothing changed. 1 is a failure or a refusal, and 2 means the command was wrong. `mint release --help` and `mint release regenerate --help` list every flag.

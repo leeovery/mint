@@ -8,18 +8,21 @@
 - `-a` adds the changes to tracked files, as `git commit -a` does.
 - `-A` adds everything, untracked files too, as `git add -A` does.
 
-`-a` and `-A` take every change in the tree, the person's included, so use them only when the person asks.
+`-a` takes every change to tracked files, and `-A` every change, the person's included, so use them only when the person asks.
 
 mint stages nothing until the message is accepted, so a refusal or a failure leaves the index as it was.
 
 ## Running it
 
-Stage your own files, then commit them:
+Stage your own files, check that nothing else is staged, then commit them:
 
 ```sh
 git add <your files>
+git diff --cached --name-only
 mint commit -y
 ```
+
+With no flag, mint commits the whole index. Where `git diff --cached --name-only` lists files that aren't yours, ask the person before you commit.
 
 An agent's shell usually has no terminal, so without `-y` mint stops at its review and exits 1. Where your shell does have one, mint waits on the review instead. Either way, once the person has asked you to use mint, always pass `-y`. With `-y` it commits the AI's message as written, unseen: where the person wants to see the message first, write the commit yourself.
 

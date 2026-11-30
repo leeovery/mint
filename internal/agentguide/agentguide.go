@@ -14,9 +14,11 @@
 // committing: the bare index names the topics, `release` covers `mint release`
 // and `mint release regenerate`, and `commit` covers `mint commit`. The texts
 // are embedded markdown rather than Go strings because they are prose dense with
-// backticks; the facts they state that live elsewhere in mint (the flags, the
-// unattended-gate message, the first release's versions) are pinned by tripwire
-// tests instead of spliced, so a change to any of them turns a test red.
+// backticks; the facts they quote from elsewhere in mint are pinned by tripwire
+// tests instead of spliced, so a change to any of them turns a test red: each
+// verb's flags (in cmd/mint, against its --help), the unattended-gate message,
+// the versions a first release cuts, the first release's notes body, the
+// behind-remote refusal's "pull and review", and plain's notes delimiters.
 package agentguide
 
 import _ "embed"

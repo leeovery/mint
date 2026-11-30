@@ -1,11 +1,16 @@
 package agentguide_test
 
 import (
+	"bytes"
+	"io"
 	"strings"
 	"testing"
 
 	"mint/internal/agentguide"
+	"mint/internal/preflight"
 	"mint/internal/presenter"
+	"mint/internal/record"
+	"mint/internal/runner"
 	"mint/internal/version"
 )
 
@@ -145,13 +150,45 @@ func TestRelease_PreviewReleasesWithTheApprovedNotesFile(t *testing.T) {
 
 	body := guide(t, agentguide.TopicRelease)
 	for _, want := range []string{
-		"Run `./release -m --dry-run`.",
+		"Run `./release -m --dry-run --plain`.",
+		"`" + notesOpener + "`",
+		"`" + notesCloser + "`",
 		"Release with the same bump plus `--notes-file <file> -y`",
 		"mint ships that file's text as it is, and calls no AI",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("release guide does not say %q", want)
 		}
+	}
+}
+
+// The delimiters the guide tells the agent to cut the notes from.
+const (
+	notesOpener = "--- release notes v<version> ---"
+	notesCloser = "--- end notes ---"
+)
+
+// Plain prints the notes between the delimiters the guide names: renamed
+// delimiters must reword the guide.
+func TestRelease_PlainNotesDelimitersHold(t *testing.T) {
+	t.Parallel()
+
+	const version, body = "1.2.0", "## Features\n\n- a thing"
+	var out bytes.Buffer
+	presenter.NewPlainPresenter(&out, io.Discard).ShowNotes(presenter.Notes{Version: version, Body: body})
+
+	want := strings.Replace(notesOpener, "<version>", version, 1) + "\n" + body + "\n" + notesCloser + "\n"
+	if out.String() != want {
+		t.Errorf("plain notes = %q, want the guide's delimiters around the body: %q", out.String(), want)
+	}
+}
+
+// The first release's body is the one the guide quotes.
+func TestRelease_QuotesTheFirstReleaseBody(t *testing.T) {
+	t.Parallel()
+
+	if want := `"` + record.FirstReleaseBody + `"`; !strings.Contains(guide(t, agentguide.TopicRelease), want) {
+		t.Errorf("release guide does not quote the first release's body %s", want)
 	}
 }
 
@@ -164,11 +201,31 @@ func TestRelease_NeedsABranchNotBehindItsRemote(t *testing.T) {
 	for _, want := range []string{
 		"on the release branch, not behind its remote.",
 		"Your commits needn't be pushed: the release pushes them with the tag.",
-		`Being behind the remote is the person's to settle: mint says "pull and review"`,
+		`Being behind the remote is the person's to settle: mint says "` + pullAndReview + `"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("release guide does not say %q", want)
 		}
+	}
+}
+
+// What the guide quotes mint saying to a branch behind its remote.
+const pullAndReview = "pull and review"
+
+// The remote check says the words the guide quotes: a reworded refusal must
+// reword the guide.
+func TestRelease_QuotesTheBehindRemoteRefusal(t *testing.T) {
+	t.Parallel()
+
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", []string{"rev-list", "--left-right", "--count", "@{u}...HEAD"}, runner.ScriptedCall{Result: runner.Result{Stdout: "1\t0\n"}})
+
+	err := preflight.CheckRemoteSync(t.Context(), r, "main")
+	if err == nil {
+		t.Fatal("CheckRemoteSync passed a branch one commit behind its remote")
+	}
+	if !strings.Contains(err.Error(), pullAndReview) {
+		t.Errorf("CheckRemoteSync's refusal %q no longer says %q: reword the release guide", err, pullAndReview)
 	}
 }
 
@@ -181,7 +238,7 @@ func TestRelease_ExitZeroCanCarryAWarning(t *testing.T) {
 	for _, want := range []string{
 		"the release stands, and the run still exits 0.",
 		"read the output for a warning, not only the exit code",
-		"Exit 0 means the release happened, though it may carry a warning from after the push",
+		"Exit 0 means it finished. For a real release, that means the release happened, though it may carry a warning from after the push; for a dry run, that nothing changed.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("release guide does not say %q", want)
@@ -244,15 +301,18 @@ func TestCommit_LeavesCommittingToTheAgentUnlessAsked(t *testing.T) {
 	}
 }
 
-// -a and -A sweep in the person's changes too, so the guide's example stages the
-// agent's own files and leaves those flags to the person.
+// -a and -A sweep in the person's changes too, and a bare mint commit takes the
+// whole index, so the guide's example stages the agent's own files, checks that
+// nothing else is staged, and leaves those flags to the person.
 func TestCommit_ExampleStagesYourOwnFiles(t *testing.T) {
 	t.Parallel()
 
 	body := guide(t, agentguide.TopicCommit)
 	for _, want := range []string{
-		"git add <your files>\nmint commit -y\n",
-		"`-a` and `-A` take every change in the tree, the person's included, so use them only when the person asks.",
+		"git add <your files>\ngit diff --cached --name-only\nmint commit -y\n",
+		"With no flag, mint commits the whole index.",
+		"lists files that aren't yours, ask the person before you commit.",
+		"`-a` takes every change to tracked files, and `-A` every change, the person's included, so use them only when the person asks.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("commit guide does not say %q", want)

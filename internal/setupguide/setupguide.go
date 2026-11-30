@@ -469,7 +469,8 @@ generator is strictly non-clobbering (mint init skips an existing file unless
 }
 
 // agentFileSection carries the section the agent writes in the repo's CLAUDE.md
-// or AGENTS.md: who releases the repo, recorded once from the person's answer, and
+// or AGENTS.md: who releases the repo, recorded once from the person's answer (the
+// person alone where ./release asks in a terminal before mint starts), and
 // a pointer to `mint agent release`, which carries the flags and the flow so the
 // agent file never goes stale as mint changes. It is written to be re-run: an
 // existing section keeps its recorded choice and is brought up to the template's
@@ -492,10 +493,13 @@ edits the agent file; you do, with the user agreeing. The file calls the user
    keeps both, or neither, ask the user which.
 2. Look for the section headed "## ` + agentguide.SectionHeading + `". Where it is there, it
    records who releases: keep that choice unless the user asks to change it.
-   Where it is not, read what the file already says about releasing. Where it
-   already says who releases, such as "only release when I ask", put that to the
-   user as the proposed answer. Otherwise ask the user who should release this
-   repo from now on:
+   Where it is not, first read ./release, as it stands or as this setup leaves
+   it. Where it asks for something in a terminal before mint starts, such as the
+   keychain unlock the pipeline section puts there, only the user can release:
+   propose the user's line, and say why. Otherwise read what the file already
+   says about releasing. Where it already says who releases, such as "only
+   release when I ask", put that to the user as the proposed answer. Otherwise
+   ask the user who should release this repo from now on:
    - the user (the default): the agent says when a release is due, hands over
      the command, and releases only when asked;
    - the agent, once the user approves the version and notes it shows them;
@@ -513,8 +517,8 @@ The section:
 
     ## ` + agentguide.SectionHeading + `
 
-    This repo releases with mint: ` + "`./release`" + ` runs ` + "`mint release`" + `, passing its
-    flags through. Run ` + "`mint agent release`" + ` before releasing or suggesting a
+    This repo releases with mint: ` + "`./release`" + ` runs ` + "`mint release`" + ` with the
+    flags you pass. Run ` + "`mint agent release`" + ` before releasing or suggesting a
     release, and ` + "`mint agent`" + ` for mint's other guides.
 
     <the line for who releases>

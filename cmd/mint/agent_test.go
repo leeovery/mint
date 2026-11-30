@@ -194,10 +194,15 @@ func flagToken(spelling string) *regexp.Regexp {
 // judge.
 var dashedWord = regexp.MustCompile(`--?[A-Za-z][A-Za-z0-9-]*`)
 
-// guideFlags returns every flag spelling a guide names: a long --flag, or a short
-// -x, each standing as a token of its own, so the "-release" of "pre-release" is
-// no flag.
+// gitCommand finds a git command the guide names, inline in backticks or on a code
+// block's line of its own: its flags are git's, not mint's.
+var gitCommand = regexp.MustCompile("`git [^`]*`|(?m)^git .*$")
+
+// guideFlags returns every flag spelling a guide names outside its git commands: a
+// long --flag, or a short -x, each standing as a token of its own, so the
+// "-release" of "pre-release" is no flag.
 func guideFlags(body string) []string {
+	body = gitCommand.ReplaceAllString(body, "")
 	var flags []string
 	for _, loc := range dashedWord.FindAllStringIndex(body, -1) {
 		if loc[0] > 0 && isWordByte(body[loc[0]-1]) {

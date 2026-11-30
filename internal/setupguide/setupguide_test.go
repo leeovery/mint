@@ -1033,6 +1033,7 @@ func TestGuide_AgentFileSectionNamesTheHeadingAndPointer(t *testing.T) {
 	section := agentFileSection(t)
 	for _, want := range []string{
 		"## " + agentguide.SectionHeading,
+		"This repo releases with mint: `./release` runs `mint release` with the\n    flags you pass.",
 		"Run `mint agent release` before releasing or suggesting a\n    release, and `mint agent` for mint's other guides.",
 		"CLAUDE.md or AGENTS.md, whichever the repo keeps",
 	} {
@@ -1053,8 +1054,9 @@ func TestGuide_ProcedureClosesWithTheFilesToCommit(t *testing.T) {
 	}
 }
 
-// Who releases is the person's answer, defaulting to the person; a recorded
-// answer is kept on a re-run, and mint itself never edits the file.
+// Who releases is the person's answer, defaulting to the person and bound to it
+// where ./release needs a terminal; a recorded answer is kept on a re-run, and
+// mint itself never edits the file.
 func TestGuide_AgentFileSectionAsksWhoReleases(t *testing.T) {
 	t.Parallel()
 
@@ -1064,8 +1066,11 @@ func TestGuide_AgentFileSectionAsksWhoReleases(t *testing.T) {
 		"- the agent, once the user approves",
 		"- the agent, on its own.",
 		"keep that choice unless the user asks to change it",
-		"read what the file already says about releasing",
-		"put that to the\n   user as the proposed answer",
+		"first read ./release, as it stands or as this setup leaves",
+		"Where it asks for something in a terminal before mint starts",
+		"only the user can release:\n   propose the user's line, and say why.",
+		"read what the file already\n   says about releasing",
+		"put that to the user as the proposed answer",
 		"mint itself never",
 		"Never remove it without the",
 	} {
