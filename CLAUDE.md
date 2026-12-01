@@ -67,3 +67,13 @@ golangci-lint run     # must report 0 issues
 ## Comments
 
 The codebase carries heavy WHY-comments: they state contracts, invariants, and the reasoning the code can't show. Keep them TRUE TO AS-BUILT — when behaviour changes, the comment changes in the same commit. Never leave scope/phase claims that contradict the shipped code.
+
+## Releasing with mint
+
+This repo releases with mint: `./release` runs `mint release` with the
+flags you pass. Run `mint agent release` before releasing or suggesting a
+release, and `mint agent` for mint's other guides.
+
+The person releases this repo. When changes worth releasing have
+landed, say so and hand over the release command. Release only when the
+person asks you to.
