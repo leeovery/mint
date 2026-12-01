@@ -14,4 +14,4 @@
  ○  push
  ○  publish
  ┆
- ◇  v1.3.0                                                                              0s / ~4m 03s
+ ◇  v1.3.0                                                                              0s / ~4m 02s
