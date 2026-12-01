@@ -35,4 +35,4 @@ post_release = ['press run publish "$MINT_NEW_VERSION"']
 [release]
 # Recorded by mint's exclusion check: paths answered Exclude at a release's
 # pauses, kept out of the release-notes diff only.
-diff_exclude = ["*_test.go", ".worktreeinclude", "CLAUDE.md", "internal/presenter/presentertest/", "internal/runner/fake_runner.go", "internal/runner/deadline_recording_runner.go", "design/", "demo/", "art/", "internal/presenter/frametest/", "internal/ptytest/", ".gitignore", "go.sum", "internal/engine/testdata/", "internal/presenter/rail/testdata/", "internal/presenter/testdata/", "internal/commit/testdata/", "release", "scripts/", ".press.toml"]
+diff_exclude = ["*_test.go", "CLAUDE.md", "internal/presenter/presentertest/", "internal/runner/fake_runner.go", "internal/runner/deadline_recording_runner.go", "design/", "demo/", "art/", "internal/presenter/frametest/", "internal/ptytest/", ".gitignore", "go.sum", "internal/engine/testdata/", "internal/presenter/rail/testdata/", "internal/presenter/testdata/", "internal/commit/testdata/", "release", ".press.toml"]
