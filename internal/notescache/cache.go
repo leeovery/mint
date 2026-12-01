@@ -1,8 +1,8 @@
 // Package notescache is mint's notes cache, which holds two things per repo.
 //
 // The REUSE CACHE holds the AI's notes: Write persists the notes the AI wrote on a dry
-// or real run, and Lookup lets a later run for the same inputs reuse the exact bytes,
-// so a real run that follows a dry run can offer what was previewed. Its KEY is a hash
+// or real run, and Lookup lets a later real run for the same inputs reuse the exact
+// bytes, so a real run that follows a dry run can offer what was previewed. Its KEY is a hash
 // of (the post-diff_exclude diff fed to the AI + the computed next version + the
 // resolved prompt/[release].context) — deliberately NOT the HEAD sha, because a
 // pre_tag hook can move HEAD between the dry run and the real run without changing

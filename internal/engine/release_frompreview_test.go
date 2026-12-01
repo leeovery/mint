@@ -928,7 +928,7 @@ func TestRelease_FromPreview_ADryRunFailingAtTheAICall_LeavesNoPreview(t *testin
 			t.Parallel()
 
 			repo := newPreviewRepo(t, previewHooksConfig)
-			// A --no-ai preview leaves the reuse cache empty, so the next dry run calls the AI.
+			// The --no-ai preview gives the record a body this dry run's clear must remove.
 			repo.preview(t, noAIOptions(), &previewAI{body: "never"}, noAIPreview(repo.root, commitSubjects))
 			opts := priorTagNormalAIOptions()
 			opts.DryRun = true
@@ -1020,6 +1020,7 @@ func TestRelease_FromPreview_ADryRunThatCantKeepItsPreview_WarnsWhatIsLeft(t *te
 			if got := warnings(rec); !slices.Equal(got, tc.want) {
 				t.Errorf("warnings = %+v, want %+v", got, tc.want)
 			}
+			assertWarnedAfterTheHeader(t, rec)
 			left := ""
 			if p, found := repo.recorded(t); found {
 				left = p.Body
@@ -1054,6 +1055,29 @@ func TestRelease_FromPreview_NoCacheDirectory(t *testing.T) {
 		want := []presenter.Warning{{Label: "dry-run", Message: "mint has no cache directory, so this preview can't be kept for --from-preview"}}
 		if got := warnings(rec); !slices.Equal(got, want) {
 			t.Errorf("warnings = %+v, want %+v", got, want)
+		}
+		assertWarnedAfterTheHeader(t, rec)
+	})
+
+	// A --notes-file dry run never keeps a preview, cache or not, so it has nothing to
+	// warn of.
+	t.Run("a --notes-file dry run doesn't warn", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newPreviewRepo(t, "")
+		f := runner.NewFakeRunner()
+		seedPriorTagReadGates(f, repo.root, "main")
+		rec := &presentertest.RecordingPresenter{}
+		deps := repo.deps(rec, f, &previewAI{body: "never"}, cacheWriteClock)
+		deps.NoteCache = nil
+		opts := notesFileOptions(writeNotesFile(t, t.TempDir(), "NOTES.md", "## Hand-written\n"))
+		opts.DryRun = true
+
+		if err := engine.Release(t.Context(), deps, opts); err != nil {
+			t.Fatalf("dry-run Release returned unexpected error: %v", err)
+		}
+		if got := warnings(rec); len(got) != 0 {
+			t.Errorf("warnings = %+v, want none", got)
 		}
 	})
 
@@ -1171,6 +1195,16 @@ func TestRelease_TheLatestDryRunsNotes_AreWhatARealRunAndFromPreviewGet(t *testi
 			t.Errorf("tag annotation body = %q, want the second dry run's notes %q", got, latestBody)
 		}
 	})
+}
+
+// assertWarnedAfterTheHeader fails t unless the run's first warning comes after its
+// header, where a warning can draw.
+func assertWarnedAfterTheHeader(t *testing.T, rec *presentertest.RecordingPresenter) {
+	t.Helper()
+	header, warned := indexOfKind(rec, presentertest.KindRunStarted), indexOfKind(rec, presentertest.KindWarn)
+	if header < 0 || warned < header {
+		t.Errorf("first warning at event %d, header at %d; want the warning after the header", warned, header)
+	}
 }
 
 func nextMovesOf(rec *presentertest.RecordingPresenter) []presenter.NextMoves {

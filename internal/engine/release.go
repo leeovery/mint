@@ -415,9 +415,10 @@ type ReleaseOptions struct {
 	// always afresh as a dry run never reuses cached notes, so a following real run can
 	// reuse them, the notes it shows, whichever path wrote them but a supplied body, as
 	// the preview record FromPreview ships, and a failed chunked run's finished chunk
-	// notes to their file, as a real run does. It clears the
-	// preview record once the repo root is resolved, before any later step can fail,
-	// so one that shows a NotesFile body or fails before showing notes leaves none.
+	// notes to their file, as a real run does. It clears the preview record once the
+	// repo root is resolved, before any later step can fail, so where the clear
+	// succeeds one that shows a NotesFile body or fails before showing notes leaves
+	// none.
 	DryRun bool
 	// FromPreview is the --from-preview flag: the run ships exactly the notes the last
 	// dry run showed for this repo, or refuses before changing anything. Once the
@@ -495,8 +496,8 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		return surface(p, "preflight", err)
 	}
 	// A dry run clears the last preview as soon as it has the root, all the clear
-	// needs, so one that fails at any later step leaves none behind.
-	keeper := startPreview(deps, root, opts.DryRun)
+	// needs, so where the clear succeeds one that fails at any later step leaves none.
+	keeper := startPreview(deps, root, opts.DryRun, supplied != nil)
 
 	keepOut, err := notesExclusion(ctx, deps.Runner, root, notesPath)
 	if err != nil {

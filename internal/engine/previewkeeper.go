@@ -7,25 +7,32 @@ import (
 )
 
 // previewKeeper is a dry run's hold on its repo's preview record: it clears the record
-// as the run starts and records the notes the run shows. It is nil for a real run,
+// as the run starts, where the clear succeeds, and records the notes the run shows. It is nil for a real run,
 // which never touches the record.
 type previewKeeper struct {
 	// store is nil where mint has no cache directory, so no preview can be kept.
 	store PreviewRecord
 	root  string
+	// supplied is a --notes-file dry run's, which keeps no preview, cache or not.
+	supplied bool
 	// clearErr is why the last preview couldn't be cleared, so may still stand.
 	clearErr error
 }
 
 // startPreview clears root's preview as soon as a dry run has the root, before any
-// later step can fail, so a dry run that fails, or shows a --notes-file body, leaves
-// none behind. It returns nil for a real run. What it couldn't do it warns of once the
-// run has started (warnUnkept), as a warning can't draw before the run's header.
-func startPreview(deps ReleaseDeps, root string, dryRun bool) *previewKeeper {
+// later step can fail, so where the clear succeeds a dry run that fails, or shows a
+// --notes-file body, leaves none behind; supplied says it shows one. It returns nil for
+// a real run. What it couldn't do it warns of once the run has started (warnUnkept), as
+// a warning can't draw before the run's header.
+//
+// Accepted: a failed clear followed by a failure before the header (the config, the
+// branch, the version) never warns, and leaves the older preview. It fails safe, as
+// --from-preview still checks that preview against every input it came from.
+func startPreview(deps ReleaseDeps, root string, dryRun, supplied bool) *previewKeeper {
 	if !dryRun {
 		return nil
 	}
-	k := &previewKeeper{root: root}
+	k := &previewKeeper{root: root, supplied: supplied}
 	if deps.NoteCache != nil {
 		k.store = deps.NoteCache
 		k.clearErr = k.store.ClearPreview(root)
@@ -34,11 +41,12 @@ func startPreview(deps ReleaseDeps, root string, dryRun bool) *previewKeeper {
 }
 
 // warnUnkept warns where the dry run can keep no preview, mint having no cache
-// directory, or couldn't clear the last one.
+// directory, unless it shows a --notes-file body, which keeps none anyway; or where it
+// couldn't clear the last one.
 func (k *previewKeeper) warnUnkept(p presenter.Presenter) {
 	switch {
 	case k == nil:
-	case k.store == nil:
+	case k.store == nil && !k.supplied:
 		warnPreview(p, "mint has no cache directory, so this preview can't be kept for --from-preview", nil)
 	case k.clearErr != nil:
 		warnPreview(p, "could not clear the last preview", k.clearErr)
