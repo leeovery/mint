@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.10] - 2026-12-01
+
+✨ Added
+- `mint agent` prints the guide an AI agent reads before releasing or committing with mint — `mint agent release` and `mint agent commit` cover each, matched to the installed version.
+- `mint release --from-preview` ships exactly the notes the last dry run showed — it refuses, saying why, if the code, version, prompt or commits changed since.
+- Hooks receive `MINT_NOTES_FILE` with the absolute path of the `--notes-file` — a hook that refuses untracked files can leave it out.
+
+🔧 Changed
+- Interrupting a release (Ctrl-C, `kill`, or a closed terminal) now gives a running hook a minute to stop after `SIGTERM` — a second press forces it to stop.
+- `mint setup` now asks who should release the repo, records the answer in `CLAUDE.md` or `AGENTS.md` with a pointer to `mint agent`, and checks for the `./release` shim — run it again after upgrading to bring a repo up to date.
+- A dry run always has the AI write fresh notes, and cached notes no longer expire — a real run offers the latest cached notes while the diff, version and prompt still match.
+
 ## [0.2.9] - 2026-11-15
 
 🔧 Changed
