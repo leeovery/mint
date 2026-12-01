@@ -18,4 +18,4 @@
  !  publish       provider could not be resolved (unrecognised host "gitlab.com"); downgrading to
  │                tag + push only
  │
- ◇  v1.2.3        back where it started · nothing pushed                                        5.6s
+ ◇  v1.2.3        back where it started · nothing pushed                                        7.0s

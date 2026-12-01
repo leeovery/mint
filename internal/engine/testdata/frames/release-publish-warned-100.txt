@@ -15,7 +15,7 @@
  !  publish       provider release failed · the tag is already pushed
  │                │ HTTP 502: Bad Gateway (https://api.github.com/repos/acme/pigeon/releases)
  │
- ◆  v1.3.0        released                                                                      5.6s
+ ◆  v1.3.0        released                                                                      7.0s
 
  next
    Publish the release from the tag's notes:

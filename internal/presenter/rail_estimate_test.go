@@ -91,6 +91,40 @@ func TestRailEstimate_ARunningStageShowsItsTimeAgainstItsTypicalTime(t *testing.
 	}
 }
 
+// TestRailEstimate_AStartsTypicalTimeStandsAheadOfThePlans pins the typical time a
+// start carries, as preflight's does, which runs before the plan is shown: it stands
+// ahead of the plan's, and a start without one leaves the plan's.
+func TestRailEstimate_AStartsTypicalTimeStandsAheadOfThePlans(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		plan    float64
+		typical float64
+		want    string
+	}{
+		{name: "no plan's: the start's", typical: 30, want: "12s / ~30s"},
+		{name: "the start's over the plan's", plan: 60, typical: 30, want: "12s / ~30s"},
+		{name: "none on the start: the plan's", plan: 60, want: "12s / ~1m 00s"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			r := newRailTerm(t, 80, 24, answers("y\n"))
+			r.RunStarted(releaseStarted(false))
+			_, _ = r.Prompt(versionGate())
+			if tt.plan > 0 {
+				r.ShowPlan(typicalPlan(map[string]time.Duration{"preflight": secs(tt.plan)}, 0, false))
+			}
+			r.StageStarted(presenter.StageStart{Name: "preflight", Key: "preflight", Blocking: true, Text: "running the preflight hook…", Typical: secs(tt.typical)})
+			r.clock.Advance(secs(12))
+			r.ticks.tick(t)
+			if got := timeOn(t, r, "preflight"); got != tt.want {
+				t.Errorf("the running preflight reads %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestRailEstimate_AStageSettlesToItsTimeAlone(t *testing.T) {
 	t.Parallel()
 	r := newRailTerm(t, 80, 24, answers("y\n"))

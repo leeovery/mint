@@ -27,6 +27,10 @@ type notesStage struct {
 	checkSettled bool
 	parts        int
 	halved       bool
+	// checkTime is the time the check's call took, and checkFinished whether it
+	// finished with an answer: nothing to leave out, or what to.
+	checkTime     time.Duration
+	checkFinished bool
 	// largestCall is the biggest prompt of the run's succeeded calls carrying diff.
 	largestCall int
 	// fallbackCause is the failure the commit-subject list ships in place of, or nil.
@@ -36,6 +40,11 @@ type notesStage struct {
 	// previews is an attended dry run's check, which shows each suggestion's question
 	// where a real run asks it, each saying it isn't asked.
 	previews bool
+	// aiWrote reports that the AI wrote the notes the stage settled with on this run:
+	// not reused from the cache, nor any other path's body.
+	aiWrote bool
+	// rewritten is the time the `r`s at the review spent writing the notes again.
+	rewritten time.Duration
 }
 
 var (
@@ -80,12 +89,13 @@ func (s *notesStage) Checked(result notes.CheckResult) {
 	check := presenter.NotesCheck{Key: stageCheck, Elapsed: s.stage.now().Sub(s.checking)}
 	switch {
 	case result.Outcome == notes.CheckClear:
-		check.Detail = "nothing to leave out"
+		check.Detail, s.checkFinished = "nothing to leave out", true
 	case result.Outcome == notes.CheckUnusable:
 		check.Failed = true
 	case result.Flagged > 0:
-		check.Detail = flaggedDetail(result, s.previews)
+		check.Detail, s.checkFinished = flaggedDetail(result, s.previews), true
 	}
+	s.checkTime = check.Elapsed
 	s.p.NotesChecked(check)
 }
 
@@ -285,16 +295,17 @@ func (r *regenStage) narrating(regenerator Regenerator) Regenerator {
 
 // done narrates the r's notes written: on the notes line it opened, or Quiet where it
 // opened none, as the one call that wrote them or the merge of the saved part notes
-// it re-merged.
+// it re-merged. Its time adds to the notes' rewritten.
 func (r *regenStage) done() {
+	stage, success := r.quiet, notesCompletion(0)
 	switch {
 	case r.stage != nil:
-		r.stage.succeeded(r.run.stepped(mergedCompletion(r.parts)))
+		stage, success = r.stage, mergedCompletion(r.parts)
 	case r.parts > 0:
-		r.quiet.succeeded(r.run.stepped(presenter.StageSuccess{Detail: fmt.Sprintf("merged from %d parts", r.parts)}))
-	default:
-		r.quiet.succeeded(r.run.stepped(notesCompletion(0)))
+		success = presenter.StageSuccess{Detail: fmt.Sprintf("merged from %d parts", r.parts)}
 	}
+	stage.succeeded(r.run.stepped(success))
+	r.run.rewritten += stage.worked
 }
 
 // chunked opens the r's notes line, timed from the r's start, unless it is open.

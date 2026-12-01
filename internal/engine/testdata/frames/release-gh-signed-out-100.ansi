@@ -6,4 +6,4 @@
  ✗  preflight     gh is not authenticated; run `gh auth login`, then re-run — or set publish =
  │                false to tag and push only
  │
- ◇  v1.2.3        nothing changed                                                               0.7s
+ ◇  v1.2.3        nothing changed                                                               1.4s

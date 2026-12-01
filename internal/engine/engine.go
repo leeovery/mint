@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"mint/internal/presenter"
+	"mint/internal/runclose"
 )
 
 // abortExitCode is the non-zero process exit code an engine abort carries. mint's
@@ -215,7 +216,9 @@ type blockingStage struct {
 	step    stepOf
 	started time.Time
 	quiet   bool
-	waits   *answerWaits
+	waits   *runclose.Waits
+	// worked is the stage's time as its success measured it, 0 until it succeeds.
+	worked time.Duration
 }
 
 // done narrates the stage's success with detail.
@@ -228,6 +231,7 @@ func (s *blockingStage) done(detail string) {
 func (s *blockingStage) succeeded(success presenter.StageSuccess) {
 	success.Name, success.Key, success.Quiet, success.Ongoing = s.step.name, s.step.key, s.quiet, s.step.ongoing
 	success.Elapsed, success.Blocking = s.elapsed(), true
+	s.worked = success.Elapsed
 	s.p.StageSucceeded(success)
 }
 
@@ -237,19 +241,13 @@ func (s *blockingStage) succeeded(success presenter.StageSuccess) {
 // work from here.
 func (s *blockingStage) restart(text string) {
 	s.started = s.now()
-	if s.waits != nil {
-		s.waits.total = 0
-	}
+	s.waits.Reset()
 	s.p.StageStarted(presenter.StageStart{Name: s.step.name, Key: s.step.key, Blocking: true, Text: text, Quiet: true})
 }
 
 // elapsed is how long the stage has run, less the time it spent waiting on an answer.
 func (s *blockingStage) elapsed() time.Duration {
-	d := s.now().Sub(s.started)
-	if s.waits != nil {
-		d -= s.waits.total
-	}
-	return d
+	return s.now().Sub(s.started) - s.waits.Total()
 }
 
 // failure is the StageFailed payload for the stage failing on cause, timed.

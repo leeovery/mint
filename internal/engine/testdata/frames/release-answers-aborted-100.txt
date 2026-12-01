@@ -11,4 +11,4 @@
  ✗  review        aborted
  ↩  unwind        reset 1 commit · kept your exclusion answers in .mint.toml
  │
- ◇  v1.2.3        + 1 commit (the .mint.toml answers) · nothing pushed                          5.6s
+ ◇  v1.2.3        + 1 commit (the .mint.toml answers) · nothing pushed                          7.7s
