@@ -110,8 +110,8 @@ func TestRailEstimate_TheEndStationShowsTheRunsWork_AgainstItsProjectionWhereEst
 		want      string
 	}{
 		// 1m 14s done, pre_tag's 1m 57.6s left, check's, notes', push's and
-		// post_release's whole 1m, and the rest's 6s left: 4m 17.6s.
-		{name: "estimated", estimated: true, want: "1m 14s / ~4m 18s"},
+		// post_release's whole 1m, and the rest's 6s left: 4m 17.6s, in whole seconds.
+		{name: "estimated", estimated: true, want: "1m 14s / ~4m 17s"},
 		{name: "not estimated: the work alone", want: "1m 14s"},
 	}
 	for _, tt := range tests {
@@ -127,6 +127,20 @@ func TestRailEstimate_TheEndStationShowsTheRunsWork_AgainstItsProjectionWhereEst
 				t.Errorf("the end station reads %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+// TestRailEstimate_ARunWithNothingLeftReadsItsWorkAsItsTotal pins the projection cut
+// to whole seconds as the work is: 5m 20.6s in, pre_tag run past its typical time and
+// the rest's 2s spent, the total is the work, and reads as it does.
+func TestRailEstimate_ARunWithNothingLeftReadsItsWorkAsItsTotal(t *testing.T) {
+	t.Parallel()
+	r := newRailTerm(t, 80, 24, answers("y\n"))
+	estimating(r, r.clock, typicalPlan(map[string]time.Duration{"pre_tag": secs(60)}, secs(2), true))
+	r.clock.Advance(secs(318.6))
+	r.ticks.tick(t)
+	if got := timeOn(t, r, "v1.4.0"); got != "5m 20s / ~5m 20s" {
+		t.Errorf("the end station reads %q, want 5m 20s / ~5m 20s", got)
 	}
 }
 

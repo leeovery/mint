@@ -273,7 +273,7 @@ type runModel struct {
 	open   bool
 	closed bool
 	// clock counts the run's work from its start, stood still while a question waits
-	// or the editor holds the terminal; timing is what the plan knows of its time.
+	// or the terminal is handed away; timing is what the plan knows of its time.
 	clock  stopwatch
 	timing timing
 }

@@ -47,13 +47,15 @@ func newTicker(d time.Duration) (<-chan time.Time, func()) {
 // One mutex holds every write to the terminal. Each method holds it while it changes
 // the run and redraws, letting it go only while a question reads its answer; the
 // spinner's ticker runs only while a stage runs and nothing else holds the terminal
-// (no question waiting, no editor), and takes the mutex for each frame, drawing only
-// while it is still the ticker running, so nothing writes once it is stopped.
+// (no question waiting, the terminal not handed away), and takes the mutex for each
+// frame, drawing only while it is still the ticker running, so nothing writes once it
+// is stopped.
 //
 // The run's clock, its work so far at the end station, and each running stage's are
 // read from now at each redraw. Neither counts the time a question waits on its
-// answer, and the run's stands still too while the editor holds the terminal: each
-// goes on from where it stood, so it shows work alone.
+// answer, and the run's stands still too while the terminal is handed away (to the
+// editor, or for a block the engine prints whole): each goes on from where it stood,
+// so it shows work alone.
 type RailPresenter struct {
 	mu  sync.Mutex
 	out io.Writer
@@ -83,7 +85,9 @@ type RailPresenter struct {
 	// dumb is a terminal that can't move its cursor, which gets no region.
 	dumb    bool
 	ticking *ticker
-	// suspended is the editor holding the terminal, asking a question waiting.
+	// suspended is the terminal handed away, to the editor or for a block the engine
+	// prints whole, the run's clock standing still meanwhile; asking is a question
+	// waiting.
 	suspended, asking bool
 }
 
@@ -552,7 +556,8 @@ func (p *RailPresenter) InitResult(r InitOutcome) {
 }
 
 // SuspendSpinner takes the live region off the terminal, and stops the spinner and
-// the run's clock, for the editor to have it.
+// the run's clock, handing the terminal away: to the editor, or for a block the
+// engine prints whole.
 func (p *RailPresenter) SuspendSpinner() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -562,8 +567,8 @@ func (p *RailPresenter) SuspendSpinner() {
 	p.syncTicker()
 }
 
-// ResumeSpinner draws the live region again once the editor is done with the
-// terminal, its spinner and the run's clock running again.
+// ResumeSpinner draws the live region again once the terminal is handed back, its
+// spinner and the run's clock running again.
 func (p *RailPresenter) ResumeSpinner() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -663,7 +668,7 @@ func (p *RailPresenter) fit(rows int) (rail.Run, []string) {
 func (p *RailPresenter) drawing() rail.Run { return p.run.drawing(p.now()) }
 
 // syncRunClock stands the run's clock still while a question waits on its answer or
-// the editor holds the terminal, and sets it going again, from where it stood, once
+// the terminal is handed away, and sets it going again, from where it stood, once
 // neither does.
 func (p *RailPresenter) syncRunClock() {
 	if p.asking || p.suspended {

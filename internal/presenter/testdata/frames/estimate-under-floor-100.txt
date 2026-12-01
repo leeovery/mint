@@ -16,4 +16,4 @@
  ○  publish
  ○  post_release
  ┆
- ◇  v1.4.0                                                                          4m 15s / ~5m 18s
+ ◇  v1.4.0                                                                          4m 15s / ~5m 17s

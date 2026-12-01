@@ -43,16 +43,18 @@ const estimateFloor = 10 * time.Second
 // runningTime is a running stage's time, work so far, against its typical time where
 // that, to the nearest second, is estimateFloor or more.
 func runningTime(work, typical time.Duration) string {
-	if typical.Round(time.Second) < estimateFloor {
+	typical = typical.Round(time.Second)
+	if typical < estimateFloor {
 		return liveTime(work)
 	}
 	return against(work, typical)
 }
 
-// against is work so far against the estimate of its whole, both as the live clock
-// counts them, the estimate to the nearest second: "1m 12s / ~3m 10s".
+// against is work so far against the estimate of its whole, both in the live clock's
+// whole seconds, cut alike: "1m 12s / ~3m 10s". So a projected total that has nothing
+// left beyond the work reads the same as the work.
 func against(work, estimate time.Duration) string {
-	return liveTime(work) + " / ~" + liveTime(estimate.Round(time.Second))
+	return liveTime(work) + " / ~" + liveTime(estimate)
 }
 
 // timing is what the plan knows of the run's time, and the work its stages did:
