@@ -1,0 +1,18 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.3.2        main @ 7c1e0b4
+ │
+ ●  version       v1.4.0 (minor bump)
+ ●  preflight     tree clean · on main · v1.4.0 free · in sync with origin
+ ⠋  pre_tag       running the pre_tag hook…                                         1m 12s / ~3m 10s
+ ○  check
+ ○  notes
+ ○  record
+ ┆
+ ┿━━ point of no return ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ┆
+ ○  push
+ ○  publish
+ ○  post_release
+ ┆
+ ◇  v1.4.0                                                                          1m 14s / ~4m 18s

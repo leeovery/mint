@@ -38,15 +38,18 @@ type part struct {
 	// plan is what a planned node will do: its detail where its stage's events give
 	// none, and, a dry run past it, its report of what a real run would have done.
 	plan string
-	// started is when the node began running: its spinner's frame counts from it,
-	// and, where timed, its time. worked is how long an ongoing node ran before it
-	// went on past its step, which its time goes on from when it runs again. stopped
-	// is when a question opened while it ran: its clock stands there until the
-	// answer, and goes on from where it stood, so its time never counts the wait.
-	started time.Time
-	worked  time.Duration
-	stopped time.Time
-	timed   bool
+	// clock counts the node's work since it began running: its spinner's frame
+	// counts from it, and, where timed, its time. A question opened while it runs
+	// stands it still until the answer, so its time never counts the wait. worked is
+	// how long an ongoing node ran before it went on past its step, which its time
+	// goes on from when it runs again. typical is its stage's typical time, as the
+	// plan gave it, shown beside its time while it runs. measured is the
+	// engine-measured work of the node once it ended, 0 where none was measured.
+	clock    stopwatch
+	worked   time.Duration
+	timed    bool
+	typical  time.Duration
+	measured time.Duration
 	// hidden is a node to come that a question asks about, drawn as the question.
 	hidden bool
 	// passed is a stage a dry run went past without running it, hollow for good.
@@ -110,12 +113,10 @@ func (pt *part) live(now time.Time) rail.Live {
 	}
 	n := *pt.node
 	if n.State == rail.Running {
-		if !pt.stopped.IsZero() {
-			now = pt.stopped
-		}
-		n.Frame = int(now.Sub(pt.started) / spinnerFrame)
+		work := pt.clock.read(now)
+		n.Frame = int(work / spinnerFrame)
 		if pt.timed {
-			n.Time = liveTime(now.Sub(pt.started))
+			n.Time = runningTime(work, pt.typical)
 		}
 	}
 	return n
@@ -125,7 +126,7 @@ func (pt *part) live(now time.Time) rail.Live {
 func (m *runModel) stop(now time.Time) {
 	for _, pt := range m.parts {
 		if pt.running() {
-			pt.stopped = now
+			pt.clock.stop(now)
 		}
 	}
 }
@@ -133,10 +134,21 @@ func (m *runModel) stop(now time.Time) {
 // restart sets each clock stop stood going again at now, from where it stood.
 func (m *runModel) restart(now time.Time) {
 	for _, pt := range m.parts {
-		if !pt.stopped.IsZero() {
-			pt.started = pt.started.Add(now.Sub(pt.stopped))
-			pt.stopped = time.Time{}
-		}
+		pt.clock.resume(now)
+	}
+}
+
+// count counts pt, one of the nodes of the stage s stands for, into s as the run
+// stands at now: running, on its clock; to come, unless a dry run passed it by, as
+// it then never runs; else over, by its measured work.
+func (pt *part) count(s *stageWork, now time.Time) {
+	switch {
+	case pt.running():
+		s.running, s.live = true, pt.clock.read(now)
+	case pt.toCome() && !pt.passed:
+		s.toCome = true
+	default:
+		s.worked += pt.measured
 	}
 }
 
@@ -260,44 +272,87 @@ type runModel struct {
 	dryRun bool
 	open   bool
 	closed bool
+	// clock counts the run's work from its start, stood still while a question waits
+	// or the editor holds the terminal; timing is what the plan knows of its time.
+	clock  stopwatch
+	timing timing
 }
 
 func newRunModel() *runModel {
-	return &runModel{gone: map[string]bool{}, wentOn: map[string]string{}, planned: map[string]string{}}
+	return &runModel{gone: map[string]bool{}, wentOn: map[string]string{}, planned: map[string]string{}, timing: newTiming()}
 }
 
 // drawing is the run as the rail draws it now.
 func (m *runModel) drawing(now time.Time) rail.Run {
-	return rail.Run{Settled: m.settled, Region: lives(m.parts, now)}
+	return rail.Run{Settled: m.settled, Region: m.lives(m.parts, now)}
 }
 
 // reached is the run as drawn now down to the run's edge, without the plan still to
 // come: the region a too-tall one must keep, its foot cut first.
 func (m *runModel) reached(now time.Time) rail.Run {
-	return rail.Run{Settled: m.settled, Region: lives(m.parts[:m.insertionPoint()], now)}
+	return rail.Run{Settled: m.settled, Region: m.lives(m.parts[:m.insertionPoint()], now)}
 }
 
-func lives(parts []*part, now time.Time) []rail.Live {
+// lives is parts as the rail draws them now, the end station waiting with the run's
+// time so far.
+func (m *runModel) lives(parts []*part, now time.Time) []rail.Live {
 	region := make([]rail.Live, 0, len(parts))
 	for _, pt := range parts {
-		if !pt.hidden {
+		switch {
+		case pt.hidden:
+		case pt.kind == endPart:
+			st := pt.station
+			st.Time = m.runTime(now)
+			region = append(region, st)
+		default:
 			region = append(region, pt.live(now))
 		}
 	}
 	return region
 }
 
-// start opens a run under info's header, at its start station where it has one. A
-// run opens once: a start while one is open (the station of a regenerate whose header
-// came ahead of its questions, plain's start line after it, one per version under
-// --all) draws only the start station the run lacks, below what came before it.
-func (m *runModel) start(info RunInfo) {
+// runTime is the run's work at now, against its projected total where the plan says
+// the run can be estimated.
+func (m *runModel) runTime(now time.Time) string {
+	work := m.clock.read(now)
+	if !m.timing.estimated {
+		return liveTime(work)
+	}
+	return against(work, projected(work, m.timing.rest, m.stageWorks(now)))
+}
+
+// stageWorks is each stage with a typical time as the run stands at now.
+func (m *runModel) stageWorks(now time.Time) []stageWork {
+	works := make([]stageWork, 0, len(m.timing.typical))
+	for key, typical := range m.timing.typical {
+		s := stageWork{typical: typical, worked: m.timing.worked[key]}
+		for _, pt := range m.parts {
+			if pt.kind == nodePart && pt.key == key {
+				pt.count(&s, now)
+			}
+		}
+		works = append(works, s)
+	}
+	return works
+}
+
+// typicalOf is the typical time the plan gave the stage keyed key, 0 for none.
+func (m *runModel) typicalOf(key string) time.Duration { return m.timing.typical[key] }
+
+// start opens a run under info's header, at its start station where it has one, its
+// clock counting from now. A run opens once: a start while one is open (the station
+// of a regenerate whose header came ahead of its questions, plain's start line after
+// it, one per version under --all) draws only the start station the run lacks, below
+// what came before it.
+func (m *runModel) start(info RunInfo, now time.Time) {
 	if !m.open {
 		m.settleNext()
 		m.settleItem(rail.Header{Command: info.Header.Command, Where: info.Header.Where, Version: info.Header.Version})
 		m.endName, m.stationed = "", false
 		m.dryRun = info.DryRun
 		m.open, m.closed, m.touched = true, false, nil
+		m.clock.start(now)
+		m.timing = newTiming()
 	}
 	if m.stationed || info.Start.Name == "" {
 		return
@@ -314,11 +369,12 @@ func (m *runModel) start(info RunInfo) {
 
 // plan lays the plan's stages out as nodes to come, below the stages already drawn,
 // with the point of no return across the rail above its stage and the end station
-// waiting at the foot. A stage waiting says nothing: its plan detail is kept for
-// what it settles to, and for a dry run's report of the stages it never ran (see
-// passBy).
+// waiting at the foot, and takes what the plan knows of the run's time. A stage
+// waiting says nothing: its plan detail is kept for what it settles to, and for a dry
+// run's report of the stages it never ran (see passBy).
 func (m *runModel) plan(p Plan) {
 	m.pointOfNoReturn = p.PointOfNoReturn
+	m.timing.plan(p)
 	at := m.insertionPoint()
 	for _, s := range p.Stages {
 		m.planned[s.Key] = s.Name
@@ -726,6 +782,7 @@ func (m *runModel) settlePart(pt *part) {
 	}
 	if pt.key != "" {
 		m.gone[pt.key] = true
+		m.timing.worked[pt.key] += pt.measured
 	}
 	if pt.ongoing {
 		m.wentOn[pt.key] = pt.node.Name

@@ -40,6 +40,8 @@ func TestATimeEndsOnTheLayoutsLastColumn(t *testing.T) {
 		rail.Node{State: rail.Running, Name: "notes", Detail: "writing…", Time: "38s"},
 		rail.Node{State: rail.Failed, Name: "notes", Detail: "it failed", Time: "41s"},
 		rail.End{Landed: true, Name: "v1.4.0", Detail: "released", Time: "1m 14s"},
+		rail.Node{State: rail.Running, Name: "pre_tag", Detail: "running the pre_tag hook…", Time: "59m 59s / ~59m 59s"},
+		rail.Station{Kind: rail.Pending, Name: "v1.4.0", Time: "59m 59s / ~59m 59s"},
 	}
 	for _, width := range []int{70, 80, 100} {
 		for _, it := range items {
@@ -56,6 +58,8 @@ func timeOf(it rail.Item) string {
 	case rail.Node:
 		return v.Time
 	case rail.End:
+		return v.Time
+	case rail.Station:
 		return v.Time
 	}
 	return ""

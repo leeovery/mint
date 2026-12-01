@@ -49,6 +49,11 @@ func newTicker(d time.Duration) (<-chan time.Time, func()) {
 // spinner's ticker runs only while a stage runs and nothing else holds the terminal
 // (no question waiting, no editor), and takes the mutex for each frame, drawing only
 // while it is still the ticker running, so nothing writes once it is stopped.
+//
+// The run's clock, its work so far at the end station, and each running stage's are
+// read from now at each redraw. Neither counts the time a question waits on its
+// answer, and the run's stands still too while the editor holds the terminal: each
+// goes on from where it stood, so it shows work alone.
 type RailPresenter struct {
 	mu  sync.Mutex
 	out io.Writer
@@ -134,8 +139,8 @@ func WithRailEcho(echo bool) RailOption {
 // run prints as it happens, as on a terminal too narrow for a region.
 func WithRailDumb(dumb bool) RailOption { return func(p *RailPresenter) { p.dumb = dumb } }
 
-// WithRailClock sets the time a running stage's time is read from, the wall clock
-// without it.
+// WithRailClock sets the time a running stage's time and the run's are read from,
+// the wall clock without it.
 func WithRailClock(now func() time.Time) RailOption {
 	return func(p *RailPresenter) { p.now = now }
 }
@@ -185,7 +190,7 @@ func terminalSize(out io.Writer) func() (int, int) {
 func (p *RailPresenter) RunStarted(info RunInfo) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.run.start(info)
+	p.run.start(info, p.now())
 	p.redraw()
 }
 
@@ -202,7 +207,8 @@ func (p *RailPresenter) ShowPlan(plan Plan) {
 }
 
 // StageStarted sets the stage running: the spinner in its mark's place, what it is
-// doing in its detail and, for one that takes time, its time so far, which a stage
+// doing in its detail and, for one that takes time, its time so far, against its
+// typical time where the plan gives one of estimateFloor or more, which a stage
 // started again while it runs (an `r` that turns into a run in parts) keeps
 // counting, and one ongoing (a --all version past its notes) counts on from the time
 // it ran, never the time it waited on its review. An open question's own activity,
@@ -218,13 +224,13 @@ func (p *RailPresenter) StageStarted(s StageStart) {
 	p.run.launched(s.Key)
 	switch {
 	case pt.ongoing:
-		pt.started = p.now().Add(-pt.worked)
+		pt.clock.start(p.now().Add(-pt.worked))
 	case pt.node.State != rail.Running:
-		pt.started = p.now()
+		pt.clock.start(p.now())
 	}
 	pt.ongoing = false
 	pt.node.State, pt.node.Detail, pt.node.Time, pt.node.Progress = rail.Running, firstOf(s.Text, pt.plan, s.Name), "", nil
-	pt.timed = s.Blocking
+	pt.timed, pt.typical = s.Blocking, p.run.typicalOf(s.Key)
 	p.redraw()
 }
 
@@ -240,7 +246,7 @@ func (p *RailPresenter) StageSucceeded(s StageSuccess) {
 	}
 	pt := p.run.stage(s.Key, s.Name)
 	if s.Ongoing && pt.node.State == rail.Running {
-		pt.worked = p.now().Sub(pt.started)
+		pt.worked = pt.clock.read(p.now())
 	}
 	pt.ongoing = s.Ongoing
 	if !s.Ongoing {
@@ -249,7 +255,7 @@ func (p *RailPresenter) StageSucceeded(s StageSuccess) {
 	n := pt.node
 	n.State, n.Detail, n.Time, n.Progress = rail.Done, firstOf(s.Row, s.Detail, pt.plan), "", nil
 	if s.Blocking && !s.Ongoing {
-		n.Time = stageTime(s.Elapsed)
+		n.Time, pt.measured = stageTime(s.Elapsed), s.Elapsed
 	}
 	if s.Commit != "" {
 		n.Lines = append(n.Lines, rail.Hang{Kind: rail.Did, Text: committedAs + s.Commit})
@@ -292,7 +298,7 @@ func (p *RailPresenter) StageFailed(s StageFailure) {
 		n.Detail = interrupted
 	}
 	if s.Elapsed > 0 {
-		n.Time = stageTime(s.Elapsed)
+		n.Time, pt.measured = stageTime(s.Elapsed), s.Elapsed
 	}
 	if s.Output != "" {
 		n.Lines = append(n.Lines, rail.Hang{Kind: rail.Output, Text: s.Output})
@@ -318,7 +324,8 @@ func (p *RailPresenter) NotesChecking(c NotesCheck) {
 	}
 	pt := p.run.stage(c.Key, c.Key)
 	pt.node.State, pt.node.Detail, pt.node.Time = rail.Running, checkingText+"…", ""
-	pt.started, pt.timed = p.now(), true
+	pt.clock.start(p.now())
+	pt.timed, pt.typical = true, p.run.typicalOf(c.Key)
 	p.redraw()
 }
 
@@ -331,7 +338,7 @@ func (p *RailPresenter) NotesChecked(c NotesCheck) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	pt := p.run.stage(c.Key, c.Key)
-	pt.timed, pt.node.Time = false, stageTime(c.Elapsed)
+	pt.timed, pt.node.Time, pt.measured = false, stageTime(c.Elapsed), c.Elapsed
 	if !c.Failed {
 		pt.node.State, pt.node.Detail = rail.Done, firstOf(c.Detail, pt.plan)
 	}
@@ -443,7 +450,7 @@ func (p *RailPresenter) Warn(w Warning) {
 	n := pt.node
 	pt.ongoing, n.Detail, n.Progress = false, firstOf(w.Row, w.Message), nil
 	if w.Elapsed > 0 {
-		n.Time = stageTime(w.Elapsed)
+		n.Time, pt.measured = stageTime(w.Elapsed), w.Elapsed
 	}
 	if w.Output != "" {
 		n.Lines = append(n.Lines, rail.Hang{Kind: rail.Output, Text: w.Output})
@@ -544,22 +551,24 @@ func (p *RailPresenter) InitResult(r InitOutcome) {
 	p.redraw()
 }
 
-// SuspendSpinner takes the live region off the terminal, and stops the spinner, for
-// the editor to have it.
+// SuspendSpinner takes the live region off the terminal, and stops the spinner and
+// the run's clock, for the editor to have it.
 func (p *RailPresenter) SuspendSpinner() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.suspended = true
+	p.syncRunClock()
 	p.region.Erase()
 	p.syncTicker()
 }
 
 // ResumeSpinner draws the live region again once the editor is done with the
-// terminal, its spinner running again.
+// terminal, its spinner and the run's clock running again.
 func (p *RailPresenter) ResumeSpinner() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.suspended = false
+	p.syncRunClock()
 	p.redraw()
 }
 
@@ -652,6 +661,17 @@ func (p *RailPresenter) fit(rows int) (rail.Run, []string) {
 }
 
 func (p *RailPresenter) drawing() rail.Run { return p.run.drawing(p.now()) }
+
+// syncRunClock stands the run's clock still while a question waits on its answer or
+// the editor holds the terminal, and sets it going again, from where it stood, once
+// neither does.
+func (p *RailPresenter) syncRunClock() {
+	if p.asking || p.suspended {
+		p.run.clock.stop(p.now())
+		return
+	}
+	p.run.clock.resume(p.now())
+}
 
 // ticker is the spinner's ticker running: stop ends its ticks, done its goroutine.
 type ticker struct {

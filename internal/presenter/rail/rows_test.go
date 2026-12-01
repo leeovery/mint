@@ -305,8 +305,8 @@ func TestALongCommandAndALongTimeAreCut(t *testing.T) {
 		t.Errorf("a long command draws %q, want it cut to the width", header)
 	}
 	node := draw(t, 100, rail.Node{Name: "push", Detail: "main → origin", Time: strings.Repeat("9", 40)})
-	if len(node) != 1 || cellsOf(t, node[0]) != 100 || !strings.HasSuffix(node[0], " "+strings.Repeat("9", 11)+"…") {
-		t.Errorf("a long time draws %q, want it cut to 12 cells", node)
+	if len(node) != 1 || cellsOf(t, node[0]) != 100 || !strings.HasSuffix(node[0], " "+strings.Repeat("9", 17)+"…") {
+		t.Errorf("a long time draws %q, want it cut to 18 cells", node)
 	}
 	heldToRows(t, 60, drawAll(60, rail.Header{Command: strings.Repeat("x", 200)}))
 }

@@ -1,0 +1,19 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.3.2        main @ 7c1e0b4
+ │
+ ●  version       v1.4.0 (minor bump)
+ ●  preflight     tree clean · on main · v1.4.0 free · in sync with origin
+ ●  pre_tag       npm ci && npm run build                                                     4m 09s
+ │                committed as chore(release): pre-tag artifacts
+ ●  check         nothing to leave out                                                          4.4s
+ ⠋  notes         2 of 4 parts done  ━━━━━━━━━━━━────────────                             20s / ~40s
+ ○  record
+ ┆
+ ┿━━ point of no return ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ┆
+ ○  push
+ ○  publish
+ ○  post_release
+ ┆
+ ◇  v1.4.0                                                                          4m 36s / ~5m 17s

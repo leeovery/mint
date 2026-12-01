@@ -20,8 +20,9 @@ const (
 	leadCol    = 3
 	commandCol = 5
 	timeGap    = 2
-	// maxTime is the most a time takes; a longer one is cut.
-	maxTime = 12
+	// maxTime is the most a time takes, a running stage's against its estimate whole
+	// ("59m 59s / ~59m 59s"); a longer one is cut.
+	maxTime = 18
 )
 
 // Layout is where a run is drawn: the terminal's width, the layout's, and the colour

@@ -58,11 +58,13 @@ const (
 	Pending
 )
 
-// Station is the station a run starts at, or the end station waiting for it.
+// Station is the station a run starts at, or the end station waiting for it, with
+// Time, dim on the right, the run's time so far as it waits.
 type Station struct {
 	Kind   StationKind
 	Name   string
 	Detail string
+	Time   string
 }
 
 // End is the station a run ended at: ◆ where it Landed, ◇ where it didn't (back at

@@ -14,4 +14,4 @@
  ●  push          main + v1.3.0 pushed atomically                                               0.7s
  ⠋  publish       writing the GitHub release…                                                     0s
  ┆
- ◇  v1.3.0
+ ◇  v1.3.0                                                                                        0s

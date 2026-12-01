@@ -67,7 +67,7 @@ func (st Station) draw(l Layout) []line {
 	if st.Detail != "" {
 		text = []span{s(st.Detail, dim)}
 	}
-	return l.row(row{mark: mark, name: s(st.Name, name), rail: rail, lay: l.fit(text, false)})
+	return l.row(row{mark: mark, name: s(st.Name, name), rail: rail, time: st.Time, lay: l.fit(text, false)})
 }
 
 func (End) reached() bool { return true }

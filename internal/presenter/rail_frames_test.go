@@ -51,6 +51,7 @@ func TestRailFrames(t *testing.T) {
 	drawn["failed-100"] = failed.frame(t)
 
 	narrow(t, drawn)
+	estimates(t, drawn)
 
 	frametest.Check(t, "testdata/frames", drawn)
 }

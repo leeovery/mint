@@ -69,7 +69,7 @@ func TestRail_StageStopping_SaysItBesideTheRunningSpinner(t *testing.T) {
 		" ○  publish",
 		" ○  post_release",
 		" ┆",
-		" ◇  v1.4.0",
+		row(" ◇  v1.4.0", "3s"),
 	)
 	if r.err.Len() != 0 {
 		t.Errorf("err = %q, want nothing", r.err.String())

@@ -55,7 +55,7 @@ func TestRail_ThePlanWaitsBelowTheRunHollowWithThePointOfNoReturnAndTheEndStatio
 		" ┆",
 		" ○  push",
 		" ┆",
-		" ◇  main",
+		row(" ◇  main", "0s"),
 	)...)
 }
 
@@ -86,7 +86,7 @@ func TestRail_StagesFillTheirNodesByKey(t *testing.T) {
 		" ┆",
 		" ○  push",
 		" ┆",
-		" ◇  main",
+		row(" ◇  main", "2s"),
 	)...)
 
 	r.StageSucceeded(presenter.StageSuccess{Name: "commit message", Key: "message", Blocking: true, Elapsed: secs(2.54), Detail: "written"})
@@ -101,7 +101,7 @@ func TestRail_StagesFillTheirNodesByKey(t *testing.T) {
 		" │",
 		" ⠋  push          to its upstream",
 		" ┆",
-		" ◇  main",
+		row(" ◇  main", "2s"),
 	)...)
 }
 
@@ -135,7 +135,7 @@ func TestRail_AFailedStageShowsItsOutputBehindAGutterOfItsOwnAndTheSavedNotes(t 
 		" ┆",
 		" ○  push",
 		" ┆",
-		" ◇  main",
+		row(" ◇  main", "0s"),
 	)...)
 	if got, want := r.err.String(), "✗ generate  AI call failed\n"; got != want {
 		t.Errorf("err = %q, want the one-line summary %q", got, want)
@@ -160,7 +160,7 @@ func TestRail_AWarningEndsTheStageItNamesOrStandsAsANodeOfItsOwn(t *testing.T) {
 		" !  push          commit is in place; re-run the push to retry",
 		" │                │  ! [rejected] main -> main",
 		" ┆",
-		" ◇  main",
+		row(" ◇  main", "0s"),
 	)...)
 	if got, want := r.err.String(), "⚠ editor  could not launch editor\n⚠ push  commit is in place; re-run the push to retry\n"; got != want {
 		t.Errorf("err = %q, want each warning's summary %q", got, want)
