@@ -10,25 +10,27 @@ diff_exclude = ['.workflows', '.claude', '.tick', '.agntc']
 [release.hooks]
 # No CI runs the tests or builds a release: both happen on this Mac, before
 # the irreversible tag and push. press check (preflight) fails in seconds
-# where the signing keychain won't open or the notary login has lapsed,
-# before mint writes notes. pre_tag runs in order before the notes: every
-# gate, then press prepare, which builds what .press.toml names, HEAD for
-# darwin and linux, signs the darwin binaries with this Mac's Developer ID and
-# notarises them, and keeps the archives, so a failing gate, or a failure
-# about the binary, the certificate or Apple's answer, stops the release
-# before any notes are written or anything is tagged or pushed.
-preflight = ['press check']
+# where this Mac can't sign or notarise, or the config, the checkout, GitHub
+# or the tap isn't ready for the version, before mint writes notes. pre_tag
+# runs in order before the notes: every gate, then press run prepare, the
+# go-tool process's prepare workflow, which builds what .press.toml names,
+# HEAD for darwin and linux, signs the darwin binaries with this Mac's
+# Developer ID, notarises them, and keeps the archives, so a failing gate, or
+# a failure about the binary, the certificate or Apple's answer, stops the
+# release before any notes are written or anything is tagged or pushed.
+preflight = ['press check "$MINT_NEW_VERSION"']
 pre_tag = [
     'go build ./...',
     'go vet ./...',
     'go test -race ./...',
     'golangci-lint run',
-    'press prepare',
+    'press run prepare "$MINT_NEW_VERSION"',
 ]
-# Once the tag and the release are up: press upload uploads the kept archives
-# to the release and moves the Homebrew formula on to them. mint only warns
-# when it fails, so press upload <version>, run by hand, finishes the release.
-post_release = ['press upload']
+# Once the tag and the release are up: press run publish, the process's
+# publish workflow, uploads the kept archives to the release and moves the
+# Homebrew formula on to them. mint only warns when it fails, so
+# press run publish <version>, run by hand, finishes the release.
+post_release = ['press run publish "$MINT_NEW_VERSION"']
 
 [release]
 # Recorded by mint's exclusion check: paths answered Exclude at a release's

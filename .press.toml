@@ -1,11 +1,18 @@
-# How press builds, signs and ships mint: `press prepare` before mint tags a
-# release, `press upload` after (.mint.toml's hooks).
+# How press builds, signs and ships mint: press run prepare before mint tags
+# a release, press run publish after (.mint.toml's hooks), the go-tool
+# process's workflows.
+schema = 2
 name = "mint"
+process = "go-tool"
+# What mint commits between prepare and the tag: the changelog, and the
+# exclusion check's answers in .mint.toml.
+bookkeeping = ["CHANGELOG.md", ".mint.toml"]
 
 # darwin and linux, each archived; press signs and notarises the darwin
 # binaries, which the Homebrew formula installs, and checks every binary's
 # build settings name its target and no build tag.
 [binary]
+kind = "go"
 identifier = "io.github.leeovery.mint"
 targets = ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"]
 build = 'go build -trimpath -ldflags "-s -w -X mint/internal/buildinfo.Version={version}" -o {out} ./cmd/mint'
@@ -16,7 +23,6 @@ version_flags = "--version --plain"
 name = "mint_{version}_{os}_{arch}.tar.gz"
 checksums = "mint_{version}_checksums.txt"
 
-# The formula in leeovery/homebrew-tools, moved on to each release that is
-# the latest and no pre-release.
-[tap]
-kind = "formula"
+# The formula in the tap, filled from packaging/homebrew/mint.rb on each
+# release that is the latest and no pre-release.
+[output.formula]
