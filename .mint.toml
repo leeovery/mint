@@ -29,8 +29,13 @@ pre_tag = [
 # Once the tag and the release are up: press run publish, the process's
 # publish workflow, uploads the kept archives to the release and moves the
 # Homebrew formula on to them. mint only warns when it fails, so
-# press run publish <version>, run by hand, finishes the release.
-post_release = ['press run publish "$MINT_NEW_VERSION"']
+# press run publish <version>, run by hand, finishes the release. Then this
+# Mac upgrades its own mint to the formula just published, last, as it needs
+# the tap moved on first.
+post_release = [
+    'press run publish "$MINT_NEW_VERSION"',
+    'brew update && brew upgrade leeovery/tools/mint',
+]
 
 [release]
 # Recorded by mint's exclusion check: paths answered Exclude at a release's
