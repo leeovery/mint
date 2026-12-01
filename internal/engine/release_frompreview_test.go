@@ -1090,6 +1090,89 @@ func TestRelease_FromPreview_NoCacheDirectory(t *testing.T) {
 	})
 }
 
+// latestBody is the notes the second of two dry runs over unchanged code writes.
+const latestBody = "## ✨ Added\n- The second draw of notes for the same code\n"
+
+// twoDryRuns runs two dry runs of the AI's notes over the same code, the first written
+// as previewBody and the second as latestBody, and returns the repo and the second
+// run's AI.
+func twoDryRuns(t *testing.T) (previewRepo, *previewAI) {
+	t.Helper()
+	repo := newPreviewRepo(t, "")
+	if shown := repo.preview(t, priorTagNormalAIOptions(), &previewAI{body: previewBody}, aiPreview(repo.root)); shown != previewBody {
+		t.Fatalf("the first dry run showed %q, want %q", shown, previewBody)
+	}
+	second := &previewAI{body: latestBody}
+	if shown := repo.preview(t, priorTagNormalAIOptions(), second, aiPreview(repo.root)); shown != latestBody {
+		t.Fatalf("the second dry run showed %q, want the AI's new notes %q", shown, latestBody)
+	}
+	return repo, second
+}
+
+// A dry run never reuses cached notes: run again over unchanged code, it has the AI
+// write the notes afresh, which is how to ask for new ones.
+func TestRelease_TwoDryRunsInARow_EachHasTheAIWriteTheNotes(t *testing.T) {
+	t.Parallel()
+
+	_, second := twoDryRuns(t)
+
+	if got := second.made(); got != 2 {
+		t.Errorf("the second dry run's AI calls = %d, want the exclusion check and the notes", got)
+	}
+}
+
+// The second dry run's notes take the first's place both in the cache and as the
+// preview, so a real run is offered the latest, and --from-preview ships it.
+func TestRelease_TheLatestDryRunsNotes_AreWhatARealRunAndFromPreviewGet(t *testing.T) {
+	t.Parallel()
+
+	t.Run("the cache and the preview hold them", func(t *testing.T) {
+		t.Parallel()
+
+		repo, _ := twoDryRuns(t)
+		if entry := readCacheEntry(t, repo.cacheBase, repo.root, cachedKey(priorTagDiff, "1.2.4")); entry.Body != latestBody {
+			t.Errorf("reuse cache = %q, want the second dry run's notes %q", entry.Body, latestBody)
+		}
+		if p, found := repo.recorded(t); !found || p.Body != latestBody {
+			t.Errorf("preview = (%q, found %v), want the second dry run's notes", p.Body, found)
+		}
+	})
+
+	t.Run("a real run is offered them", func(t *testing.T) {
+		t.Parallel()
+
+		repo, _ := twoDryRuns(t)
+		rec := &presentertest.RecordingPresenter{}
+		f, err := repo.run(t, priorTagNormalAIOptions(), rec, &previewAI{body: otherBody}, realRunClock, func(f *runner.FakeRunner) {
+			seedPriorTagReadGates(f, repo.root, "main")
+			f.SeedSequence("git", ScriptedOut(priorTagDiff)) // diff priorTag..HEAD
+			seedRecordTagPush(f, repo.root)
+		})
+		if err != nil {
+			t.Fatalf("Release returned unexpected error: %v", err)
+		}
+		if !reuseConfirmPrompted(rec) {
+			t.Errorf("no cached-notes question; a real run must be offered the latest notes")
+		}
+		if got := tagAnnotationBody(t, f, nextTag); got != latestBody {
+			t.Errorf("tag annotation body = %q, want the second dry run's notes %q", got, latestBody)
+		}
+	})
+
+	t.Run("--from-preview ships them", func(t *testing.T) {
+		t.Parallel()
+
+		repo, _ := twoDryRuns(t)
+		f, _, err := repo.release(t, priorTagNormalAIOptions(), &presentertest.RecordingPresenter{}, realRunClock, releaseAsPreviewed(ScriptedOut(priorTagDiff))(repo.root))
+		if err != nil {
+			t.Fatalf("Release returned unexpected error: %v", err)
+		}
+		if got := tagAnnotationBody(t, f, nextTag); got != latestBody {
+			t.Errorf("tag annotation body = %q, want the second dry run's notes %q", got, latestBody)
+		}
+	})
+}
+
 func nextMovesOf(rec *presentertest.RecordingPresenter) []presenter.NextMoves {
 	var moves []presenter.NextMoves
 	for _, ev := range rec.Events {

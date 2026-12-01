@@ -4,8 +4,9 @@ package engine_test
 // notes preview is generated, mint writes the generated body to the note cache (a
 // user-level, per-project store — a t.TempDir() here) keyed by a hash of the
 // post-diff_exclude diff + the computed version + the resolved prompt/context (NOT
-// the HEAD sha), stamped with its write time. The dry run reuses a matching entry
-// SILENTLY (it asks for nothing); the real run prompts use/regenerate. What a dry run
+// the HEAD sha), stamped with its write time. A dry run never reuses an entry: it
+// always has the AI write fresh notes and caches them in the entry's place; the real
+// run that follows prompts use/regenerate. What a dry run
 // shows of any kind is recorded apart, as the preview --from-preview ships
 // (release_frompreview_test.go).
 //

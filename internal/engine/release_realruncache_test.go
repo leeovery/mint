@@ -465,12 +465,11 @@ func TestRelease_RealRun_ReuseUnderYes_SkipsGate(t *testing.T) {
 	}
 }
 
-// TestRelease_DryRun_KeyMatch_ReusesSilently proves a --dry-run with a cache hit reuses
-// the cached body WITHOUT prompting and WITHOUT calling the AI: a dry run asks for
-// nothing, so unlike the real run (which offers use/regenerate) it reuses silently. The
-// degenerate diff is the only notes git call on the reuse path; `claude` is left
-// unseeded so any AI call would fail the run, and no mutation runs.
-func TestRelease_DryRun_KeyMatch_ReusesSilently(t *testing.T) {
+// TestRelease_DryRun_KeyMatch_WritesFreshNotesAndReplacesTheEntry proves a --dry-run
+// never reuses cached notes: with an entry under its exact key it asks nothing, has the
+// AI write the notes, shows them, and caches them in the entry's place, so running a
+// dry run again is how to get new notes for unchanged code. No mutation runs.
+func TestRelease_DryRun_KeyMatch_WritesFreshNotesAndReplacesTheEntry(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
@@ -479,10 +478,8 @@ func TestRelease_DryRun_KeyMatch_ReusesSilently(t *testing.T) {
 
 	f := runner.NewFakeRunner()
 	seedPriorTagReadGates(f, root, "main")
-	f.SeedSequence("git", ScriptedOut(priorTagDiff)) // degenerate-check diff — the only notes git call on reuse
-	// `claude` answers only the exclusion check: any notes call would error, proving
-	// reuse skipped it.
-	seedClaudeAfterCheck(f)
+	seedNormalAINotes(f)
+	seedClaudeAfterCheck(f, ScriptedOut(aiBody))
 	rec := &presentertest.RecordingPresenter{}
 
 	opts := priorTagNormalAIOptions()
@@ -492,14 +489,17 @@ func TestRelease_DryRun_KeyMatch_ReusesSilently(t *testing.T) {
 		t.Fatalf("dry-run Release returned unexpected error: %v", err)
 	}
 
-	if notesCallMade(f) {
-		t.Errorf("the AI was invoked on a dry-run key match; reuse must skip it")
+	if !notesCallMade(f) {
+		t.Errorf("the AI was not invoked on a dry-run key match; a dry run always writes fresh notes")
 	}
 	if got := countKind(rec, presentertest.KindPrompt); got != 0 {
-		t.Errorf("dry-run Prompt count = %d, want 0 (a dry run reuses silently, asking nothing)", got)
+		t.Errorf("dry-run Prompt count = %d, want 0 (a dry run asks nothing)", got)
 	}
-	if got := lastNotesBody(t, rec); got != cachedReuseBody {
-		t.Errorf("dry-run preview = %q, want the reused cached body %q", got, cachedReuseBody)
+	if got := lastNotesBody(t, rec); got != aiBody {
+		t.Errorf("dry-run preview = %q, want the AI's fresh notes %q", got, aiBody)
+	}
+	if entry := readCacheEntry(t, cacheBase, root, cachedKey(priorTagDiff, "1.2.4")); entry.Body != aiBody || !entry.WrittenAt.Equal(realRunClock) {
+		t.Errorf("cache entry = (%q, %v), want the fresh notes written at %v", entry.Body, entry.WrittenAt, realRunClock)
 	}
 	assertNoMutation(t, f)
 }
