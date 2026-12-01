@@ -22,15 +22,19 @@ func (r previewRefusal) Error() string { return string(r) }
 const (
 	errNoPreview           previewRefusal = "no preview exists for this repo"
 	errLastReleaseChanged  previewRefusal = "the last release changed since the preview"
-	errCodeChanged         previewRefusal = "the code changed since the preview"
+	errCodeChanged         previewRefusal = "the code, or what the notes leave out of it, changed since the preview"
 	errInstructionsChanged previewRefusal = "the notes prompt or context changed since the preview"
 	errCommitsChanged      previewRefusal = "the commits changed since the preview"
 )
 
+// errNoPreviewStore is a --from-preview release where mint has no cache directory: no
+// dry run could have kept a preview, so previewing again is no way on.
+var errNoPreviewStore = errors.New("mint has no cache directory, so no dry run can keep a preview to release from")
+
 // bindPreview is the preview record a --from-preview run ships, or nil for any other
 // run. A preview that doesn't match the release fails preflight naming why, with the
-// move to preview again, and returns an exit-1 *AbortError; so does a tree it can't
-// read, without the move.
+// move to preview again, and returns an exit-1 *AbortError; so do a tree it can't read
+// and a run with no cache directory, without the move.
 func bindPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, versionKey string, opts ReleaseOptions) (*notescache.Preview, error) {
 	if !opts.FromPreview {
 		return nil, nil
@@ -52,10 +56,11 @@ func bindPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 // matchPreview reads root's preview and checks it against the release of versionKey
 // over the tree as it stands: the version, whether this is still a first release, and
 // then what the preview's kind came from (checkInputs). A previewRefusal says why it
-// doesn't match; any other error is a read of the tree that failed.
+// doesn't match; any other error is a read of the tree that failed, or no cache
+// directory to read the preview from.
 func matchPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, versionKey string) (notescache.Preview, error) {
 	if deps.NoteCache == nil {
-		return notescache.Preview{}, errNoPreview
+		return notescache.Preview{}, errNoPreviewStore
 	}
 	preview, found, err := deps.NoteCache.ReadPreview(root)
 	switch {

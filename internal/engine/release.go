@@ -216,9 +216,9 @@ type ReleaseDeps struct {
 	// reuses the exact bytes and SKIPS the notes calls, and `r` on reused chunked notes
 	// re-merges the cached part notes; a miss regenerates. The PREVIEW RECORD is what
 	// the last dry run showed, written and cleared by dry runs alone and read only by
-	// --from-preview. When nil all of it is skipped (the run always generates, and
-	// --from-preview finds no preview); production wires a user-cache-dir
-	// notescache.Store.
+	// --from-preview. When nil, mint having no cache directory, all of it is skipped: the
+	// run always generates, a dry run warns it keeps no preview, and --from-preview
+	// refuses saying so. Production wires a user-cache-dir notescache.Store.
 	NoteCache NoteCache
 	// ChunkNotes keeps a failed chunked notes run's finished chunk notes, so the
 	// failure can name the file they were saved to. When nil none are kept.
@@ -413,8 +413,8 @@ type ReleaseOptions struct {
 	// a following real run can reuse them, the notes it shows, whichever path wrote them
 	// but a supplied body, as the preview record FromPreview ships, and a failed chunked
 	// run's finished chunk notes to their file, as a real run does. It clears the
-	// preview record as it starts, so one that shows a NotesFile body or fails before
-	// showing notes leaves none.
+	// preview record once the repo root is resolved, before any later step can fail,
+	// so one that shows a NotesFile body or fails before showing notes leaves none.
 	DryRun bool
 	// FromPreview is the --from-preview flag: the run ships exactly the notes the last
 	// dry run showed for this repo, or refuses before changing anything. Once the
@@ -477,6 +477,9 @@ func declined(err error) bool {
 func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) error {
 	p := deps.Presenter
 
+	// An unusable --notes-file is refused before any command runs, so ahead of the
+	// root, and of the preview's clear, which needs it: that dry run would have kept no
+	// preview, and the one before it stands.
 	notesPath := notesFilePath(opts.WorkDir, opts.NotesFile)
 	supplied, err := ReadNotesFile(p, notesPath, opts.NotesFileSet)
 	if err != nil {
@@ -488,6 +491,10 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
+	// A dry run clears the last preview as soon as it has the root, all the clear
+	// needs, so one that fails at any later step leaves none behind.
+	keeper := startPreview(deps, root, opts.DryRun)
+
 	keepOut, err := notesExclusion(ctx, deps.Runner, root, notesPath)
 	if err != nil {
 		return surface(p, "preflight", err)
@@ -544,12 +551,12 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		Start:   releaseStart(current, cfg.Release.TagPrefix, head),
 	})
 
-	// A dry run clears the last preview as it starts, and records its own once it shows
-	// notes. --from-preview binds the last preview here, once the version is known and
-	// before the version question, the autostash or any hook: the tree is the one the
-	// dry run, which runs no hook, read its notes from. A preview that no longer matches
-	// fails preflight with nothing to unwind.
-	clearPreview(deps, root, opts.DryRun)
+	// A dry run that can't keep a preview says so now the header is drawn; it records
+	// its own once it shows notes. --from-preview binds the last preview here, once the
+	// version is known and before the version question, the autostash or any hook: the
+	// tree is the one the dry run, which runs no hook, read its notes from. A preview
+	// that no longer matches fails preflight with nothing to unwind.
+	keeper.warnUnkept(p)
 	state := selectState(current, cfg, opts, supplied)
 	preview, err := bindPreview(ctx, deps, root, cfg, state, versionKey, opts)
 	if err != nil {
@@ -739,7 +746,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	stage := startNotesStage(p, deps.clock())
 	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, tag)
 	answers := &answersCommit{root: root, tag: tag, keepOut: keepOut}
-	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), root, cfg, state, chunkNotes, versionKey, opts, preview, stage, answers)
+	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), root, cfg, state, chunkNotes, versionKey, opts, preview, keeper, stage, answers)
 	if answers.landed {
 		made.Commits++
 		answers.position = made.Commits
@@ -1204,9 +1211,9 @@ func readNotesFile(path string, set bool) (*string, error) {
 //   - otherwise the selector is built from deps.Runner (now that root is resolved) and
 //     SelectBody runs the precedence over the run's SelectState.
 //
-// A dry run records what the selector resolved as the preview, whatever wrote it but
-// a supplied body (recordPreview).
-func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, chunkNotes *chunkNotesKeeper, versionKey string, opts ReleaseOptions, preview *notescache.Preview, stage *notesStage, answers *answersCommit) (string, notes.Kind, *notes.Generator, error) {
+// A dry run records what the selector resolved as the preview through keeper, nil on
+// a real run, whatever wrote it but a supplied body.
+func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, chunkNotes *chunkNotesKeeper, versionKey string, opts ReleaseOptions, preview *notescache.Preview, keeper *previewKeeper, stage *notesStage, answers *answersCommit) (string, notes.Kind, *notes.Generator, error) {
 	switch {
 	case opts.NotesBody != "":
 		return opts.NotesBody, opts.NotesKind, nil, nil
@@ -1259,35 +1266,10 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 		// runs (older diffs/versions) so the per-project cache never accumulates.
 		deps.NoteCache.Prune(root, key)
 	}
-	if opts.DryRun && kind != notes.KindSupplied {
-		recordPreview(deps, root, notescache.Preview{Body: body, Kind: kind, Merge: chunkNotes.merged, Version: versionKey}, cacheInputs)
+	if kind != notes.KindSupplied {
+		keeper.record(deps.Presenter, notescache.Preview{Body: body, Kind: kind, Version: versionKey}, cacheInputs)
 	}
 	return body, kind, generator, nil
-}
-
-// recordPreview records p, the notes a dry run shows, as root's preview, hashing the
-// inputs it came from, so --from-preview can ship it. A failed write only warns: the
-// run cleared the record as it started (clearPreview), so --from-preview finds none.
-func recordPreview(deps ReleaseDeps, root string, p notescache.Preview, from notes.CacheInputs) {
-	if deps.NoteCache == nil {
-		return
-	}
-	if err := deps.NoteCache.WritePreview(root, p, from.Diff, from.Instructions); err != nil {
-		warnPreviewFailed(deps.Presenter, "could not record the preview, so --from-preview has none to ship", err)
-	}
-}
-
-// clearPreview removes root's preview as a dry run starts, so one that fails before
-// showing notes, or shows a supplied body, leaves none behind for --from-preview to
-// ship; a dry run that shows notes records them again (recordPreview). A real run
-// never touches the record.
-func clearPreview(deps ReleaseDeps, root string, dryRun bool) {
-	if !dryRun || deps.NoteCache == nil {
-		return
-	}
-	if err := deps.NoteCache.ClearPreview(root); err != nil {
-		warnPreviewFailed(deps.Presenter, "could not clear the last preview", err)
-	}
 }
 
 // exclusionCheck is the release's exclusion check, pausing on its suggestions on an
@@ -2480,16 +2462,6 @@ func warnNoteCacheFailed(p presenter.Presenter, cause error) {
 	p.Warn(presenter.Warning{
 		Label:   dryRunLabel,
 		Message: "could not cache notes preview; the real run will regenerate",
-		Output:  cause.Error(),
-	})
-}
-
-// warnPreviewFailed emits the warn-only notice, message, when a dry run can't write or
-// clear the preview record: the dry run changed nothing, so it still finishes.
-func warnPreviewFailed(p presenter.Presenter, message string, cause error) {
-	p.Warn(presenter.Warning{
-		Label:   dryRunLabel,
-		Message: message,
 		Output:  cause.Error(),
 	})
 }

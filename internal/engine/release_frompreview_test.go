@@ -527,7 +527,7 @@ func TestRelease_FromPreview_RefusesWhatChangedBeforeChangingAnything(t *testing
 				repo.preview(t, priorTagNormalAIOptions(), &previewAI{body: previewBody}, aiPreview(repo.root))
 			},
 			bind: []runner.ScriptedCall{ScriptedOut(otherDiff)},
-			want: "the code changed since the preview",
+			want: "the code, or what the notes leave out of it, changed since the preview",
 		},
 		{
 			name: "the code changed under an empty diff's stub",
@@ -538,7 +538,7 @@ func TestRelease_FromPreview_RefusesWhatChangedBeforeChangingAnything(t *testing
 				})
 			},
 			bind: []runner.ScriptedCall{ScriptedOut(priorTagDiff)},
-			want: "the code changed since the preview",
+			want: "the code, or what the notes leave out of it, changed since the preview",
 		},
 		{
 			name: "the prompt changed",
@@ -577,12 +577,13 @@ func TestRelease_FromPreview_RefusesWhatChangedBeforeChangingAnything(t *testing
 			want: "the commits changed since the preview",
 		},
 		{
+			// The first release previewed at v1.2.4 is now v1.2.3's patch release.
 			name: "a first release's preview, now a tag exists",
 			preview: func(t *testing.T, repo previewRepo) {
-				p := notescache.Preview{Body: record.FirstReleaseBody, Kind: notes.KindFirstRelease, Version: "1.2.4"}
-				if err := repo.store(cacheWriteClock).WritePreview(repo.root, p, "", ""); err != nil {
-					t.Fatal(err)
-				}
+				first := engine.ReleaseOptions{SetVersion: "1.2.4", Now: fixedClock}
+				repo.preview(t, first, &previewAI{body: "never"}, func(f *runner.FakeRunner) {
+					seedDryRunFirstRelease(f, repo.root, "main", "v1.2.4", false)
+				})
 			},
 			want: "the last release changed since the preview",
 		},
@@ -680,17 +681,28 @@ func TestRelease_FromPreview_NotesARealRunWroteAreNeverThePreview(t *testing.T) 
 	})
 }
 
-// A dry run clears the last preview as it starts: one that shows a --notes-file body,
-// or fails before showing notes, leaves none for --from-preview to ship.
+// A dry run clears the last preview once it has the repo's root: one that shows a
+// --notes-file body, or fails before showing notes, even before its header, leaves
+// none for --from-preview to ship.
 func TestRelease_FromPreview_ADryRunShowingNoNotesOfMintsClearsThePreview(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name  string
-		opts  func(t *testing.T) engine.ReleaseOptions
-		seed  func(root string) func(*runner.FakeRunner)
-		fails bool
+		name   string
+		config string // the repo's config for the dry run alone, "" to keep it
+		opts   func(t *testing.T) engine.ReleaseOptions
+		seed   func(root string) func(*runner.FakeRunner)
+		fails  bool
 	}{
+		{
+			name:   "a config that won't load, before the header",
+			config: "[release]\nno_such_key = true\n",
+			opts:   func(*testing.T) engine.ReleaseOptions { return priorTagNormalAIOptions() },
+			fails:  true,
+			seed: func(root string) func(*runner.FakeRunner) {
+				return func(f *runner.FakeRunner) { f.SeedSequence("git", ScriptedOut(root)) } // rev-parse --show-toplevel
+			},
+		},
 		{
 			name: "a --notes-file body",
 			opts: func(t *testing.T) engine.ReleaseOptions {
@@ -725,10 +737,20 @@ func TestRelease_FromPreview_ADryRunShowingNoNotesOfMintsClearsThePreview(t *tes
 			repo.preview(t, priorTagNormalAIOptions(), &previewAI{body: previewBody}, aiPreview(repo.root))
 			opts := tc.opts(t)
 			opts.DryRun = true
+			if tc.config != "" {
+				writeConfig(t, repo.root, tc.config)
+			}
 
-			_, err := repo.run(t, opts, &presentertest.RecordingPresenter{}, &previewAI{body: "never"}, cacheWriteClock, tc.seed(repo.root))
+			rec := &presentertest.RecordingPresenter{}
+			_, err := repo.run(t, opts, rec, &previewAI{body: "never"}, cacheWriteClock, tc.seed(repo.root))
 			if failed := err != nil; failed != tc.fails {
 				t.Fatalf("the dry run returned %v, want failed %v", err, tc.fails)
+			}
+			if tc.config != "" {
+				if countKind(rec, presentertest.KindRunStarted) != 0 {
+					t.Fatal("the dry run drew its header; this case is of a failure before it")
+				}
+				writeConfig(t, repo.root, previewHooksConfig)
 			}
 
 			repo.refusal(t, priorTagNormalAIOptions(), previewAgain, "no preview exists for this repo")
@@ -828,6 +850,246 @@ func TestRelease_FromPreview_ANoAIDryRun_LeavesTheAIsNotesForReuse(t *testing.T)
 	}
 }
 
+// A chunked dry run's preview is its merged notes: --from-preview ships them with no
+// chunk call and no merge.
+func TestRelease_FromPreview_ShipsAChunkedPreviewsMergedNotesWithNoChunkOrMergeCall(t *testing.T) {
+	t.Parallel()
+
+	repo := newChunkedCacheRepo(t)
+	diff := fourPartDiff("x")
+	repo.dryRun(t, diff, &mergeTransport{label: "dry", firstMerge: fourPartMergeBody})
+	f := runner.NewFakeRunner()
+	seedPriorTagBinding(f, repo.root, ScriptedOut(diff))
+	seedRecordTagPush(f, repo.root)
+	tr := &mergeTransport{label: "nobody previewed", firstMerge: "merged notes nobody previewed\n"}
+	opts := priorTagNormalAIOptions()
+	opts.FromPreview = true
+
+	if err := engine.Release(t.Context(), repo.deps(&presentertest.RecordingPresenter{}, f, tr, realRunClock), opts); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if got := tagAnnotationBody(t, f, nextTag); got != fourPartMergeBody {
+		t.Errorf("tag annotation body = %q, want the dry run's merged notes %q", got, fourPartMergeBody)
+	}
+	if len(tr.prompts) != 0 || len(tr.merges) != 0 {
+		t.Errorf("AI calls = %d, merges %d, want none", len(tr.prompts), len(tr.merges))
+	}
+}
+
+// --set-version previews bind like any other: the same pinned version ships the
+// preview, another is refused naming both, and the move to preview again keeps the
+// flag.
+func TestRelease_FromPreview_SetVersion(t *testing.T) {
+	t.Parallel()
+
+	pinned := func(v string) engine.ReleaseOptions {
+		return engine.ReleaseOptions{SetVersion: v, Now: fixedClock}
+	}
+
+	t.Run("the same version ships", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newPreviewRepo(t, "")
+		repo.preview(t, pinned("2.0.0"), &previewAI{body: previewBody}, aiPreview(repo.root))
+
+		f, _, err := repo.release(t, pinned("2.0.0"), &presentertest.RecordingPresenter{}, realRunClock, releaseAsPreviewed(ScriptedOut(priorTagDiff))(repo.root))
+		if err != nil {
+			t.Fatalf("Release returned unexpected error: %v", err)
+		}
+		if got := tagAnnotationBody(t, f, "v2.0.0"); got != previewBody {
+			t.Errorf("tag annotation body = %q, want the previewed notes %q", got, previewBody)
+		}
+	})
+
+	t.Run("another version is refused", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newPreviewRepo(t, previewHooksConfig)
+		repo.preview(t, pinned("2.0.0"), &previewAI{body: previewBody}, aiPreview(repo.root))
+
+		repo.refusal(t, pinned("2.1.0"), "mint release --set-version 2.1.0 --dry-run", "the preview was for v2.0.0, and this release is v2.1.0")
+	})
+}
+
+// A dry run that fails or is interrupted at the AI call has already cleared the last
+// preview: --from-preview then finds none.
+func TestRelease_FromPreview_ADryRunFailingAtTheAICall_LeavesNoPreview(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		ai   *previewAI
+	}{
+		{name: "failed", ai: failingAI()},
+		{name: "interrupted", ai: &previewAI{err: context.Canceled}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := newPreviewRepo(t, previewHooksConfig)
+			// A --no-ai preview leaves the reuse cache empty, so the next dry run calls the AI.
+			repo.preview(t, noAIOptions(), &previewAI{body: "never"}, noAIPreview(repo.root, commitSubjects))
+			opts := priorTagNormalAIOptions()
+			opts.DryRun = true
+
+			if _, err := repo.run(t, opts, &presentertest.RecordingPresenter{}, tc.ai, cacheWriteClock, aiPreview(repo.root)); err == nil {
+				t.Fatal("the dry run succeeded, want it to stop at the AI call")
+			}
+
+			repo.refusal(t, priorTagNormalAIOptions(), previewAgain, "no preview exists for this repo")
+		})
+	}
+}
+
+// failingPreviewStore is a notes cache whose preview record fails to clear, to write,
+// or both, as the errors set say.
+type failingPreviewStore struct {
+	*notescache.Store
+	clearErr, writeErr error
+}
+
+func (s failingPreviewStore) ClearPreview(root string) error {
+	if s.clearErr != nil {
+		return s.clearErr
+	}
+	return s.Store.ClearPreview(root)
+}
+
+func (s failingPreviewStore) WritePreview(root string, p notescache.Preview, diff, instructions string) error {
+	if s.writeErr != nil {
+		return s.writeErr
+	}
+	return s.Store.WritePreview(root, p, diff, instructions)
+}
+
+// A dry run that can't keep its preview still finishes, warning what --from-preview
+// will find: none where the clear worked, else perhaps the last one.
+func TestRelease_FromPreview_ADryRunThatCantKeepItsPreview_WarnsWhatIsLeft(t *testing.T) {
+	t.Parallel()
+
+	errClear, errWrite := errors.New("clear refused"), errors.New("write refused")
+	warn := func(message string, cause error) presenter.Warning {
+		return presenter.Warning{Label: "dry-run", Message: message, Output: cause.Error()}
+	}
+	for _, tc := range []struct {
+		name         string
+		clear, write error
+		want         []presenter.Warning
+		left         string // the preview body the record holds after, "" for none
+	}{
+		{
+			name:  "the write failed",
+			write: errWrite,
+			want:  []presenter.Warning{warn("could not record the preview, so --from-preview has none to ship", errWrite)},
+		},
+		{
+			name:  "the clear and the write failed",
+			clear: errClear,
+			write: errWrite,
+			want: []presenter.Warning{
+				warn("could not clear the last preview", errClear),
+				warn("could not record the preview, so --from-preview may still find the last one", errWrite),
+			},
+			left: commitSubjects,
+		},
+		{
+			name:  "the clear failed",
+			clear: errClear,
+			want:  []presenter.Warning{warn("could not clear the last preview", errClear)},
+			left:  previewBody,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := newPreviewRepo(t, "")
+			repo.preview(t, noAIOptions(), &previewAI{body: "never"}, noAIPreview(repo.root, commitSubjects))
+			f := runner.NewFakeRunner()
+			aiPreview(repo.root)(f)
+			rec := &presentertest.RecordingPresenter{}
+			deps := repo.deps(rec, f, &previewAI{body: previewBody}, cacheWriteClock)
+			deps.NoteCache = failingPreviewStore{Store: repo.store(cacheWriteClock), clearErr: tc.clear, writeErr: tc.write}
+			opts := priorTagNormalAIOptions()
+			opts.DryRun = true
+
+			if err := engine.Release(t.Context(), deps, opts); err != nil {
+				t.Fatalf("dry-run Release returned unexpected error: %v", err)
+			}
+
+			if got := warnings(rec); !slices.Equal(got, tc.want) {
+				t.Errorf("warnings = %+v, want %+v", got, tc.want)
+			}
+			left := ""
+			if p, found := repo.recorded(t); found {
+				left = p.Body
+			}
+			if left != tc.left {
+				t.Errorf("preview left = %q, want %q", left, tc.left)
+			}
+		})
+	}
+}
+
+// With no cache directory a dry run warns it can keep no preview, and --from-preview
+// refuses saying why, with no move to preview again, as that keeps none either.
+func TestRelease_FromPreview_NoCacheDirectory(t *testing.T) {
+	t.Parallel()
+
+	t.Run("a dry run warns", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newPreviewRepo(t, "")
+		f := runner.NewFakeRunner()
+		aiPreview(repo.root)(f)
+		rec := &presentertest.RecordingPresenter{}
+		deps := repo.deps(rec, f, &previewAI{body: previewBody}, cacheWriteClock)
+		deps.NoteCache = nil
+		opts := priorTagNormalAIOptions()
+		opts.DryRun = true
+
+		if err := engine.Release(t.Context(), deps, opts); err != nil {
+			t.Fatalf("dry-run Release returned unexpected error: %v", err)
+		}
+		want := []presenter.Warning{{Label: "dry-run", Message: "mint has no cache directory, so this preview can't be kept for --from-preview"}}
+		if got := warnings(rec); !slices.Equal(got, want) {
+			t.Errorf("warnings = %+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("--from-preview refuses", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newPreviewRepo(t, previewHooksConfig)
+		f := runner.NewFakeRunner()
+		seedPriorTagBinding(f, repo.root)
+		rec := &presentertest.RecordingPresenter{}
+		tr := &previewAI{body: "never"}
+		deps := repo.deps(rec, f, tr, realRunClock)
+		deps.NoteCache = nil
+		opts := priorTagNormalAIOptions()
+		opts.FromPreview = true
+
+		err := engine.Release(t.Context(), deps, opts)
+
+		var abort *engine.AbortError
+		if !errors.As(err, &abort) || abort.ExitCode != 1 {
+			t.Fatalf("Release returned %v, want an exit-1 abort", err)
+		}
+		want := "mint has no cache directory, so no dry run can keep a preview to release from"
+		if got := onlyStageFailureEvent(t, rec); got.Name != "preflight" || got.Message != want {
+			t.Errorf("failure = (%q, %q), want preflight failing %q", got.Name, got.Message, want)
+		}
+		if got := nextMovesOf(rec); len(got) != 0 {
+			t.Errorf("next moves = %+v, want none", got)
+		}
+		assertNothingChanged(t, f)
+		if got := tr.made(); got != 0 {
+			t.Errorf("AI calls = %d, want none", got)
+		}
+	})
+}
+
 func nextMovesOf(rec *presentertest.RecordingPresenter) []presenter.NextMoves {
 	var moves []presenter.NextMoves
 	for _, ev := range rec.Events {
@@ -920,10 +1182,10 @@ func TestRelease_FromPreview_PlainTranscripts(t *testing.T) {
 			diff:    otherDiff,
 			aborted: true,
 			want: "mint: releasing pigeon v1.2.4\n" +
-				"preflight: FAILED - the code changed since the preview\n" +
+				"preflight: FAILED - the code, or what the notes leave out of it, changed since the preview\n" +
 				"preflight: NEXT - preview the release again with mint release --dry-run, and show its notes before releasing\n" +
 				"--- stderr ---\n" +
-				"preflight: FAILED - the code changed since the preview\n",
+				"preflight: FAILED - the code, or what the notes leave out of it, changed since the preview\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

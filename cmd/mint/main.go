@@ -457,7 +457,7 @@ func classifyCommand(args []string) (commandKind, []string) {
 // directory; the Store namespaces per project by repo path. Returning a true nil
 // interface (not a typed nil) when the dir can't be resolved keeps the engine's
 // `NoteCache == nil` guard correct — caching just turns off, which is fine since reuse is
-// only an optimization, and --from-preview finds no preview, so it refuses.
+// only an optimization, a dry run warns it keeps no preview and --from-preview refuses.
 func newNoteCache() engine.NoteCache {
 	dir, err := os.UserCacheDir()
 	if err != nil {

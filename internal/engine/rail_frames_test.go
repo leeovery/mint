@@ -136,6 +136,7 @@ func newRailWorldReading(t *testing.T, cols, rows int, config string, in io.Read
 		Home:             home,
 		Clock:            (&steppingClock{now: railEpoch, step: 700 * time.Millisecond}).Now,
 	}
+	w.deps = withNoteCache(t, w.deps)
 	return w
 }
 

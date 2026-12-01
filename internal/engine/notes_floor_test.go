@@ -85,7 +85,7 @@ func singlePassFailingRun(t *testing.T, root string, failure error) (*runner.Fak
 	seedPriorTagReadGates(f, root, "main")
 	seedNormalAINotes(f)
 	rec := &presentertest.RecordingPresenter{}
-	deps := attendedDeps(rec, f)
+	deps := withNoteCache(t, attendedDeps(rec, f))
 	deps.Transport = &freshTransport{err: failure}
 	return f, rec, deps
 }

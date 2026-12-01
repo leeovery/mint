@@ -39,6 +39,14 @@ func newDepsWithCache(rec *presentertest.RecordingPresenter, f *runner.FakeRunne
 	return deps
 }
 
+// withNoteCache is deps with a notes cache of its own, as production has, so a dry run
+// keeps its preview rather than warning it can't.
+func withNoteCache(t *testing.T, deps engine.ReleaseDeps) engine.ReleaseDeps {
+	t.Helper()
+	deps.NoteCache = notescache.NewStore(t.TempDir(), func() time.Time { return cacheWriteClock })
+	return deps
+}
+
 // runDryRunNormalAI drives a prior-tag NORMAL-AI dry run with the given AI body
 // and diff over a fresh FakeRunner+temp cache, returning the recorder, runner, and
 // the cache base for assertions. It scripts the read gates, the notes assembly

@@ -1,0 +1,74 @@
+package engine
+
+import (
+	"mint/internal/notes"
+	"mint/internal/notescache"
+	"mint/internal/presenter"
+)
+
+// previewKeeper is a dry run's hold on its repo's preview record: it clears the record
+// as the run starts and records the notes the run shows. It is nil for a real run,
+// which never touches the record.
+type previewKeeper struct {
+	// store is nil where mint has no cache directory, so no preview can be kept.
+	store PreviewRecord
+	root  string
+	// clearErr is why the last preview couldn't be cleared, so may still stand.
+	clearErr error
+}
+
+// startPreview clears root's preview as soon as a dry run has the root, before any
+// later step can fail, so a dry run that fails, or shows a --notes-file body, leaves
+// none behind. It returns nil for a real run. What it couldn't do it warns of once the
+// run has started (warnUnkept), as a warning can't draw before the run's header.
+func startPreview(deps ReleaseDeps, root string, dryRun bool) *previewKeeper {
+	if !dryRun {
+		return nil
+	}
+	k := &previewKeeper{root: root}
+	if deps.NoteCache != nil {
+		k.store = deps.NoteCache
+		k.clearErr = k.store.ClearPreview(root)
+	}
+	return k
+}
+
+// warnUnkept warns where the dry run can keep no preview, mint having no cache
+// directory, or couldn't clear the last one.
+func (k *previewKeeper) warnUnkept(p presenter.Presenter) {
+	switch {
+	case k == nil:
+	case k.store == nil:
+		warnPreview(p, "mint has no cache directory, so this preview can't be kept for --from-preview", nil)
+	case k.clearErr != nil:
+		warnPreview(p, "could not clear the last preview", k.clearErr)
+	}
+}
+
+// record records preview, the notes the dry run shows, hashing from, the inputs they
+// came from, so --from-preview can ship them. A failed write only warns, saying what
+// --from-preview finds instead: none where the clear succeeded, else the last preview.
+func (k *previewKeeper) record(p presenter.Presenter, preview notescache.Preview, from notes.CacheInputs) {
+	if k == nil || k.store == nil {
+		return
+	}
+	err := k.store.WritePreview(k.root, preview, from.Diff, from.Instructions)
+	switch {
+	case err == nil:
+	case k.clearErr == nil:
+		warnPreview(p, "could not record the preview, so --from-preview has none to ship", err)
+	default:
+		warnPreview(p, "could not record the preview, so --from-preview may still find the last one", err)
+	}
+}
+
+// warnPreview emits the warn-only notice, message, with cause's words where there is
+// one, when a dry run can't keep its preview: the dry run changed nothing, so it still
+// finishes.
+func warnPreview(p presenter.Presenter, message string, cause error) {
+	w := presenter.Warning{Label: dryRunLabel, Message: message}
+	if cause != nil {
+		w.Output = cause.Error()
+	}
+	p.Warn(w)
+}

@@ -17,8 +17,8 @@ import (
 const previewFile = "preview.record"
 
 // Preview is what the last dry run of a repo showed: the notes, the path that wrote
-// them, what their merge was composed from when a chunked run wrote them, the version
-// they were for, and a SHA-256 of each input they came from. --from-preview ships its
+// them, the version they were for, and a SHA-256 of each input they came from. No
+// merge inputs are kept: a bound run offers no `r`. --from-preview ships its
 // body once the inputs its kind came from still match.
 type Preview struct {
 	// Body is the notes exactly as the dry run showed them.
@@ -26,8 +26,6 @@ type Preview struct {
 	// Kind is the notes path that wrote Body: never a supplied body, as a dry run of
 	// one clears the record.
 	Kind notes.Kind
-	// Merge is nil unless a chunked run wrote Body.
-	Merge *notes.MergeInputs
 	// Version is the bare version the dry run previewed.
 	Version string
 	// diffSum and instructionsSum are the SHA-256 of the diff and the instructions
@@ -67,13 +65,12 @@ func (p Preview) SameInstructions(instructions string) bool {
 
 // previewJSON is a Preview on disk.
 type previewJSON struct {
-	Body            string             `json:"body"`
-	Kind            string             `json:"kind"`
-	Merge           *notes.MergeInputs `json:"merge,omitempty"`
-	Version         string             `json:"version"`
-	DiffSum         string             `json:"diff_sha256,omitempty"`
-	InstructionsSum string             `json:"instructions_sha256,omitempty"`
-	WrittenAt       time.Time          `json:"written_at"`
+	Body            string    `json:"body"`
+	Kind            string    `json:"kind"`
+	Version         string    `json:"version"`
+	DiffSum         string    `json:"diff_sha256,omitempty"`
+	InstructionsSum string    `json:"instructions_sha256,omitempty"`
+	WrittenAt       time.Time `json:"written_at"`
 }
 
 // previewKinds are the kinds a preview may hold, by the names they are stored under.
@@ -92,7 +89,7 @@ func (p Preview) MarshalJSON() ([]byte, error) {
 		return nil, fmt.Errorf("notes of kind %d are never recorded as a preview", p.Kind)
 	}
 	return json.Marshal(previewJSON{
-		Body: p.Body, Kind: kind, Merge: p.Merge, Version: p.Version,
+		Body: p.Body, Kind: kind, Version: p.Version,
 		DiffSum: p.diffSum, InstructionsSum: p.instructionsSum, WrittenAt: p.WrittenAt,
 	})
 }
@@ -106,7 +103,7 @@ func (p *Preview) UnmarshalJSON(data []byte) error {
 	for kind, name := range previewKinds {
 		if name == doc.Kind {
 			*p = Preview{
-				Body: doc.Body, Kind: kind, Merge: doc.Merge, Version: doc.Version,
+				Body: doc.Body, Kind: kind, Version: doc.Version,
 				diffSum: doc.DiffSum, instructionsSum: doc.InstructionsSum, WrittenAt: doc.WrittenAt,
 			}
 			return nil

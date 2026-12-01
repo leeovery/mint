@@ -34,14 +34,13 @@ func TestPreview_RoundTripsWhatTheDryRunShowed(t *testing.T) {
 	t.Parallel()
 
 	store, root := previewStore(t), t.TempDir()
-	merge := &notes.MergeInputs{}
-	want := notescache.Preview{Body: "## Notes\n", Kind: notes.KindNormalAI, Merge: merge, Version: "1.2.4"}
+	want := notescache.Preview{Body: "## Notes\n", Kind: notes.KindNormalAI, Version: "1.2.4"}
 	if err := store.WritePreview(root, want, previewDiff, previewInstructions); err != nil {
 		t.Fatalf("WritePreview: %v", err)
 	}
 
 	got := readPreview(t, store, root)
-	if got.Body != want.Body || got.Kind != want.Kind || got.Version != want.Version || got.Merge == nil {
+	if got.Body != want.Body || got.Kind != want.Kind || got.Version != want.Version {
 		t.Errorf("preview = %+v, want %+v", got, want)
 	}
 	if !got.WrittenAt.Equal(fixedClock) {

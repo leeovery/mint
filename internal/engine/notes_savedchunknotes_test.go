@@ -33,7 +33,7 @@ func newChunkNotesRunAt(t *testing.T, root, onNotesFailure string, transport fun
 	t.Helper()
 	run := &chunkNotesRun{root: root, userCache: t.TempDir(), f: runner.NewFakeRunner(), rec: &presentertest.RecordingPresenter{}}
 	seedOverCapRelease(t, run.root, run.f, onNotesFailure)
-	run.deps = newDeps(run.rec, run.f)
+	run.deps = withNoteCache(t, newDeps(run.rec, run.f))
 	run.deps.Transport = transportFunc(transport)
 	run.deps.ChunkNotes = notescache.NewChunkNotes(run.chunkNotesBase())
 	return run
