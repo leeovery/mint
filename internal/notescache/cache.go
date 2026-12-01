@@ -143,11 +143,11 @@ func (s *Store) EntryPath(repoRoot, key string) string {
 	return filepath.Join(s.cacheDir(repoRoot), key+entryFileExt)
 }
 
-// cacheDir resolves the per-project cache directory: {base}/<repoScope>, where
-// repoScope is the repo path munged to a readable, filesystem-safe name so distinct
-// repos never share a dir.
+// cacheDir resolves the per-project cache directory: {base}/<fsutil.RepoScope>, the
+// repo path munged to a readable, filesystem-safe name so distinct repos never share a
+// dir.
 func (s *Store) cacheDir(repoRoot string) string {
-	return filepath.Join(s.base, repoScope(repoRoot))
+	return filepath.Join(s.base, fsutil.RepoScope(repoRoot))
 }
 
 // Prune deletes every cache entry for repoRoot EXCEPT keepKey's, bounding the
@@ -169,15 +169,6 @@ func (s *Store) Prune(repoRoot, keepKey string) {
 		}
 		_ = os.Remove(filepath.Join(dir, e.Name()))
 	}
-}
-
-// repoScope derives the per-project sub-directory name under the cache base from the
-// repo's absolute path — a readable munge (path separators → dashes, like Claude's
-// session-transcript directories) so a human browsing the cache can tell which project
-// a directory belongs to. e.g. /Users/lee/Code/mint → -Users-lee-Code-mint. (Two paths
-// that differ only by a literal dash vs a separator would collide.)
-func repoScope(repoRoot string) string {
-	return strings.ReplaceAll(filepath.Clean(repoRoot), string(filepath.Separator), "-")
 }
 
 // entryPerm is the on-disk mode for a cache entry: 0o600, owner-only.
