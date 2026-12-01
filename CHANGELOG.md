@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-01
+
+Release timing estimates: see how long each stage of a release usually takes while it runs.
+
+✨ Added
+- Typical stage times on the release rail — a running stage shows its time against how long it usually takes in this repo, and the plan projects the whole run's total.
+- Per-repo history of stage times, kept in your user cache directory and built up from your own releases, with no history shown until a stage has run.
+- Preflight is timed when a preflight hook runs, with its time shown on success or failure.
+- Homebrew formula for installing mint on macOS.
+
+🔧 Changed
+- A run's reported time now counts only mint's work — time spent on questions, typed lines and the editor is left out, in release, commit and regenerate runs alike.
+
+🐛 Fixed
+- An exclusion check cancelled by an interrupt is no longer treated as an answered check.
+
 ## [0.2.10] - 2026-12-01
 
 ✨ Added
