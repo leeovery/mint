@@ -16,10 +16,14 @@
 // whereas this guide is version-matched, so sending the agent there would defeat
 // the embedding. It teaches: what mint does (the command surface, the commit
 // model, the AI transport), mint's pipeline/hook model, the etiquette of proposing
-// changes, the minimalism rule, handling an existing .mint.toml, and the ordered
-// inspect-and-map procedure whose real work is investigating the project and
-// fitting mint to it. mint itself never prompts; the agent runs the
-// natural-language session.
+// changes, the minimalism rule, handling an existing .mint.toml, the section the
+// agent writes in the repo's CLAUDE.md or AGENTS.md (who releases the repo, and a
+// pointer to `mint agent`), and the ordered inspect-and-map procedure whose real
+// work is investigating the project and fitting mint to it. The guide is
+// re-runnable: in a repo an older mint set up, the agent checks what is already
+// done and does only what is missing or stale, so a repo is brought up to a new
+// mint's setup by running it again. mint itself never prompts, and never edits the
+// agent file; the agent runs the natural-language session.
 //
 // Each required section is preceded by a STABLE, greppable marker (an HTML
 // comment in the `<!-- mint:section:NAME -->` namespace that cannot collide
@@ -40,6 +44,7 @@ import (
 	"strings"
 	"time"
 
+	"mint/internal/agentguide"
 	"mint/internal/config"
 )
 
@@ -62,6 +67,10 @@ const (
 	MarkerMinimalism = "<!-- mint:section:minimalism -->"
 	// MarkerExistingConfig precedes the existing-`.mint.toml` / upgrade branch.
 	MarkerExistingConfig = "<!-- mint:section:existing-config -->"
+	// MarkerAgentFile precedes the agent-file section: the section the agent writes
+	// in the repo's CLAUDE.md or AGENTS.md, recording who releases the repo and
+	// pointing its agents at `mint agent`.
+	MarkerAgentFile = "<!-- mint:section:agent-file -->"
 	// MarkerConfigReference precedes the config reference: the framing line plus
 	// the key·level·default·description table rendered from the config-metadata
 	// source of truth, spliced in via configReferenceSection().
@@ -83,6 +92,7 @@ func Guide() string {
 		etiquetteSection(),
 		minimalismSection(),
 		existingConfigSection(),
+		agentFileSection(),
 		configReferenceSection(),
 	}, "\n\n")
 }
@@ -103,7 +113,11 @@ the right tool here" — surface whichever is true rather than forcing a mapping
 mint ships sensible defaults compiled into the binary, so the whole .mint.toml
 is OPTIONAL. Your job is to add only the keys this project has a concrete reason
 to set, after inspecting what the project actually does and confirming each
-change with the user.`
+change with the user.
+
+Run again in a repo mint already serves, this guide brings it up to this mint's
+setup: check what is already done, keep it, and do only what is missing or out
+of date. A repo an older mint set up may lack a step this guide now has.`
 }
 
 // overview carries the "what mint does" orientation so the agent holds the whole
@@ -143,6 +157,9 @@ command's flags.
 - ` + "`mint init`" + ` — scaffold a minimal .mint.toml plus the ./release shim at the
   repo root (idempotent; --force overwrites).
 - ` + "`mint setup`" + ` — emit THIS guide.
+- ` + "`mint agent`" + ` — emit the guides an agent reads before using mint in a
+  repo: ` + "`mint agent release`" + ` for releasing and ` + "`mint agent commit`" + ` for
+  committing. The agent-file section below points the repo's agents at them.
 - ` + "`mint version`" + ` — print mint's own version.
 
 ### The commit model
@@ -204,7 +221,10 @@ func wholeSeconds(d time.Duration) string {
 // an external README — so the guide stays self-contained and version-matched;
 // step 3 (read the config reference) is an explicit early step BEFORE any
 // inspect/edit, pointing at the embedded config-reference section in this same
-// output. The numbered steps thread through the marked sections that follow.
+// output. Steps 7 (the ./release shim, through mint init and never --force) and 8
+// (the agent file's section) are the ones a repo an older mint set up may lack,
+// so a re-run checks them as it checks the config. The numbered steps thread
+// through the marked sections that follow.
 func procedure() string {
 	return `## Setup procedure (follow in order)
 
@@ -251,8 +271,20 @@ func procedure() string {
    fails loudly at the next mint run (DisallowUnknownFields), so a stale key
    never passes silently. After writing, do a natural "verify the config loads"
    step to confirm the file is accepted: run a mint command that reads the
-   config (release, regenerate or commit). mint init, setup and version never
-   read it, so they cannot confirm it.`
+   config (release, regenerate or commit). mint init, setup, agent and version
+   never read it, so they cannot confirm it.
+7. Check the repo has the ./release shim. Where it is missing, tell the user
+   what ` + "`mint init`" + ` will write: the shim, and a .mint.toml with no settings
+   where there is none. With their yes, run ` + "`mint init`" + `: it writes only what
+   is missing, and leaves a .mint.toml that is there alone. Never pass --force:
+   the shim and the config are the project's once written.
+8. Give the repo's agent file its "` + agentguide.SectionHeading + `" section, as the
+   agent-file section below says.
+
+Then tell the user what you set up, what was already in place, and who
+releases the repo. Name the files you wrote or changed (.mint.toml, ./release,
+the agent file), and say they need committing before the next release, since a
+release refuses a tree that isn't clean.`
 }
 
 // pipelineSection carries mint's pipeline/stage model — the ordered stages and
@@ -431,7 +463,76 @@ generator is strictly non-clobbering (mint init skips an existing file unless
     loudly at the next mint run;
   - values that no longer fit the current schema;
   - new keys worth considering for this project.
-  Setup therefore doubles as "upgrade my config to this mint version."`
+  Setup therefore doubles as "upgrade my config to this mint version."
+- The config is not the whole of it: a repo an older mint set up may lack the
+  ./release shim (step 7) or the agent file's section (step 8). Check both.`
+}
+
+// agentFileSection carries the section the agent writes in the repo's CLAUDE.md
+// or AGENTS.md: who releases the repo, recorded once from the person's answer (the
+// person alone where ./release asks in a terminal before mint starts), and
+// a pointer to `mint agent release`, which carries the flags and the flow so the
+// agent file never goes stale as mint changes. It is written to be re-run: an
+// existing section keeps its recorded choice and is brought up to the template's
+// wording with the person's yes, and other text about releasing with mint is
+// offered for removal, never removed unasked. mint never edits the file itself.
+// The heading is agentguide.SectionHeading, the name the agent guides send their
+// reader to.
+func agentFileSection() string {
+	return MarkerAgentFile + `
+## The agent file — who releases, and where agents learn mint
+
+An agent working in this repo later should never have to guess how it releases.
+Give it two things in the repo's agent file: who releases the repo, and that
+` + "`mint agent release`" + ` tells it how. Put no flags or steps in the file: mint agent
+prints those from the installed mint, so they never go stale. mint itself never
+edits the agent file; you do, with the user agreeing. The file calls the user
+"the person", as mint agent does.
+
+1. Find the agent file: CLAUDE.md or AGENTS.md, whichever the repo keeps. If it
+   keeps both, or neither, ask the user which.
+2. Look for the section headed "## ` + agentguide.SectionHeading + `". Where it is there, it
+   records who releases: keep that choice unless the user asks to change it.
+   Where it is not, first read ./release, as it stands or as this setup leaves
+   it. Where it asks for something in a terminal before mint starts, such as the
+   keychain unlock the pipeline section puts there, only the user can release:
+   propose the user's line, and say why. Otherwise read what the file already
+   says about releasing. Where it already says who releases, such as "only
+   release when I ask", put that to the user as the proposed answer. Otherwise
+   ask the user who should release this repo from now on:
+   - the user (the default): the agent says when a release is due, hands over
+     the command, and releases only when asked;
+   - the agent, once the user approves the version and notes it shows them;
+   - the agent, on its own.
+3. Write the section from the template below, with the line for that choice.
+   Where a section is there and its wording differs from the template, show the
+   user the difference and ask before changing it: they may have worded it on
+   purpose.
+4. Other text in the file about releasing with mint, such as the release
+   command, its flags or its steps, goes stale as mint changes. Offer to take it
+   out, as the section and mint agent cover it. Never remove it without the
+   user's yes.
+
+The section:
+
+    ## ` + agentguide.SectionHeading + `
+
+    This repo releases with mint: ` + "`./release`" + ` runs ` + "`mint release`" + ` with the
+    flags you pass. Run ` + "`mint agent release`" + ` before releasing or suggesting a
+    release, and ` + "`mint agent`" + ` for mint's other guides.
+
+    <the line for who releases>
+
+The line for who releases, by the user's answer:
+
+- The user: "The person releases this repo. When changes worth releasing have
+  landed, say so and hand over the release command. Release only when the
+  person asks you to."
+- The agent, once approved: "You release this repo once the person approves.
+  When changes worth releasing have landed, preview the release, show the person
+  the version and the notes, and release on their yes."
+- The agent, on its own: "You release this repo. When changes worth releasing
+  have landed, release it."`
 }
 
 // configReferenceSection emits the config-reference marker plus the intro

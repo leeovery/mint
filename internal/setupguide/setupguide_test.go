@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"mint/internal/agentguide"
 	"mint/internal/config"
 	"mint/internal/configtest"
 	"mint/internal/setupguide"
@@ -97,6 +98,7 @@ var sectionMarkers = []struct {
 	{"etiquette", setupguide.MarkerEtiquette},
 	{"minimalism", setupguide.MarkerMinimalism},
 	{"existing-config", setupguide.MarkerExistingConfig},
+	{"agent-file", setupguide.MarkerAgentFile},
 	{"config-reference", setupguide.MarkerConfigReference},
 }
 
@@ -315,6 +317,7 @@ func TestGuide_OverviewCarriesCommandSurface(t *testing.T) {
 		"mint commit",
 		"mint init",
 		"mint setup",
+		"mint agent",
 		"mint version",
 	} {
 		if !strings.Contains(body, cmd) {
@@ -1005,5 +1008,119 @@ func TestGuide_ConfigReferenceListsReleaseDiffKeep(t *testing.T) {
 	}
 	if !containsRowLine(configReferenceBody(t), "diff_keep", "[release]", "[]", row.Description) {
 		t.Error("config reference has no [release] diff_keep row with the [] default")
+	}
+}
+
+// agentFileSection returns the agent-file section of the guide: from its marker to
+// the next section's.
+func agentFileSection(t *testing.T) string {
+	t.Helper()
+
+	body := setupguide.Guide()
+	start := strings.Index(body, setupguide.MarkerAgentFile)
+	end := strings.Index(body, setupguide.MarkerConfigReference)
+	if start < 0 || end < start {
+		t.Fatalf("agent-file section not found before the config reference (start %d, end %d)", start, end)
+	}
+	return body[start:end]
+}
+
+// The section the agent writes is found again on a later run by its heading, so
+// the guide must name it as the agent guides do, and point at mint agent release.
+func TestGuide_AgentFileSectionNamesTheHeadingAndPointer(t *testing.T) {
+	t.Parallel()
+
+	section := agentFileSection(t)
+	for _, want := range []string{
+		"## " + agentguide.SectionHeading,
+		"This repo releases with mint: `./release` runs `mint release` with the\n    flags you pass.",
+		"Run `mint agent release` before releasing or suggesting a\n    release, and `mint agent` for mint's other guides.",
+		"CLAUDE.md or AGENTS.md, whichever the repo keeps",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("agent-file section does not say %q", want)
+		}
+	}
+}
+
+// The procedure closes by naming the files setup wrote, which a release refuses
+// to run past until they are committed.
+func TestGuide_ProcedureClosesWithTheFilesToCommit(t *testing.T) {
+	t.Parallel()
+
+	const want = "Name the files you wrote or changed (.mint.toml, ./release,\nthe agent file), and say they need committing before the next release, since a\nrelease refuses a tree that isn't clean."
+	if !strings.Contains(setupguide.Guide(), want) {
+		t.Errorf("procedure's closing does not say %q", want)
+	}
+}
+
+// Who releases is the person's answer, defaulting to the person and bound to it
+// where ./release needs a terminal; a recorded answer is kept on a re-run, and
+// mint itself never edits the file.
+func TestGuide_AgentFileSectionAsksWhoReleases(t *testing.T) {
+	t.Parallel()
+
+	section := agentFileSection(t)
+	for _, want := range []string{
+		"- the user (the default)",
+		"- the agent, once the user approves",
+		"- the agent, on its own.",
+		"keep that choice unless the user asks to change it",
+		"first read ./release, as it stands or as this setup leaves",
+		"Where it asks for something in a terminal before mint starts",
+		"only the user can release:\n   propose the user's line, and say why.",
+		"read what the file already\n   says about releasing",
+		"put that to the user as the proposed answer",
+		"mint itself never",
+		"Never remove it without the",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("agent-file section does not say %q", want)
+		}
+	}
+}
+
+// Each line the section records matches a case the release guide teaches, so an
+// agent reading the file and then mint agent release finds its case there.
+func TestGuide_AgentFileLinesMatchTheReleaseGuide(t *testing.T) {
+	t.Parallel()
+
+	section := agentFileSection(t)
+	release, _ := agentguide.Guide(agentguide.TopicRelease)
+	for _, pair := range []struct{ line, guideCase string }{
+		{"The person releases this repo.", "**The person releases.**"},
+		{"You release this repo once the person approves.", "**You release once the person approves.**"},
+		{"You release this repo. When", "**You release.**"},
+	} {
+		if !strings.Contains(section, pair.line) {
+			t.Errorf("agent-file section has no line %q", pair.line)
+		}
+		if !strings.Contains(release, pair.guideCase) {
+			t.Errorf("release guide has no case %q for the line %q", pair.guideCase, pair.line)
+		}
+	}
+}
+
+// A re-run brings an older setup current: the procedure checks the shim, through
+// mint init on the user's yes and never --force, then the agent file's section.
+func TestGuide_ProcedureChecksTheShimAndTheAgentFile(t *testing.T) {
+	t.Parallel()
+
+	body := setupguide.Guide()
+	step7 := numberedStep(body, "7.")
+	for _, want := range []string{
+		"tell the user what `mint init` will write: the shim, and a .mint.toml with no settings where there is none.",
+		"With their yes, run `mint init`",
+		"Never pass --force",
+	} {
+		if !strings.Contains(step7, want) {
+			t.Errorf("procedure step 7 must say what mint init writes, run it on the user's yes, never --force: missing %q in %q", want, step7)
+		}
+	}
+	if step := numberedStep(body, "8."); !strings.Contains(step, `"`+agentguide.SectionHeading+`" section`) {
+		t.Errorf("procedure step 8 must name the agent file's section; got %q", step)
+	}
+	if !strings.Contains(body, "Run again in a repo mint already serves") {
+		t.Error("guide must say a re-run brings a repo up to this mint's setup")
 	}
 }
