@@ -216,6 +216,13 @@ func TestEachElementIsDrawnInItsOwnEscapesAtEachLevel(t *testing.T) {
 			want: func(string) []string { return []string{" " + dm("◇") + "  " + dm("v1.4.0")} },
 		},
 		{
+			name: "the end station waiting with the run's time so far: all of it dim",
+			item: rail.Station{Kind: rail.Pending, Name: "v1.4.0", Time: "1m 14s / ~4m 18s"},
+			want: func(string) []string {
+				return []string{" " + dm("◇") + "  " + dm("v1.4.0") + pad(74) + dm("1m 14s / ~4m 18s")}
+			},
+		},
+		{
 			name: "a body behind the solid rail",
 			item: rail.Body{Text: "✨ Added"},
 			want: func(a string) []string { return []string{" " + acc(a, "│") + "    ✨ Added"} },

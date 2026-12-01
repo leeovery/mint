@@ -50,7 +50,7 @@ var commitAhead = []string{
 	" ┆",
 	" ○  push",
 	" ┆",
-	" ◇  main",
+	row(" ◇  main", "0s"),
 }
 
 // TestRailGate_UnderYesNothingIsAsked_TheNodeRecordsTheAutoAccept pins that every

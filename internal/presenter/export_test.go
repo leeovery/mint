@@ -3,6 +3,7 @@ package presenter
 import (
 	"io"
 	"os"
+	"time"
 )
 
 // The chainable With* setters below are TEST-ONLY shims for the gating and echo
@@ -79,3 +80,19 @@ type LiveRegion = liveRegion
 
 // NewLiveRegion is a live region writing to out.
 func NewLiveRegion(out io.Writer) *LiveRegion { return newLiveRegion(out) }
+
+// StageWork is a stage with a typical time as the run stands, as Projected takes it.
+type StageWork struct {
+	Typical         time.Duration
+	ToCome, Running bool
+	Live, Worked    time.Duration
+}
+
+// Projected exposes projected, the run's total work as it stands, to its tests.
+func Projected(runWork, rest time.Duration, stages []StageWork) time.Duration {
+	works := make([]stageWork, len(stages))
+	for i, s := range stages {
+		works[i] = stageWork{typical: s.Typical, toCome: s.ToCome, running: s.Running, live: s.Live, worked: s.Worked}
+	}
+	return projected(runWork, rest, works)
+}

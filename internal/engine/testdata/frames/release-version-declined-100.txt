@@ -4,4 +4,4 @@
  │
  ✗  version       aborted
  │
- ◇  v1.2.3        nothing changed                                                               0.7s
+ ◇  v1.2.3        nothing changed                                                               1.4s

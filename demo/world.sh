@@ -993,6 +993,30 @@ v1_4_0() {
 	record 1.4.0 "$date" "$world/ai/v1.4.0.md"
 }
 
+# The times mint kept of pigeon's earlier releases: three of each stage the tour
+# times, close to what the shims take, so a release's end station projects its
+# total. mint keeps them in the user cache dir, in a file named by the repo's
+# path, separators made dashes. A hook's series carries its command as
+# mint_toml sets it: change a hook there and its times here must follow, or
+# mint starts that series afresh and the projection goes.
+timings() {
+	local dir="$home/Library/Caches/mint/timings"
+	local file
+	file="$dir/$(printf '%s' "$repo" | tr / -).json"
+	mkdir -p "$dir"
+	cat >"$file" <<'EOF'
+{"version":1,"series":{
+"pre_tag":{"fingerprint":"npm ci && npm run build","samples_ms":[3420,3611,3511]},
+"check":{"fingerprint":"","samples_ms":[2290,2339,2410]},
+"notes":{"fingerprint":"","samples_ms":[5480,5620,5790]},
+"push":{"fingerprint":"","samples_ms":[1250,1296,1340]},
+"post_release":{"fingerprint":"./scripts/notify.sh","samples_ms":[902,931,960]},
+"rest":{"fingerprint":"","samples_ms":[2510,2590,2650]}
+}}
+EOF
+	chmod 600 "$file"
+}
+
 # A world built afresh. mint is built with the user's own HOME, where Go keeps
 # its caches; the history is made with the world's, so the user's git ignore
 # and attributes files can't change what is committed.
@@ -1015,6 +1039,7 @@ release)
 	history
 	retry_commit
 	git push -q origin main
+	timings
 	;;
 commit)
 	fresh

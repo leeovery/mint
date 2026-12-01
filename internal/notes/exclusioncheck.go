@@ -44,11 +44,13 @@ type CheckResult struct {
 type CheckOutcome int
 
 const (
-	// CheckAnswered is a call whose answer suggested paths to leave out, or one
-	// cancelled.
+	// CheckAnswered is a call whose answer suggested paths to leave out, though the
+	// keep list may cover all it flags.
 	CheckAnswered CheckOutcome = iota
 	// CheckClear is a call answered "none": nothing to leave out.
 	CheckClear
+	// CheckCancelled is a call the run's interrupt cancelled: it never finished.
+	CheckCancelled
 	// CheckUnusable is a call that failed or whose answer yielded no usable suggestion,
 	// its failure narrated next.
 	CheckUnusable
@@ -227,7 +229,7 @@ func (c *ExclusionCheck) call(ctx context.Context, prompt string, paths, files [
 func checkOutcome(answer string, err error, paths []checkedPath) (CheckOutcome, []Suggestion) {
 	switch {
 	case errors.Is(err, context.Canceled):
-		return CheckAnswered, nil
+		return CheckCancelled, nil
 	case err != nil:
 		return CheckUnusable, nil
 	case strings.EqualFold(strings.TrimSpace(answer), "none"):

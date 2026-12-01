@@ -68,9 +68,10 @@ func (n *checkNarration) Checking() { n.events = append(n.events, "checking") }
 func (n *checkNarration) AllKept()  { n.events = append(n.events, "all kept") }
 func (n *checkNarration) Checked(result notes.CheckResult) {
 	n.events = append(n.events, map[notes.CheckOutcome]string{
-		notes.CheckAnswered: "checked",
-		notes.CheckClear:    "checked: clear",
-		notes.CheckUnusable: "checked: unusable",
+		notes.CheckAnswered:  "checked",
+		notes.CheckClear:     "checked: clear",
+		notes.CheckCancelled: "checked: cancelled",
+		notes.CheckUnusable:  "checked: unusable",
 	}[result.Outcome])
 	n.results = append(n.results, result)
 }
@@ -371,7 +372,7 @@ func TestExclusionCheck_ACancelDuringTheCallIsReturned(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("Check returned %v, want the cancel", err)
 	}
-	if want := []string{"checking", "checked"}; !slices.Equal(narration.events, want) {
+	if want := []string{"checking", "checked: cancelled"}; !slices.Equal(narration.events, want) {
 		t.Errorf("narration = %q, want %q, no failure narrated for a cancel", narration.events, want)
 	}
 }

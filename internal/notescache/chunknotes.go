@@ -44,7 +44,7 @@ func (c *ChunkNotes) Save(repoRoot, tag, notes string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(base, repoScope(repoRoot), tag+".md")
+	path := filepath.Join(base, fsutil.RepoScope(repoRoot), tag+".md")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", fmt.Errorf("creating chunk notes dir: %w", err)
 	}

@@ -94,7 +94,7 @@ func TestRail_AWarningAheadOfTheRunLeavesItsEdgeAboveThePlanStillToCome(t *testi
 		" ┆",
 		" ○  push",
 		" ┆",
-		" ◇  main",
+		row(" ◇  main", "0s"),
 	)...)
 }
 
@@ -115,7 +115,7 @@ func TestRail_AWarningAheadOfAFailedStageStaysUnreachedWithTheUnwindAboveIt(t *t
 		" ┆",
 		" ○  push",
 		" ┆",
-		" ◇  main",
+		row(" ◇  main", "0s"),
 	)...)
 }
 

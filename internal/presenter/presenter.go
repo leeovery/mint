@@ -49,8 +49,8 @@ func writeNotesBody(w io.Writer, body string) {
 // each event's payload, every datum the rendering consumes. A Presenter renders
 // what it is handed and never re-derives engine knowledge — it holds no
 // hardcoded stage-name lists. The engine measures every elapsed time that
-// settles; the one clock a presenter runs is a running stage's, ticking for
-// display only and never settled.
+// settles; the clocks a presenter runs, a running stage's and the open run's work,
+// tick for display only and never settle.
 //
 // This started as the minimal event set for the walking skeleton (start-of-run,
 // the three per-stage transitions, end-of-run); the fuller vocabulary (Warn,
@@ -365,6 +365,15 @@ type Plan struct {
 	// byte for byte from before the rail, has no line for it, so plain writes
 	// nothing.
 	Quiet bool
+	// Rest is how long the run's work usually takes outside the stages that carry a
+	// Typical: mint's own short steps (the version, the preflight gates where no hook
+	// runs, the record, the publish). Plain ignores it.
+	Rest time.Duration
+	// Estimated is the engine's word that every stage the run expects to time carries
+	// a Typical and Rest has history, so the rail may project the run's total work at
+	// its end station; without it the end station shows the run's work so far alone.
+	// Plain ignores it.
+	Estimated bool
 }
 
 // PlanStage is one stage of the rail's plan: the Key stage events carry, the Name
@@ -378,6 +387,11 @@ type PlanStage struct {
 	// Inside marks a stage that runs inside the next planned stage, which starts
 	// first: the exclusion check, inside the notes. Plain ignores it.
 	Inside bool
+	// Typical is how long the stage's work usually takes in this repo, from earlier
+	// runs; 0 where mint has no history of it or the stage won't be timed in this run.
+	// The rail shows it beside a running stage's time and projects the run's total
+	// from it. Plain ignores it.
+	Typical time.Duration
 }
 
 // Notes is the ShowNotes payload: the generated release notes the engine is
@@ -531,6 +545,10 @@ type StageStart struct {
 	// pinned byte for byte from before the rail, has no line for it (an `r` at the
 	// review writing the notes again in one call), so plain writes nothing.
 	Quiet bool
+	// Typical is the stage's typical time where the plan hasn't given it yet, as
+	// preflight's, which runs before the plan is shown; it stands ahead of the plan's.
+	// 0 leaves the plan's. Plain ignores it.
+	Typical time.Duration
 }
 
 // StageSuccess carries the StageSucceeded payload. Elapsed is measured by the
@@ -978,7 +996,8 @@ type RunResult struct {
 	// or, once a hook has run and mint has nothing of its own to name, "nothing
 	// pushed".
 	End Station
-	// Elapsed is the engine-measured time of the whole run.
+	// Elapsed is the engine-measured time of the whole run: its work, leaving out every
+	// wait on an answer (a question, a typed line, the editor).
 	Elapsed time.Duration
 	// Ahead marks plain's closing line of a regenerate --all backfill, which plain
 	// writes as the version loop ends, ahead of the changelog rebuild: the run goes on

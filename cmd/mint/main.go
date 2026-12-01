@@ -27,6 +27,7 @@ import (
 	"mint/internal/publish"
 	releasing "mint/internal/release"
 	"mint/internal/runner"
+	"mint/internal/timings"
 	"mint/internal/version"
 )
 
@@ -277,13 +278,13 @@ func runRelease(ctx context.Context, hooks runner.CommandRunner, rest []string) 
 	defer presenter.Close(p)
 
 	return release(ctx, p, runner.NewExecRunner(), hooks, opts, signals.StdinInteractive,
-		newNoteCache(), notescache.NewUserChunkNotes(os.UserCacheDir))
+		newNoteCache(), notescache.NewUserChunkNotes(os.UserCacheDir), newTimings())
 }
 
 // release runs a parsed `mint release` invocation over the given seams, returning
 // the process exit code. The project's hooks run through hooks, every other command
 // through r.
-func release(ctx context.Context, p presenter.Presenter, r, hooks runner.CommandRunner, opts releaseFlags, stdinInteractive bool, noteCache engine.NoteCache, chunkNotes engine.ChunkNotesSaver) int {
+func release(ctx context.Context, p presenter.Presenter, r, hooks runner.CommandRunner, opts releaseFlags, stdinInteractive bool, noteCache engine.NoteCache, chunkNotes engine.ChunkNotesSaver, stageTimings engine.Timings) int {
 	// One runner backs every external-command seam but the hooks'. The lock-resilient
 	// git Mutator is constructed ONCE over that runner and shared by the engine's
 	// mutation calls and the Releaser, so every git mutation (commit, tag, push, reset,
@@ -302,6 +303,7 @@ func release(ctx context.Context, p presenter.Presenter, r, hooks runner.Command
 		Editor:           engine.NewEditorLauncher(p, r),
 		NoteCache:        noteCache,
 		ChunkNotes:       chunkNotes,
+		Timings:          stageTimings,
 		Yes:              opts.Yes,
 		StdinInteractive: stdinInteractive,
 		MintVersion:      buildinfo.Stamped(),
@@ -464,6 +466,18 @@ func newNoteCache() engine.NoteCache {
 		return nil
 	}
 	return notescache.NewStore(filepath.Join(dir, "mint", "cache"), time.Now)
+}
+
+// newTimings builds the user-level history of how long a release's stages take, or
+// nil, keeping none, where the user's cache directory can't be resolved: a release
+// then shows no estimates. It returns a true nil interface, not a typed nil, so the
+// engine's nil guard holds.
+func newTimings() engine.Timings {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return nil
+	}
+	return timings.NewStore(filepath.Join(dir, "mint", "timings"))
 }
 
 // homeDir is the user's home directory a run's header shortens the repo root under,

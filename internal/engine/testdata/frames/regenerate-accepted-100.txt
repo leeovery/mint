@@ -9,4 +9,4 @@
  │                committed as docs(changelog): regenerate notes for v1.4.0
  ●  release       GitHub release written
  │
- ◆  v1.4.0        regenerated                                                                   4.9s
+ ◆  v1.4.0        regenerated                                                                   5.6s

@@ -14,6 +14,10 @@
 // never how clean the tree is or what a hook did. It is "nothing changed" only while
 // no hook and no write of mint's has run; from then on the orchestrator records, with
 // Wrote, Left or Unwound, what mint did.
+//
+// A run's time is its work: it leaves out every wait on the person at the terminal (a
+// question's answer, a typed line, the editor), each timed through the run's Waits, as
+// a stage's time leaves out the waits it times through Waits of its own.
 package runclose
 
 import (
@@ -44,11 +48,23 @@ type Run struct {
 	// for the start.
 	at       string
 	deferred []func()
+	// waits are the run's waits on an answer, which its time leaves out.
+	waits *Waits
 }
 
 // Begin starts timing, by now, a run whose events go to p.
 func Begin(p presenter.Presenter, now func() time.Time) *Run {
-	return &Run{p: p, now: now, began: now()}
+	return &Run{p: p, now: now, began: now(), waits: NewWaits(now)}
+}
+
+// Waits are the run's waits on an answer, which its time leaves out: the orchestrator
+// times each question, typed line and editor session of the run through them. A nil
+// Run has none, so times nothing.
+func (r *Run) Waits() *Waits {
+	if r == nil {
+		return nil
+	}
+	return r.waits
 }
 
 // Open opens the run with its header alone, a Quiet RunStarted carrying info's
@@ -142,21 +158,23 @@ func (r *Run) RunDeferred() {
 	}
 }
 
-// Close emits the run's one RunFinished, timed from Begin, unless the run never
+// Close emits the run's one RunFinished, timed as its work from Begin, its waits left
+// out, unless the run never opened, and returns that work time, 0 for a run that never
 // opened. A run that landed closes with its ending. One that stopped short closes at
 // its start station: unwound when its unwind ran, else declined when declined says
 // so, else failed, with the detail Wrote then Left or Unwound recorded, or "nothing
 // changed" when none was.
-func (r *Run) Close(declined bool) {
+func (r *Run) Close(declined bool) time.Duration {
 	if r == nil || r.info == nil {
-		return
+		return 0
 	}
 	res := r.stopped(declined)
 	if r.landed != nil {
 		res = *r.landed
 	}
-	res.Elapsed = r.now().Sub(r.began)
+	res.Elapsed = r.now().Sub(r.began) - r.waits.Total()
 	r.p.RunFinished(res)
+	return res.Elapsed
 }
 
 func (r *Run) stopped(declined bool) presenter.RunResult {

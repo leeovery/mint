@@ -7,4 +7,4 @@
  ●  review        accepted
  ⠋  release       writing the GitHub release…                                                     0s
  ┆
- ◇  v1.4.0
+ ◇  v1.4.0                                                                                        0s

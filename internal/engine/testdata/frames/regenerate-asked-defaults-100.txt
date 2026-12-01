@@ -24,4 +24,4 @@
  ●  review        accepted
  ●  release       GitHub release written
  │
- ◆  v1.4.0        regenerated                                                                   2.1s
+ ◆  v1.4.0        regenerated                                                                   4.2s

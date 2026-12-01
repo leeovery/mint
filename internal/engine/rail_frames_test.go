@@ -32,6 +32,7 @@ import (
 	"mint/internal/presenter/frametest"
 	"mint/internal/release"
 	"mint/internal/runner"
+	"mint/internal/timings"
 	"mint/internal/version"
 )
 
@@ -74,6 +75,19 @@ func (c *steppingClock) Now() time.Time {
 	defer c.mu.Unlock()
 	c.now = c.now.Add(c.step)
 	return c.now
+}
+
+// pigeonHistory is pigeon's history of each stage a release with a pre_tag hook times,
+// and of the rest: 3m 09.6s of hook (~3m 10s), 4s of check, 38s of notes, 3s of push
+// and 8s of the rest, 4m 02.6s in all, which the rail cuts to ~4m 02s.
+func pigeonHistory() *timings.History {
+	h := new(timings.History)
+	h.Add("pre_tag", "build.sh", 189600*time.Millisecond)
+	h.Add("check", "", 4*time.Second)
+	h.Add("notes", "", 38*time.Second)
+	h.Add("push", "", 3*time.Second)
+	h.Add("rest", "", 8*time.Second)
+	return h
 }
 
 // stillTicker is a spinner clock that never ticks.
@@ -563,6 +577,23 @@ var railRuns = map[string]railRun{
 		w.readGates(false)
 		w.f.SeedSequence("sh", ScriptedOut("")) // the preflight hook
 		w.notes()
+		_, err := w.release(t, nil)
+		return g.frame(t), err
+	}},
+	// A release of a repo with history of every stage it times, its pre_tag hook
+	// running: the hook's node shows its time against its typical time, and the end
+	// station the run's work against the projection of its whole.
+	"release-estimated-running-100": {run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, preTagHookConfig, "y\ny\n", false)
+		w.deps.Timings = &fakeTimings{history: pigeonHistory()}
+		g := w.glimpse("sh", "-c")
+		w.readGates(false)
+		w.f.SeedSequence("git", ScriptedOut("")) // status --porcelain after pre_tag: clean
+		w.f.Seed("sh", runner.Result{}, nil)     // the pre_tag hook
+		w.notes()
+		w.recorded()
+		w.pushed()
+		w.published(ScriptedOut(railURL + "\n"))
 		_, err := w.release(t, nil)
 		return g.frame(t), err
 	}},
