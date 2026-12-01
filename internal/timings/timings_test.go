@@ -21,8 +21,8 @@ type sample struct {
 	d           time.Duration
 }
 
-func historyOf(samples ...sample) timings.History {
-	var h timings.History
+func historyOf(samples ...sample) *timings.History {
+	h := new(timings.History)
 	for _, s := range samples {
 		h.Add("pre_tag", s.fingerprint, s.d)
 	}
@@ -146,10 +146,39 @@ func TestHistory_Typical(t *testing.T) {
 	}
 }
 
+func TestHistory_CapDropsTheOldestAfterTypicalIsRead(t *testing.T) {
+	t.Parallel()
+
+	// The oldest sample is the largest, so a Typical that sorted the stored samples in
+	// place would leave the smallest first, and the next Add would drop it instead.
+	h := historyOf(seconds("make", 100, 1, 2, 3, 4, 5, 6, 7, 8, 9)...)
+	if got, _ := h.Typical("pre_tag", "make"); got != 5500*time.Millisecond {
+		t.Fatalf("Typical before Add = %v, want 5.5s", got)
+	}
+
+	h.Add("pre_tag", "make", 50*time.Second)
+
+	if got, _ := h.Typical("pre_tag", "make"); got != 5500*time.Millisecond {
+		t.Errorf("Typical after Add = %v, want 5.5s (the 100s sample dropped)", got)
+	}
+}
+
+func TestHistory_AddThroughACopiedPointerReachesTheHistory(t *testing.T) {
+	t.Parallel()
+
+	h := new(timings.History)
+	record := func(h *timings.History) { h.Add("push", "", 2*time.Second) }
+	record(h)
+
+	if d, ok := h.Typical("push", ""); d != 2*time.Second || !ok {
+		t.Errorf("Typical = (%v, %v), want (2s, true)", d, ok)
+	}
+}
+
 func TestHistory_SeriesAreIndependent(t *testing.T) {
 	t.Parallel()
 
-	var h timings.History
+	h := new(timings.History)
 	h.Add("rest", "", 3*time.Second)
 	h.Add("rest-dry-run", "", time.Second)
 
@@ -165,7 +194,7 @@ func TestStore_SaveThenLoadRoundTrips(t *testing.T) {
 	t.Parallel()
 
 	store := timings.NewStore(t.TempDir())
-	var h timings.History
+	h := new(timings.History)
 	h.Add("pre_tag", "make", 90*time.Second)
 	h.Add("pre_tag", "make", 70*time.Second)
 	h.Add("rest", "", 4*time.Second)
@@ -187,7 +216,7 @@ func TestStore_SaveWritesVersionedFileAtRepoScope(t *testing.T) {
 	t.Parallel()
 
 	base := filepath.Join(t.TempDir(), "mint", "timings")
-	var h timings.History
+	h := new(timings.History)
 	h.Add("push", "", 2*time.Second)
 
 	if err := timings.NewStore(base).Save(repo, h); err != nil {
@@ -256,6 +285,55 @@ func TestStore_LoadReadsAsEmpty(t *testing.T) {
 	}
 }
 
+func TestStore_LoadSanitisesSeries(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		samples string
+		want    time.Duration
+		wantOK  bool
+	}{
+		{
+			name:    "keeps the newest ten",
+			samples: "1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000, 12000",
+			want:    7500 * time.Millisecond,
+			wantOK:  true,
+		},
+		{
+			name:    "drops negative samples",
+			samples: "-90000, 3000, -1000",
+			want:    3 * time.Second,
+			wantOK:  true,
+		},
+		{
+			name:    "drops negatives before keeping ten",
+			samples: "1000, 2000, -1, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000",
+			want:    6500 * time.Millisecond,
+			wantOK:  true,
+		},
+		{
+			name:    "only negatives leave no typical",
+			samples: "-1000",
+			wantOK:  false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			base := t.TempDir()
+			writeFile(t, filepath.Join(base, repoFile),
+				`{"version": 1, "series": {"push": {"fingerprint": "", "samples_ms": [`+tt.samples+`]}}}`)
+
+			got, ok := timings.NewStore(base).Load(repo).Typical("push", "")
+
+			if got != tt.want || ok != tt.wantOK {
+				t.Errorf("Typical = (%v, %v), want (%v, %v)", got, ok, tt.want, tt.wantOK)
+			}
+		})
+	}
+}
+
 func TestStore_SaveOverwritesCorruptFile(t *testing.T) {
 	t.Parallel()
 
@@ -278,7 +356,7 @@ func TestStore_ReposNeverShareAFile(t *testing.T) {
 	t.Parallel()
 
 	store := timings.NewStore(t.TempDir())
-	var mint, press timings.History
+	mint, press := new(timings.History), new(timings.History)
 	mint.Add("push", "", time.Second)
 	press.Add("push", "", 9*time.Second)
 
