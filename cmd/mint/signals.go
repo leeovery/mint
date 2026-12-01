@@ -9,7 +9,7 @@ import (
 )
 
 // hookStopGrace is how long a hook the run's interrupt stops has from its SIGTERM to
-// its SIGKILL: time for `press prepare` to stop its builds and notarisation, release
+// its SIGKILL: time for `press run prepare` to stop its builds and notarisation, release
 // its lock and say so.
 const hookStopGrace = 60 * time.Second
 
