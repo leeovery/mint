@@ -19,7 +19,7 @@
  │                │ error: Entry 'CHANGELOG.md' not uptodate. Cannot merge.
  │                │ fatal: Could not reset index file to revision 'startsha'.
  │
- ◇  main          9f3e2a1 · 1 commit not reset · manual cleanup required · nothing pushed       5.6s
+ ◇  main          9f3e2a1 · 1 commit not reset · manual cleanup required · nothing pushed       7.0s
 
  next
    Stash your changes:

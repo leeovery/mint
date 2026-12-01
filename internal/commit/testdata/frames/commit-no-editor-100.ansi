@@ -8,7 +8,7 @@
  ✗  message       the AI could not write the message (its call failed), and the editor "nvim" could
  │                not be opened (not found)
  │
- ◇  main          nothing changed                                                               2.1s
+ ◇  main          nothing changed                                                               2.8s
 
  next
    Set an editor mint can run, in GIT_EDITOR, core.editor, VISUAL or EDITOR (git falls back to vi),

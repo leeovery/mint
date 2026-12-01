@@ -300,6 +300,13 @@ func (d Deps) editorUnavailable() bool {
 	return d.Yes || !d.StdinInteractive
 }
 
+// openEditor is OpenEditor over the run's runner and presenter, its session timed as a
+// wait the run's time leaves out.
+func (d Deps) openEditor(ctx context.Context, initial string) (saved string, ok bool, err error) {
+	d.run.Waits().Timed(func() { saved, ok, err = OpenEditor(ctx, d.Runner, d.Presenter, initial) })
+	return saved, ok, err
+}
+
 // clock is what the run and its stages are timed by: Clock, or the wall clock.
 func (d Deps) clock() func() time.Time {
 	if d.Clock != nil {
@@ -339,6 +346,9 @@ func (d Deps) clock() func() time.Time {
 // end saying what the run left behind.
 func Run(ctx context.Context, deps Deps) error {
 	deps.run = runclose.Begin(deps.Presenter, deps.clock())
+	// The run's time is its work: every question and typed line is timed as a wait it
+	// leaves out, as is every editor session (openEditor).
+	deps.Presenter = runclose.Asking(deps.Presenter, deps.run.Waits())
 	err := mintCommit(ctx, deps)
 	deps.run.Close(errors.Is(err, errGateAborted) || errors.Is(err, errEditorNoOp))
 	return err
@@ -560,7 +570,7 @@ func runEditorFallback(ctx context.Context, deps Deps, root string, missing noAI
 		return surfaceOutput(p, "editor", errNoMessageSource, missing.output)
 	}
 
-	saved, ok, err := OpenEditor(ctx, deps.Runner, p, "")
+	saved, ok, err := deps.openEditor(ctx, "")
 	if err != nil {
 		// No editor git's chain can open on a TTY leaves no message to fall back to: fail
 		// loud, saying why, rather than surface the raw resolution/launch error.
@@ -686,7 +696,7 @@ func reviewLoop(ctx context.Context, deps Deps, cfg config.Config, root, body st
 			// Open the editor pre-filled with the CURRENT body. OpenEditor consumes 3-1
 			// ResolveEditor and brackets the $EDITOR hand-off with SuspendSpinner/ResumeSpinner
 			// internally — reused, not re-bracketed here.
-			saved, ok, oerr := OpenEditor(ctx, deps.Runner, p, body)
+			saved, ok, oerr := deps.openEditor(ctx, body)
 			if oerr != nil {
 				// Not-launchable signal from 3-1 (ErrNoEditor from resolution, or
 				// runner.ErrCommandNotFound at launch): GRACEFUL DEGRADE. A message candidate

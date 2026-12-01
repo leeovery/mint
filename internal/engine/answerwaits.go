@@ -2,32 +2,16 @@ package engine
 
 import (
 	"context"
-	"time"
 
 	"mint/internal/presenter"
+	"mint/internal/runclose"
 )
-
-// answerWaits sums the time a stage spends waiting on the person at the terminal: a
-// question's answer, a typed line, the editor. A stage's time leaves it out, so it
-// counts only mint's work, as a release's notes node does, its review asked after it.
-type answerWaits struct {
-	now   func() time.Time
-	total time.Duration
-}
-
-// timed runs wait, adding how long it took to the waits.
-func (w *answerWaits) timed(wait func()) {
-	start := w.now()
-	wait()
-	w.total += w.now().Sub(start)
-}
 
 // waitingPresenter is a presenter whose questions are timed as waits the stage
 // leaves out of its time, and whose untimed failures on that stage carry its time, as
 // every failure of a --all version's node does: input closed at its question is one.
 type waitingPresenter struct {
 	presenter.Presenter
-	waits *answerWaits
 	stage *blockingStage
 }
 
@@ -38,24 +22,14 @@ func (p waitingPresenter) StageFailed(f presenter.StageFailure) {
 	p.Presenter.StageFailed(f)
 }
 
-func (p waitingPresenter) Prompt(g presenter.Gate) (c presenter.Choice, err error) {
-	p.waits.timed(func() { c, err = p.Presenter.Prompt(g) })
-	return c, err
-}
-
-func (p waitingPresenter) AskLine(prompt string) (line string, err error) {
-	p.waits.timed(func() { line, err = p.Presenter.AskLine(prompt) })
-	return line, err
-}
-
 // waitingEditor is an editor whose edits are timed as waits.
 type waitingEditor struct {
 	Editor
-	waits *answerWaits
+	waits *runclose.Waits
 }
 
 func (e waitingEditor) Edit(ctx context.Context, current string) (body string, err error) {
-	e.waits.timed(func() { body, err = e.Editor.Edit(ctx, current) })
+	e.waits.Timed(func() { body, err = e.Editor.Edit(ctx, current) })
 	return body, err
 }
 
@@ -65,11 +39,25 @@ func (e waitingEditor) Edit(ctx context.Context, current string) (body string, e
 // release's notes stage asks about. A failure on s it narrates untimed is timed by s.
 func (s *blockingStage) awaiting(deps ReleaseDeps) ReleaseDeps {
 	if s.waits == nil {
-		s.waits = &answerWaits{now: s.now}
+		s.waits = runclose.NewWaits(s.now)
 	}
-	deps.Presenter = waitingPresenter{Presenter: deps.Presenter, waits: s.waits, stage: s}
-	if deps.Editor != nil {
-		deps.Editor = waitingEditor{Editor: deps.Editor, waits: s.waits}
+	deps.Presenter = waitingPresenter{Presenter: runclose.Asking(deps.Presenter, s.waits), stage: s}
+	return deps.awaitingEditor(s.waits)
+}
+
+// awaitingEditor is deps whose editor's sessions are timed as waits, a nil editor
+// staying nil.
+func (d ReleaseDeps) awaitingEditor(waits *runclose.Waits) ReleaseDeps {
+	if d.Editor != nil {
+		d.Editor = waitingEditor{Editor: d.Editor, waits: waits}
 	}
-	return deps
+	return d
+}
+
+// beginRun is deps with their run begun, timed by their clock, its questions, typed
+// lines and editor sessions timed as waits the run leaves out of its time.
+func (d ReleaseDeps) beginRun() ReleaseDeps {
+	d.run = runclose.Begin(d.Presenter, d.clock())
+	d.Presenter = runclose.Asking(d.Presenter, d.run.Waits())
+	return d.awaitingEditor(d.run.Waits())
 }

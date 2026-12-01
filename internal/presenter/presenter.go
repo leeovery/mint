@@ -545,6 +545,10 @@ type StageStart struct {
 	// pinned byte for byte from before the rail, has no line for it (an `r` at the
 	// review writing the notes again in one call), so plain writes nothing.
 	Quiet bool
+	// Typical is the stage's typical time where the plan hasn't given it yet, as
+	// preflight's, which runs before the plan is shown; it stands ahead of the plan's.
+	// 0 leaves the plan's. Plain ignores it.
+	Typical time.Duration
 }
 
 // StageSuccess carries the StageSucceeded payload. Elapsed is measured by the
@@ -992,7 +996,8 @@ type RunResult struct {
 	// or, once a hook has run and mint has nothing of its own to name, "nothing
 	// pushed".
 	End Station
-	// Elapsed is the engine-measured time of the whole run.
+	// Elapsed is the engine-measured time of the whole run: its work, leaving out every
+	// wait on an answer (a question, a typed line, the editor).
 	Elapsed time.Duration
 	// Ahead marks plain's closing line of a regenerate --all backfill, which plain
 	// writes as the version loop ends, ahead of the changelog rebuild: the run goes on

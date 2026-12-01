@@ -14,7 +14,7 @@
  ●  push          main + v1.3.0 pushed atomically                                               0.7s
  ●  publish       release published
  │
- ◆  v1.3.0        released                                                                      5.6s
+ ◆  v1.3.0        released                                                                      7.0s
                   https://github.com/acme/pigeon/releases/tag/v1.3.0
  !  autostash     could not restore stashed changes cleanly — your work is preserved in git stash;
  │                resolve manually

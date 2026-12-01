@@ -40,7 +40,6 @@ import (
 	"mint/internal/presenter"
 	"mint/internal/publish"
 	"mint/internal/record"
-	"mint/internal/runclose"
 )
 
 // The Choice keys the source/target gates offer. They are the ASCII enumerated option
@@ -184,7 +183,7 @@ type PublisherResolver func(ctx context.Context) (publish.Publisher, error)
 // run has opened, ahead of its questions, so a downgrade's warning, or the failure
 // that stops the run, is drawn inside it.
 func RegenerateRunResolving(ctx context.Context, deps ReleaseDeps, root string, req RegenerateRunRequest, resolve PublisherResolver) error {
-	deps.run = runclose.Begin(deps.Presenter, deps.clock())
+	deps = deps.beginRun()
 	err := regenerateRun(ctx, deps, resolve, root, req)
 	deps.run.Close(declined(err))
 	return err

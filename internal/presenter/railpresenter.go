@@ -1,6 +1,7 @@
 package presenter
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"os"
@@ -212,11 +213,11 @@ func (p *RailPresenter) ShowPlan(plan Plan) {
 
 // StageStarted sets the stage running: the spinner in its mark's place, what it is
 // doing in its detail and, for one that takes time, its time so far, against its
-// typical time where the plan gives one of estimateFloor or more, which a stage
-// started again while it runs (an `r` that turns into a run in parts) keeps
-// counting, and one ongoing (a --all version past its notes) counts on from the time
-// it ran, never the time it waited on its review. An open question's own activity,
-// as the review's edit, draws nothing.
+// typical time, the start's or else the plan's, where that is estimateFloor or more,
+// which a stage started again while it runs (an `r` that turns into a run in parts)
+// keeps counting, and one ongoing (a --all version past its notes) counts on from the
+// time it ran, never the time it waited on its review. An open question's own
+// activity, as the review's edit, draws nothing.
 func (p *RailPresenter) StageStarted(s StageStart) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -234,7 +235,7 @@ func (p *RailPresenter) StageStarted(s StageStart) {
 	}
 	pt.ongoing = false
 	pt.node.State, pt.node.Detail, pt.node.Time, pt.node.Progress = rail.Running, firstOf(s.Text, pt.plan, s.Name), "", nil
-	pt.timed, pt.typical = s.Blocking, p.run.typicalOf(s.Key)
+	pt.timed, pt.typical = s.Blocking, cmp.Or(s.Typical, p.run.typicalOf(s.Key))
 	p.redraw()
 }
 

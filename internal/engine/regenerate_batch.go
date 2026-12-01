@@ -35,7 +35,6 @@ import (
 	"mint/internal/presenter"
 	"mint/internal/publish"
 	"mint/internal/record"
-	"mint/internal/runclose"
 	"mint/internal/version"
 )
 
@@ -125,7 +124,7 @@ type RegeneratedVersion struct {
 //
 // The backfill is one run, opened here at its start station and closed here once.
 func RegenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher publish.Publisher, root string, req BatchRegenerateRequest, changelogEnabled bool) error {
-	deps.run = runclose.Begin(deps.Presenter, deps.clock())
+	deps = deps.beginRun()
 	err := regenerateAllValidated(ctx, deps, publisher, root, req, changelogEnabled)
 	deps.run.Close(declined(err))
 	return err
@@ -147,7 +146,7 @@ type RegenerateAllRunRequest struct {
 // header ahead of Source? and Target?, which are asked as RegenerateRun asks them,
 // then prepared and run as RegenerateAllValidated runs it, and closed once.
 func RegenerateAllRun(ctx context.Context, deps ReleaseDeps, root string, req RegenerateAllRunRequest) error {
-	deps.run = runclose.Begin(deps.Presenter, deps.clock())
+	deps = deps.beginRun()
 	err := regenerateAllRun(ctx, deps, root, req)
 	deps.run.Close(declined(err))
 	return err

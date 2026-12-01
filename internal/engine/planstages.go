@@ -117,6 +117,10 @@ func releaseNotesRoute(state notes.SelectState, overridden, bound bool) notesRou
 	}
 }
 
+// aiWrites reports whether the AI writes the notes on this route, the one route the
+// exclusion check runs on.
+func (r notesRoute) aiWrites() bool { return r.checks }
+
 // settle narrates stage's success over a body of kind, notesFile's for a supplied one:
 // a bound preview's names the preview in both modes, as nothing on the run wrote it.
 func (r notesRoute) settle(stage *notesStage, kind notes.Kind, notesFile string) {

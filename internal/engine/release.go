@@ -236,9 +236,16 @@ type ReleaseDeps struct {
 	Home        string
 	// Clock is what the run and its stages are timed by, the wall clock when nil.
 	Clock func() time.Time
+	// Timings is the per-repo history of how long a release's stages take, which the
+	// plan's typical times come from and the release adds its own times to. When nil a
+	// release shows no estimates and records nothing. Production wires a
+	// user-cache-dir timings.Store.
+	Timings Timings
 	// run closes the run Release, RegenerateRun or RegenerateAllRun opened; nil
 	// outside them (a test driving RegenerateAll or Unwind alone).
 	run *runclose.Run
+	// times are a release's stage times, nil outside one or where Timings is nil.
+	times *stageTimes
 }
 
 // clock is what the run and its stages are timed by: Clock, or the wall clock.
@@ -458,14 +465,19 @@ type ReleaseOptions struct {
 // Every run that opened with RunStarted closes with one RunFinished, emitted here
 // from whatever ending the run reached: released, with or without a warning, or a
 // dry run, or, stopped short, unwound, declined or failed, its end saying what the
-// run left behind.
+// run left behind. Its time is its work, every wait on an answer left out. Once it has
+// closed, it adds the times of the stages it timed, and of its rest where it landed,
+// to the repo's history in Timings, best effort.
 func Release(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) error {
-	deps.run = runclose.Begin(deps.Presenter, deps.clock())
+	deps = deps.beginRun()
+	deps.times = newStageTimes(deps.Timings)
 	// Deferred, so the work the run deferred (the autostash pop) runs after the close
 	// and still runs when the run panics, which closes nothing.
 	defer deps.run.RunDeferred()
 	err := cutRelease(ctx, deps, opts)
-	deps.run.Close(declined(err))
+	work := deps.run.Close(declined(err))
+	// A run that returns no error landed: released, or a dry run at its end.
+	deps.times.save(work, err == nil)
 	return err
 }
 
@@ -498,6 +510,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// A dry run clears the last preview as soon as it has the root, all the clear
 	// needs, so where the clear succeeds one that fails at any later step leaves none.
 	keeper := startPreview(deps, root, opts.DryRun, supplied != nil)
+	deps.times.load(root)
 
 	keepOut, err := notesExclusion(ctx, deps.Runner, root, notesPath)
 	if err != nil {
@@ -566,6 +579,8 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	if err != nil {
 		return err
 	}
+	route := releaseNotesRoute(state, opts.NotesBody != "", preview != nil)
+	deps.times.expect(releaseTimed(cfg, opts, route), restSeriesOf(opts.DryRun))
 
 	// Stage 1 — confirm the version before any work. A dry run takes no action, so it
 	// asks for NOTHING: it skips this gate (and the notes-review gate below), previews,
@@ -624,7 +639,8 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// dirty dry run still aborts at the clean-tree gate (correctly flagging the dirty tree).
 	//
 	// The gates fetch and ask origin over the network, so the rail shows preflight
-	// running while they do.
+	// running while they do. Where the project's preflight hook runs too, the stage is
+	// timed from here, as pre_tag's is, and shows its typical time while it runs.
 	//
 	// A real run that publishes then resolves its publishing driver and, for a driver
 	// resolved, checks gh's sign-in (publishGate). The one rule for that gate is "before
@@ -633,7 +649,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// nothing and checks neither, as it never has. A provider it can't resolve
 	// downgrades the run, warned once the plan is drawn.
 	publishes := cfg.Release.Publish && !opts.DryRun
-	showRunning(p, stagePreflight, preflightText(publishes))
+	preflight := startPreflight(deps, hookRuns(cfg.Release.Hooks.Preflight, opts.DryRun), preflightText(publishes))
 	if err := runPreflight(ctx, deps.Runner, releaseBranch, tag, opts.AnyBranch, opts.DryRun && opts.AutoStash, keepOut); err != nil {
 		return surface(p, "preflight", err)
 	}
@@ -652,30 +668,30 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// entry) aborts the whole release cleanly: it is surfaced as a "preflight"
 	// StageFailed. Because this precedes all mutation there is nothing to unwind — a
 	// plain surface, not the auto-unwind path.
-	hookSkipped, err := runPreflightHook(ctx, deps, cfg, root, env)
+	hookSkipped, err := runPreflightHook(ctx, deps, cfg, root, env, preflight)
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
 	// Stage 2 narration: preflight settles once both the built-in gates and the
 	// project preflight hook have passed (Stage 2 complete), a dry run's skip of the
-	// hook its note. It is not timed: plain's line for it has never carried a time.
+	// hook its note, timed where the hook ran, as pre_tag's line is.
 	checked := preflightDetail(releaseBranch, tag, opts.AnyBranch, publisher != nil)
-	p.StageSucceeded(presenter.StageSuccess{Name: stagePreflight, Key: stagePreflight, Detail: checked, Note: hookSkipped})
+	deps.times.took(stagePreflight, preflight.done(checked, hookSkipped), true)
 
 	// With preflight passed every stage the release will go through is known: lay them
-	// out now, ahead of the first slow one, in a Quiet plan. The steps plain prints
-	// still follow the notes, where its line has always been.
+	// out now, ahead of the first slow one, in a Quiet plan, each stage the run times
+	// carrying its typical time from the repo's history. The steps plain prints still
+	// follow the notes, where its line has always been.
 	versionDetail := versionPreview(current, next, cfg.Release.TagPrefix, bumpKind)
-	route := releaseNotesRoute(state, opts.NotesBody != "", preview != nil)
 	branch := pushedBranch(releaseBranch, head, opts.AnyBranch)
-	p.ShowPlan(releasePlan{
+	p.ShowPlan(deps.times.estimate(releasePlan{
 		cfg:       cfg,
 		tag:       tag,
 		branch:    branch,
 		version:   versionDetail,
 		preflight: checked,
 		notes:     route,
-	}.stages())
+	}.stages()))
 	// The downgrade warns here, not as preflight finds it: keyed to the publish
 	// stage, it takes that stage's place in the plan, and plain prints it straight
 	// after the preflight line, before anything runs.
@@ -751,6 +767,8 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, tag)
 	answers := &answersCommit{root: root, tag: tag, keepOut: keepOut}
 	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), root, cfg, state, chunkNotes, versionKey, opts, preview, keeper, stage, answers)
+	// The check's time stands whether or not the notes then fail.
+	deps.times.took(stageCheck, stage.checkTime, stage.checkFinished)
 	if answers.landed {
 		made.Commits++
 		answers.position = made.Commits
@@ -769,6 +787,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		failure := stage.failure(err)
 		failure.Recoverable = offersChoice
 		p.StageFailed(failure)
+		deps.times.took(stageNotes, failure.Elapsed, false)
 		chunkNotes.warnUnsaved(p)
 		if !offersChoice {
 			if atFloor {
@@ -784,6 +803,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	} else {
 		stage.settleUncheckedCheck(route.checks)
 		route.settle(stage, kind, opts.NotesFile)
+		deps.times.took(stageNotes, stage.stage.worked, stage.aiWrote)
 		chunkNotes.warnUnsaved(p)
 		if opts.DryRun {
 			stage.warnDryRunFallback(releaseRerun(opts))
@@ -822,6 +842,8 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		// included; a decline needs none.
 		return Unwind(ctx, deps, start, made, err)
 	}
+	// The notes an `r` wrote again are no sample of the notes' time, nor any of the rest.
+	deps.times.took(stageNotes, stage.rewritten, false)
 
 	// Stage 5 — record: project the version file, write the changelog, then fold BOTH
 	// into one bookkeeping commit.
@@ -960,6 +982,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		Detail: "branch + " + tag + " pushed atomically",
 		Row:    branch + " + " + tag + " pushed atomically",
 	})
+	deps.times.took(stagePush, push.worked, true)
 
 	// Stage 7 — publish. Post-PONR: a publish failure is WARN-ONLY (the tag is
 	// already public); the run does not unwind and exits successfully. The release is
@@ -1255,6 +1278,7 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 	if err != nil {
 		return "", kind, nil, err
 	}
+	stage.aiWrote = kind == notes.KindNormalAI && !reused
 	// Cache a freshly-generated, cacheable (normal-AI) body so a LATER real run for the
 	// SAME diff can reuse it (a dry run caches the notes it shows, replacing any before
 	// them, so the real run that follows is offered the latest). A body a real run
@@ -1859,7 +1883,7 @@ func hookRuns(value config.HookValue, dryRun bool) bool {
 // presenter and its message returned, for the preflight row to hang: the hook has no
 // node of its own. Once the hook runs the run's close says only that nothing was
 // pushed: what the hook did is unknown to mint.
-func runPreflightHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, root string, env hooks.HookEnv) (skipped string, err error) {
+func runPreflightHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, root string, env hooks.HookEnv, preflight preflightStage) (skipped string, err error) {
 	if !hooks.HasEntries(cfg.Release.Hooks.Preflight) {
 		return "", nil
 	}
@@ -1867,8 +1891,50 @@ func runPreflightHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, 
 		return reportHookSkipped(deps.Presenter, "preflight"), nil
 	}
 	deps.run.Left(nothingPushed)
-	showRunning(deps.Presenter, stagePreflight, preflightHookText)
+	preflight.show(preflightHookText)
 	return "", runHook(ctx, deps, stagePreflight, cfg.Release.Hooks.Preflight, root, env)
+}
+
+// preflightStage is a release's preflight under way. Where the project's preflight
+// hook runs it is timed, as pre_tag's stage is: it shows its typical time while it
+// runs, which the plan, drawn only once it has passed, can't give it, and settles
+// with its time, plain's line carrying it too. Where no hook runs it settles untimed,
+// as plain's line always has.
+type preflightStage struct {
+	p       presenter.Presenter
+	typical time.Duration
+	// hook is the stage timed, where its hook runs; nil where none does.
+	hook *blockingStage
+}
+
+// startPreflight shows preflight running, doing text, timed from now where hookRuns.
+func startPreflight(deps ReleaseDeps, hookRuns bool, text string) preflightStage {
+	s := preflightStage{p: deps.Presenter}
+	s.typical, _ = deps.times.typical(stagePreflight)
+	if hookRuns {
+		now := deps.clock()
+		s.hook = &blockingStage{p: deps.Presenter, now: now, step: stepOf{name: stagePreflight, key: stagePreflight}, started: now()}
+	}
+	s.show(text)
+	return s
+}
+
+// show shows the stage running, doing text, its clock going on.
+func (s preflightStage) show(text string) {
+	s.p.StageStarted(presenter.StageStart{Name: stagePreflight, Key: stagePreflight, Blocking: true, Text: text, Quiet: true, Typical: s.typical})
+}
+
+// done settles the stage with detail, note hung under it, and returns its time, 0
+// where it is untimed.
+func (s preflightStage) done(detail, note string) time.Duration {
+	success := presenter.StageSuccess{Detail: detail, Note: note}
+	if s.hook == nil {
+		success.Name, success.Key = stagePreflight, stagePreflight
+		s.p.StageSucceeded(success)
+		return 0
+	}
+	s.hook.succeeded(success)
+	return s.hook.worked
 }
 
 // runHook runs value, the hook configured at point, from root with env, through the
@@ -1958,6 +2024,7 @@ func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, roo
 		success.Commit = subject
 	}
 	stage.succeeded(success)
+	deps.times.took(stagePreTag, stage.worked, true)
 	return committed, nil
 }
 
@@ -2009,9 +2076,12 @@ func runPostReleaseHook(ctx context.Context, deps ReleaseDeps, cfg config.Config
 	// line with the hook's output in its place.
 	stage := startBlockingStage(deps.Presenter, deps.clock(), stagePostRelease, "running post_release hook…")
 	if err := runHook(ctx, deps, stagePostRelease, cfg.Release.Hooks.PostRelease, root, env); err != nil {
+		// No sample, but its time is no part of the run's rest.
+		deps.times.took(stagePostRelease, stage.elapsed(), false)
 		return err
 	}
 	stage.succeeded(hookCompletion(cfg.Release.Hooks.PostRelease))
+	deps.times.took(stagePostRelease, stage.worked, true)
 	return nil
 }
 

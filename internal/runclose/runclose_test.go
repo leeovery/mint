@@ -268,5 +268,10 @@ func TestRun_ANilRunDoesNothing(t *testing.T) {
 	run.Open(opened)
 	run.Wrote("1 GitHub release written")
 	run.RunDeferred()
-	run.Close(true)
+	if run.Waits() != nil {
+		t.Error("a nil run has waits, want none")
+	}
+	if got := run.Close(true); got != 0 {
+		t.Errorf("a nil run closed at %v, want no time", got)
+	}
 }
