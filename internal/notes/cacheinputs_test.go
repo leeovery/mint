@@ -3,10 +3,98 @@ package notes_test
 import (
 	"testing"
 
+	"mint/internal/ai"
 	"mint/internal/config"
 	"mint/internal/notes"
 	"mint/internal/runner"
 )
+
+const (
+	pathDiff     = "diff --git a/a.go b/a.go\n@@ -1 +1 @@\n-a\n+b\n"
+	pathSubjects = "Add feature\n"
+)
+
+func gitOut(stdout string) runner.ScriptedCall {
+	return runner.ScriptedCall{Result: runner.Result{Stdout: stdout}}
+}
+
+// Each path surfaces the inputs its body came from: none for a first release, the
+// diff for the empty diff's stub and --no-ai's subjects, and the diff and the
+// instructions for the AI's notes and its fallback, of which only the AI's are
+// Cacheable for reuse.
+func TestSelector_CacheInputs_AreWhatEachPathsBodyCameFrom(t *testing.T) {
+	t.Parallel()
+
+	changeMap := []runner.ScriptedCall{gitOut("M\ta.go\n"), gitOut("1\t1\ta.go\n")}
+	for _, tc := range []struct {
+		name      string
+		state     notes.SelectState
+		rel       config.Release
+		transport *recordingTransport
+		git       []runner.ScriptedCall
+		kind      notes.Kind
+		want      notes.CacheInputs
+	}{
+		{
+			name:  "first release",
+			state: notes.SelectState{FirstRelease: true},
+			kind:  notes.KindFirstRelease,
+		},
+		{
+			name:  "empty diff",
+			state: notes.SelectState{LastTag: "v1.0.0"},
+			git:   []runner.ScriptedCall{gitOut("   \n")},
+			kind:  notes.KindDegenerate,
+			want:  notes.CacheInputs{Diff: "   \n"},
+		},
+		{
+			name:  "--no-ai",
+			state: notes.SelectState{LastTag: "v1.0.0", NoAI: true},
+			git:   []runner.ScriptedCall{gitOut(pathDiff), gitOut(pathSubjects)},
+			kind:  notes.KindNoAI,
+			want:  notes.CacheInputs{Diff: pathDiff},
+		},
+		{
+			name:  "the AI's",
+			state: notes.SelectState{LastTag: "v1.0.0"},
+			git:   append([]runner.ScriptedCall{gitOut(pathDiff)}, changeMap...),
+			kind:  notes.KindNormalAI,
+			want:  notes.CacheInputs{Cacheable: true, Diff: pathDiff, Instructions: notes.DefaultPrompt},
+		},
+		{
+			name:      "the fallback",
+			state:     notes.SelectState{LastTag: "v1.0.0"},
+			rel:       config.Release{OnNotesFailure: "fallback"},
+			transport: &recordingTransport{err: ai.ErrGenerationFailed},
+			git:       append(append([]runner.ScriptedCall{gitOut(pathDiff)}, changeMap...), gitOut(pathSubjects)),
+			kind:      notes.KindFallback,
+			want:      notes.CacheInputs{Diff: pathDiff, Instructions: notes.DefaultPrompt},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			transport := tc.transport
+			if transport == nil {
+				transport = &recordingTransport{body: "## Notes\n"}
+			}
+			r := runner.NewFakeRunner()
+			r.SeedSequence("git", tc.git...)
+			sel := newSelector(t, r, transport)
+
+			_, kind, inputs, err := sel.SelectBodyWithCacheInputs(t.Context(), tc.state, config.Config{Release: tc.rel, MaxPromptBytes: config.DefaultMaxPromptBytes})
+			if err != nil {
+				t.Fatalf("SelectBodyWithCacheInputs returned unexpected error: %v", err)
+			}
+			if kind != tc.kind {
+				t.Errorf("kind = %v, want %v", kind, tc.kind)
+			}
+			if inputs != tc.want {
+				t.Errorf("inputs = %+v, want %+v", inputs, tc.want)
+			}
+		})
+	}
+}
 
 // TestSelector_CacheInputs_NormalAIPath proves the normal-AI path surfaces the
 // EXACT cache-key inputs alongside the body: the post-diff_exclude diff fed to the
@@ -165,60 +253,5 @@ func TestSelector_Reuse_NilHook_AlwaysGenerates(t *testing.T) {
 	}
 	if kind != notes.KindNormalAI || !inputs.Cacheable || inputs.Diff != diff {
 		t.Errorf("kind/inputs = %v/%+v, want KindNormalAI with cacheable diff %q", kind, inputs, diff)
-	}
-}
-
-// TestSelector_CacheInputs_NonAIPathsNotCacheable proves the non-AI paths (first
-// release, degenerate, --no-ai) report Cacheable=false: there is no stochastic AI
-// body to cache, so the dry-run cache write is skipped for them.
-func TestSelector_CacheInputs_NonAIPathsNotCacheable(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name  string
-		state notes.SelectState
-		seed  func(*runner.FakeRunner)
-	}{
-		{
-			name:  "first release",
-			state: notes.SelectState{FirstRelease: true},
-			seed:  func(*runner.FakeRunner) {},
-		},
-		{
-			name:  "degenerate diff",
-			state: notes.SelectState{LastTag: "v1.0.0"},
-			seed: func(r *runner.FakeRunner) {
-				r.Seed("git", runner.Result{Stdout: "   \n"}, nil) // whitespace-only diff.
-			},
-		},
-		{
-			name:  "no-ai",
-			state: notes.SelectState{LastTag: "v1.0.0", NoAI: true},
-			seed: func(r *runner.FakeRunner) {
-				r.SeedSequence("git",
-					runner.ScriptedCall{Result: runner.Result{Stdout: "diff --git a/a.go b/a.go\n+x\n"}},
-					runner.ScriptedCall{Result: runner.Result{Stdout: "Add feature\n"}},
-				)
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			transport := &recordingTransport{body: "must never be returned"}
-			r := runner.NewFakeRunner()
-			tt.seed(r)
-			sel := newSelector(t, r, transport)
-
-			_, _, inputs, err := sel.SelectBodyWithCacheInputs(t.Context(), tt.state, config.Config{Release: abortRel()})
-			if err != nil {
-				t.Fatalf("SelectBodyWithCacheInputs returned unexpected error: %v", err)
-			}
-			if inputs.Cacheable {
-				t.Errorf("inputs.Cacheable = true on the %s path, want false (no AI body to cache)", tt.name)
-			}
-		})
 	}
 }

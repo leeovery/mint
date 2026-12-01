@@ -50,7 +50,7 @@ func TestRelease_DryRun_SkipsPreflightHookAndReports(t *testing.T) {
 	f.Seed("gh", runner.Result{}, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.Release(t.Context(), newDeps(rec, f), dryRunPatchOptions()); err != nil {
+	if err := engine.Release(t.Context(), withNoteCache(t, newDeps(rec, f)), dryRunPatchOptions()); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
@@ -80,7 +80,7 @@ func TestRelease_DryRun_SkipsPreTagHookAndReports(t *testing.T) {
 	f.Seed("gh", runner.Result{}, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.Release(t.Context(), newDeps(rec, f), dryRunPatchOptions()); err != nil {
+	if err := engine.Release(t.Context(), withNoteCache(t, newDeps(rec, f)), dryRunPatchOptions()); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
@@ -115,7 +115,7 @@ func TestRelease_DryRun_NoPreTagArtifactCommit(t *testing.T) {
 	f.Seed("gh", runner.Result{}, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.Release(t.Context(), newDeps(rec, f), dryRunPatchOptions()); err != nil {
+	if err := engine.Release(t.Context(), withNoteCache(t, newDeps(rec, f)), dryRunPatchOptions()); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
@@ -138,7 +138,7 @@ func TestRelease_DryRun_SkipsPostReleaseHookAndReports(t *testing.T) {
 	f.Seed("sh", runner.Result{}, nil) // seeded but must never run under dry-run
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.Release(t.Context(), newDeps(rec, f), dryRunPatchOptions()); err != nil {
+	if err := engine.Release(t.Context(), withNoteCache(t, newDeps(rec, f)), dryRunPatchOptions()); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
@@ -173,7 +173,7 @@ func TestRelease_DryRun_AllThreeHooksConfigured_NoneRun(t *testing.T) {
 	f.Seed("gh", runner.Result{}, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.Release(t.Context(), newDeps(rec, f), dryRunPatchOptions()); err != nil {
+	if err := engine.Release(t.Context(), withNoteCache(t, newDeps(rec, f)), dryRunPatchOptions()); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
@@ -199,7 +199,7 @@ func TestRelease_DryRun_AbsentHooks_NoSkipReport(t *testing.T) {
 	f.Seed("gh", runner.Result{}, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.Release(t.Context(), newDeps(rec, f), dryRunPatchOptions()); err != nil {
+	if err := engine.Release(t.Context(), withNoteCache(t, newDeps(rec, f)), dryRunPatchOptions()); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
@@ -233,7 +233,7 @@ func TestRelease_DryRun_EmptyHooks_NoSkipReport(t *testing.T) {
 			f.Seed("gh", runner.Result{}, nil)
 			rec := &presentertest.RecordingPresenter{}
 
-			if err := engine.Release(t.Context(), newDeps(rec, f), dryRunPatchOptions()); err != nil {
+			if err := engine.Release(t.Context(), withNoteCache(t, newDeps(rec, f)), dryRunPatchOptions()); err != nil {
 				t.Fatalf("Release returned unexpected error: %v", err)
 			}
 

@@ -31,7 +31,7 @@ func TestStore_LookupOfAChunkedEntry_ReturnsItsMergeInputsWithItsBody(t *testing
 	}
 	entry, found, err := store.Lookup(repoRoot, "chunked")
 	if err != nil || !found {
-		t.Fatalf("Lookup = (found %v, err %v), want a live entry", found, err)
+		t.Fatalf("Lookup = (found %v, err %v), want the entry", found, err)
 	}
 
 	if entry.Body != "merged body" {
@@ -61,7 +61,7 @@ func TestStore_LookupOfASinglePassEntry_CarriesNoMergeInputs(t *testing.T) {
 	}
 	entry, found, err := store.Lookup(repoRoot, "single")
 	if err != nil || !found {
-		t.Fatalf("Lookup = (found %v, err %v), want a live entry", found, err)
+		t.Fatalf("Lookup = (found %v, err %v), want the entry", found, err)
 	}
 
 	if entry.Merge != nil {

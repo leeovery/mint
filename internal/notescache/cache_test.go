@@ -10,7 +10,7 @@ import (
 	"mint/internal/notescache"
 )
 
-// fixedClock is the deterministic write time the store tests inject so the TTL
+// fixedClock is the deterministic write time the store tests inject so the
 // stamp recorded with each entry is exactly assertable.
 var fixedClock = time.Date(2026, 6, 11, 12, 0, 0, 0, time.UTC)
 
@@ -83,11 +83,11 @@ func TestKey_InvariantToFieldBoundaries(t *testing.T) {
 	}
 }
 
-// TestStore_Write_PersistsBodyAndTTLStamp proves a write stores BOTH the note
-// body and a TTL timestamp (the write time) under the computed key, recoverable
-// from the on-disk entry. The write time is the injected clock so 4-8 can later
-// enforce the ~1h TTL deterministically.
-func TestStore_Write_PersistsBodyAndTTLStamp(t *testing.T) {
+// TestStore_Write_PersistsBodyAndStamp proves a write stores BOTH the note
+// body and the write time under the computed key, recoverable
+// from the on-disk entry. The write time is the injected clock, so it is
+// deterministic.
+func TestStore_Write_PersistsBodyAndStamp(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
@@ -145,10 +145,10 @@ func TestStore_Write_RepoScoped(t *testing.T) {
 	}
 }
 
-// TestStore_Lookup_ReturnsFreshEntry proves a Lookup of a just-written key returns
-// the entry and found=true when the write time is within the TTL of the reading
-// store's clock. The body and TTL stamp round-trip through the read.
-func TestStore_Lookup_ReturnsFreshEntry(t *testing.T) {
+// TestStore_Lookup_ReturnsTheEntry proves a Lookup of a just-written key returns
+// the entry and found=true; the body and the write time
+// round-trip through the read.
+func TestStore_Lookup_ReturnsTheEntry(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
@@ -162,14 +162,14 @@ func TestStore_Lookup_ReturnsFreshEntry(t *testing.T) {
 		t.Fatalf("Write: %v", err)
 	}
 
-	// The reading store's clock is well within the TTL of the write time.
+	// The reading store reads half an hour after the write.
 	readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(30 * time.Minute) })
 	entry, found, err := readStore.Lookup(repoRoot, key)
 	if err != nil {
 		t.Fatalf("Lookup returned unexpected error: %v", err)
 	}
 	if !found {
-		t.Fatalf("Lookup found=false for a fresh just-written entry")
+		t.Fatalf("Lookup found=false for a just-written entry")
 	}
 	if entry.Body != body {
 		t.Errorf("Lookup Body = %q, want %q", entry.Body, body)
@@ -197,10 +197,10 @@ func TestStore_Lookup_AbsentKeyNotFound(t *testing.T) {
 	}
 }
 
-// TestStore_Lookup_ExpiredEntryNotFound proves an entry older than the TTL (measured
-// against the reading store's clock) is treated as ABSENT: found=false. A stale
-// preview must never be reused.
-func TestStore_Lookup_ExpiredEntryNotFound(t *testing.T) {
+// TestStore_Lookup_AnEntryNeverExpires proves an entry is found however long after its
+// write it is read: the key already says whether anything that shapes the notes
+// changed.
+func TestStore_Lookup_AnEntryNeverExpires(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
@@ -209,43 +209,19 @@ func TestStore_Lookup_ExpiredEntryNotFound(t *testing.T) {
 
 	diff, version, instructions := keyInputs()
 	key := notescache.Key(diff, version, instructions)
-	if err := writeStore.Write(repoRoot, key, "stale body", nil); err != nil {
+	if err := writeStore.Write(repoRoot, key, "old body", nil); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 
-	// The reading store's clock is just PAST the TTL window after the write time.
-	readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(notescache.TTL + time.Minute) })
-	_, found, err := readStore.Lookup(repoRoot, key)
-	if err != nil {
-		t.Fatalf("Lookup returned unexpected error: %v", err)
-	}
-	if found {
-		t.Errorf("Lookup found=true for an expired entry; a stale preview must not be reused")
-	}
-}
-
-// TestStore_Lookup_EntryAtTTLBoundaryStillFresh proves an entry exactly at the TTL
-// boundary is still fresh (the window is inclusive of TTL): found=true.
-func TestStore_Lookup_EntryAtTTLBoundaryStillFresh(t *testing.T) {
-	t.Parallel()
-
-	cacheRoot := t.TempDir()
-	repoRoot := t.TempDir()
-	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
-
-	diff, version, instructions := keyInputs()
-	key := notescache.Key(diff, version, instructions)
-	if err := writeStore.Write(repoRoot, key, "boundary body", nil); err != nil {
-		t.Fatalf("Write: %v", err)
-	}
-
-	readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(notescache.TTL) })
-	_, found, err := readStore.Lookup(repoRoot, key)
-	if err != nil {
-		t.Fatalf("Lookup returned unexpected error: %v", err)
-	}
-	if !found {
-		t.Errorf("Lookup found=false at the TTL boundary; the window must include exactly TTL")
+	for _, age := range []time.Duration{time.Hour + time.Minute, 400 * 24 * time.Hour} {
+		readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(age) })
+		entry, found, err := readStore.Lookup(repoRoot, key)
+		if err != nil {
+			t.Fatalf("Lookup %v after the write returned unexpected error: %v", age, err)
+		}
+		if !found || entry.Body != "old body" {
+			t.Errorf("Lookup %v after the write = (%q, found %v), want the entry", age, entry.Body, found)
+		}
 	}
 }
 

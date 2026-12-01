@@ -4,8 +4,11 @@ package engine_test
 // notes preview is generated, mint writes the generated body to the note cache (a
 // user-level, per-project store — a t.TempDir() here) keyed by a hash of the
 // post-diff_exclude diff + the computed version + the resolved prompt/context (NOT
-// the HEAD sha), stamped with a TTL write time. The dry run reuses a live entry
-// SILENTLY (it asks for nothing); the real run prompts use/regenerate.
+// the HEAD sha), stamped with its write time. A dry run never reuses an entry: it
+// always has the AI write fresh notes and caches them in the entry's place; the real
+// run that follows prompts use/regenerate. What a dry run
+// shows of any kind is recorded apart, as the preview --from-preview ships
+// (release_frompreview_test.go).
 //
 // Tests drive the REAL notes path over the FakeRunner (scripting the diff + the
 // `claude` AI command), recording the preview via the RecordingPresenter, and
@@ -26,7 +29,7 @@ import (
 )
 
 // cacheWriteClock is the deterministic write time the cache-write tests inject so
-// the TTL stamp recorded with each entry is exactly assertable.
+// the stamp recorded with each entry is exactly assertable.
 var cacheWriteClock = time.Date(2026, 6, 11, 9, 0, 0, 0, time.UTC)
 
 // newDepsWithCache builds the dependency set with an injected temp-dir note cache
@@ -34,6 +37,14 @@ var cacheWriteClock = time.Date(2026, 6, 11, 9, 0, 0, 0, time.UTC)
 func newDepsWithCache(rec *presentertest.RecordingPresenter, f *runner.FakeRunner, cacheBase string) engine.ReleaseDeps {
 	deps := newDeps(rec, f)
 	deps.NoteCache = notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })
+	return deps
+}
+
+// withNoteCache is deps with a notes cache of its own, as production has, so a dry run
+// keeps its preview rather than warning it can't.
+func withNoteCache(t *testing.T, deps engine.ReleaseDeps) engine.ReleaseDeps {
+	t.Helper()
+	deps.NoteCache = notescache.NewStore(t.TempDir(), func() time.Time { return cacheWriteClock })
 	return deps
 }
 
@@ -84,7 +95,7 @@ func readCacheEntry(t *testing.T, cacheBase, root, key string) notescache.Entry 
 }
 
 // TestRelease_DryRun_WritesNoteCacheEntry proves a --dry-run writes the generated
-// AI note body to a cache entry under the computed key, stamped with the TTL write
+// AI note body to a cache entry under the computed key, stamped with its write
 // time. The cache lives in the injected temp dir, never the repo.
 func TestRelease_DryRun_WritesNoteCacheEntry(t *testing.T) {
 	t.Parallel()
@@ -103,7 +114,7 @@ func TestRelease_DryRun_WritesNoteCacheEntry(t *testing.T) {
 	if entry.Body != aiBody {
 		t.Errorf("cached body = %q, want the generated AI body %q", entry.Body, aiBody)
 	}
-	// A TTL stamp (write time) is recorded with the entry.
+	// The write time is recorded with the entry.
 	if !entry.WrittenAt.Equal(cacheWriteClock) {
 		t.Errorf("cached WrittenAt = %v, want the injected write time %v", entry.WrittenAt, cacheWriteClock)
 	}

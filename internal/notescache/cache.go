@@ -1,18 +1,22 @@
-// Package notescache is mint's notes cache: Write persists a run's generated AI notes
-// and Lookup lets a later run for the same inputs reuse the exact bytes, so a real run
-// that follows a dry run ships what was previewed.
+// Package notescache is mint's notes cache, which holds two things per repo.
 //
-// The cache KEY is a hash of (the post-diff_exclude diff fed to the AI + the
-// computed next version + the resolved prompt/[release].context) — deliberately
-// NOT the HEAD sha, because a pre_tag hook can move HEAD between the dry run and
-// the real run without changing what would ship. Each entry stores the note body,
-// with what its merge was composed from when a chunked run wrote it, alongside a TTL
-// stamp (the write time) so Lookup can enforce the ~1h default TTL (see TTL): an entry
-// older than the window is treated as absent so a stale preview is never reused. The
-// cache is REPO-SCOPED (entries are namespaced by the resolved repo root, so previews
-// never collide across repos) and lives under the user's cache directory
-// (os.UserCacheDir) in a per-project sub-directory — so no project is ever polluted
-// with an in-repo cache dir.
+// The REUSE CACHE holds the AI's notes: Write persists the notes the AI wrote on a dry
+// or real run, and Lookup lets a later real run for the same inputs reuse the exact
+// bytes, so a real run that follows a dry run can offer what was previewed. Its KEY is a hash
+// of (the post-diff_exclude diff fed to the AI + the computed next version + the
+// resolved prompt/[release].context) — deliberately NOT the HEAD sha, because a
+// pre_tag hook can move HEAD between the dry run and the real run without changing
+// what would ship. Each entry stores the note body, with what its merge was composed
+// from when a chunked run wrote it, and its write time. An entry never expires: the
+// key already says whether anything that shapes the notes changed, and Prune keeps one
+// entry per repo.
+//
+// The PREVIEW RECORD (preview.go) holds what the last dry run showed, whatever wrote
+// it, for --from-preview to ship. Only dry runs write or clear it.
+//
+// Both are REPO-SCOPED (namespaced by the resolved repo root, so previews never collide
+// across repos) and live under the user's cache directory (os.UserCacheDir) in a
+// per-project sub-directory — so no project is ever polluted with an in-repo cache dir.
 //
 // ChunkNotes keeps a failed chunked run's finished chunk notes under the same per-project
 // naming, in a base directory of its own.
@@ -36,23 +40,16 @@ import (
 // entryFileExt is the on-disk extension for a cache entry's JSON document.
 const entryFileExt = ".json"
 
-// TTL is the default freshness window a cached dry-run note may be reused within.
-// It is the dry-run→real-run handoff backstop: long enough for an agent to surface
-// the preview to a human and then run for real, short enough that a forgotten
-// preview cannot resurrect days later. Lookup measures an entry's WrittenAt stamp
-// against the store's injected clock and treats anything older than TTL as absent.
-const TTL = time.Hour
-
 // Entry is a single cached note: the generated body, what its merge was composed from
-// when a chunked run wrote it, and the TTL stamp (the write time).
+// when a chunked run wrote it, and its write time.
 type Entry struct {
 	// Body is the generated AI note body, stored verbatim so a reusing run gets the
 	// exact bytes that were previewed.
 	Body string `json:"body"`
 	// Merge is nil unless a chunked run wrote Body.
 	Merge *notes.MergeInputs `json:"merge,omitempty"`
-	// WrittenAt is the write time Lookup measures the TTL against. It is the store's
-	// injected clock, never time.Now() directly, so the stamp is deterministic in tests.
+	// WrittenAt is the write time: the store's injected clock, never time.Now()
+	// directly, so the stamp is deterministic in tests.
 	WrittenAt time.Time `json:"written_at"`
 }
 
@@ -86,14 +83,14 @@ type Store struct {
 	// dir ({UserCacheDir}/mint/cache); tests pass a t.TempDir(). Entries live under
 	// {base}/<repo-scoped sub-dir>, so the cache is never inside any repo.
 	base string
-	// now supplies the TTL write stamp; injected so tests get a deterministic time.
+	// now supplies the write stamp; injected so tests get a deterministic time.
 	now func() time.Time
 }
 
 // NewStore builds a Store rooted at base (the user cache dir in production, a
 // t.TempDir() in tests): entries are namespaced by a per-project sub-directory so
 // caches never collide across repos and never live inside a repo. now supplies the
-// TTL write stamp.
+// write stamp.
 func NewStore(base string, now func() time.Time) *Store {
 	return &Store{base: base, now: now}
 }
@@ -118,15 +115,11 @@ func (s *Store) Write(repoRoot, key, body string, merge *notes.MergeInputs) erro
 	return nil
 }
 
-// Lookup reads the cache entry for (repoRoot, key) and reports whether a FRESH one
-// exists — the reuse side of the dry-run cache (task 4-8). found is true ONLY when an
-// entry exists for the key AND its WrittenAt stamp is within TTL of the store's
-// injected clock; an absent entry and an EXPIRED entry both yield (Entry{}, false,
-// nil) so the real run regenerates rather than ever shipping a stale preview. The
-// TTL check lives here (not at the caller) because the store owns the clock seam, so
-// tests control expiry by injecting the reading store's now. A genuine read/decode
-// error (a corrupt entry, a permissions failure) propagates so the caller can decide
-// — it is NOT swallowed as a miss.
+// Lookup reads the cache entry for (repoRoot, key) and reports whether one exists,
+// however old — the reuse side of the cache (task 4-8). An absent entry yields
+// (Entry{}, false, nil) so the real run regenerates. A genuine read/decode error (a
+// corrupt entry, a permissions failure) propagates so the caller can decide — it is
+// NOT swallowed as a miss.
 func (s *Store) Lookup(repoRoot, key string) (Entry, bool, error) {
 	data, err := os.ReadFile(s.EntryPath(repoRoot, key))
 	if err != nil {
@@ -139,10 +132,6 @@ func (s *Store) Lookup(repoRoot, key string) (Entry, bool, error) {
 	var entry Entry
 	if err := json.Unmarshal(data, &entry); err != nil {
 		return Entry{}, false, fmt.Errorf("decoding note cache entry: %w", err)
-	}
-
-	if s.now().Sub(entry.WrittenAt) > TTL {
-		return Entry{}, false, nil // expired: treat as absent, regenerate.
 	}
 	return entry, true, nil
 }
@@ -165,8 +154,8 @@ func (s *Store) cacheDir(repoRoot string) string {
 // per-project cache to the current diff's note so stale entries (older diffs and
 // versions) never accumulate. It is best-effort HOUSEKEEPING: a directory it cannot
 // read is a no-op, and a file it cannot delete is left in place (a leftover entry is
-// harmless — the cache is only an optimization). It removes ONLY this package's own
-// ".json" entries.
+// harmless — reuse is only an optimization). It removes ONLY this package's own
+// ".json" entries, so the preview record, which isn't one, is never pruned.
 func (s *Store) Prune(repoRoot, keepKey string) {
 	dir := s.cacheDir(repoRoot)
 	entries, err := os.ReadDir(dir)

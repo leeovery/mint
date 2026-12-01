@@ -37,6 +37,8 @@ changelog, commit, tag, push atomically, and publish the provider release.
   -M, --major          major bump
       --set-version V  explicit version X.Y.Z (mutually exclusive with bump flags)
   -d, --dry-run        read-only run: print the plan, make no changes
+      --from-preview   release with the notes the last dry run showed, or
+                       refuse when anything they came from changed
   -y, --yes            skip the confirmation/notes-review gate
       --no-ai          skip the AI notes path; use the commit-subject fallback body
       --notes-file P   release with the finished notes in file P (no AI)

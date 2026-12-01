@@ -143,9 +143,11 @@ func TestRelease_QuotesTheNotInteractiveMessage(t *testing.T) {
 	}
 }
 
-// The preview's real run ships the notes the person approved from a file, never
-// notes the AI writes afresh that nobody saw.
-func TestRelease_PreviewReleasesWithTheApprovedNotesFile(t *testing.T) {
+// The preview's real run ships the notes the person approved, from the preview or,
+// where they changed them or mint keeps no preview, from a file, never notes the AI
+// writes afresh that nobody saw; where mint refuses the preview, the person sees a new
+// one.
+func TestRelease_PreviewReleasesWithTheApprovedNotes(t *testing.T) {
 	t.Parallel()
 
 	body := guide(t, agentguide.TopicRelease)
@@ -153,7 +155,12 @@ func TestRelease_PreviewReleasesWithTheApprovedNotesFile(t *testing.T) {
 		"Run `./release -m --dry-run --plain`.",
 		"`" + notesOpener + "`",
 		"`" + notesCloser + "`",
-		"Release with the same bump plus `--notes-file <file> -y`",
+		"On their yes, release with the same bump plus `--from-preview -y`: `./release -m --from-preview -y`.",
+		"mint ships exactly the notes the preview showed, and calls no AI",
+		"mint refuses before changing anything, says which, and exits 1: preview again, and show the person again.",
+		"Where it says mint has no cache directory, previewing again can't help, as no preview can be kept: write the notes the person saw to a file outside the repo, and release with the same bump plus `--notes-file <file> -y`, as in step 4.",
+		"Where the person changed the notes, write their version of those lines to a file outside the repo",
+		"release with the same bump plus `--notes-file <file> -y`",
 		"mint ships that file's text as it is, and calls no AI",
 	} {
 		if !strings.Contains(body, want) {
