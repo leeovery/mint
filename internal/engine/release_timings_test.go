@@ -49,14 +49,21 @@ var commandTimes = map[string]time.Duration{
 }
 
 // clockedRunner is a FakeRunner whose commands each take, on clock, the time
-// commandTimes gives what its command line contains, none where it contains none.
+// commandTimes gives what its command line contains, none where it contains none, and
+// run what during gives what it contains as they do.
 type clockedRunner struct {
 	*runner.FakeRunner
-	clock *manualClock
+	clock  *manualClock
+	during map[string]func()
 }
 
 func (r clockedRunner) spend(name string, args []string) {
 	line := name + " " + strings.Join(args, " ")
+	for part, f := range r.during {
+		if strings.Contains(line, part) {
+			f()
+		}
+	}
 	for part, d := range commandTimes {
 		if strings.Contains(line, part) {
 			r.clock.advance(d)
@@ -106,6 +113,10 @@ type timedRelease struct {
 	store *fakeTimings
 	deps  engine.ReleaseDeps
 	opts  engine.ReleaseOptions
+	// during is what runs as a command runs, by what its command line contains, and ctx
+	// the context the release runs under, the test's where nil.
+	during map[string]func()
+	ctx    context.Context
 }
 
 // timedMode is how a timed release's notes are written and what it does: the git
@@ -157,7 +168,8 @@ func newTimedRelease(t *testing.T, mode timedMode, history *timings.History) *ti
 	}
 	r.f.Seed("sh", runner.Result{}, nil)
 	answeringSlowly(r.rec, r.clock)
-	run := clockedRunner{FakeRunner: r.f, clock: r.clock}
+	r.during = map[string]func(){}
+	run := clockedRunner{FakeRunner: r.f, clock: r.clock, during: r.during}
 	mut := git.NewMutator(run)
 	r.deps = engine.ReleaseDeps{
 		Presenter: r.rec,
@@ -175,7 +187,11 @@ func newTimedRelease(t *testing.T, mode timedMode, history *timings.History) *ti
 // run runs the release, returning its error.
 func (r *timedRelease) run(t *testing.T) error {
 	t.Helper()
-	return engine.Release(t.Context(), r.deps, r.opts)
+	ctx := r.ctx
+	if ctx == nil {
+		ctx = t.Context()
+	}
+	return engine.Release(ctx, r.deps, r.opts)
 }
 
 // landed runs the release, failing the test unless it lands.
@@ -557,5 +573,159 @@ func TestRelease_PreflightSettlesTimedWhereItsHookRan(t *testing.T) {
 				t.Errorf("plain's run =\n%s\nwant the preflight line %q", out.String(), tc.want)
 			}
 		})
+	}
+}
+
+// TestRelease_APreflightWhoseHookRanFailsWithItsTime pins a timed preflight's failure
+// carrying its time on the rail, as pre_tag's does.
+func TestRelease_APreflightWhoseHookRanFailsWithItsTime(t *testing.T) {
+	t.Parallel()
+
+	r := newTimedRelease(t, timedAI, new(timings.History))
+	r.f.SeedSequence("sh", ScriptedNonZero()) // the preflight hook fails
+
+	if err := r.run(t); err == nil {
+		t.Fatal("Release returned nil, want the preflight hook's failure")
+	}
+
+	failures := failedStages(r.rec)
+	if len(failures) != 1 || failures[0].Key != "preflight" || failures[0].Elapsed != fetchTime+preflightTime {
+		t.Errorf("failures = %+v, want preflight's one, timed at %v", failures, fetchTime+preflightTime)
+	}
+}
+
+// failedStages is every StageFailed rec holds, in order.
+func failedStages(rec *presentertest.RecordingPresenter) []presenter.StageFailure {
+	var failures []presenter.StageFailure
+	for _, ev := range rec.Events {
+		if ev.Kind == presentertest.KindStageFailed {
+			failures = append(failures, ev.StageFailed)
+		}
+	}
+	return failures
+}
+
+// TestRelease_Timings_ARunWhosePublishWarnedKeepsNoRest pins the rest as a measure of a
+// clean run: a provider release that failed, however long it took, sits inside the
+// rest, so the run records none, while the stages it timed stand.
+func TestRelease_Timings_ARunWhosePublishWarnedKeepsNoRest(t *testing.T) {
+	t.Parallel()
+
+	r := newTimedRelease(t, timedAI, new(timings.History))
+	r.f.SeedSequence("gh", ScriptedOut(""), ScriptedNonZero()) // auth status, then release create fails
+	r.landed(t)
+
+	if got := countKind(r.rec, presentertest.KindWarn); got != 1 {
+		t.Fatalf("warnings = %d, want the publish's one", got)
+	}
+	assertRecorded(t, r.recorded(t), map[string]time.Duration{
+		"preflight":    fetchTime + preflightTime,
+		"pre_tag":      preTagTime,
+		"check":        checkTime,
+		"notes":        notesTime,
+		"push":         pushTime,
+		"post_release": postReleaseTime,
+	})
+}
+
+// TestRelease_Timings_ARunInterruptedPastThePushKeepsNoRest pins that a run whose
+// context was cancelled, which still lands once past the push, records no rest: its
+// work was cut short.
+func TestRelease_Timings_ARunInterruptedPastThePushKeepsNoRest(t *testing.T) {
+	t.Parallel()
+
+	r := newTimedRelease(t, timedAI, new(timings.History))
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	r.ctx = ctx
+	r.during["release create"] = cancel
+	r.landed(t)
+
+	if got, kept := r.recorded(t)["rest"]; kept {
+		t.Errorf("recorded the rest at %v, want none for an interrupted run", got)
+	}
+}
+
+// TestRelease_Timings_TheCheckIsASampleWhereItsCallFinished pins the check's sample on
+// how its call ended: one that answered is a sample, whatever it flagged; one whose
+// answer was unusable, or that the run's interrupt cancelled, is none.
+func TestRelease_Timings_TheCheckIsASampleWhereItsCallFinished(t *testing.T) {
+	t.Parallel()
+
+	designNotes := timedMode{
+		notes: func(f *runner.FakeRunner) {
+			f.SeedSequence("git",
+				ScriptedOut(exportGoDiff+designDocDiff),
+				ScriptedOut("M\tsrc/export.go\nA\tdocs/design/export.md\n"),       // diff --name-status
+				ScriptedOut("1\t1\tsrc/export.go\n1\t0\tdocs/design/export.md\n"), // diff --numstat
+			)
+		},
+		opts: func(*testing.T, *engine.ReleaseOptions) {},
+	}
+	for _, tc := range []struct {
+		name    string
+		mode    timedMode
+		answer  func() (string, error)
+		landed  bool
+		sampled bool
+	}{
+		{name: "nothing to leave out", mode: timedAI, answer: answering("none"), landed: true, sampled: true},
+		{name: "a path flagged", mode: designNotes, answer: answering(designDocAnswer), landed: true, sampled: true},
+		{name: "an unusable answer", mode: timedAI, answer: answering("no paths here"), landed: true},
+		{name: "cancelled", mode: timedAI, answer: func() (string, error) { return "", context.Canceled }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := newTimedRelease(t, tc.mode, new(timings.History))
+			r.deps.Transport = transportFunc(func(_ context.Context, prompt string) (string, error) {
+				if isCheckPrompt(prompt) {
+					r.clock.advance(checkTime)
+					return tc.answer()
+				}
+				r.clock.advance(notesTime)
+				return aiBody, nil
+			})
+			if err := r.run(t); (err == nil) != tc.landed {
+				t.Fatalf("Release returned %v, want landed %v", err, tc.landed)
+			}
+
+			if got, sampled := r.recorded(t)["check"]; sampled != tc.sampled || (sampled && got != checkTime) {
+				t.Errorf("check recorded %v (%v), want sampled %v at its call's %v", got, sampled, tc.sampled, checkTime)
+			}
+		})
+	}
+}
+
+// answering is a check's call that answers answer.
+func answering(answer string) func() (string, error) {
+	return func() (string, error) { return answer, nil }
+}
+
+// TestRelease_Timings_AnRAtTheReviewIsNeitherTheNotesSampleNorTheRest pins that the
+// notes an r writes again are no part of the notes' sample, the first writing's, nor
+// of the rest.
+func TestRelease_Timings_AnRAtTheReviewIsNeitherTheNotesSampleNorTheRest(t *testing.T) {
+	t.Parallel()
+
+	r := newTimedRelease(t, timedAI, new(timings.History))
+	answers := []presenter.Choice{presenter.ChoiceYes, presenter.ChoiceRegen, presenter.ChoiceYes}
+	r.rec.PromptResult = func(presenter.Gate) (presenter.Choice, error) {
+		r.clock.advance(answerWait)
+		c := answers[0]
+		answers = answers[1:]
+		return c, nil
+	}
+	r.rec.AskLineResult = func(string) (string, error) {
+		r.clock.advance(answerWait)
+		return "shorter", nil
+	}
+	r.deps.StdinInteractive = true
+	r.deps.Regenerator = slowRegenerator{clock: r.clock, work: 7 * time.Second}
+	r.landed(t)
+
+	got := r.recorded(t)
+	if got["notes"] != notesTime || got["rest"] != publishTime {
+		t.Errorf("recorded %v, want the notes at %v and the rest at %v, the r's 7s in neither", got, notesTime, publishTime)
 	}
 }

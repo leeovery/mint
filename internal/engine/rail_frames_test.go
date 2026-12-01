@@ -78,8 +78,8 @@ func (c *steppingClock) Now() time.Time {
 }
 
 // pigeonHistory is pigeon's history of each stage a release with a pre_tag hook times,
-// and of the rest: ~3m 10s of hook, 4s of check, 38s of notes, 3s of push and 8s of
-// the rest, ~4m 03s in all.
+// and of the rest: 3m 09.6s of hook (~3m 10s), 4s of check, 38s of notes, 3s of push
+// and 8s of the rest, 4m 02.6s in all, which the rail cuts to ~4m 02s.
 func pigeonHistory() *timings.History {
 	h := new(timings.History)
 	h.Add("pre_tag", "build.sh", 189600*time.Millisecond)

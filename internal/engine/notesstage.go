@@ -28,7 +28,7 @@ type notesStage struct {
 	parts        int
 	halved       bool
 	// checkTime is the time the check's call took, and checkFinished whether it
-	// finished with an answer: nothing to leave out, or what to.
+	// finished with an answer, not cancelled or unusable.
 	checkTime     time.Duration
 	checkFinished bool
 	// largestCall is the biggest prompt of the run's succeeded calls carrying diff.
@@ -89,13 +89,16 @@ func (s *notesStage) Checked(result notes.CheckResult) {
 	check := presenter.NotesCheck{Key: stageCheck, Elapsed: s.stage.now().Sub(s.checking)}
 	switch {
 	case result.Outcome == notes.CheckClear:
-		check.Detail, s.checkFinished = "nothing to leave out", true
+		check.Detail = "nothing to leave out"
 	case result.Outcome == notes.CheckUnusable:
 		check.Failed = true
 	case result.Flagged > 0:
-		check.Detail, s.checkFinished = flaggedDetail(result, s.previews), true
+		check.Detail = flaggedDetail(result, s.previews)
 	}
+	// A call that answered finished, whatever its answer flagged once the keep list had
+	// its say; a cancelled or unusable one did not.
 	s.checkTime = check.Elapsed
+	s.checkFinished = result.Outcome == notes.CheckClear || result.Outcome == notes.CheckAnswered
 	s.p.NotesChecked(check)
 }
 

@@ -43,6 +43,9 @@ type stageTimes struct {
 	// summed time of every timed stage that ran, however it ended.
 	samples map[string]time.Duration
 	worked  time.Duration
+	// skewed marks a rest that is no measure of the run's usual work: a step it covers
+	// warned.
+	skewed bool
 }
 
 // newStageTimes keeps a run's stage times in store, nil where there is none.
@@ -118,9 +121,17 @@ func (t *stageTimes) took(key string, d time.Duration, sampled bool) {
 	}
 }
 
+// skewRest marks the run's rest as no measure of its usual work, for a step it covers
+// that warned: its publish.
+func (t *stageTimes) skewRest() {
+	if t != nil {
+		t.skewed = true
+	}
+}
+
 // save adds the run's samples to the history and writes it, ignoring a failure:
-// each stage's that succeeded, and, for a run that landed, its rest, the run's work
-// less the time of the stages it timed.
+// each stage's that succeeded, and, for a run that landed with its rest unskewed, its
+// rest: the run's work less the time of the stages it timed.
 func (t *stageTimes) save(work time.Duration, landed bool) {
 	if t == nil || t.history == nil {
 		return
@@ -128,7 +139,7 @@ func (t *stageTimes) save(work time.Duration, landed bool) {
 	for key, d := range t.samples {
 		t.history.Add(key, t.timed[key], d)
 	}
-	if landed && t.rest != "" {
+	if landed && !t.skewed && t.rest != "" {
 		t.history.Add(t.rest, "", max(work-t.worked, 0))
 	}
 	_ = t.store.Save(t.root, t.history)

@@ -476,8 +476,9 @@ func Release(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) error {
 	defer deps.run.RunDeferred()
 	err := cutRelease(ctx, deps, opts)
 	work := deps.run.Close(declined(err))
-	// A run that returns no error landed: released, or a dry run at its end.
-	deps.times.save(work, err == nil)
+	// A run that returns no error landed: released, or a dry run at its end. One
+	// interrupted past the push lands too, its work cut short, so it keeps no rest.
+	deps.times.save(work, err == nil && ctx.Err() == nil)
 	return err
 }
 
@@ -651,13 +652,13 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	publishes := cfg.Release.Publish && !opts.DryRun
 	preflight := startPreflight(deps, hookRuns(cfg.Release.Hooks.Preflight, opts.DryRun), preflightText(publishes))
 	if err := runPreflight(ctx, deps.Runner, releaseBranch, tag, opts.AnyBranch, opts.DryRun && opts.AutoStash, keepOut); err != nil {
-		return surface(p, "preflight", err)
+		return preflight.fail(err)
 	}
 	var publisher publish.Publisher
 	var downgrade error
 	if publishes {
 		if publisher, downgrade, err = publishGate(ctx, deps, cfg); err != nil {
-			return surface(p, "preflight", err)
+			return preflight.fail(err)
 		}
 	}
 
@@ -670,7 +671,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// plain surface, not the auto-unwind path.
 	hookSkipped, err := runPreflightHook(ctx, deps, cfg, root, env, preflight)
 	if err != nil {
-		return surface(p, "preflight", err)
+		return preflight.fail(err)
 	}
 	// Stage 2 narration: preflight settles once both the built-in gates and the
 	// project preflight hook have passed (Stage 2 complete), a dry run's skip of the
@@ -1003,6 +1004,9 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		if err != nil {
 			warnPublishFailed(p, err, versionKey)
 			outcome = presenter.OutcomeReleasedWithWarning
+			// The publish is the rest's: one that failed, however fast or slow, is no
+			// measure of the rest's usual work.
+			deps.times.skewRest()
 		} else {
 			releaseURL = url
 			// Post-PONR success narration: the release exists on the provider now.
@@ -1898,8 +1902,8 @@ func runPreflightHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, 
 // preflightStage is a release's preflight under way. Where the project's preflight
 // hook runs it is timed, as pre_tag's stage is: it shows its typical time while it
 // runs, which the plan, drawn only once it has passed, can't give it, and settles
-// with its time, plain's line carrying it too. Where no hook runs it settles untimed,
-// as plain's line always has.
+// with its time, plain's line carrying it too, or fails with it on the rail. Where no
+// hook runs it settles untimed, as plain's line always has.
 type preflightStage struct {
 	p       presenter.Presenter
 	typical time.Duration
@@ -1922,6 +1926,16 @@ func startPreflight(deps ReleaseDeps, hookRuns bool, text string) preflightStage
 // show shows the stage running, doing text, its clock going on.
 func (s preflightStage) show(text string) {
 	s.p.StageStarted(presenter.StageStart{Name: stagePreflight, Key: stagePreflight, Blocking: true, Text: text, Quiet: true, Typical: s.typical})
+}
+
+// fail fails the stage on cause, with its time where it is timed, as pre_tag's failure
+// carries its own, and returns the abort.
+func (s preflightStage) fail(cause error) error {
+	if s.hook == nil {
+		return surface(s.p, stagePreflight, cause)
+	}
+	s.p.StageFailed(s.hook.failure(cause))
+	return abort(cause)
 }
 
 // done settles the stage with detail, note hung under it, and returns its time, 0
