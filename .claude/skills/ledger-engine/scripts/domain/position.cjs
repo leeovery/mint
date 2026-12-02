@@ -98,8 +98,9 @@ const { carriesMigration } = require('./presence.cjs');
 
 const COMPACTED = 'The conversation was just compacted.';
 
-// The skill a conversation carrying the migration on re-reads, and what it
-// runs again there.
+// Where a conversation carrying the migration on works, the skill it
+// re-reads, and what it runs again there.
+const MIGRATION = 'the migration';
 const START_SKILL = 'ledger';
 const MIGRATION_BOOT = '- its boot, run again as it says: boot stops where the migration stands, and names what to carry on with';
 
@@ -561,7 +562,9 @@ function takeCameFrom(workUnit) {
 // closed, a topic on the map cancelled or postponed, a spec concluded — nor
 // one whose skill this project lacks. No skill carries a recovery section
 // of its own: the note carries it whole (24.2.6) — the skill and its
-// framework, then the engine calls the place re-reads beside its documents,
+// framework, and the reference of the step the conversation was working in,
+// which the conversation knows and the engine does not track; then the
+// engine calls the place re-reads beside its documents,
 // and the log its conversation keeps, where it keeps one, which is caught
 // up from the conversation's transcript (8.14.9). An epic's menu and the
 // roadmap name their skill alone; the laboratory's, what its entry reads
@@ -904,8 +907,9 @@ function fileLine(file) {
 }
 
 /**
- * The note: the skill and what its Instructions section loads re-read, then the place's engine
- * calls and its documents; what else the phase holds open, a line each; its
+ * The note: the skill, what its Instructions section loads and the reference
+ * of the step the conversation was working in re-read, then the place's
+ * engine calls and its documents; what else the phase holds open, a line each; its
  * log, where it keeps one, caught up (`logLines`); and the conversation
  * carried on.
  * @param {string} where @param {string} skill absolute @param {string[]} calls @param {string[]} files absolute
@@ -914,7 +918,7 @@ function fileLine(file) {
 function wholeNote(where, skill, calls, files, log, sessionId, lines = [], picture = undefined) {
   return [
     `${COMPACTED} This conversation is working in ${where}. Before anything else, re-read these in full, running each engine call:`,
-    `- ${skill} and what its Instructions section loads`,
+    `- ${skill}, what its Instructions section loads, and the reference of the step this conversation was working in`,
     ...calls.map((c) => `- \`${c}\``),
     ...files.map(fileLine),
     ...lines,
@@ -927,7 +931,7 @@ function wholeNote(where, skill, calls, files, log, sessionId, lines = [], pictu
  * @typedef {object} PositionReads
  * @property {string} session_id
  * @property {Position|null} position
- * @property {string|null} place  the position as one line; null where there is none
+ * @property {string|null} place  where the conversation carries on, as one line: its position, or the migration it carries; null where there is neither
  * @property {string|null} skill  the skill that runs the work there, by absolute path; null where nothing carries on
  * @property {string[]} files     the topic's documents this project has, by absolute path, a section of one by its anchor, read after the skill
  * @property {string} text        the note naming where the conversation is and what to re-read
@@ -949,7 +953,7 @@ function positionReads(cwd, sessionId) {
   const nothing = (text) => ({ session_id: sessionId, position, place, skill: null, files: [], text });
   if (position === null && carriesMigration(cwd, sessionId)) {
     const skill = path.resolve(codeRoot(cwd), skillFile(START_SKILL));
-    return { session_id: sessionId, position, place, skill, files: [], text: wholeNote('the migration', skill, [], [], null, sessionId, [MIGRATION_BOOT]) };
+    return { session_id: sessionId, position, place: MIGRATION, skill, files: [], text: wholeNote(MIGRATION, skill, [], [], null, sessionId, [MIGRATION_BOOT]) };
   }
   if (position === null) return nothing('This conversation holds no position in Ledger, so there is nothing to carry on from.');
   const isUnit = !isProjectPlace(position.name, position.phase) && illegalNameReason('work unit', position.name) === null;

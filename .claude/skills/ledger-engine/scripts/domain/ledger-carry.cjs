@@ -98,11 +98,12 @@
 //   carried, its verifier's passing round is kept with the rounds before
 //   it, its findings, rulings and verdicts, and they, the record its
 //   verifier was briefed on and any refusal beside the record are cleared.
-// - Frozen with 079: the record this takes and the carried file it keeps
-//   are the directive's, released with it, so a later ledger version keeps
-//   taking them while 079 can run. The check rests on those two things
-//   alone: the carried file's record, and each of its ids standing as a
-//   line's `id` in the ledger, never another field of a line.
+// - Released with 079, and changed only with it: the record this takes and
+//   the carried file it keeps are the directive's, so a later ledger
+//   version keeps taking them while 079 can run, a project part-way
+//   through it among them. The check rests on those two things alone: the
+//   carried file's record, and each of its ids standing as a line's `id`
+//   in the ledger, never another field of a line.
 // - It refuses, carrying nothing: outside the migration; argv of another
 //   shape; a place of
 //   another shape, a phase the directive carries no topic of, a unit the
@@ -147,8 +148,8 @@ const EVENT_WRITES = Object.freeze({ asked: 'ask', found: 'find', decided: 'deci
 /** The kind of entry each event writes, as the write's own checks name it. @type {Readonly<Record<string, import('./ledger-events.cjs').EntryKind>>} */
 const EVENT_KINDS = Object.freeze({ asked: 'question', found: 'finding', decided: 'decision' });
 
-/** What a carried entry never holds: the migration's record is carried as it stands, never asked as a point from before. */
-const CARRIED_WITHOUT = Object.freeze(['from_before']);
+/** What a carried entry never holds: the migration's record is carried as it stands, never asked as a point from before or a soft decision. */
+const CARRIED_WITHOUT = Object.freeze(['from_before', 'lean']);
 
 /** What a record holds: its entries, and the line saying what its topic is about. */
 const RECORD_FIELDS = Object.freeze(['entries', 'description']);

@@ -39,7 +39,9 @@ question its whole account — the engine prints in the chat directly above,
 where it scrolls and wraps as any message does; the gate still carries it as
 plain text, never drawn, so a gate whose explanation changed is another
 gate. For a raised question the band asks the question itself, never a
-short stand-in, and numbers its answers 1, 2, 3 in the order drawn.
+short stand-in, and numbers its answers 1, 2, 3 in the order drawn. A
+raise in a topic's discussion draws no band: the engine states no gate for it,
+and Claude puts the question in the conversation.
 
 The band is never taller than the rows Claude Code gives it, so it never
 scrolls. A gate that fits shows whole: a rule, the question, the rows, the
@@ -209,7 +211,8 @@ message among them — and the mod appends one message last: the engine's
 `conversation position` note. It says the conversation was just compacted and
 where it is working, the work unit named by its work type, then what to do
 before anything else. The note carries the recovery whole, since no skill
-keeps steps of its own for it: the skill and what its Instructions section loads re-read in full,
+keeps steps of its own for it: the skill, what its Instructions section loads
+and the reference of the step the conversation was working in re-read in full,
 then what the place re-reads, each file by its absolute path — in discussion
 the topic's record and its log, the log caught up from the conversation's
 transcript — then carry on from where the conversation was, as if the break
@@ -227,12 +230,14 @@ names (`fumi › discussion › management-window`), and `ledger-gates-rows`
 draws the note's row from it as one dim line.
 
 It does so in a session that announced, in a conversation the engine has
-marked, in its main loop, at a position that names a skill. A subagent's
-transcript, a plain conversation, a work unit's menu or the start menu, a
-place no longer open, and an engine that cannot answer all compact as Claude
-Code does, with nothing appended; so does a compaction Claude Code skips. The
-compaction Claude Code computes ahead of time passes through untouched, and
-the compaction that comes reuses it beneath the note.
+marked, in its main loop, where the engine names a skill to carry on in: a
+position's, or the start skill's for a conversation carrying the migration on.
+A subagent's transcript, a plain conversation, a work unit with no menu of its
+own, the start menu outside the migration, a place no longer open, and an
+engine that cannot answer all compact as Claude Code does, with nothing
+appended; so does a compaction Claude Code skips. The compaction Claude Code
+computes ahead of time passes through untouched, and the compaction that comes
+reuses it beneath the note.
 
 ## How it keeps each task's builder and reviewers
 

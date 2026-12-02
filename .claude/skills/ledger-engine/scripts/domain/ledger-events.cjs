@@ -20,8 +20,10 @@
 // - asked: a question goes on a topic's map — the question, the question
 //   whose unsettled part it is (5.3.11), and what it relies on; and where it
 //   is a point of the record the person brought from before, its id there,
-//   `from_before`, which every raise of it always asks by (raise.cjs). A
-//   review's finding is a question the review asked (5.3.9).
+//   `from_before`, which every raise of it always asks by (raise.cjs); and
+//   where it is a soft decision, discovery's lean on it, `lean`, which every
+//   raise of it always asks by too, the person's to confirm. A review's
+//   finding is a question the review asked (5.3.9).
 // - found: a fact, how it is known, what it relies on, and whether it is
 //   product-wide (5.2.5). How it is known is said in words, `how`, and
 //   by its kind, `known` (9.2.12): measured, or exploratory — measured in
@@ -121,10 +123,9 @@
 //   person's is given — a call the decision point would have let Claude
 //   make alone, drawn (16.17.2, raise.cjs) — a task joining it parks under
 //   all of it as the question's first park holds it. A fact only the person
-//   holds (16.3.8) parks in the same shape, as the ledger holds a fact's
-//   answer, with no lean: its call's lean, why and sort null, its rows any
-//   number, never labelled, decided under no model, marked with none and
-//   never blind. It names no maker, is no entry and is never replaced: it
+//   holds (16.3.8) parks in the same shape: its call's sort null, its lean
+//   and why null where Claude gives none, its rows any number, never
+//   labelled, decided under no model, marked with none and never blind. It names no maker, is no entry and is never replaced: it
 //   waits while what it is about stands open (questions.cjs).
 // - unparked: a task closed in the build, taken off the questions of its
 //   unit that parked it (task-parks.cjs, questions.cjs): the task, as
@@ -145,6 +146,12 @@
 //   Every read takes a line it lists as made here from then on, live while
 //   this place is, however the unit it came from stands, and naming each
 //   such file where it went (ledger-rehomed.cjs). It names no maker and is no entry.
+// - stated: where an open question on a topic's map stands in the talk
+//   (9.5.6): exploring, taken up, or converging, narrowing to one answer.
+//   An open question no line states is pending, and one a decision answers
+//   is decided, whatever was stated of it; the latest live line stating a
+//   question on the topic it stands on says where it stands there now
+//   (ledger-fold.cjs, `mapStateOf`). It names no maker and is no entry.
 //
 // Every entry may cite where it came from (21.6.3, 21.6.4): sections of
 // files — a topic's log, a spec — each by its path from the state root and
@@ -190,6 +197,9 @@ const GIVEN = ['own', 'your-call', 'dont-care', 'carried'];
 // where it was their own, else how it was given.
 const DECIDED_BY = Object.freeze([...PEOPLE, ...GIVEN.filter((given) => given !== 'own')]);
 const KNOWN = ['measured', 'exploratory', 'documented', 'spike', 'read'];
+// Where an open question stands in the talk, as a line states it: pending,
+// the state no line gives, and decided, a decision's, are never stated.
+const MAP_STATES = Object.freeze(['exploring', 'converging']);
 const ASSET_STATUSES = ['canonical', 'reference'];
 
 /** Whether `v` is a path written plain: relative, no part of it empty, `.` or `..`. @param {unknown} v */
@@ -265,6 +275,7 @@ const CONTENT = {
     CITES,
     FOR_TASK,
     field('from_before', nullable(TEXT), { version: 2, default: null }),
+    field('lean', nullable(TEXT), { version: 3, default: null }),
   ],
   finding: [
     field('text', TEXT),
@@ -298,20 +309,21 @@ const CONTENT = {
 
 /**
  * What a parked question's call holds: Claude's call, or a fact only the
- * person holds, its lean, why and sort null.
+ * person holds, its sort null, and its lean and why null where it gives none.
  */
 const PARKED_CALL_FIELDS = Object.freeze({ ...CALL_FIELDS, lean: nullable(KEY), why: nullable(LINE), sort: nullable(oneOf('one', 'several')) });
 
 /**
  * Why a parked question's fields disagree, or null where they keep together:
  * it answers a question or proposes a replacement, one and not both; the
- * reason and the cause are a replacement's alone, its reason given; a fact
- * answers a question, and has no lean, why or sort, and is never blind,
- * while a call has all three and leans to a row it holds, or under the
- * built-otherwise mark to keep the decision it would replace; and a blind
- * question on Claude's call gone ahead (`went_ahead`) proposes to replace
- * that call for its reason, asked blind, parking no task — the park holding
- * that task open, for that reason, asked blind too.
+ * reason and the cause are a replacement's alone, its reason given; a fact,
+ * which has no sort, answers a question, has a lean and a why together or
+ * neither, and is never blind, while a call has all three; a lean names a
+ * row the call holds, or under the built-otherwise mark keeps the decision
+ * it would replace; and a blind question on Claude's call gone ahead
+ * (`went_ahead`) proposes to replace that call for its reason, asked blind,
+ * parking no task — the park holding that task open, for that reason, asked
+ * blind too.
  * @param {Record<string, any>} parked
  * @returns {string|null}
  */
@@ -322,12 +334,12 @@ function parkHolds({ question, replaces, reason, cause, task, went_ahead: wentAh
   if (wentAhead !== null && reason !== ASKED_BLIND) return `a blind question on Claude's call gone ahead proposes to replace it for its reason, ${ASKED_BLIND}`;
   if (reason === ASKED_BLIND && !blind) return `a park for ${ASKED_BLIND} is asked blind: Claude's call gone ahead, or the task it went ahead for held open`;
   if (reason === ASKED_BLIND && (wentAhead === null) === (task === null)) return 'a blind question on Claude\'s call gone ahead names the task it went ahead for and parks none; the park holding that task open parks it, naming none gone ahead';
-  const leans = [call.lean, call.why, call.sort].filter((given) => given !== null).length;
-  if (leans === 0) {
-    if (blind) return 'a fact parked is never blind: it has no answer of Claude\'s to hold back';
-    return replaces === null ? null : 'a fact parked answers a question, never proposes a replacement';
-  }
-  if (leans < 3) return 'its call has a lean, a why and a sort, or, a fact, none of them';
+  if ((call.lean === null) !== (call.why === null)) return 'its call has a lean and a why together, or, a fact, neither';
+  if (call.sort === null) {
+    if (blind) return 'a fact parked is never blind: a fact never holds its lean back';
+    if (replaces !== null) return 'a fact parked answers a question, never proposes a replacement';
+    if (call.lean === null) return null;
+  } else if (call.lean === null) return 'its call has a lean, a why and a sort, or, a fact, no sort';
   if (call.lean === 'keep' && replaces !== null && always === 'built-otherwise') return null;
   return call.rows.some((/** @type {{key: string}} */ row) => row.key === call.lean) ? null : `its call leans to ${call.lean}, a row it does not hold`;
 }
@@ -350,7 +362,7 @@ function rehomeHolds({ lines, files }) {
 
 /** @type {Schema} */
 const SCHEMA = {
-  version: 2,
+  version: 3,
   events: {
     asked: event([...made([...PEOPLE, 'review']), ...CONTENT.question]),
     found: event([...made(PEOPLE), ...CONTENT.finding]),
@@ -405,6 +417,7 @@ const SCHEMA = {
     ], 1, parkHolds),
     unparked: event([field('task', TASK), field('parks', listOf(ID))], 1, unparkHolds),
     rehomed: event([field('lines', listOf(ID)), field('files', listOf(MOVED_FILE))], 1, rehomeHolds),
+    stated: event([field('question', ID), field('state', oneOf(...MAP_STATES))], 3),
   },
 };
 
@@ -416,7 +429,7 @@ const ENTRY_EVENTS = Object.freeze({ asked: 'question', found: 'finding', decide
 /**
  * The kind of entry an event is, or null for an event that is no entry: a
  * confirmation, a move, a merge, a check, a keep, an asset, a park, a task
- * taken off its questions or a carry.
+ * taken off its questions, a carry or a question's state.
  * @param {Record<string, unknown>} event
  * @returns {EntryKind|null}
  */
@@ -556,5 +569,5 @@ function parseEntry(line, number, schema = SCHEMA) {
 }
 
 module.exports = {
-  LEDGER, LEDGER_VERSION, SCHEMA, HEADER, CARRIED_SESSION, REASONS, ASKED_BLIND, DECIDED_BY, ROADMAP, PRODUCT, ASSET_STATUSES, ROW_FIELDS, CALL_FIELDS, isPlainPath, LedgerLineError, LedgerNewer, entryKind, decidedBy, claudesCall, roadmapItemOf, eventFields, linkFields, validEvent, parseEntry,
+  LEDGER, LEDGER_VERSION, SCHEMA, HEADER, CARRIED_SESSION, REASONS, MAP_STATES, ASKED_BLIND, DECIDED_BY, ROADMAP, PRODUCT, ASSET_STATUSES, ROW_FIELDS, CALL_FIELDS, isPlainPath, LedgerLineError, LedgerNewer, entryKind, decidedBy, claudesCall, roadmapItemOf, eventFields, linkFields, validEvent, parseEntry,
 };

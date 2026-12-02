@@ -443,8 +443,8 @@
     "constraint": "^2.0.0"
   },
   "leeovery/ledger": {
-    "ref": "v0.9.7",
-    "commit": "f462325b86b4a373fe2f36c91ccf053ee498c1d9",
+    "ref": "v0.9.8",
+    "commit": "9bfea0b8ad5f2d56249afb80f82b7514cfa27b87",
     "files": [
       ".claude/skills/ledger/",
       ".claude/skills/ledger-continue-epic/",
@@ -486,7 +486,7 @@
     ],
     "type": "pack",
     "cloneUrl": "https://github.com/leeovery/ledger.git",
-    "installedAt": "2026-11-26T19:40:43.067Z",
+    "installedAt": "2026-12-02T13:35:59.404Z",
     "constraint": "^0.9.0"
   }
 }
