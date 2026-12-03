@@ -65,7 +65,9 @@ func CurrentVersion(ctx context.Context, r runner.CommandRunner, prefix string) 
 // (^{prefix}(\d+)\.(\d+)\.(\d+)$). It accepts the value with OR without the
 // configured prefix — `v2.0.0` and `2.0.0` both parse under prefix "v" — mirroring
 // regenerate's <version> normalisation, so a user who habitually types the prefix
-// is not punished; the prefix mint writes back at tag time is owned by String. Any
+// is not punished; the prefix mint writes back at tag time is owned by String. A
+// prefix ending in v, as a part's does (`apps/v1/v`), also takes the value with a
+// leading v alone (`v2.0.0`), the version as mint names it apart from its folder. Any
 // non-3-part shape (`2.0`, `2.0.0.1`), pre-release/build metadata (`2.0.0-rc.1`,
 // `2.0.0+b5`), or non-numeric segment (`abc`, `1.2.x`) is rejected, so explicit
 // versions obey the exact same tag-as-truth grammar as discovered tags.
@@ -76,7 +78,11 @@ func ParseSemVer(value, prefix string) (SemVer, error) {
 	// uses. A non-empty prefix that is NOT present is left untouched, so a stray suffix
 	// like `v2.0.0.1` still fails the strict match below.
 	bare := regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)$`)
-	if v, ok := parseTag(bare, strings.TrimPrefix(value, prefix)); ok {
+	unprefixed := strings.TrimPrefix(value, prefix)
+	if unprefixed == value && strings.HasSuffix(prefix, "v") {
+		unprefixed = strings.TrimPrefix(value, "v")
+	}
+	if v, ok := parseTag(bare, unprefixed); ok {
 		return v, nil
 	}
 	return SemVer{}, fmt.Errorf("invalid version %q: expected strict 3-part SemVer (MAJOR.MINOR.PATCH)", value)

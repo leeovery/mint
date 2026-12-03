@@ -304,6 +304,24 @@ func TestParseSemVer_Valid(t *testing.T) {
 			prefix: "pkg-name/v",
 			want:   version.SemVer{Major: 1, Minor: 2, Patch: 3},
 		},
+		{
+			name:   "a part's whole prefix is stripped",
+			value:  "apps/v1/v0.4.0",
+			prefix: "apps/v1/v",
+			want:   version.SemVer{Major: 0, Minor: 4, Patch: 0},
+		},
+		{
+			name:   "a part's version takes its v alone",
+			value:  "v0.4.0",
+			prefix: "apps/v1/v",
+			want:   version.SemVer{Major: 0, Minor: 4, Patch: 0},
+		},
+		{
+			name:   "a part's bare version",
+			value:  "0.4.0",
+			prefix: "apps/v1/v",
+			want:   version.SemVer{Major: 0, Minor: 4, Patch: 0},
+		},
 	}
 
 	for _, tt := range tests {
@@ -340,6 +358,23 @@ func TestParseSemVer_Rejects(t *testing.T) {
 	for _, value := range invalid {
 		if _, err := version.ParseSemVer(value, "v"); err == nil {
 			t.Errorf("ParseSemVer(%q, %q) returned nil error, want a rejection", value, "v")
+		}
+	}
+}
+
+// Only a prefix ending in v takes a lone leading v: under any other the v is a stray
+// byte, and a part's v is taken once, never twice.
+func TestParseSemVer_ALoneVOnlyWhereThePrefixEndsInV(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ value, prefix string }{
+		{value: "v1.2.3", prefix: ""},
+		{value: "v1.2.3", prefix: "release-"},
+		{value: "vv0.4.0", prefix: "apps/v1/v"},
+		{value: "apps/v1/vv0.4.0", prefix: "apps/v1/v"},
+	} {
+		if _, err := version.ParseSemVer(tc.value, tc.prefix); err == nil {
+			t.Errorf("ParseSemVer(%q, %q) returned nil error, want a rejection", tc.value, tc.prefix)
 		}
 	}
 }
