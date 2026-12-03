@@ -6,36 +6,39 @@ import (
 	"mint/internal/presenter"
 )
 
-// previewKeeper is a dry run's hold on its repo's preview record: it clears the record
+// previewKeeper is a dry run's hold on its part's preview record: it clears the record
 // as the run starts, where the clear succeeds, and records the notes the run shows. It is nil for a real run,
 // which never touches the record.
 type previewKeeper struct {
 	// store is nil where mint has no cache directory, so no preview can be kept.
 	store PreviewRecord
-	root  string
+	// folder is the part's, which the record is keyed by: the repo root for a repo
+	// released whole.
+	folder string
 	// supplied is a --notes-file dry run's, which keeps no preview, cache or not.
 	supplied bool
 	// clearErr is why the last preview couldn't be cleared, so may still stand.
 	clearErr error
 }
 
-// startPreview clears root's preview as soon as a dry run's part resolves, before any
-// later step can fail, so where the clear succeeds a dry run that fails, or shows a
-// --notes-file body, leaves none behind; supplied says it shows one. It returns nil for
-// a real run. What it couldn't do it warns of once the run has started (warnUnkept), as
-// a warning can't draw before the run's header.
+// startPreview clears the preview of folder, the part's, as soon as a dry run's part
+// resolves, before any later step can fail, so where the clear succeeds a dry run that
+// fails, or shows a --notes-file body, leaves none behind; supplied says it shows one.
+// Another part's preview is never touched. It returns nil for a real run. What it
+// couldn't do it warns of once the run has started (warnUnkept), as a warning can't
+// draw before the run's header.
 //
 // Accepted: a failed clear followed by a failure before the header (the config, the
 // branch, the version) never warns, and leaves the older preview. It fails safe, as
 // --from-preview still checks that preview against every input it came from.
-func startPreview(deps ReleaseDeps, root string, dryRun, supplied bool) *previewKeeper {
+func startPreview(deps ReleaseDeps, folder string, dryRun, supplied bool) *previewKeeper {
 	if !dryRun {
 		return nil
 	}
-	k := &previewKeeper{root: root, supplied: supplied}
+	k := &previewKeeper{folder: folder, supplied: supplied}
 	if deps.NoteCache != nil {
 		k.store = deps.NoteCache
-		k.clearErr = k.store.ClearPreview(root)
+		k.clearErr = k.store.ClearPreview(folder)
 	}
 	return k
 }
@@ -60,7 +63,7 @@ func (k *previewKeeper) record(p presenter.Presenter, preview notescache.Preview
 	if k == nil || k.store == nil {
 		return
 	}
-	err := k.store.WritePreview(k.root, preview, from.Diff, from.Instructions)
+	err := k.store.WritePreview(k.folder, preview, from.Diff, from.Instructions)
 	switch {
 	case err == nil:
 	case k.clearErr == nil:

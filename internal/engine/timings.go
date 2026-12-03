@@ -10,9 +10,9 @@ import (
 	"mint/internal/timings"
 )
 
-// Timings is the engine's seam onto the per-repo history of how long a release's
-// stages take: Load reads a repo's, never nil and empty where it has none, and Save
-// writes it back. It is defined HERE (the consumer) per the accept-interfaces
+// Timings is the engine's seam onto the per-part history of how long a release's
+// stages take, keyed by the part's folder (the repo root for a repo released whole):
+// Load reads a part's, never nil and empty where it has none, and Save writes it back. It is defined HERE (the consumer) per the accept-interfaces
 // convention; timings.Store satisfies it.
 type Timings interface {
 	Load(repoRoot string) *timings.History
@@ -31,8 +31,10 @@ const (
 // measured, so it never fails, warns or slows the run. A nil stageTimes, a run with no
 // history to keep, knows nothing and records nothing.
 type stageTimes struct {
-	store   Timings
-	root    string
+	store Timings
+	// folder is the part's, which its history is kept by: the repo root for a repo
+	// released whole, so each part's stages are timed apart.
+	folder  string
 	history *timings.History
 	// timed is each stage the run times, by key, with the fingerprint its samples are
 	// taken under: its hook's command, or "" for a stage that runs no hook. rest is the
@@ -56,12 +58,12 @@ func newStageTimes(store Timings) *stageTimes {
 	return &stageTimes{store: store, samples: map[string]time.Duration{}}
 }
 
-// load reads root's history, once the run knows its repo.
-func (t *stageTimes) load(root string) {
+// load reads the history of folder, the part's, once the run knows its part.
+func (t *stageTimes) load(folder string) {
 	if t == nil {
 		return
 	}
-	t.root, t.history = root, t.store.Load(root)
+	t.folder, t.history = folder, t.store.Load(folder)
 }
 
 // expect sets the stages the run times, by key, each with its fingerprint, and the
@@ -142,7 +144,7 @@ func (t *stageTimes) save(work time.Duration, landed bool) {
 	if landed && !t.skewed && t.rest != "" {
 		t.history.Add(t.rest, "", max(work-t.worked, 0))
 	}
-	_ = t.store.Save(t.root, t.history)
+	_ = t.store.Save(t.folder, t.history)
 }
 
 // releaseTimed is each stage a release with cfg and opts, its notes taking route,

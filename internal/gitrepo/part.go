@@ -29,8 +29,12 @@ func (p Part) IsRoot() bool {
 	return p.Dir == ""
 }
 
-// Abs is the part's folder as an absolute path.
+// Abs is the part's folder as an absolute path: Root itself, byte for byte, for the
+// root, so whatever is keyed by a repo released whole stays keyed as it was.
 func (p Part) Abs() string {
+	if p.IsRoot() {
+		return p.Root
+	}
 	return filepath.Join(p.Root, filepath.FromSlash(p.Dir))
 }
 

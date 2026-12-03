@@ -49,10 +49,12 @@ const noChangesToStash = "No local changes to save"
 // clean-tree gate still guards correctness (a dirty tree that failed to stash simply
 // aborts at the gate as it would without --autostash).
 //
-// A keepOut path is left out of the stash and stays in the work tree, staged edits
-// still staged. When it is the only change, git saves nothing and no pop is owed.
-func autostashPush(ctx context.Context, deps ReleaseDeps, keepOut git.Exclusion) bool {
-	args := append([]string{"stash", "push", "--include-untracked"}, keepOut.Pathspec()...)
+// The stash covers scope alone: in a part, its folder, so work in progress elsewhere
+// in the repo is never stashed and stays as it is. The notes file, scope's KeepOut,
+// is left out of the stash and stays in the work tree, staged edits still staged.
+// When nothing in scope has changed, git saves nothing and no pop is owed.
+func autostashPush(ctx context.Context, deps ReleaseDeps, scope git.Scope) bool {
+	args := append([]string{"stash", "push", "--include-untracked"}, scope.Pathspec()...)
 	res, err := deps.Mutator.Mutate(ctx, nil, "git", args...)
 	if err != nil {
 		return false

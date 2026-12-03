@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"mint/internal/git"
 	"mint/internal/preflight"
 	"mint/internal/runner"
 )
@@ -23,7 +24,7 @@ func TestCheckCleanTree_Empty_Passes(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: ""}, nil)
 
-	if err := preflight.CheckCleanTree(t.Context(), r, ""); err != nil {
+	if err := preflight.CheckCleanTree(t.Context(), r, git.Scope{}); err != nil {
 		t.Fatalf("CheckCleanTree returned unexpected error: %v", err)
 	}
 
@@ -67,7 +68,7 @@ func TestCheckCleanTree_DirtyOrUntracked_Fails(t *testing.T) {
 			r := runner.NewFakeRunner()
 			r.Seed("git", runner.Result{Stdout: tt.stdout}, nil)
 
-			err := preflight.CheckCleanTree(t.Context(), r, "")
+			err := preflight.CheckCleanTree(t.Context(), r, git.Scope{})
 			if err == nil {
 				t.Fatalf("CheckCleanTree returned nil error, want a dirty-tree abort")
 			}
@@ -102,7 +103,7 @@ func TestCheckCleanTree_Exclusion_LeavesThePathOutOfTheStatusProbe(t *testing.T)
 			r := runner.NewFakeRunner()
 			r.Seed("git", runner.Result{Stdout: tt.stdout}, nil)
 
-			err := preflight.CheckCleanTree(t.Context(), r, "docs/notes.md")
+			err := preflight.CheckCleanTree(t.Context(), r, git.Scope{KeepOut: "docs/notes.md"})
 
 			var gateErr *preflight.GateError
 			if tt.wantErr != errors.As(err, &gateErr) {
@@ -130,13 +131,51 @@ func TestRunLocalGates_Exclusion_ReachesTheCleanTreeGate(t *testing.T) {
 		runner.ScriptedCall{Result: runner.Result{ExitCode: 1}, Err: errors.New("exit status 1")},
 	)
 
-	if err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", false, false, "notes.md"); err != nil {
+	if err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", false, false, git.Scope{KeepOut: "notes.md"}); err != nil {
 		t.Fatalf("RunLocalGates returned unexpected error: %v", err)
 	}
 
 	want := []string{"status", "--porcelain", "--", ":(top,literal,exclude)notes.md"}
 	if got := r.Invocations()[0]; !slices.Equal(got.Args, want) {
 		t.Errorf("clean-tree probe = git %q, want git %q", got.Args, want)
+	}
+}
+
+// A part's clean-tree gate reads its folder alone, the notes file still left out: a
+// change elsewhere in the repo shows in no probe, so it never blocks the part.
+func TestCheckCleanTree_InAPart_ProbesThePartsFolderAlone(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name  string
+		scope git.Scope
+		want  []string
+	}{
+		{
+			name:  "the folder",
+			scope: git.Scope{Dir: "apps/v1"},
+			want:  []string{"status", "--porcelain", "--", ":(top,literal)apps/v1"},
+		},
+		{
+			name:  "the folder less the notes file",
+			scope: git.Scope{Dir: "apps/v1", KeepOut: "apps/v1/notes.md"},
+			want:  []string{"status", "--porcelain", "--", ":(top,literal)apps/v1", ":(top,literal,exclude)apps/v1/notes.md"},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := runner.NewFakeRunner()
+			r.Seed("git", runner.Result{}, nil)
+
+			if err := preflight.CheckCleanTree(t.Context(), r, tt.scope); err != nil {
+				t.Fatalf("CheckCleanTree returned unexpected error: %v", err)
+			}
+			invs := r.Invocations()
+			if len(invs) != 1 || invs[0].Name != "git" || !slices.Equal(invs[0].Args, tt.want) {
+				t.Errorf("invocations = %+v, want only git %q", invs, tt.want)
+			}
+		})
 	}
 }
 
@@ -270,7 +309,7 @@ func TestRunLocalGates_AllPass(t *testing.T) {
 		"rev-parse -q --verify refs/tags/v1.2.3": {result: runner.Result{ExitCode: 1}, err: errExit},
 	}}
 
-	if err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", false, false, ""); err != nil {
+	if err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", false, false, git.Scope{}); err != nil {
 		t.Fatalf("RunLocalGates returned unexpected error: %v", err)
 	}
 }
@@ -286,7 +325,7 @@ func TestRunLocalGates_AnyBranch_SkipsOnBranchGate(t *testing.T) {
 		"rev-parse -q --verify refs/tags/v1.2.3": {result: runner.Result{ExitCode: 1}, err: errExit},
 	}}
 
-	if err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", true, false, ""); err != nil {
+	if err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", true, false, git.Scope{}); err != nil {
 		t.Fatalf("RunLocalGates returned unexpected error under --any-branch: %v", err)
 	}
 
@@ -311,7 +350,7 @@ func TestRunLocalGates_AnyBranch_StillRunsCleanTreeGate(t *testing.T) {
 		"status --porcelain": {result: runner.Result{Stdout: " M file.go\n"}},
 	}}
 
-	err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", true, false, "")
+	err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", true, false, git.Scope{})
 	var gateErr *preflight.GateError
 	if !errors.As(err, &gateErr) {
 		t.Fatalf("error = %v, want the clean-tree *GateError even under --any-branch", err)
@@ -330,7 +369,7 @@ func TestRunLocalGates_SkipCleanTree_SkipsCleanTreeGate(t *testing.T) {
 		"rev-parse -q --verify refs/tags/v1.2.3": {result: runner.Result{ExitCode: 1}, err: errExit},
 	}}
 
-	if err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", false, true, ""); err != nil {
+	if err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", false, true, git.Scope{}); err != nil {
 		t.Fatalf("RunLocalGates returned unexpected error under skipCleanTree: %v", err)
 	}
 
@@ -356,7 +395,7 @@ func TestRunLocalGates_CheapFirstAbort(t *testing.T) {
 		"status --porcelain": {result: runner.Result{Stdout: " M file.go\n"}},
 	}}
 
-	err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", false, false, "")
+	err := preflight.RunLocalGates(t.Context(), r, "main", "v1.2.3", false, false, git.Scope{})
 	if err == nil {
 		t.Fatalf("RunLocalGates returned nil error, want the clean-tree abort")
 	}

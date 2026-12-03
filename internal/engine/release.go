@@ -510,15 +510,22 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		return surface(p, "preflight", err)
 	}
 	root := part.Root
-	// A dry run clears the last preview as soon as the part resolves, all the clear
-	// needs, so where the clear succeeds one that fails at any later step leaves none.
-	keeper := startPreview(deps, root, opts.DryRun, supplied != nil)
-	deps.times.load(root)
+	// A dry run clears the part's last preview as soon as the part resolves, all the
+	// clear needs, so where the clear succeeds one that fails at any later step leaves
+	// none. The preview, the notes cache, the chunk notes and the stage times are each
+	// the part's own, keyed by its folder: the repo root, as ever, for a repo released
+	// whole.
+	keeper := startPreview(deps, part.Abs(), opts.DryRun, supplied != nil)
+	deps.times.load(part.Abs())
 
 	keepOut, err := notesExclusion(ctx, deps.Runner, root, notesPath)
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
+	// What the clean-tree check, the autostash and the pre_tag artifacts commit cover:
+	// the part's folder, so work in progress elsewhere in the repo never blocks its
+	// release and is never stashed or committed, less the notes file.
+	scope := git.Scope{Dir: part.Dir, KeepOut: keepOut}
 
 	cfg, err := config.LoadPart(part.Root, part.Dir)
 	if err != nil {
@@ -551,7 +558,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// reuses it to recompute the dry-run cache key for the real-run reuse lookup.
 	versionKey := next.String("")
 	// Every hook point gets the same MINT_* env, which Stage 1 has every fact for.
-	env := buildHookEnv(current, next, tag, bumpKind, opts.DryRun, notesPath)
+	env := buildHookEnv(current, next, tag, bumpKind, opts.DryRun, notesPath, part)
 
 	// RunStarted OPENS the run: the brand header renders first, with every stage line
 	// beneath it (the spec worked example, the presenter golden transcript). Its payload
@@ -620,7 +627,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// for this same DryRun && AutoStash combo (passed into runPreflight below) so a
 	// dirty-tree dry run still completes its preview rather than aborting at the gate.
 	if opts.AutoStash && !opts.DryRun {
-		if autostashPush(ctx, deps, keepOut) {
+		if autostashPush(ctx, deps, scope) {
 			deps.run.Defer(func() { autostashPop(ctx, deps) })
 		}
 	}
@@ -653,7 +660,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// downgrades the run, warned once the plan is drawn.
 	publishes := cfg.Release.Publish && !opts.DryRun
 	preflight := startPreflight(deps, hookRuns(cfg.Release.Hooks.Preflight, opts.DryRun), preflightText(publishes))
-	if err := runPreflight(ctx, deps.Runner, releaseBranch, tag, opts.AnyBranch, opts.DryRun && opts.AutoStash, keepOut); err != nil {
+	if err := runPreflight(ctx, deps.Runner, releaseBranch, tag, opts.AnyBranch, opts.DryRun && opts.AutoStash, scope); err != nil {
 		return preflight.fail(err)
 	}
 	var publisher publish.Publisher
@@ -671,7 +678,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// entry) aborts the whole release cleanly: it is surfaced as a "preflight"
 	// StageFailed. Because this precedes all mutation there is nothing to unwind — a
 	// plain surface, not the auto-unwind path.
-	hookSkipped, err := runPreflightHook(ctx, deps, cfg, root, env, preflight)
+	hookSkipped, err := runPreflightHook(ctx, deps, cfg, part.Abs(), env, preflight)
 	if err != nil {
 		return preflight.fail(err)
 	}
@@ -714,7 +721,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
-	start := StartState{HEAD: startingHEAD, Tag: tag, TagExisted: false, KeepOut: keepOut, Root: root}
+	start := StartState{HEAD: startingHEAD, Tag: tag, TagExisted: false, KeepOut: keepOut, Part: part}
 
 	// Track what mint actually makes this run (NOT inferred by probing git): each
 	// commit count is bumped as the step that made it runs, and TagCreated is set when
@@ -735,7 +742,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// folded into made.Commits the moment the artifact commit lands, so it is tracked
 	// even if a LATER stage fails.
 	made.hookRan = made.hookRan || hookRuns(cfg.Release.Hooks.PreTag, opts.DryRun)
-	artifactCommitted, err := runPreTagHook(ctx, deps, cfg, root, env, keepOut)
+	artifactCommitted, err := runPreTagHook(ctx, deps, cfg, part, env, scope)
 	if artifactCommitted {
 		made.Commits++
 	}
@@ -767,7 +774,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// starts again once the check and its questions are done, and a question asked
 	// while the notes run (the cached notes') is a wait it leaves out.
 	stage := startNotesStage(p, deps.clock())
-	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, tag)
+	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, part.Abs(), tag)
 	answers := &answersCommit{part: part, tag: tag, keepOut: keepOut}
 	// One Assembler (the single git seam) serves every read of the notes: the
 	// selector's, the generator's and the floor's commit subjects share its rename pass.
@@ -836,7 +843,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		review := route.reviewGate(kind)
 		review.Quiet = true
 		p.PreviewGate(review)
-		return finishDryRun(ctx, deps, cfg, root, versionKey, env)
+		return finishDryRun(ctx, deps, cfg, part, versionKey, env)
 	}
 
 	// The review gate is the FINAL gate of a real release: accepting it proceeds straight
@@ -871,13 +878,16 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// The bookkeeping commit runs the repo's own commit hooks, so the rail shows record
 	// running.
 	showRunning(p, stageRecord, "recording the release…")
-	// Named as git names it from here on, so the commit's and the unwind's literal
-	// pathspecs match the file, in git's own case where the filesystem ignores it.
-	versionFile, err := record.TrackedSpelling(ctx, deps.Mutator, root, record.RepoPath(root, cfg.Release.VersionFile))
+	// Both files are the part's, in its folder, and named from the repo root from here
+	// on, as the commit, the unwind and their printed steps name them: the version file
+	// as git names it, so their literal pathspecs match it, in git's own case where the
+	// filesystem ignores it.
+	changelog := part.RepoPath(record.ChangelogFileName)
+	versionFile, err := record.TrackedSpelling(ctx, deps.Mutator, root, versionFilePath(part, cfg.Release.VersionFile))
 	if err != nil {
 		return surfaceAndUnwind(ctx, deps, "record", start, made, err)
 	}
-	if err := refuseUserChanges(ctx, deps.Mutator, root, recordPaths(versionFile, cfg.Release.Changelog)...); err != nil {
+	if err := refuseUserChanges(ctx, deps.Mutator, root, recordPaths(changelog, versionFile, cfg.Release.Changelog)...); err != nil {
 		return surfaceAndUnwind(ctx, deps, "record", start, made, err)
 	}
 	made.wrote = true
@@ -895,14 +905,14 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// also nets no change, CommitBookkeeping makes NO commit — the tag then points at
 	// HEAD as it stands and STILL carries the full body via TagAndPush. Nothing durable
 	// is lost.
-	writeResult, err := record.WriteChangelog(root, versionKey, opts.Now, body, cfg.Release.Changelog)
+	writeResult, err := record.WriteChangelog(part.Abs(), versionKey, opts.Now, body, cfg.Release.Changelog)
 	if err != nil {
 		// Post-mutation, pre-PONR: route through the surgical unwind so the version file
 		// the projection rewrote is put back and any commit reset to the clean start —
 		// the abort path is identical to the pre-push failure path. No tag yet.
 		return surfaceAndUnwind(ctx, deps, "record", start, made, err)
 	}
-	made.recordWrite(record.ChangelogFileName, writeResult.Changed, writeResult.Created)
+	made.recordWrite(changelog, writeResult.Changed, writeResult.Created)
 
 	// ONE folded bookkeeping commit stages the changelog and the version file together —
 	// the version file is never given its own separate commit. Kept DISTINCT from the
@@ -912,7 +922,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// HEAD just moved, so made.Commits is bumped exactly when a commit landed —
 	// tracked, not inferred by probing git.
 	bookkeepingCommitted := record.BookkeepingWillCommit(versionFile, writeResult.Changed, versionChanged)
-	err = record.CommitBookkeeping(ctx, deps.Mutator, root, cfg.Release.CommitPrefix, tag, versionFile, writeResult.Changed, versionChanged, start.KeepOut)
+	err = record.CommitBookkeeping(ctx, deps.Mutator, part, cfg.Release.CommitPrefix, tag, versionFile, writeResult.Changed, versionChanged, start.KeepOut)
 	if err = warnIndexBehind(p, root, stageRecord, err); err != nil {
 		var uncommitted *record.UncommittedError
 		made.recordStaged = errors.As(err, &uncommitted)
@@ -1031,7 +1041,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// run still reaches RunFinished and returns nil. This is the ONLY hook point whose
 	// failure is non-fatal (preflight and pre_tag abort); the array stop-on-first-
 	// failure SEQUENCING is identical across points — only the CONSEQUENCE differs.
-	if err := runPostReleaseHook(ctx, deps, cfg, root, env); err != nil {
+	if err := runPostReleaseHook(ctx, deps, cfg, part.Abs(), env); err != nil {
 		warnPostReleaseFailed(p, err)
 		outcome = presenter.OutcomeReleasedWithWarning
 	}
@@ -1282,7 +1292,7 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, assem
 		reused = true
 		chunkNotes.merged = entry.Merge
 	}
-	body, kind, cacheInputs, err := selector.SelectBodyWithReuse(ctx, state, cfg, cacheReuse(deps, part.Root, versionKey, opts.DryRun, reuse))
+	body, kind, cacheInputs, err := selector.SelectBodyWithReuse(ctx, state, cfg, cacheReuse(deps, part.Abs(), versionKey, opts.DryRun, reuse))
 	if err != nil {
 		return "", kind, nil, err
 	}
@@ -1295,13 +1305,14 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, assem
 	if cacheInputs.Cacheable && deps.NoteCache != nil {
 		key := notescache.Key(cacheInputs.Diff, versionKey, cacheInputs.Instructions)
 		if !reused {
-			if werr := deps.NoteCache.Write(part.Root, key, body, chunkNotes.merged); werr != nil {
+			if werr := deps.NoteCache.Write(part.Abs(), key, body, chunkNotes.merged); werr != nil {
 				warnNoteCacheFailed(deps.Presenter, werr)
 			}
 		}
 		// Housekeeping: keep only the current diff's note, pruning entries left by earlier
-		// runs (older diffs/versions) so the per-project cache never accumulates.
-		deps.NoteCache.Prune(part.Root, key)
+		// runs (older diffs/versions) so the per-part cache never accumulates, and never
+		// prunes another part's.
+		deps.NoteCache.Prune(part.Abs(), key)
 	}
 	if kind != notes.KindSupplied {
 		keeper.record(deps.Presenter, notescache.Preview{Body: body, Kind: kind, Version: versionKey}, cacheInputs)
@@ -1610,13 +1621,15 @@ func describeMatches(m notes.Matches) string {
 //     reuseConfirmGate, so "regenerate" re-runs the AI under a live spinner; under -y
 //     the gate auto-accepts "use"); on use, hand the entry to reuse and return its
 //     body, so the selector SKIPS the notes calls.
-func cacheReuse(deps ReleaseDeps, root, versionKey string, dryRun bool, reuse func(notescache.Entry)) notes.ReuseFunc {
+//
+// The entries are folder's, the part's: the repo root for a repo released whole.
+func cacheReuse(deps ReleaseDeps, folder, versionKey string, dryRun bool, reuse func(notescache.Entry)) notes.ReuseFunc {
 	if deps.NoteCache == nil || dryRun {
 		return nil
 	}
 	return func(diff, instructions string) (string, bool, error) {
 		key := notescache.Key(diff, versionKey, instructions)
-		entry, found, err := deps.NoteCache.Lookup(root, key)
+		entry, found, err := deps.NoteCache.Lookup(folder, key)
 		if err != nil || !found {
 			return "", false, nil
 		}
@@ -1850,12 +1863,12 @@ func hookEntry(cause error) string {
 // the clean-tree gate it would have satisfied is bypassed too, letting a dirty-tree dry
 // run finish its preview. It affects ONLY the clean-tree gate.
 //
-// keepOut is the path the clean-tree gate does not count.
-func runPreflight(ctx context.Context, r runner.CommandRunner, releaseBranch, tag string, anyBranch, skipCleanTree bool, keepOut git.Exclusion) error {
+// scope is what the clean-tree gate covers: the part's folder, less the notes file.
+func runPreflight(ctx context.Context, r runner.CommandRunner, releaseBranch, tag string, anyBranch, skipCleanTree bool, scope git.Scope) error {
 	if err := preflight.Fetch(ctx, r); err != nil {
 		return err
 	}
-	if err := preflight.RunLocalGates(ctx, r, releaseBranch, tag, anyBranch, skipCleanTree, keepOut); err != nil {
+	if err := preflight.RunLocalGates(ctx, r, releaseBranch, tag, anyBranch, skipCleanTree, scope); err != nil {
 		return err
 	}
 	if err := preflight.CheckRemoteSync(ctx, r, releaseBranch); err != nil {
@@ -1889,17 +1902,18 @@ func hookRuns(value config.HookValue, dryRun bool) bool {
 }
 
 // runPreflightHook runs the project's optional preflight hook, the configured
-// [release.hooks].preflight value, from the repo root through the shared hooks runner
-// with env, the run's MINT_* env (buildHookEnv). An absent or empty value (nil, "",
-// []) is a silent no-op: no run, no report. A non-zero exit (the first non-zero entry
-// for an array) returns a non-nil error the caller surfaces and aborts on.
+// [release.hooks].preflight value, from dir, the part's folder, through the shared
+// hooks runner with env, the run's MINT_* env (buildHookEnv). An absent or empty value
+// (nil, "", []) is a silent no-op: no run, no report. A non-zero exit (the first
+// non-zero entry for an array) returns a non-nil error the caller surfaces and aborts
+// on.
 //
 // DRY-RUN: when env.DryRun is set AND the hook is configured, the hook is NOT
 // invoked — no `sh -c …` reaches the runner; instead the skip is REPORTED via the
 // presenter and its message returned, for the preflight row to hang: the hook has no
 // node of its own. Once the hook runs the run's close says only that nothing was
 // pushed: what the hook did is unknown to mint.
-func runPreflightHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, root string, env hooks.HookEnv, preflight preflightStage) (skipped string, err error) {
+func runPreflightHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, dir string, env hooks.HookEnv, preflight preflightStage) (skipped string, err error) {
 	if !hooks.HasEntries(cfg.Release.Hooks.Preflight) {
 		return "", nil
 	}
@@ -1908,7 +1922,7 @@ func runPreflightHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, 
 	}
 	deps.run.Left(nothingPushed)
 	preflight.show(preflightHookText)
-	return "", runHook(ctx, deps, stagePreflight, cfg.Release.Hooks.Preflight, root, env)
+	return "", runHook(ctx, deps, stagePreflight, cfg.Release.Hooks.Preflight, dir, env)
 }
 
 // preflightStage is a release's preflight under way. Where the project's preflight
@@ -1963,12 +1977,13 @@ func (s preflightStage) done(detail, note string) time.Duration {
 	return s.hook.worked
 }
 
-// runHook runs value, the hook configured at point, from root with env, through the
-// hook runner. Once the run is interrupted and the runner has sent a hook still running
-// SIGTERM, giving it time to stop, point's stage, which the hook runs on, says mint is
-// waiting for it; once the second press has killed it, the stage says mint forced it.
-// The runner returns only after each, so the lines come before the stage's failure.
-func runHook(ctx context.Context, deps ReleaseDeps, point string, value config.HookValue, root string, env hooks.HookEnv) error {
+// runHook runs value, the hook configured at point, from dir, the part's folder, with
+// env, through the hook runner. Once the run is interrupted and the runner has sent a
+// hook still running SIGTERM, giving it time to stop, point's stage, which the hook
+// runs on, says mint is waiting for it; once the second press has killed it, the stage
+// says mint forced it. The runner returns only after each, so the lines come before
+// the stage's failure.
+func runHook(ctx context.Context, deps ReleaseDeps, point string, value config.HookValue, dir string, env hooks.HookEnv) error {
 	stopping := func(text string) func() {
 		return func() {
 			deps.Presenter.StageStopping(presenter.StageStop{Name: point, Key: point, Text: text + " the " + point + " hook to stop"})
@@ -1976,16 +1991,16 @@ func runHook(ctx context.Context, deps ReleaseDeps, point string, value config.H
 	}
 	ctx = runner.WithStopNotice(ctx, stopping("waiting for"))
 	ctx = runner.WithKillNotice(ctx, stopping("forcing"))
-	return hooks.NewRunner(deps.hookRunner()).Run(ctx, value, root, env)
+	return hooks.NewRunner(deps.hookRunner()).Run(ctx, value, dir, env)
 }
 
 // runPreTagHook runs the project's optional Stage-3 pre_tag hook and then applies
-// the artifact-commit interplay rule. The hook (build/generate artifacts) runs
-// through the shared hooks runner with the same MINT_* env as the preflight hook. An
-// absent or empty value (nil, "", []) is a no-op — nothing runs, no artifact commit
-// is considered, and committed is false. A non-zero exit (the first non-zero entry
-// for an array) returns a non-nil error the caller routes through the surgical
-// unwind.
+// the artifact-commit interplay rule. The hook (build/generate artifacts) runs from
+// part's folder through the shared hooks runner with the same MINT_* env as the
+// preflight hook. An absent or empty value (nil, "", []) is a no-op — nothing runs,
+// no artifact commit is considered, and committed is false. A non-zero exit (the first
+// non-zero entry for an array) returns a non-nil error the caller routes through the
+// surgical unwind.
 //
 // On hook SUCCESS, mint commits whatever the hook left dirty as its OWN commit
 // (subject `chore(release): pre-tag artifacts for {tag}` — a FIXED chore prefix, NOT
@@ -2006,11 +2021,14 @@ func runHook(ctx context.Context, deps ReleaseDeps, point string, value config.H
 // false). The skip is reported via the presenter and the function returns immediately.
 // An absent or empty hook stays a silent no-op (no run, no report, no probe).
 //
-// keepOut is left out of the artifact commit: its changes neither trigger nor ride in it.
+// The artifact commit covers scope alone: in a part, its folder, so what the hook
+// writes elsewhere is neither committed nor unwound, and is warned of once the hook is
+// done (watchOutside); either way the notes file is left out, its changes neither
+// triggering the commit nor riding in it.
 //
 // A failed artifact commit after its stage is a *record.UncommittedError in the chain:
 // the hook's changes are left staged.
-func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, root string, env hooks.HookEnv, keepOut git.Exclusion) (bool, error) {
+func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, part gitrepo.Part, env hooks.HookEnv, scope git.Scope) (bool, error) {
 	if !hooks.HasEntries(cfg.Release.Hooks.PreTag) {
 		return false, nil
 	}
@@ -2037,12 +2055,19 @@ func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, roo
 	// land. The events fire ONLY here — when a hook is configured and actually runs —
 	// so a hookless run (returned above) narrates no pre_tag stage.
 	stage := startBlockingStage(deps.Presenter, deps.clock(), stagePreTag, "running pre_tag hook…")
-	if err := runHook(ctx, deps, stagePreTag, cfg.Release.Hooks.PreTag, root, env); err != nil {
+	outside, err := watchOutside(ctx, deps.Runner, part.Root, scope)
+	if err != nil {
+		return false, &stageError{stage: stage, err: err}
+	}
+	if err := runHook(ctx, deps, stagePreTag, cfg.Release.Hooks.PreTag, part.Abs(), env); err != nil {
+		return false, &stageError{stage: stage, err: err}
+	}
+	if err := outside.warnChanged(ctx, deps.Presenter); err != nil {
 		return false, &stageError{stage: stage, err: err}
 	}
 	subject := pretagArtifactSubject(env.VersionTag)
-	committed, err := record.CommitDirtyTree(ctx, deps.Mutator, root, subject, keepOut)
-	if err = warnIndexBehind(deps.Presenter, root, stagePreTag, err); err != nil {
+	committed, err := record.CommitDirtyTree(ctx, deps.Mutator, part.Root, subject, scope)
+	if err = warnIndexBehind(deps.Presenter, part.Root, stagePreTag, err); err != nil {
 		return committed, &stageError{stage: stage, err: err}
 	}
 	success := hookCompletion(cfg.Release.Hooks.PreTag)
@@ -2087,7 +2112,9 @@ func failedStage(name string, cause error) presenter.StageFailure {
 // DRY-RUN: when env.DryRun is set AND the hook is configured, the hook is NOT invoked;
 // the skip is REPORTED via the presenter and nil is returned (the caller's warn-only
 // branch is irrelevant — there is no failure).
-func runPostReleaseHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, root string, env hooks.HookEnv) error {
+//
+// It runs from dir, the part's folder.
+func runPostReleaseHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, dir string, env hooks.HookEnv) error {
 	if !hooks.HasEntries(cfg.Release.Hooks.PostRelease) {
 		return nil
 	}
@@ -2101,7 +2128,7 @@ func runPostReleaseHook(ctx context.Context, deps ReleaseDeps, cfg config.Config
 	// skips the success line; the caller's Warn stops the spinner and prints the ⚠
 	// line with the hook's output in its place.
 	stage := startBlockingStage(deps.Presenter, deps.clock(), stagePostRelease, "running post_release hook…")
-	if err := runHook(ctx, deps, stagePostRelease, cfg.Release.Hooks.PostRelease, root, env); err != nil {
+	if err := runHook(ctx, deps, stagePostRelease, cfg.Release.Hooks.PostRelease, dir, env); err != nil {
 		// No sample, but its time is no part of the run's rest.
 		deps.times.took(stagePostRelease, stage.elapsed(), false)
 		return err
@@ -2133,10 +2160,12 @@ func pretagArtifactSubject(tag string) string {
 // correct even though the hooks are SKIPPED (and so never consume the env) under
 // dry-run. A notes file reaches the hooks as MINT_NOTES_FILE, resolved as the notes
 // exclusion resolves it, so a hook that refuses untracked files can leave it out as
-// mint does.
-func buildHookEnv(current, next version.SemVer, tag string, bump version.Bump, dryRun bool, notesFile string) hooks.HookEnv {
+// mint does. The part's folder reaches them as MINT_PART, "." for a repo released
+// whole.
+func buildHookEnv(current, next version.SemVer, tag string, bump version.Bump, dryRun bool, notesFile string, part gitrepo.Part) hooks.HookEnv {
 	env := hooks.NewHookEnv(next.String(""), current.String(""), tag, hookBump(bump), dryRun)
 	env.NotesFile = resolvedPath(notesFile)
+	env.Part = part.Dir
 	return env
 }
 
@@ -2266,7 +2295,7 @@ func buildPlan(tag string, publish bool) presenter.Plan {
 // WITHOUT any mutation. No commit, tag, push, or provider release is reached, so the
 // working tree is byte-for-byte unchanged (apart from the user-level note cache). The
 // preflight and pre_tag hook skips already fired above this point.
-func finishDryRun(ctx context.Context, deps ReleaseDeps, cfg config.Config, root, versionKey string, env hooks.HookEnv) error {
+func finishDryRun(ctx context.Context, deps ReleaseDeps, cfg config.Config, part gitrepo.Part, versionKey string, env hooks.HookEnv) error {
 	// The notes were already generated-and-cached in resolveBody, exactly as
 	// a real run does — a dry run is not a separate path. So nothing cache-related happens
 	// here; the dry run only reports the post_release hook skip and the close-out.
@@ -2275,12 +2304,12 @@ func finishDryRun(ctx context.Context, deps ReleaseDeps, cfg config.Config, root
 	// the boundary the dry run stops at), so reusing the 3-11 skip-and-report path here
 	// keeps all three hook points consistently reported under the full dry run. It runs
 	// no `sh` (env.DryRun is set) and returns nil; an absent hook stays a silent no-op.
-	if err := runPostReleaseHook(ctx, deps, cfg, root, env); err != nil {
+	if err := runPostReleaseHook(ctx, deps, cfg, part.Abs(), env); err != nil {
 		return err
 	}
 
 	deps.run.Land(presenter.RunResult{
-		Project: projectName(root),
+		Project: projectName(part.Root),
 		Version: versionKey,
 		Outcome: presenter.OutcomeDryRun,
 		End:     presenter.Station{Name: env.VersionTag, Detail: "dry run · nothing changed"},

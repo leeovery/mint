@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"mint/internal/git"
+	"mint/internal/gitrepo"
 )
 
 // CommitDirtyTree commits whatever a pre_tag hook left dirty as its OWN commit,
@@ -28,14 +29,17 @@ import (
 // *UncommittedError: what it staged stays staged. A commit that landed with the index
 // left behind it is an *IndexBehindError, committed true.
 //
-// A keepOut path is left out of the probe, the stage and the commit: its changes
-// neither trigger the commit nor ride in it, and any of them already staged stay
-// staged (see CommitStaged). When that path's staged edits are all the index holds,
-// no commit is made and committed is false.
-func CommitDirtyTree(ctx context.Context, m *git.Mutator, dir, subject string, keepOut git.Exclusion) (bool, error) {
+// The probe, the stage and the commit cover scope alone (git.Scope). Within a part
+// that is its folder: a change elsewhere in the repo, the user's own or the hook's,
+// neither triggers the commit nor rides in it, and stays as it is, staged or not.
+// The notes file, scope's KeepOut, is left out too: its changes neither trigger the
+// commit nor ride in it, and any of them already staged stay staged (see
+// CommitStaged). When that path's staged edits are all the index holds, no commit is
+// made and committed is false.
+func CommitDirtyTree(ctx context.Context, m *git.Mutator, dir, subject string, scope git.Scope) (bool, error) {
 	// The status probe is a READ, so it goes through the Mutator's plain pass-through
 	// (m.Run) — no lock logic. Only the add/commit mutations carry lock resilience.
-	status, err := m.Run(ctx, "git", withExclusion(keepOut, "-C", dir, "status", "--porcelain")...)
+	status, err := m.Run(ctx, "git", withPathspec(scope.Pathspec(), "-C", dir, "status", "--porcelain")...)
 	if err != nil {
 		return false, fmt.Errorf("probing tree status in %s: %w", dir, err)
 	}
@@ -43,10 +47,10 @@ func CommitDirtyTree(ctx context.Context, m *git.Mutator, dir, subject string, k
 		return false, nil
 	}
 
-	if _, err := m.Mutate(ctx, nil, "git", withExclusion(keepOut, "-C", dir, "add", "-A")...); err != nil {
+	if _, err := m.Mutate(ctx, nil, "git", withPathspec(scope.Pathspec(), "-C", dir, "add", "-A")...); err != nil {
 		return false, fmt.Errorf("staging dirty tree in %s: %w", dir, err)
 	}
-	committed, err := CommitStaged(ctx, m, dir, subject, keepOut)
+	committed, err := CommitStaged(ctx, m, dir, subject, scope)
 	if err != nil {
 		return committed, committedAnyway(err, func(err error) error {
 			return &UncommittedError{err: fmt.Errorf("committing dirty tree %q: %w", subject, err)}
@@ -58,17 +62,19 @@ func CommitDirtyTree(ctx context.Context, m *git.Mutator, dir, subject string, k
 // CommitBookkeeping builds the single release-bookkeeping commit, FOLDING the
 // changelog change and the version-file projection into ONE commit with subject
 // `{commitPrefix} Release {tag}` (e.g. the default 🌿 prefix yields
-// `🌿 Release v0.0.1`). Every git invocation targets dir (the repo root) via
-// `git -C {dir}` so it is independent of the process working directory.
+// `🌿 Release v0.0.1`). Every git invocation targets part's repo root via
+// `git -C {root}` so it is independent of the process working directory.
 //
 // changelogChanged and versionChanged are the net-change signals from
 // WriteChangelog and ProjectVersionFile. Only what actually changed is staged: the
-// changelog when changelogChanged, and versionFile when versionChanged (and a
+// part's changelog when changelogChanged, and versionFile when versionChanged (and a
 // versionFile path is configured) — mint never `git add`s an untouched or absent
-// path. Whatever changed is staged in ONE `git -C {dir} add {paths…}` invocation,
+// path. Whatever changed is staged in ONE `git -C {root} add {paths…}` invocation,
 // so the version file is NEVER given its own separate commit — it is always folded
-// here alongside the changelog. versionFile is named as git names it (RepoPath), so
-// the commit's literal pathspec matches it.
+// here alongside the changelog. Each path is relative to the repo root: the
+// changelog in part's folder, and versionFile named as git names it (RepoPath), so
+// the commit's literal pathspec matches it. The stage names each exactly
+// (git.ExactPathspec), so a path holding a glob character stages that file alone.
 //
 // COMBINED NO-OP: when neither the changelog nor the version file changed there is
 // nothing to stage, so CommitBookkeeping is a no-op and creates NO commit — mint
@@ -84,21 +90,24 @@ func CommitDirtyTree(ctx context.Context, m *git.Mutator, dir, subject string, k
 // The commit takes the staged paths alone (CommitPaths), so whatever else the index
 // holds, a notes file's edits or the user's own, neither rides in it nor loses its
 // staged state; keepOut, the notes file, is left out of the index match after it.
-func CommitBookkeeping(ctx context.Context, m *git.Mutator, dir, commitPrefix, tag, versionFile string, changelogChanged, versionChanged bool, keepOut git.Exclusion) error {
+func CommitBookkeeping(ctx context.Context, m *git.Mutator, part gitrepo.Part, commitPrefix, tag, versionFile string, changelogChanged, versionChanged bool, keepOut git.Exclusion) error {
 	// The no-op branch consumes the SAME shared predicate the engine spine consults
 	// to fold the resulting commit into its tracked state, so the two can never desync.
 	if !BookkeepingWillCommit(versionFile, changelogChanged, versionChanged) {
 		return nil
 	}
 
-	paths := bookkeepingPaths(versionFile, changelogChanged, versionChanged)
-	addArgs := append([]string{"-C", dir, "add"}, paths...)
+	paths := bookkeepingPaths(part.RepoPath(ChangelogFileName), versionFile, changelogChanged, versionChanged)
+	addArgs := []string{"-C", part.Root, "add"}
+	for _, path := range paths {
+		addArgs = append(addArgs, git.ExactPathspec(path))
+	}
 	if _, err := m.Mutate(ctx, nil, "git", addArgs...); err != nil {
 		return fmt.Errorf("staging %v: %w", paths, err)
 	}
 
 	subject := BookkeepingSubject(commitPrefix, tag)
-	if err := CommitPaths(ctx, m, dir, subject, paths, keepOut); err != nil {
+	if err := CommitPaths(ctx, m, part.Root, subject, paths, keepOut); err != nil {
 		return committedAnyway(err, func(err error) error {
 			return &UncommittedError{err: fmt.Errorf("committing release bookkeeping %q: %w", subject, err)}
 		})
@@ -285,29 +294,33 @@ func (e *GitError) Error() string { return e.err.Error() }
 // Unwrap exposes the runner error so errors.Is matches it.
 func (e *GitError) Unwrap() error { return e.err }
 
-// CommitStaged commits the index in dir with subject, reporting whether a commit was
-// made. Only when keepOut has staged edits does it name the other staged paths on
-// stdin instead: a bare exclusion pathspec on `git commit` would commit the work-tree
-// content of every other tracked path, sweeping in unstaged and assume-unchanged
-// edits. The named paths are still committed from the work tree, which matches the
-// index only for paths staged just before the call. The list is never empty when the
-// commit runs, since an empty pathspec file commits the whole index, keepOut's staged
-// edits included. That route is CommitPaths', the index matched to the commit after
-// it, less keepOut. A failed commit's error carries git's stderr as a *GitError; committed is true
+// CommitStaged commits what the index stages in scope, in the repo at dir, with
+// subject, reporting whether a commit was made. For the whole repo it commits the
+// index as it is, unless scope's KeepOut has staged edits. Then, and always within a
+// part, it names the paths staged in scope on stdin instead: a part's clean-tree check
+// leaves the rest of the repo as the user has it, so the index may hold a change
+// staged in another part, which a commit of the whole index would sweep in; and a
+// bare pathspec on `git commit` would commit the work-tree content of every tracked
+// path it matched, sweeping in unstaged and assume-unchanged edits. The named paths
+// are still committed from the work tree, which matches the index only for paths
+// staged just before the call. The list is never empty when the commit runs, since an
+// empty pathspec file commits the whole index, KeepOut's staged edits included. That
+// route is CommitPaths', the index matched to the commit after it, less KeepOut. A
+// failed commit's error carries git's stderr as a *GitError; committed is true
 // alongside an *IndexBehindError, the commit having landed.
-func CommitStaged(ctx context.Context, m *git.Mutator, dir, subject string, keepOut git.Exclusion) (bool, error) {
-	keepOutStaged, err := hasStagedEdits(ctx, m, dir, keepOut)
+func CommitStaged(ctx context.Context, m *git.Mutator, dir, subject string, scope git.Scope) (bool, error) {
+	namesPaths, err := commitNamesPaths(ctx, m, dir, scope)
 	if err != nil {
 		return false, err
 	}
-	if !keepOutStaged {
+	if !namesPaths {
 		if res, err := m.Mutate(ctx, nil, "git", "-C", dir, "commit", "-m", subject); err != nil {
 			return false, NewGitError(res.Stderr, err)
 		}
 		return true, nil
 	}
 
-	staged, err := m.Run(ctx, "git", withExclusion(keepOut, "-C", dir, "diff", "--cached", "--name-only", "-z", "--no-renames")...)
+	staged, err := m.Run(ctx, "git", withPathspec(scope.Pathspec(), "-C", dir, "diff", "--cached", "--name-only", "-z", "--no-renames")...)
 	if err != nil {
 		return false, fmt.Errorf("listing staged paths in %s: %w", dir, err)
 	}
@@ -315,11 +328,21 @@ func CommitStaged(ctx context.Context, m *git.Mutator, dir, subject string, keep
 		return false, nil
 	}
 	paths := strings.Split(strings.TrimSuffix(staged.Stdout, "\x00"), "\x00")
-	if err := CommitPaths(ctx, m, dir, subject, paths, keepOut); err != nil {
+	if err := CommitPaths(ctx, m, dir, subject, paths, scope.KeepOut); err != nil {
 		var behind *IndexBehindError
 		return errors.As(err, &behind), err
 	}
 	return true, nil
+}
+
+// commitNamesPaths reports whether CommitStaged's commit names the paths staged in
+// scope rather than taking the whole index: always within a part, and for the whole
+// repo where the notes file has staged edits.
+func commitNamesPaths(ctx context.Context, m *git.Mutator, dir string, scope git.Scope) (bool, error) {
+	if scope.Dir != "" {
+		return true, nil
+	}
+	return hasStagedEdits(ctx, m, dir, scope.KeepOut)
 }
 
 // hasStagedEdits reports whether keepOut names a path with edits in the index.
@@ -363,19 +386,20 @@ func IsAnswersSubject(subject string) bool {
 // changelog and/or a configured version file changed). CommitBookkeeping's own no-op
 // branch consumes it, and the engine spine consults it to fold the resulting commit
 // into its MadeState the moment it lands WITHOUT re-probing git — so the spine's
-// commit tracking can never desync from the commit rule.
+// commit tracking can never desync from the commit rule. Where the changelog lies
+// makes no difference to whether there is one to stage.
 func BookkeepingWillCommit(versionFile string, changelogChanged, versionChanged bool) bool {
-	return len(bookkeepingPaths(versionFile, changelogChanged, versionChanged)) > 0
+	return len(bookkeepingPaths(ChangelogFileName, versionFile, changelogChanged, versionChanged)) > 0
 }
 
 // bookkeepingPaths assembles, in stage order, the paths the bookkeeping commit
-// stages: the changelog when it changed, then the version file when it changed and
-// a path is configured. An empty result is the combined no-op — nothing to stage,
-// so no commit.
-func bookkeepingPaths(versionFile string, changelogChanged, versionChanged bool) []string {
+// stages: changelog when it changed, then the version file when it changed and a
+// path is configured. An empty result is the combined no-op — nothing to stage, so
+// no commit.
+func bookkeepingPaths(changelog, versionFile string, changelogChanged, versionChanged bool) []string {
 	var paths []string
 	if changelogChanged {
-		paths = append(paths, ChangelogFileName)
+		paths = append(paths, changelog)
 	}
 	if versionChanged && versionFile != "" {
 		paths = append(paths, versionFile)
@@ -384,5 +408,10 @@ func bookkeepingPaths(versionFile string, changelogChanged, versionChanged bool)
 }
 
 func withExclusion(keepOut git.Exclusion, args ...string) []string {
-	return append(args, keepOut.Pathspec()...)
+	return withPathspec(keepOut.Pathspec(), args...)
+}
+
+// withPathspec is args with spec, a step's trailing pathspec arguments, after them.
+func withPathspec(spec []string, args ...string) []string {
+	return append(args, spec...)
 }

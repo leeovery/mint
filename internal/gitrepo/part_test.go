@@ -461,8 +461,15 @@ func TestPart_Paths(t *testing.T) {
 	if !root.IsRoot() || part.IsRoot() {
 		t.Errorf("IsRoot = %v, %v; want true for the root, false for a part", root.IsRoot(), part.IsRoot())
 	}
-	if got, want := root.Abs(), filepath.FromSlash("/repo"); got != want {
+	if got, want := root.Abs(), "/repo"; got != want {
 		t.Errorf("root Abs = %q, want %q", got, want)
+	}
+	// The root's folder is its root as given, uncleaned and in git's slashes, so the
+	// caches a repo released whole is keyed by carry on.
+	for _, given := range []string{"/repo/", "C:/repo"} {
+		if got := (gitrepo.Part{Root: given}).Abs(); got != given {
+			t.Errorf("root %q Abs = %q, want it byte for byte", given, got)
+		}
 	}
 	if got, want := part.Abs(), filepath.FromSlash("/repo/apps/v1"); got != want {
 		t.Errorf("part Abs = %q, want %q", got, want)

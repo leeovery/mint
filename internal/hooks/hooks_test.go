@@ -295,10 +295,32 @@ func TestHookEnv_RenderProducesAllVars(t *testing.T) {
 		"MINT_VERSION_TAG=v1.4.0",
 		"MINT_BUMP=major",
 		"MINT_DRY_RUN=0",
+		"MINT_PART=.",
 		runner.Unset("MINT_NOTES_FILE"),
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("Render() = %v, want %v", got, want)
+	}
+}
+
+// MINT_PART names the part's folder relative to the repo root, and "." for a repo
+// released whole: it is set on every run.
+func TestHookEnv_RenderNamesThePart(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		part string
+		want string
+	}{
+		{part: "", want: "MINT_PART=."},
+		{part: "apps/v1", want: "MINT_PART=apps/v1"},
+	} {
+		env := hooks.NewHookEnv("1.4.0", "1.3.2", "v1.4.0", hooks.BumpMajor, false)
+		env.Part = tt.part
+
+		if got := env.Render(); !slices.Contains(got, tt.want) {
+			t.Errorf("part %q: Render() = %v, want it to hold %q", tt.part, got, tt.want)
+		}
 	}
 }
 

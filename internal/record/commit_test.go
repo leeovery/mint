@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mint/internal/git"
+	"mint/internal/gitrepo"
 	"mint/internal/record"
 	"mint/internal/runner"
 )
@@ -28,7 +29,7 @@ func TestCommitBookkeeping_ChangelogOnly_StagesChangelogAndCommitsWithSubject(t 
 	r.Seed("git", runner.Result{}, nil)
 
 	const dir = "/repo/root"
-	if err := record.CommitBookkeeping(t.Context(), mutator(r), dir, "🌿", "v0.0.1", "version.txt", true, false, ""); err != nil {
+	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: dir}, "🌿", "v0.0.1", "version.txt", true, false, ""); err != nil {
 		t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 	}
 
@@ -57,7 +58,7 @@ func TestCommitBookkeeping_BothChanged_FoldsIntoOneCommit(t *testing.T) {
 	r.Seed("git", runner.Result{}, nil)
 
 	const dir = "/repo/root"
-	if err := record.CommitBookkeeping(t.Context(), mutator(r), dir, "🌿", "v0.0.1", "version.txt", true, true, ""); err != nil {
+	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: dir}, "🌿", "v0.0.1", "version.txt", true, true, ""); err != nil {
 		t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 	}
 
@@ -86,7 +87,7 @@ func TestCommitBookkeeping_VersionOnly_StagesVersionFileAndCommits(t *testing.T)
 	r.Seed("git", runner.Result{}, nil)
 
 	const dir = "/repo/root"
-	if err := record.CommitBookkeeping(t.Context(), mutator(r), dir, "🌿", "v0.0.1", "version.txt", false, true, ""); err != nil {
+	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: dir}, "🌿", "v0.0.1", "version.txt", false, true, ""); err != nil {
 		t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 	}
 
@@ -113,7 +114,7 @@ func TestCommitBookkeeping_NeitherChanged_SkipsCommit(t *testing.T) {
 	r := runner.NewFakeRunner()
 
 	const dir = "/repo/root"
-	if err := record.CommitBookkeeping(t.Context(), mutator(r), dir, "🌿", "v0.0.1", "version.txt", false, false, ""); err != nil {
+	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: dir}, "🌿", "v0.0.1", "version.txt", false, false, ""); err != nil {
 		t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 	}
 
@@ -145,7 +146,7 @@ func TestCommitBookkeeping_SubjectHonoursPrefixAndTag(t *testing.T) {
 			r := runner.NewFakeRunner()
 			r.Seed("git", runner.Result{}, nil)
 
-			if err := record.CommitBookkeeping(t.Context(), mutator(r), "/repo", tt.commitPrefix, tt.tag, "version.txt", true, false, ""); err != nil {
+			if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: "/repo"}, tt.commitPrefix, tt.tag, "version.txt", true, false, ""); err != nil {
 				t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 			}
 
@@ -167,7 +168,7 @@ func TestCommitBookkeeping_StageFails_SurfacesError(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stderr: "fatal: pathspec error\n", ExitCode: 128}, errors.New("exit status 128"))
 
-	err := record.CommitBookkeeping(t.Context(), mutator(r), "/repo", "🌿", "v0.0.1", "version.txt", true, false, "")
+	err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: "/repo"}, "🌿", "v0.0.1", "version.txt", true, false, "")
 	if err == nil {
 		t.Fatal("CommitBookkeeping returned nil error, want the git add failure to surface")
 	}
@@ -185,11 +186,11 @@ func TestCommits_AFailureOnceStaged_IsAnUncommittedError(t *testing.T) {
 	failing := runner.ScriptedCall{Result: runner.Result{ExitCode: 1}, Err: errors.New("exit status 1")}
 	dirty := runner.ScriptedCall{Result: runner.Result{Stdout: " M file\n"}}
 	dirtyTree := func(r *runner.FakeRunner) error {
-		_, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", "")
+		_, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", git.Scope{})
 		return err
 	}
 	bookkeeping := func(r *runner.FakeRunner) error {
-		return record.CommitBookkeeping(t.Context(), mutator(r), "/repo", "🌿", "v0.0.1", "", true, false, "")
+		return record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: "/repo"}, "🌿", "v0.0.1", "", true, false, "")
 	}
 	tests := []struct {
 		name   string
@@ -239,7 +240,7 @@ func TestCommitDirtyTree_DirtyTree_StagesAllAndCommits(t *testing.T) {
 	)
 
 	const dir = "/repo/root"
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), dir, "chore(release): pre-tag artifacts for v0.0.1", "")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), dir, "chore(release): pre-tag artifacts for v0.0.1", git.Scope{})
 	if err != nil {
 		t.Fatalf("CommitDirtyTree returned unexpected error: %v", err)
 	}
@@ -275,7 +276,7 @@ func TestCommitDirtyTree_CleanTree_CommitsNothing(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: ""}, nil) // status --porcelain (clean)
 
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "chore(release): pre-tag artifacts for v0.0.1", "")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "chore(release): pre-tag artifacts for v0.0.1", git.Scope{})
 	if err != nil {
 		t.Fatalf("CommitDirtyTree returned unexpected error: %v", err)
 	}
@@ -301,7 +302,7 @@ func TestCommitDirtyTree_StatusProbeFails_SurfacesError(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stderr: "fatal: not a git repo\n", ExitCode: 128}, errors.New("exit status 128"))
 
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", "")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", git.Scope{})
 	if err == nil {
 		t.Fatal("CommitDirtyTree returned nil error, want the status probe failure to surface")
 	}
@@ -324,7 +325,7 @@ func TestCommitDirtyTree_StageFails_SurfacesErrorBeforeCommit(t *testing.T) {
 		runner.ScriptedCall{Result: runner.Result{ExitCode: 1}, Err: errors.New("exit status 1")}, // add -A fails
 	)
 
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", "")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", git.Scope{})
 	if err == nil {
 		t.Fatal("CommitDirtyTree returned nil error, want the git add failure to surface")
 	}
@@ -407,7 +408,7 @@ func TestCommitDirtyTree_Exclusion_CommitsOnlyTheOtherStagedPaths(t *testing.T) 
 	)
 
 	const dir = "/repo/root"
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), dir, "subject", "NEXT_RELEASE.md")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), dir, "subject", git.Scope{KeepOut: "NEXT_RELEASE.md"})
 	if err != nil {
 		t.Fatalf("CommitDirtyTree returned unexpected error: %v", err)
 	}
@@ -438,7 +439,7 @@ func TestCommitDirtyTree_Exclusion_NothingElseStaged_CommitsNothing(t *testing.T
 		runner.ScriptedCall{}, // diff --cached --name-only (nothing staged)
 	)
 
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", "NEXT_RELEASE.md")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", git.Scope{KeepOut: "NEXT_RELEASE.md"})
 	if err != nil {
 		t.Fatalf("CommitDirtyTree returned unexpected error: %v", err)
 	}
@@ -456,7 +457,7 @@ func TestCommitDirtyTree_Exclusion_OnlyTheExcludedPathDirty_CommitsNothing(t *te
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: ""}, nil) // the excluded path is all that changed
 
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", "NEXT_RELEASE.md")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", git.Scope{KeepOut: "NEXT_RELEASE.md"})
 	if err != nil {
 		t.Fatalf("CommitDirtyTree returned unexpected error: %v", err)
 	}
@@ -479,7 +480,7 @@ func TestCommitDirtyTree_Exclusion_StagedPathReadFails_SurfacesErrorWithoutCommi
 		runner.ScriptedCall{Result: runner.Result{ExitCode: 128}, Err: errors.New("exit status 128")}, // diff --cached fails
 	)
 
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", "NEXT_RELEASE.md")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", git.Scope{KeepOut: "NEXT_RELEASE.md"})
 	if err == nil {
 		t.Fatal("CommitDirtyTree returned nil error, want the staged-path read failure to surface")
 	}
@@ -503,7 +504,7 @@ func TestCommitDirtyTree_Exclusion_NoStagedEditsToKeepOut_CommitsAsBuilt(t *test
 	)
 
 	const dir = "/repo/root"
-	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), dir, "subject", "NEXT_RELEASE.md")
+	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), dir, "subject", git.Scope{KeepOut: "NEXT_RELEASE.md"})
 	if err != nil {
 		t.Fatalf("CommitDirtyTree returned unexpected error: %v", err)
 	}
@@ -529,7 +530,7 @@ func TestCommitStaged_Exclusion_StagedEditProbeFails_SurfacesErrorWithoutCommitt
 		runner.ScriptedCall{Result: runner.Result{ExitCode: 128}, Err: errors.New("exit status 128")}, // probe fails
 	)
 
-	if _, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", "NEXT_RELEASE.md"); err == nil {
+	if _, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", git.Scope{KeepOut: "NEXT_RELEASE.md"}); err == nil {
 		t.Fatal("CommitDirtyTree returned nil error, want the staged-edit probe failure to surface")
 	}
 	if got := len(r.Invocations()); got != 3 {

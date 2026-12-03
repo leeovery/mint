@@ -51,6 +51,7 @@ import (
 	"time"
 
 	"mint/internal/git"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter"
 	"mint/internal/publish"
 	"mint/internal/record"
@@ -140,6 +141,10 @@ type RegenerateWriteRequest struct {
 	Regenerator Regenerator
 	// LowerCap is the cap hinted after the notes, 0 for none.
 	LowerCap int
+	// Part is the part whose changelog the write rewrites, in its folder, and by whose
+	// folder a heal's notes are kept. The zero value is the repo at RegenerateWrite's
+	// root released whole.
+	Part gitrepo.Part
 	// KeepOut is the notes file, left out of the changelog commit's index match.
 	KeepOut git.Exclusion
 	// regens narrates each `r` and hints after its notes; chunkNotes keeps the version's
@@ -165,6 +170,15 @@ func (req RegenerateWriteRequest) reviewing(gate presenter.Gate) presenter.Gate 
 	return gate
 }
 
+// regeneratePart is the part a regenerate request names, a zero one standing for the
+// repo at root released whole.
+func regeneratePart(part gitrepo.Part, root string) gitrepo.Part {
+	if part == (gitrepo.Part{}) {
+		return gitrepo.Part{Root: root}
+	}
+	return part
+}
+
 // RegenerateWrite runs the single-version regenerate write/push/recovery sequence for
 // one resolved request: gate/confirm by source, then (for a changelog/both target)
 // write the historical-dated CHANGELOG commit and push it plain (the point of no
@@ -175,9 +189,10 @@ func (req RegenerateWriteRequest) reviewing(gate presenter.Gate) presenter.Gate 
 //
 // publisher is the resolved provider driver behind the Publisher seam; it is consumed
 // only for a release/both target (a changelog-only run leaves it unused and may pass
-// nil). root is the repo root (the changelog lives at root/CHANGELOG.md).
+// nil). root is the repo root, and the changelog lives in req.Part's folder there.
 func RegenerateWrite(ctx context.Context, deps ReleaseDeps, publisher publish.Publisher, root string, req RegenerateWriteRequest) error {
 	p := deps.Presenter
+	part := regeneratePart(req.Part, root)
 
 	// Gate/confirm by source BEFORE any mutation.
 	body, err := gateRegenerate(ctx, deps, req)
@@ -190,7 +205,7 @@ func RegenerateWrite(ctx context.Context, deps ReleaseDeps, publisher publish.Pu
 	// pre-push failure here resets the commit back to the captured clean start.
 	pushed := false
 	if req.Target.writesChangelog() {
-		ponr, err := writeAndPushChangelog(ctx, deps, root, req, body)
+		ponr, err := writeAndPushChangelog(ctx, deps, part, req, body)
 		if err != nil {
 			return err
 		}
@@ -220,7 +235,7 @@ func RegenerateWrite(ctx context.Context, deps ReleaseDeps, publisher publish.Pu
 			if pushed {
 				// Post-PONR: the changelog is already public, so never unwind — warn and
 				// point at the heal path, exactly as the forward path's post-push failure.
-				heal, with := healMove(deps, root, req.Tag, body, releaseName(publisher))
+				heal, with := healMove(deps, part, req.Tag, body, releaseName(publisher))
 				warnRegenerateProviderFailed(p, err, heal, with)
 				return nil
 			}
@@ -315,8 +330,9 @@ func reuseConfirm(p presenter.Presenter, req RegenerateWriteRequest) (string, er
 // CHANGELOG commit back to the captured clean start (a plain commit reset; no tag is
 // ever involved) and is surfaced as an abort. A reset is issued only when a commit
 // actually landed; a write that nets no change makes no commit and pushes nothing.
-// The rail draws it all, rewrite to push, on the one CHANGELOG.md node.
-func writeAndPushChangelog(ctx context.Context, deps ReleaseDeps, root string, req RegenerateWriteRequest, body string) (pushed bool, err error) {
+// The rail draws it all, rewrite to push, on the one CHANGELOG.md node. The changelog
+// is part's, in its folder.
+func writeAndPushChangelog(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, req RegenerateWriteRequest, body string) (pushed bool, err error) {
 	p := deps.Presenter
 	node := startChangelogNode(deps, "rewriting "+record.ChangelogFileName+"…")
 
@@ -326,6 +342,7 @@ func writeAndPushChangelog(ctx context.Context, deps ReleaseDeps, root string, r
 	if err != nil {
 		return false, surface(p, stageRecord, err)
 	}
+	root := part.Root
 	start := resetTarget{HEAD: startingHEAD, Root: root}
 
 	// Recover the version's ORIGINAL historical date from the tag metadata so the
@@ -337,13 +354,13 @@ func writeAndPushChangelog(ctx context.Context, deps ReleaseDeps, root string, r
 
 	// A change the user made to CHANGELOG.md while the run waited stops it before the
 	// write, which would take the change into mint's commit.
-	if err := refuseUserChanges(ctx, deps.Mutator, root, record.ChangelogFileName); err != nil {
+	if err := refuseUserChanges(ctx, deps.Mutator, root, part.RepoPath(record.ChangelogFileName)); err != nil {
 		return false, surface(p, stageRecord, err)
 	}
 	// The write may leave CHANGELOG.md changed, so the close claims no more than the
 	// recovery below can name.
 	deps.run.Left(noClaim)
-	committed, err := RegenerateChangelog(ctx, deps.Mutator, root, req.VersionKey, req.Tag, date, body, req.KeepOut)
+	committed, err := RegenerateChangelog(ctx, deps.Mutator, part, req.VersionKey, req.Tag, date, body, req.KeepOut)
 	if err = warnIndexBehind(p, root, stageRecord, err); err != nil {
 		// A failed write, stage or commit makes no commit (committed is false): a failed
 		// stage or commit leaves the rewrite, which resetAndAbort puts back.
@@ -374,29 +391,31 @@ func startChangelogNode(deps ReleaseDeps, text string) *blockingStage {
 
 // stageAndCommitChangelog is the SHARED regenerate stage+commit half both the
 // single-version (RegenerateChangelog) and batch (commitAndPushRebuild) paths invoke to
-// land a CHANGELOG commit: it runs `git -C {root} add CHANGELOG.md` then commits that
-// path alone under subject through the lock-resilient Mutator, parameterised by subject
-// so each path keeps its own commit subject. Whatever else the index holds, a notes
-// file's edits or the user's own, stays staged and out of it (record.CommitPaths),
-// and keepOut, the notes file, out of the index match after it too. A failed step
-// short-circuits (a failed stage never reaches the commit) and the returned
-// *uncommittedChangelog names which step failed (`staging …` / `committing …`) and
-// carries what resetAndAbort needs to put the rewrite back: created, whether the
-// rewrite created the file, and whether the stage went through. A commit that landed
-// with the index left behind it is a *record.IndexBehindError. Each caller wraps it
-// with its own context. Keeping the stage/commit idiom here means the two regenerate
-// paths can no longer drift on the stage/commit half (the mirror of
-// pushChangelogCommit owning the push/recovery half).
-func stageAndCommitChangelog(ctx context.Context, m *git.Mutator, root, subject string, created bool, keepOut git.Exclusion) error {
-	if res, err := m.Mutate(ctx, nil, "git", "-C", root, "add", record.ChangelogFileName); err != nil {
-		return &uncommittedChangelog{err: fmt.Errorf("staging %s: %w", record.ChangelogFileName, record.NewGitError(res.Stderr, err)), created: created}
+// land a CHANGELOG commit: it runs `git -C {root} add CHANGELOG.md`, the changelog in
+// part's folder, named exactly (git.ExactPathspec), then commits that path alone under
+// subject through the lock-resilient Mutator, parameterised by subject so each path
+// keeps its own commit subject. Whatever else the index holds, a notes file's edits or
+// the user's own, stays staged and out of it (record.CommitPaths), and keepOut, the
+// notes file, out of the index match after it too. A failed step short-circuits (a
+// failed stage never reaches the commit) and the returned *uncommittedChangelog names
+// which step failed (`staging …` / `committing …`) and carries what resetAndAbort
+// needs to put the rewrite back: the changelog's path, whether the rewrite created the
+// file, and whether the stage went through. A commit that landed with the index left
+// behind it is a *record.IndexBehindError. Each caller wraps it with its own context.
+// Keeping the stage/commit idiom here means the two regenerate paths can no longer
+// drift on the stage/commit half (the mirror of pushChangelogCommit owning the
+// push/recovery half).
+func stageAndCommitChangelog(ctx context.Context, m *git.Mutator, part gitrepo.Part, subject string, created bool, keepOut git.Exclusion) error {
+	changelog := part.RepoPath(record.ChangelogFileName)
+	if res, err := m.Mutate(ctx, nil, "git", "-C", part.Root, "add", git.ExactPathspec(changelog)); err != nil {
+		return &uncommittedChangelog{err: fmt.Errorf("staging %s: %w", changelog, record.NewGitError(res.Stderr, err)), path: changelog, created: created}
 	}
-	if err := record.CommitPaths(ctx, m, root, subject, []string{record.ChangelogFileName}, keepOut); err != nil {
+	if err := record.CommitPaths(ctx, m, part.Root, subject, []string{changelog}, keepOut); err != nil {
 		var behind *record.IndexBehindError
 		if errors.As(err, &behind) {
 			return behind
 		}
-		return &uncommittedChangelog{err: fmt.Errorf("committing %q: %w", subject, err), created: created, staged: true}
+		return &uncommittedChangelog{err: fmt.Errorf("committing %q: %w", subject, err), path: changelog, created: created, staged: true}
 	}
 	return nil
 }
@@ -446,25 +465,26 @@ func resetAndAbort(ctx context.Context, deps ReleaseDeps, start resetTarget, com
 	return abort(cause)
 }
 
-// putBackChangelog returns a CHANGELOG.md the regenerate rewrote and never committed
-// to HEAD's content, in the index and the work tree, or removes it where the rewrite
-// created it, touching no other path and leaving HEAD where it stands. Like the reset
+// putBackChangelog returns a CHANGELOG.md the regenerate rewrote and never committed,
+// left's path in the repo at root, to HEAD's content, in the index and the work tree,
+// or removes it where the rewrite created it, touching no other path and leaving HEAD
+// where it stands. Like the reset
 // it runs as recovery past a cancellation, and is narrated as the rail's unwind,
 // Quiet as plain has no line for it. A failure warns with the manual step, and the
 // close says the rewrite is still there.
 func putBackChangelog(ctx context.Context, deps ReleaseDeps, root string, left *uncommittedChangelog) {
 	ctx = context.WithoutCancel(ctx)
-	file := []string{record.ChangelogFileName}
-	tracked, untracked, undone := file, []string(nil), "restored "+record.ChangelogFileName
+	file := []string{left.path}
+	tracked, untracked, undone := file, []string(nil), "restored "+left.path
 	if left.created {
-		undone = "removed " + record.ChangelogFileName
+		undone = "removed " + left.path
 		if !left.staged {
 			tracked, untracked = nil, file
 		}
 	}
 	if len(putBack(ctx, deps, root, tracked, untracked, left.staged)) > 0 {
 		deps.Presenter.Unwound(presenter.Unwind{Key: stageUnwind, Quiet: true})
-		deps.run.Unwound(manualCleanup + " · " + record.ChangelogFileName + notCommitted + " · " + nothingPushed)
+		deps.run.Unwound(manualCleanup + " · " + left.path + notCommitted + " · " + nothingPushed)
 		return
 	}
 	deps.Presenter.Unwound(presenter.Unwind{Undone: undone, Key: stageUnwind, Quiet: true})
@@ -548,10 +568,11 @@ func warnRegenerateProviderSkipped(p presenter.Presenter, key string) {
 // their source: body saved beside the tag's chunk notes, never over them, and passed
 // with --notes-file, or, where it can't be saved, a lead telling the reader to. with
 // is what plain's warning re-heals the release with: the same command, the file
-// named, or, unsaved, the file the reader saves the notes to.
-func healMove(deps ReleaseDeps, root, tag, body, release string) (move presenter.NextMove, with string) {
+// named, or, unsaved, the file the reader saves the notes to. The notes are kept by
+// part's folder, as its chunk notes are.
+func healMove(deps ReleaseDeps, part gitrepo.Part, tag, body, release string) (move presenter.NextMove, with string) {
 	again := regenerateRerun(tag, RegenerateTargetRelease)
-	if saved := saveHealNotes(deps, root, tag, body); saved != "" {
+	if saved := saveHealNotes(deps, part.Abs(), tag, body); saved != "" {
 		command := notesFileCommand(again.command, saved)
 		return presenter.NextMove{Lead: "Re-heal the " + release + " from the notes just pushed, saved to " + saved + ":", Command: command}, command
 	}
@@ -564,14 +585,14 @@ func healMove(deps ReleaseDeps, root, tag, body, release string) (move presenter
 // chunk notes, which an earlier failed run may have saved and a move pointed at.
 const healNotesSuffix = ".heal"
 
-// saveHealNotes saves body, tag's notes, beside the tag's chunk notes under a name of
-// its own, returning the path, or "" where there is nowhere to save it or the save
-// failed.
-func saveHealNotes(deps ReleaseDeps, root, tag, body string) string {
+// saveHealNotes saves body, tag's notes, beside the tag's chunk notes in folder's,
+// the part's, under a name of its own, returning the path, or "" where there is
+// nowhere to save it or the save failed.
+func saveHealNotes(deps ReleaseDeps, folder, tag, body string) string {
 	if deps.ChunkNotes == nil {
 		return ""
 	}
-	saved, err := deps.ChunkNotes.Save(root, tag+healNotesSuffix, body)
+	saved, err := deps.ChunkNotes.Save(folder, tag+healNotesSuffix, body)
 	if err != nil {
 		return ""
 	}

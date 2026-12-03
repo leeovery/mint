@@ -182,9 +182,9 @@ func TestRelease_InsideAPart_ACommitTableFailsAsConfig(t *testing.T) {
 	}
 }
 
-// A dry run inside a part clears the last preview once the part resolves, so one that
-// fails right after leaves none; a part refused leaves it standing, as no release can
-// run from that part either.
+// A dry run inside a part clears the part's last preview once the part resolves, so
+// one that fails right after leaves none; a part refused leaves it standing, as no
+// release can run from that part either.
 func TestRelease_DryRunInsideAPart_ClearsThePreviewOnceThePartResolves(t *testing.T) {
 	t.Parallel()
 
@@ -213,9 +213,11 @@ func TestRelease_DryRunInsideAPart_ClearsThePreviewOnceThePartResolves(t *testin
 			t.Parallel()
 
 			root := partRepo(t, tc.files)
+			// The preview is the part's own, kept by its folder.
+			folder := filepath.Join(root, filepath.FromSlash(strings.TrimSuffix(tc.prefix, "/")))
 			store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 			last := notescache.Preview{Body: "## the last preview\n", Kind: notes.KindNoAI, Version: "0.3.5"}
-			if err := store.WritePreview(root, last, "", ""); err != nil {
+			if err := store.WritePreview(folder, last, "", ""); err != nil {
 				t.Fatalf("writing the last preview: %v", err)
 			}
 			f := runner.NewFakeRunner()
@@ -230,7 +232,7 @@ func TestRelease_DryRunInsideAPart_ClearsThePreviewOnceThePartResolves(t *testin
 				t.Fatal("the dry run returned nil, want it to fail")
 			}
 
-			_, found, err := store.ReadPreview(root)
+			_, found, err := store.ReadPreview(folder)
 			if err != nil {
 				t.Fatalf("reading the preview: %v", err)
 			}

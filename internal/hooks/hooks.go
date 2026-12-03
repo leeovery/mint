@@ -8,8 +8,8 @@ import (
 )
 
 // Runner executes a lifecycle hook's command(s) through the shared CommandRunner
-// seam, so the whole mechanism — sh -c, repo root cwd, MINT_* injection, ordered
-// execution, first-failure stop — is driven and asserted in tests without
+// seam, so the whole mechanism — sh -c, the part's folder as cwd, MINT_* injection,
+// ordered execution, first-failure stop — is driven and asserted in tests without
 // spawning processes.
 type Runner struct {
 	runner runner.CommandRunner
@@ -40,15 +40,16 @@ func (e *HookError) Error() string {
 // Unwrap exposes the underlying runner error so errors.Is matches it.
 func (e *HookError) Unwrap() error { return e.err }
 
-// Run executes the hook described by value from repoRoot with env injected. value
-// is the parsed [release.hooks] entry, normalised to an ordered list of command
+// Run executes the hook described by value from dir, the folder of the part being
+// released (the repo root for a repo released whole), with env injected. value is
+// the parsed [release.hooks] entry, normalised to an ordered list of command
 // strings; an absent/empty value (nil, "", or an empty slice) is a no-op that
-// returns nil. Each entry runs as `sh -c "<entry>"` from repoRoot with the MINT_*
+// returns nil. Each entry runs as `sh -c "<entry>"` from dir with the MINT_*
 // variables layered on the inherited environment. Entries run in declared order
 // and the FIRST non-zero exit stops the sequence — later entries do not run — and
 // is returned as a *HookError wrapping the runner error. Whether that failure
 // aborts the release or merely warns is the caller's decision, not this method's.
-func (r *Runner) Run(ctx context.Context, value any, repoRoot string, env HookEnv) error {
+func (r *Runner) Run(ctx context.Context, value any, dir string, env HookEnv) error {
 	entries := normalise(value)
 	if len(entries) == 0 {
 		return nil
@@ -56,7 +57,7 @@ func (r *Runner) Run(ctx context.Context, value any, repoRoot string, env HookEn
 
 	renderedEnv := env.Render()
 	for _, entry := range entries {
-		res, err := r.runner.RunInDir(ctx, repoRoot, renderedEnv, "sh", "-c", entry)
+		res, err := r.runner.RunInDir(ctx, dir, renderedEnv, "sh", "-c", entry)
 		if err != nil {
 			return &HookError{Entry: entry, Result: res, err: err}
 		}

@@ -118,8 +118,10 @@ type RegenerateRunRequest struct {
 	// commit subjects are listed over.
 	DiffRange string
 	// Part is the part the version was released from: a fresh source refuses the run
-	// where its folder didn't exist at Tag, and the notes floor's subjects list the
-	// commits its notes read. The zero value is a repo released whole.
+	// where its folder didn't exist at Tag, the notes floor's subjects list the commits
+	// its notes read, the clean-tree check covers its folder, the run writes its
+	// changelog and keeps its chunk notes by its folder. The zero value is the repo at
+	// RegenerateRun's root released whole.
 	Part gitrepo.Part
 	// Project is the project name shown in the start-of-run header.
 	Project string
@@ -253,6 +255,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	// provider write is nil-guarded and skipped) does NOT run gh-auth, mirroring the
 	// forward spine's `if publisher != nil` guard. A failing applicable gate routes
 	// through the same surfaced abort as every other failure.
+	part := regeneratePart(req.Part, root)
 	var keepOut git.Exclusion
 	if target.writesChangelog() {
 		if keepOut, err = notesExclusion(ctx, deps.Runner, root, req.NotesFile); err != nil {
@@ -260,7 +263,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 		}
 	}
 	gates := regenerateGateSet(target, publisher != nil)
-	gates.KeepOut = keepOut
+	gates.Scope = git.Scope{Dir: part.Dir, KeepOut: keepOut}
 	if err := RegeneratePreflight(ctx, deps, req.ReleaseBranch, gates); err != nil {
 		return err
 	}
@@ -280,7 +283,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	// runs, and a StageSucceeded carrying the engine-measured Elapsed once the body
 	// resolves; a failure surfaces a StageFailed and emits no StageSucceeded.
 	stage := startNotesStage(p, deps.clock())
-	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, req.Tag)
+	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, part.Abs(), req.Tag)
 	body, err := produceRegenerateBody(ctx, deps.Runner, req, source, chunkNotes.sinks(stage))
 	gateSource := source
 	if err != nil {
@@ -314,6 +317,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 		Body:        body,
 		Regenerator: produceRegenerator(req.ProduceRegenerator, source, chunkNotes.regenRun(regens)),
 		LowerCap:    stage.lowerCap(),
+		Part:        part,
 		KeepOut:     keepOut,
 		regens:      regens,
 		chunkNotes:  chunkNotes,

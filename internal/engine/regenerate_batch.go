@@ -31,6 +31,7 @@ import (
 	"fmt"
 	"strings"
 
+	"mint/internal/git"
 	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
@@ -52,8 +53,9 @@ type BatchRegenerateRequest struct {
 	// loop processes it in slice order and never reorders.
 	Versions []version.Resolution
 	// Part is the part the versions were released from: a fresh source refuses the run
-	// up front where its folder didn't exist at any version's tag. The zero value is a
-	// repo released whole.
+	// up front where its folder didn't exist at any version's tag, the clean-tree check
+	// covers its folder, and the run rebuilds its changelog and keeps its chunk notes by
+	// its folder. The zero value is the repo at the run's root released whole.
 	Part gitrepo.Part
 	// Project is the project name shown in each version's start-of-run header.
 	Project string
@@ -220,6 +222,7 @@ func regenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 	// applicable gate routes through the same surfaced abort as every other failure,
 	// before the loop starts.
 	gates := regenerateGateSet(req.Target, publisher != nil)
+	gates.Scope = git.Scope{Dir: req.Part.Dir}
 	if err := RegeneratePreflight(ctx, deps, req.ReleaseBranch, gates); err != nil {
 		return err
 	}
@@ -505,7 +508,7 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 	// StageSucceeded — the skip Warn narrates it instead. On the rail the notes are a
 	// step of the version's node, which goes on past them.
 	stage := startNotesStep(p, deps.clock(), stepOf{name: stageNotes, key: res.Tag, ongoing: true})
-	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, res.Tag)
+	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, regeneratePart(req.Part, root).Abs(), res.Tag)
 	body, err := req.ProduceBody(ctx, req.Source, res, preReadBody, chunkNotes.sinks(stage))
 	if err != nil {
 		batch.hint.tried(stage)

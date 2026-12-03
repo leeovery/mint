@@ -69,8 +69,17 @@ type StartState struct {
 	TagExisted bool
 	// KeepOut is the path the unwind never reads as a change of mint's.
 	KeepOut git.Exclusion
-	// Root is the repo's root, under which the unwind puts back the files mint wrote.
-	Root string
+	// Part is the part released: its Root is the repo's, under which the unwind puts
+	// back the files mint wrote, each named from there, and in its folder alone the
+	// unwind reads what pre_tag's changes mint staged. The zero value is the repo the
+	// working directory is in, released whole.
+	Part gitrepo.Part
+}
+
+// scope is what the run's pre_tag artifacts commit covered: the part's folder, less
+// KeepOut.
+func (s StartState) scope() git.Scope {
+	return git.Scope{Dir: s.Part.Dir, KeepOut: s.KeepOut}
 }
 
 // MadeState is what mint actually created this run, tracked as the spine steps run
@@ -434,7 +443,7 @@ func resetIfMade(ctx context.Context, deps ReleaseDeps, start StartState, made M
 	if made.Commits <= 0 {
 		return false, true, stagedIndex{}
 	}
-	staged, manual, output, err := resetTo(ctx, deps.Mutator, resetTarget{HEAD: start.HEAD, Root: start.Root}, "")
+	staged, manual, output, err := resetTo(ctx, deps.Mutator, resetTarget{HEAD: start.HEAD, Root: start.Part.Root}, "")
 	if err != nil {
 		// The manual reset drops the answers commit along with mint's other commits.
 		warnUnwindIncomplete(deps.Presenter, output, append(manual, restore...)...)
@@ -460,29 +469,31 @@ func restageIfReset(ctx context.Context, deps ReleaseDeps, index stagedIndex) bo
 // restoreWritesIfMade puts back what mint wrote or staged that no commit holds, and
 // touches no other path, returning whether it ran and what of it is left: the record
 // stage's files, and the paths of pre_tag's changes mint staged, which it reads from
-// the index, leaving start.KeepOut out. A file of the record stage's git holds in
-// neither HEAD nor the index, one mint wrote over that git ignores, is left and
-// warned, and never stops the rest being put back. HEAD stays where it stands, so a
-// commit the pre_tag hook made itself stays too.
+// the index in the part's folder alone, leaving start.KeepOut out. A file of the
+// record stage's git holds in neither HEAD nor the index, one mint wrote over that git
+// ignores, is left and warned, and never stops the rest being put back. HEAD stays
+// where it stands, so a commit the pre_tag hook made itself stays too.
 func restoreWritesIfMade(ctx context.Context, deps ReleaseDeps, start StartState, made MadeState) (issued bool, left MadeState) {
 	if !made.restores() {
 		return false, MadeState{}
 	}
 	tracked, untracked := made.recordFiles()
-	unrestored := putBack(ctx, deps, start.Root, tracked, untracked, made.recordStaged)
+	unrestored := putBack(ctx, deps, start.Part.Root, tracked, untracked, made.recordStaged)
 	preTagLeft := made.preTagStaged && !restorePreTag(ctx, deps, start)
 	return true, made.writesLeft(unrestored, preTagLeft)
 }
 
-// restorePreTag returns the paths of pre_tag's changes mint staged, read from the
-// index with start.KeepOut left out, to HEAD, reporting whether it did.
+// restorePreTag returns the paths of pre_tag's changes mint staged to HEAD, reporting
+// whether it did. It reads them from the index in what the artifacts commit covered
+// (start.scope): within a part, a change the user staged in another part is no change
+// of mint's, so it stays staged.
 func restorePreTag(ctx context.Context, deps ReleaseDeps, start StartState) bool {
-	staged, output, err := stagedPaths(ctx, deps.Mutator, start.Root, start.KeepOut)
+	staged, output, err := stagedPaths(ctx, deps.Mutator, start.Part.Root, start.scope())
 	if err != nil {
 		warnUnwindIncomplete(deps.Presenter, output, manualStep{does: "unstage and remove the pre_tag changes mint staged"})
 		return false
 	}
-	return restoreToHEAD(ctx, deps, start.Root, staged)
+	return restoreToHEAD(ctx, deps, start.Part.Root, staged)
 }
 
 // putBack returns tracked, files mint wrote over under root, to HEAD's content, and
@@ -575,11 +586,11 @@ func removeCreated(ctx context.Context, deps ReleaseDeps, root string, paths []s
 	return left
 }
 
-// stagedPaths reads the paths the index holds changes to, keepOut left out, in the
-// repo at root, or the one the working directory is in where root is empty, returning
-// git's output where the read fails.
-func stagedPaths(ctx context.Context, m *git.Mutator, root string, keepOut git.Exclusion) (paths []string, output string, err error) {
-	args := append(atRoot(root, "diff", "--cached", "--name-only", "-z", "--no-renames"), keepOut.Pathspec()...)
+// stagedPaths reads the paths the index holds changes to in scope, in the repo at
+// root, or the one the working directory is in where root is empty, returning git's
+// output where the read fails.
+func stagedPaths(ctx context.Context, m *git.Mutator, root string, scope git.Scope) (paths []string, output string, err error) {
+	args := append(atRoot(root, "diff", "--cached", "--name-only", "-z", "--no-renames"), scope.Pathspec()...)
 	res, err := m.Run(ctx, "git", args...)
 	if err != nil {
 		return nil, failedGitOutput(res.Stderr, err), err

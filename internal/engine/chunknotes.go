@@ -8,20 +8,21 @@ import (
 	"mint/internal/presenter"
 )
 
-// chunkNotesKeeper keeps a run's chunk notes for one repo's tag: a failed chunked
-// run's finished notes it saves, remembering what it saved and why a save failed, and
-// a written run's it holds with the rest of what their merge was composed from.
+// chunkNotesKeeper keeps a run's chunk notes for one part's tag, kept by the part's
+// folder (the repo root for a repo released whole): a failed chunked run's finished
+// notes it saves, remembering what it saved and why a save failed, and a written run's
+// it holds with the rest of what their merge was composed from.
 type chunkNotesKeeper struct {
-	store     ChunkNotesSaver
-	root, tag string
-	saved     string
-	saveErr   error
+	store       ChunkNotesSaver
+	folder, tag string
+	saved       string
+	saveErr     error
 	// merged is nil unless the run's notes were written by a chunked run.
 	merged *notes.MergeInputs
 }
 
-func newChunkNotesKeeper(store ChunkNotesSaver, root, tag string) *chunkNotesKeeper {
-	return &chunkNotesKeeper{store: store, root: root, tag: tag}
+func newChunkNotesKeeper(store ChunkNotesSaver, folder, tag string) *chunkNotesKeeper {
+	return &chunkNotesKeeper{store: store, folder: folder, tag: tag}
 }
 
 // saver is the generation's chunk-notes save, or nil, keeping none, when no store is
@@ -31,7 +32,7 @@ func (k *chunkNotesKeeper) saver() notes.SaveChunkNotes {
 		return nil
 	}
 	return func(chunkNotes string) (string, error) {
-		path, err := k.store.Save(k.root, k.tag, chunkNotes)
+		path, err := k.store.Save(k.folder, k.tag, chunkNotes)
 		k.saveErr = err
 		if err == nil {
 			k.saved = chunkNotes
