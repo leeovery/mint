@@ -272,12 +272,12 @@ func (d ReleaseDeps) header(command, root string) presenter.Header {
 // ChunkNotesSaver saves a failed chunked run's finished chunk notes for part's tag and
 // returns the saved file's path; notescache.ChunkNotes satisfies it.
 type ChunkNotesSaver interface {
-	Save(part gitrepo.Part, tag, notes string) (string, error)
+	Save(part notescache.Part, tag, notes string) (string, error)
 }
 
 // NoteCache is the engine's note-cache seam: the WRITE side that persists the AI's
 // notes, the READ side that reuses them on a later run, and the preview record, each
-// the part's own, shared with no other part or repo (gitrepo.Part.Scope). It composes
+// the part's own, shared with no other part or repo (its Scope). It composes
 // the segregated interfaces, defined HERE (the consumer) per the accept-interfaces
 // convention; notescache.Store satisfies it.
 type NoteCache interface {
@@ -294,12 +294,12 @@ type NoteCacheWriter interface {
 	// Write persists body and merge, nil for notes a single pass wrote, under key for
 	// part. A non-nil error means the cache entry could not be written; the run warns
 	// and carries on.
-	Write(part gitrepo.Part, key, body string, merge *notes.MergeInputs) error
+	Write(part notescache.Part, key, body string, merge *notes.MergeInputs) error
 	// Prune deletes every cached note for part except keepKey's, bounding the part's
 	// cache to the current diff's note so stale entries never accumulate. Best-effort
 	// housekeeping — there is no error to handle (a leftover entry is harmless; reuse
 	// is only an optimization).
-	Prune(part gitrepo.Part, keepKey string)
+	Prune(part notescache.Part, keepKey string)
 }
 
 // NoteCacheReader is the engine's note-cache REUSE seam: it looks up previously
@@ -309,7 +309,7 @@ type NoteCacheReader interface {
 	// Lookup returns the cached entry for (part, key) and whether one exists; an
 	// absent entry is (zero, false, nil). A non-nil error is a genuine read/decode
 	// failure.
-	Lookup(part gitrepo.Part, key string) (notescache.Entry, bool, error)
+	Lookup(part notescache.Part, key string) (notescache.Entry, bool, error)
 }
 
 // PreviewRecord is the engine's seam onto what the last dry run of a part showed, for
@@ -318,12 +318,12 @@ type NoteCacheReader interface {
 type PreviewRecord interface {
 	// WritePreview records p as part's preview in place of any before it, hashing diff
 	// and instructions where p's kind came from them.
-	WritePreview(part gitrepo.Part, p notescache.Preview, diff, instructions string) error
+	WritePreview(part notescache.Part, p notescache.Preview, diff, instructions string) error
 	// ReadPreview reads part's preview, found false where there is none; a record that
 	// can't be read is an error.
-	ReadPreview(part gitrepo.Part) (notescache.Preview, bool, error)
+	ReadPreview(part notescache.Part) (notescache.Preview, bool, error)
 	// ClearPreview removes part's preview, where there is one.
-	ClearPreview(part gitrepo.Part) error
+	ClearPreview(part notescache.Part) error
 }
 
 // ReleaseOptions carries the per-run parsed inputs. Bump selects the version

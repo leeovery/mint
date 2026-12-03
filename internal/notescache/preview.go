@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"mint/internal/gitrepo"
 	"mint/internal/notes"
 )
 
@@ -116,7 +115,7 @@ func (p *Preview) UnmarshalJSON(data []byte) error {
 // WritePreview records p as part's preview, in place of any before it, with the
 // hash of diff and of instructions where its kind reads them, stamped with the store's
 // clock.
-func (s *Store) WritePreview(part gitrepo.Part, p Preview, diff, instructions string) error {
+func (s *Store) WritePreview(part Part, p Preview, diff, instructions string) error {
 	dir := s.cacheDir(part)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating note cache dir %q: %w", dir, err)
@@ -141,7 +140,7 @@ func (s *Store) WritePreview(part gitrepo.Part, p Preview, diff, instructions st
 
 // ReadPreview reads part's preview, found false where there is none. A record that
 // can't be read or decoded is an error, never no preview.
-func (s *Store) ReadPreview(part gitrepo.Part) (Preview, bool, error) {
+func (s *Store) ReadPreview(part Part) (Preview, bool, error) {
 	path := s.PreviewPath(part)
 	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
@@ -158,7 +157,7 @@ func (s *Store) ReadPreview(part gitrepo.Part) (Preview, bool, error) {
 }
 
 // ClearPreview removes part's preview, where there is one.
-func (s *Store) ClearPreview(part gitrepo.Part) error {
+func (s *Store) ClearPreview(part Part) error {
 	if err := os.Remove(s.PreviewPath(part)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -166,7 +165,7 @@ func (s *Store) ClearPreview(part gitrepo.Part) error {
 }
 
 // PreviewPath is the path of part's preview record, exported so tests can reach it.
-func (s *Store) PreviewPath(part gitrepo.Part) string {
+func (s *Store) PreviewPath(part Part) string {
 	return filepath.Join(s.cacheDir(part), previewFile)
 }
 

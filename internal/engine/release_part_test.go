@@ -11,6 +11,7 @@ package engine_test
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -53,10 +54,11 @@ type partRelease struct {
 	hook  preTagHook
 }
 
-// preTagHook is what the part's pre_tag hook does as it runs: writes each file, a path
-// from the root, with its contents; then cancels the run, where cancels is set; then
-// fails with err, where it is set.
+// preTagHook is what the part's pre_tag hook does as it runs: removes each path in
+// removes, a path from the root; writes each file in writes with its contents; then
+// cancels the run, where cancels is set; then fails with err, where it is set.
 type preTagHook struct {
+	removes []string
 	writes  map[string]string
 	cancels bool
 	err     error
@@ -75,6 +77,11 @@ func (h *hookRunner) RunInDir(ctx context.Context, dir string, env []string, nam
 	res, err := h.FakeRunner.RunInDir(ctx, dir, env, name, args...)
 	if name != "sh" || !slices.Contains(args, "build.sh") {
 		return res, err
+	}
+	for _, path := range h.hook.removes {
+		if err := os.RemoveAll(filepath.Join(h.root, filepath.FromSlash(path))); err != nil {
+			return runner.Result{}, err
+		}
 	}
 	for path, contents := range h.hook.writes {
 		file := filepath.Join(h.root, filepath.FromSlash(path))
@@ -388,9 +395,6 @@ func TestRelease_InAPart_ChangesOutsideWhileThePreTagHookRunsAreWarnedOfAndLeftA
 	t.Parallel()
 
 	r := newPartRelease(t, partHooksConfig, "")
-	if err := os.Mkdir(filepath.Join(r.root, "shared"), 0o755); err != nil {
-		t.Fatal(err)
-	}
 	writeFile(t, r.root, "pipeline/main.go", "package main\n")
 	writeFile(t, r.root, "shared/lib.go", "package shared\n")
 	r.hook.writes["shared/lib.go"] = "package shared\n\nfunc Rebuilt() {}\n"
@@ -413,6 +417,86 @@ func TestRelease_InAPart_ChangesOutsideWhileThePreTagHookRunsAreWarnedOfAndLeftA
 	}
 	assertGitSteps(t, f, r.root, commandLinesOf(steps))
 	assertRunFinished(t, rec)
+}
+
+// A path outside the part that Lstat can't read never blinds the watch: one under a
+// folder now a file reads as missing, as a gone file does, and one it fails on
+// otherwise keeps its letters; the warning still names each change.
+func TestRelease_InAPart_APathThatCantBeStattedStillLeavesTheOutsideWatched(t *testing.T) {
+	t.Parallel()
+
+	replacesGen := preTagHook{removes: []string{"tools/gen"}, writes: map[string]string{"tools/gen": "a file now\n"}}
+	for _, tc := range []struct {
+		name          string
+		setup         func(t *testing.T, root string)
+		hook          preTagHook
+		before, after string
+		want          string
+	}{
+		{
+			name:   "a folder the hook replaces with a file",
+			setup:  func(t *testing.T, root string) { t.Helper(); writeFile(t, root, "tools/gen/x.go", "package gen\n") },
+			hook:   replacesGen,
+			before: otherPartsWork,
+			after:  otherPartsWork + " D tools/gen/x.go\x00?? tools/gen\x00",
+			want:   "tools/gen, tools/gen/x.go",
+		},
+		{
+			name: "a file already gone whose folder the hook replaces with a file",
+			setup: func(t *testing.T, root string) {
+				t.Helper()
+				if err := os.MkdirAll(filepath.Join(root, "tools", "gen"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			},
+			hook:   replacesGen,
+			before: otherPartsWork + " D tools/gen/x.go\x00",
+			after:  otherPartsWork + " D tools/gen/x.go\x00?? tools/gen\x00",
+			want:   "tools/gen",
+		},
+		{
+			name: "a file in a folder mint can't search",
+			setup: func(t *testing.T, root string) {
+				t.Helper()
+				writeFile(t, root, "locked/f", "f\n")
+				locked := filepath.Join(root, "locked")
+				if err := os.Chmod(locked, 0o000); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+			},
+			hook:   preTagHook{writes: map[string]string{"dist/two": "two\n"}},
+			before: otherPartsWork + " M locked/f\x00",
+			after:  otherPartsWork + " M locked/f\x00?? dist/two\x00",
+			want:   "dist/two",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := newPartRelease(t, partHooksConfig, "")
+			writeFile(t, r.root, "pipeline/main.go", "package main\n")
+			tc.setup(t, r.root)
+			r.hook.removes = tc.hook.removes
+			maps.Copy(r.hook.writes, tc.hook.writes)
+			steps := r.releasedSteps(tc.before, tc.after)
+
+			rec, f, err := r.run(t, steps)
+			if err != nil {
+				t.Fatalf("Release returned unexpected error: %v", err)
+			}
+
+			want := []presenter.Warning{{
+				Label:   "pre_tag",
+				Message: "files outside apps/v1 changed while the pre_tag hook ran; mint left them as they are: " + tc.want,
+			}}
+			if got := warnings(rec); !slices.Equal(got, want) {
+				t.Errorf("warnings = %+v, want %+v", got, want)
+			}
+			assertGitSteps(t, f, r.root, commandLinesOf(steps))
+			assertRunFinished(t, rec)
+		})
+	}
 }
 
 // The outside is read only to warn: a read that fails says it couldn't check, in git's

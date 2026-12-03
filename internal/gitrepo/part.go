@@ -2,6 +2,8 @@ package gitrepo
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -11,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"mint/internal/config"
 	"mint/internal/fsutil"
@@ -47,12 +50,37 @@ func (p Part) Abs() string {
 // can, a root being absolute, then the root's name, then "@" and Dir query-escaped,
 // which holds no "@": so a part never shares a name with a repo (the part pipeline of
 // /code/app none with the repo /code/app-pipeline), nor with another part (apps/v1
-// none with apps-v1).
+// none with apps-v1). A part's name longer than maxScope is cut to fit (boundedScope).
 func (p Part) Scope() string {
 	if p.IsRoot() {
 		return fsutil.RepoScope(p.Root)
 	}
-	return "@" + fsutil.RepoScope(p.Root) + "@" + url.QueryEscape(p.Dir)
+	scope := "@" + fsutil.RepoScope(p.Root) + "@" + url.QueryEscape(p.Dir)
+	if len(scope) <= maxScope {
+		return scope
+	}
+	return boundedScope(scope)
+}
+
+// maxScope is the longest a part's Scope runs, in bytes: it is one path component, and
+// most file systems allow 255, room left for what a store adds to it (".json").
+// scopeHashLen is how many hex digits of its hash a cut one ends with.
+const (
+	maxScope     = 200
+	scopeHashLen = 16
+)
+
+// boundedScope is scope, too long, cut to maxScope: as much of it as fits, cut where a
+// character starts, then "#" and its hash. Escaping leaves no "#" after a name's last
+// "@", where a cut one always has it, so a cut name never shares a whole one's; and the
+// hash, of all of scope, tells cut ones apart however long their common start.
+func boundedScope(scope string) string {
+	sum := sha256.Sum256([]byte(scope))
+	cut := maxScope - 1 - scopeHashLen
+	for !utf8.RuneStart(scope[cut]) {
+		cut--
+	}
+	return scope[:cut] + "#" + hex.EncodeToString(sum[:])[:scopeHashLen]
 }
 
 // RepoPath is rel, a slash path relative to the part's folder, as a path relative to the

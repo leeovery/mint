@@ -15,10 +15,10 @@
 // The PREVIEW RECORD (preview.go) holds what the last dry run showed, whatever wrote
 // it, for --from-preview to ship. Only dry runs write or clear it.
 //
-// Both are PART-SCOPED (namespaced by the part's gitrepo.Part.Scope, so previews never
-// collide across repos or across the parts of one) and live under the user's cache
-// directory (os.UserCacheDir) in a per-part sub-directory — so no project is ever
-// polluted with an in-repo cache dir.
+// Both are PART-SCOPED (namespaced by the part's Scope, so previews never collide
+// across repos or across the parts of one) and live under the user's cache directory
+// (os.UserCacheDir) in a per-part sub-directory — so no project is ever polluted with
+// an in-repo cache dir.
 //
 // ChunkNotes keeps a failed chunked run's finished chunk notes under the same per-part
 // naming, in a base directory of its own.
@@ -36,7 +36,6 @@ import (
 	"time"
 
 	"mint/internal/fsutil"
-	"mint/internal/gitrepo"
 	"mint/internal/notes"
 )
 
@@ -77,6 +76,12 @@ func Key(diff, version, instructions string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+// Part is whose notes the store and ChunkNotes keep: a part of a repo, or a repo
+// released whole, by its Scope, a name of one path component no other part or repo has
+// (that of gitrepo.Part, which the engine passes). An alias of the bare interface, not
+// a type of its own, so a seam may name it or the stage times' Part alike.
+type Part = interface{ Scope() string }
+
 // Store reads and writes note cache entries under a base directory, namespaced into a
 // per-part sub-directory and stamped with an injected clock. The base is the user
 // cache dir in production and a t.TempDir() in tests, so entries never live inside a
@@ -101,7 +106,7 @@ func NewStore(base string, now func() time.Time) *Store {
 // Write persists body, with merge, nil for notes a single pass wrote, under key for
 // part, stamping the entry with the store's clock. It creates the part's cache
 // directory as needed, then writes the JSON entry atomically.
-func (s *Store) Write(part gitrepo.Part, key, body string, merge *notes.MergeInputs) error {
+func (s *Store) Write(part Part, key, body string, merge *notes.MergeInputs) error {
 	dir := s.cacheDir(part)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating note cache dir %q: %w", dir, err)
@@ -123,7 +128,7 @@ func (s *Store) Write(part gitrepo.Part, key, body string, merge *notes.MergeInp
 // (Entry{}, false, nil) so the real run regenerates. A genuine read/decode error (a
 // corrupt entry, a permissions failure) propagates so the caller can decide — it is
 // NOT swallowed as a miss.
-func (s *Store) Lookup(part gitrepo.Part, key string) (Entry, bool, error) {
+func (s *Store) Lookup(part Part, key string) (Entry, bool, error) {
 	data, err := os.ReadFile(s.EntryPath(part, key))
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -142,13 +147,13 @@ func (s *Store) Lookup(part gitrepo.Part, key string) (Entry, bool, error) {
 // EntryPath returns the absolute path of the cache entry file for (part, key).
 // It is exported so the reuse side (task 4-8) and tests can locate an entry by its
 // computed key.
-func (s *Store) EntryPath(part gitrepo.Part, key string) string {
+func (s *Store) EntryPath(part Part, key string) string {
 	return filepath.Join(s.cacheDir(part), key+entryFileExt)
 }
 
-// cacheDir resolves the part's cache directory: {base}/<gitrepo.Part.Scope>, a
+// cacheDir resolves the part's cache directory: {base}/<the part's Scope>, a
 // readable, filesystem-safe name no other repo or part shares.
-func (s *Store) cacheDir(part gitrepo.Part) string {
+func (s *Store) cacheDir(part Part) string {
 	return filepath.Join(s.base, part.Scope())
 }
 
@@ -159,7 +164,7 @@ func (s *Store) cacheDir(part gitrepo.Part) string {
 // leftover entry is harmless — reuse is only an optimization). It removes ONLY this
 // package's own ".json" entries, so the preview record, which isn't one, is never
 // pruned.
-func (s *Store) Prune(part gitrepo.Part, keepKey string) {
+func (s *Store) Prune(part Part, keepKey string) {
 	dir := s.cacheDir(part)
 	entries, err := os.ReadDir(dir)
 	if err != nil {

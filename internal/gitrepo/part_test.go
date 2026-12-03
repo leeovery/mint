@@ -8,9 +8,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"mint/internal/fsutil"
 	"mint/internal/gitrepo"
@@ -580,5 +582,43 @@ func TestPart_Scope(t *testing.T) {
 		if tc.a.Scope() == tc.b.Scope() {
 			t.Errorf("%s: %+v and %+v share the Scope %q", tc.name, tc.a, tc.b, tc.a.Scope())
 		}
+	}
+}
+
+// A part's Scope is one path component, so one that runs past 200 bytes is cut to them:
+// as much of it as fits, never splitting a character, then "#" and 16 hex digits of its
+// hash, which tell apart two cut ones that start alike. One of 200 bytes is whole.
+func TestPart_Scope_ALongPartsNameIsCutToFit(t *testing.T) {
+	t.Parallel()
+
+	const longest = 200
+	root := filepath.FromSlash("/code/app")
+	prefix := "@" + fsutil.RepoScope(root) + "@"
+	whole := gitrepo.Part{Root: root, Dir: strings.Repeat("a", longest-len(prefix))}
+	if got, want := whole.Scope(), prefix+whole.Dir; got != want {
+		t.Errorf("Scope of %d bytes = %q, want it whole, %q", longest, got, want)
+	}
+
+	hashed := regexp.MustCompile(`#[0-9a-f]{16}$`)
+	deep := strings.Repeat("apps/", 60)
+	accented := filepath.FromSlash("/code/x" + strings.Repeat("é", 120))
+	for _, tc := range []struct {
+		name       string
+		part       gitrepo.Part
+		startsWith string
+	}{
+		{"a folder one byte past", gitrepo.Part{Root: root, Dir: whole.Dir + "a"}, prefix + whole.Dir[:longest-len(prefix)-17]},
+		{"a deep folder whose slashes escape", gitrepo.Part{Root: root, Dir: deep + "v1"}, prefix + "apps%2Fapps%2F"},
+		{"a long root of two-byte letters", gitrepo.Part{Root: accented, Dir: "v1"}, "@-code-xé"},
+	} {
+		got := tc.part.Scope()
+		if len(got) > longest || !utf8.ValidString(got) || !hashed.MatchString(got) || !strings.HasPrefix(got, tc.startsWith) {
+			t.Errorf("%s: Scope = %q (%d bytes), want valid UTF-8 of at most %d bytes starting %q and ending # and 16 hex digits", tc.name, got, len(got), longest, tc.startsWith)
+		}
+	}
+
+	a, b := gitrepo.Part{Root: root, Dir: deep + "v1"}, gitrepo.Part{Root: root, Dir: deep + "v2"}
+	if a.Scope() == b.Scope() {
+		t.Errorf("%q and %q share the Scope %q", a.Dir, b.Dir, a.Scope())
 	}
 }

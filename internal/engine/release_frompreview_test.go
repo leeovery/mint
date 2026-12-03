@@ -955,14 +955,14 @@ type failingPreviewStore struct {
 	clearErr, writeErr error
 }
 
-func (s failingPreviewStore) ClearPreview(part gitrepo.Part) error {
+func (s failingPreviewStore) ClearPreview(part notescache.Part) error {
 	if s.clearErr != nil {
 		return s.clearErr
 	}
 	return s.Store.ClearPreview(part)
 }
 
-func (s failingPreviewStore) WritePreview(part gitrepo.Part, p notescache.Preview, diff, instructions string) error {
+func (s failingPreviewStore) WritePreview(part notescache.Part, p notescache.Preview, diff, instructions string) error {
 	if s.writeErr != nil {
 		return s.writeErr
 	}

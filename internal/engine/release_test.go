@@ -1663,11 +1663,15 @@ func writeConfig(t *testing.T, root, contents string) {
 	}
 }
 
-// writeFile seeds an arbitrary repo-relative file under root — used to stage a real
-// source file (e.g. an embedded-mode version_file) the pipeline reads or rewrites.
+// writeFile seeds an arbitrary repo-relative file under root, and the folders on its
+// way — used to stage a real source file (e.g. an embedded-mode version_file) the
+// pipeline reads or rewrites.
 func writeFile(t *testing.T, root, name, contents string) {
 	t.Helper()
 	path := root + "/" + name
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("making the folders of %s: %v", path, err)
+	}
 	if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
 		t.Fatalf("writing %s: %v", path, err)
 	}

@@ -10,7 +10,6 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
-	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -184,7 +183,7 @@ type keptChunkNotes struct {
 	notes []string
 }
 
-func (k *keptChunkNotes) Save(part gitrepo.Part, tag, notes string) (string, error) {
+func (k *keptChunkNotes) Save(part notescache.Part, tag, notes string) (string, error) {
 	k.mu.Lock()
 	k.notes = append(k.notes, notes)
 	k.mu.Unlock()

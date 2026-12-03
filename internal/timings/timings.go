@@ -12,9 +12,9 @@
 // other-version file reads as empty history, which the next save overwrites. Timings
 // never fail a run, so Load returns no error and a caller ignores Save's.
 //
-// Files live under the user's cache directory, one per part named by
-// gitrepo.Part.Scope, outside the notes cache's per-part directories, whose pruning
-// deletes every .json there but its own.
+// Files live under the user's cache directory, one per part named by its Scope,
+// outside the notes cache's per-part directories, whose pruning deletes every .json
+// there but its own.
 package timings
 
 import (
@@ -26,7 +26,6 @@ import (
 	"time"
 
 	"mint/internal/fsutil"
-	"mint/internal/gitrepo"
 )
 
 // maxSamples is how many samples a series keeps.
@@ -93,6 +92,12 @@ type Store struct {
 	base string
 }
 
+// Part is whose history the store keeps: a part of a repo, or a repo released whole,
+// by its Scope, a name of one path component no other part or repo has (that of
+// gitrepo.Part, which the engine passes). An alias of the bare interface, not a type
+// of its own, so a seam may name it or the notes cache's Part alike.
+type Part = interface{ Scope() string }
+
 // NewStore builds a Store rooted at base.
 func NewStore(base string) *Store {
 	return &Store{base: base}
@@ -100,7 +105,7 @@ func NewStore(base string) *Store {
 
 // Load reads part's history, never nil. A file that is missing, unreadable,
 // corrupt or of another version is empty history.
-func (s *Store) Load(part gitrepo.Part) *History {
+func (s *Store) Load(part Part) *History {
 	data, err := os.ReadFile(s.path(part))
 	if err != nil {
 		return new(History)
@@ -130,7 +135,7 @@ func newest(samples []int64) []int64 {
 
 // Save writes h as part's history atomically, creating the base directory as
 // needed.
-func (s *Store) Save(part gitrepo.Part, h *History) error {
+func (s *Store) Save(part Part, h *History) error {
 	if err := os.MkdirAll(s.base, 0o755); err != nil {
 		return fmt.Errorf("creating timings dir %q: %w", s.base, err)
 	}
@@ -144,6 +149,6 @@ func (s *Store) Save(part gitrepo.Part, h *History) error {
 	return nil
 }
 
-func (s *Store) path(part gitrepo.Part) string {
+func (s *Store) path(part Part) string {
 	return filepath.Join(s.base, part.Scope()+".json")
 }

@@ -16,8 +16,8 @@ import (
 // and empty where it has none, and Save writes it back. It is defined HERE (the
 // consumer) per the accept-interfaces convention; timings.Store satisfies it.
 type Timings interface {
-	Load(part gitrepo.Part) *timings.History
-	Save(part gitrepo.Part, h *timings.History) error
+	Load(part timings.Part) *timings.History
+	Save(part timings.Part, h *timings.History) error
 }
 
 // The series of the run's rest, its work outside the stages it times: a dry run keeps

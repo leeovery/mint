@@ -20,7 +20,7 @@ import (
 // savingChunkNotes fails every save with err.
 type savingChunkNotes struct{ err error }
 
-func (s savingChunkNotes) Save(gitrepo.Part, string, string) (string, error) {
+func (s savingChunkNotes) Save(notescache.Part, string, string) (string, error) {
 	return "", s.err
 }
 

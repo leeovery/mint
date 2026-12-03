@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 
 	"mint/internal/git"
 	"mint/internal/presenter"
@@ -21,6 +22,11 @@ import (
 // commits nor unwinds it, and says so once the hook is done. The watch only warns, so
 // a read that fails leaves it blind, never failing the stage. It can't tell the hook's
 // writes from the user's own made while it ran.
+//
+// It is best effort, with two blind spots accepted: an edit inside an untracked nested
+// repo or a submodule changes neither the status letters nor, as a rule, the folder's
+// own size or time, so goes unnamed; and a hook that only touches a file already
+// changed, its content left as it was, names it all the same.
 type outsideWatch struct {
 	r     runner.CommandRunner
 	root  string
@@ -32,14 +38,26 @@ type outsideWatch struct {
 }
 
 // entryState is what an entry outside the folder looks like: its two status letters,
-// and the file's size and modification time on disk, or that it is missing there, so
-// a write that leaves the letters as they were still shows.
+// and the file's size and modification time on disk, or why it has neither, so a write
+// that leaves the letters as they were still shows.
 type entryState struct {
-	xy      string
-	size    int64
-	mtime   int64
-	missing bool
+	xy    string
+	size  int64
+	mtime int64
+	disk  diskState
 }
+
+// diskState is what Lstat found at an entry's path.
+type diskState int
+
+const (
+	onDisk diskState = iota
+	// missing is a path with nothing at it, a folder on the way that is now a file
+	// included.
+	missing
+	// unstattable is a path Lstat failed on otherwise; the letters alone tell of it.
+	unstattable
+)
 
 // watchOutside reads the repo at root outside scope's folder, ahead of the pre_tag
 // hook. A repo released whole has no outside: it reads nothing and returns nil, which
@@ -93,25 +111,22 @@ func (w *outsideWatch) read(ctx context.Context) (map[string]entryState, error) 
 	}
 	entries := map[string]entryState{}
 	for _, entry := range porcelainEntries(res.Stdout) {
-		state, err := w.stat(entry)
-		if err != nil {
-			return nil, err
-		}
-		entries[entry.path] = state
+		entries[entry.path] = w.stat(entry)
 	}
 	return entries, nil
 }
 
-// stat is entry's state: its letters and what Lstat finds of its path from the root.
-func (w *outsideWatch) stat(entry porcelainEntry) (entryState, error) {
+// stat is entry's state: its letters and what Lstat finds of its path from the root. A
+// path it can't stat keeps its letters, so no one path blinds the watch.
+func (w *outsideWatch) stat(entry porcelainEntry) entryState {
 	info, err := os.Lstat(filepath.Join(w.root, filepath.FromSlash(entry.path)))
 	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return entryState{xy: entry.xy, missing: true}, nil
+	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
+		return entryState{xy: entry.xy, disk: missing}
 	case err != nil:
-		return entryState{}, err
+		return entryState{xy: entry.xy, disk: unstattable}
 	}
-	return entryState{xy: entry.xy, size: info.Size(), mtime: info.ModTime().UnixNano()}, nil
+	return entryState{xy: entry.xy, size: info.Size(), mtime: info.ModTime().UnixNano(), disk: onDisk}
 }
 
 // changedEntries are the paths whose state differs from before to after, sorted: new,

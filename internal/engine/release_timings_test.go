@@ -91,13 +91,13 @@ func (r clockedRunner) RunInDir(ctx context.Context, dir string, env []string, n
 type fakeTimings struct {
 	history  *timings.History
 	saves    int
-	savedFor gitrepo.Part
+	savedFor timings.Part
 	failSave error
 }
 
-func (s *fakeTimings) Load(gitrepo.Part) *timings.History { return s.history }
+func (s *fakeTimings) Load(timings.Part) *timings.History { return s.history }
 
-func (s *fakeTimings) Save(part gitrepo.Part, h *timings.History) error {
+func (s *fakeTimings) Save(part timings.Part, h *timings.History) error {
 	s.saves++
 	s.savedFor, s.history = part, h
 	return s.failSave

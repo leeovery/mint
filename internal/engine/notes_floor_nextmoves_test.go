@@ -8,7 +8,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
-	"mint/internal/gitrepo"
+	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 )
@@ -140,7 +140,7 @@ func TestRelease_NotesFloorNextMoves_SavedChunkNotesAreTheNotesFileRoute(t *test
 
 type failingChunkNotesSaver struct{}
 
-func (failingChunkNotesSaver) Save(gitrepo.Part, string, string) (string, error) {
+func (failingChunkNotesSaver) Save(notescache.Part, string, string) (string, error) {
 	return "", errors.New("mkdir /cache: permission denied")
 }
 

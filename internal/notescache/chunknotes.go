@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 
 	"mint/internal/fsutil"
-	"mint/internal/gitrepo"
 )
 
 // chunkNotesPerm is the on-disk mode of a saved chunk-notes file, which the operator
@@ -40,7 +39,7 @@ func NewUserChunkNotes(userCacheDir func() (string, error)) *ChunkNotes {
 
 // Save writes notes to {base}/{the part's Scope}/{tag}.md, replacing any file an
 // earlier run saved for the tag, and returns the file's path.
-func (c *ChunkNotes) Save(part gitrepo.Part, tag, notes string) (string, error) {
+func (c *ChunkNotes) Save(part Part, tag, notes string) (string, error) {
 	base, err := c.base()
 	if err != nil {
 		return "", err
