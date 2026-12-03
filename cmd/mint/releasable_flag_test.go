@@ -191,6 +191,28 @@ func TestRunVerb_HelpAfterTheShimsReleasable_PrintsUsageAndExitsZero(t *testing.
 	}
 }
 
+// A --releasable folder git refuses to read for a reason of its own prints the line
+// naming the folder, git's stderr verbatim beneath it. NOT t.Parallel(): it swaps the
+// process-global os.Stdout/os.Stderr.
+func TestRegenerate_ReleasableFlagGitRefuses_PrintsGitsStderrBeneath(t *testing.T) {
+	start := t.TempDir()
+	gitStderr := "fatal: detected dubious ownership in repository at '" + start + "'\n"
+	f := runner.NewFakeRunner()
+	f.SeedCall("git", []string{"-C", start, "rev-parse", "--show-toplevel", "--show-prefix"}, runner.ScriptedCall{
+		Result: runner.Result{ExitCode: 128, Stderr: gitStderr},
+		Err:    errors.New("exit status 128"),
+	})
+	_, stderr := captureStdStreams(t)
+
+	if code := regenerate(t.Context(), &presentertest.RecordingPresenter{}, f, parseRegenArgs(t, "1.4.0", "--releasable", start), notescache.NewChunkNotes(t.TempDir())); code != 1 {
+		t.Fatalf("exit code = %d, want 1", code)
+	}
+
+	if got, want := stderr(), "mint: git refused to read --releasable "+start+"\n"+gitStderr; got != want {
+		t.Errorf("stderr = %q, want %q", got, want)
+	}
+}
+
 // regenerate starts releasable resolution at the --releasable folder: git reads that
 // folder's root and prefix, then checks it is in the repo mint runs in, then lists the
 // releasables, and the releasable it finds is the one whose config loads. NOT

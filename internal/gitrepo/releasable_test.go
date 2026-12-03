@@ -505,9 +505,10 @@ func TestResolveReleasable_AStartInNoRepoSaysSo(t *testing.T) {
 	}
 }
 
-// Any other refusal of git's at the start, such as dubious ownership, keeps git's own
-// error, its stderr included, rather than claiming the folder is in no repository.
-func TestResolveReleasable_AStartGitRefusesOtherwiseKeepsGitsError(t *testing.T) {
+// Any other refusal of git's at the start, such as dubious ownership, names the folder
+// git refused and carries git's stderr verbatim, never claiming the folder is in no
+// repository.
+func TestResolveReleasable_AStartGitRefusesOtherwiseCarriesGitsStderr(t *testing.T) {
 	t.Parallel()
 
 	start := t.TempDir()
@@ -520,12 +521,18 @@ func TestResolveReleasable_AStartGitRefusesOtherwiseKeepsGitsError(t *testing.T)
 
 	_, err := gitrepo.ResolveReleasable(t.Context(), r, start)
 
-	var outside gitrepo.StartOutsideRepoError
-	if errors.As(err, &outside) {
-		t.Fatalf("error = %v, want git's own error, not a claim of no repository", err)
+	var refused *gitrepo.StartRefusedError
+	if !errors.As(err, &refused) {
+		t.Fatalf("error = %#v, want a *StartRefusedError", err)
 	}
-	if !errors.Is(err, gitrepo.ErrNotARepository) || !strings.Contains(err.Error(), stderr) {
-		t.Errorf("error = %v, want ErrNotARepository carrying git's %q", err, stderr)
+	if want := "git refused to read --releasable " + start; err.Error() != want {
+		t.Errorf("message = %q, want %q", err.Error(), want)
+	}
+	if strings.Contains(err.Error(), "not a git repository") || errors.Is(err, gitrepo.ErrNotARepository) {
+		t.Errorf("error = %v, want no claim the folder is in no repository", err)
+	}
+	if refused.Stderr != stderr+"\n" {
+		t.Errorf("Stderr = %q, want git's %q verbatim", refused.Stderr, stderr+"\n")
 	}
 }
 

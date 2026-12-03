@@ -8,6 +8,7 @@ package engine_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -154,5 +155,37 @@ func TestProjectName(t *testing.T) {
 		if got := engine.ProjectName(tc.releasable); got != tc.want {
 			t.Errorf("ProjectName(%+v) = %q, want %q", tc.releasable, got, tc.want)
 		}
+	}
+}
+
+// A --releasable folder git refuses to read for a reason of its own, such as dubious
+// ownership, fails naming the folder, with git's stderr verbatim in the failure's
+// output, never claiming the folder lies in no repository.
+func TestRelease_ReleasableFlagGitRefuses_CarriesGitsStderrInTheOutput(t *testing.T) {
+	t.Parallel()
+
+	start := t.TempDir()
+	stderr := "fatal: detected dubious ownership in repository at '" + start + "'\n"
+	f := runner.NewFakeRunner()
+	f.SeedCall("git", []string{"-C", start, "rev-parse", "--show-toplevel", "--show-prefix"}, runner.ScriptedCall{
+		Result: runner.Result{ExitCode: 128, Stderr: stderr},
+		Err:    errors.New("exit status 128"),
+	})
+	rec := &presentertest.RecordingPresenter{}
+
+	if err := engine.Release(t.Context(), newDeps(rec, f), engine.ReleaseOptions{Releasable: start}); err == nil {
+		t.Fatal("Release returned nil error, want the refusal")
+	}
+
+	at := slices.IndexFunc(rec.Events, func(ev presentertest.Event) bool { return ev.Kind == presentertest.KindStageFailed })
+	if at < 0 {
+		t.Fatalf("kinds = %v, want the stage failed", rec.Kinds())
+	}
+	failed := rec.Events[at].StageFailed
+	if want := "git refused to read --releasable " + start; failed.Message != want {
+		t.Errorf("Message = %q, want %q", failed.Message, want)
+	}
+	if failed.Output != stderr {
+		t.Errorf("Output = %q, want git's stderr %q verbatim", failed.Output, stderr)
 	}
 }

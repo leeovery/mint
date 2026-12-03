@@ -150,7 +150,7 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 		err = gitrepo.CheckReleasable(ctx, r, releasable)
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
+		printResolveFailure(err)
 		return exitCode(err)
 	}
 	cfg, err := config.LoadReleasable(releasable.Root, releasable.Dir)
@@ -199,6 +199,20 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 	}
 
 	return runRegenerateSingle(ctx, deps, r, cfg, releasable, releaseBranch, validated, supplied)
+}
+
+// printResolveFailure prints why the releasable could not be found or checked, as the
+// cmd layer's one line, and where git refused to read a --releasable folder, git's
+// stderr verbatim beneath it, as a release's failure carries it in its output.
+func printResolveFailure(err error) {
+	fmt.Fprintf(os.Stderr, "mint: %v\n", err)
+	var refused *gitrepo.StartRefusedError
+	if errors.As(err, &refused) {
+		fmt.Fprint(os.Stderr, refused.Stderr)
+		if !strings.HasSuffix(refused.Stderr, "\n") {
+			fmt.Fprintln(os.Stderr)
+		}
+	}
 }
 
 // runRegenerateSingle executes one single-version interactive regenerate run: it

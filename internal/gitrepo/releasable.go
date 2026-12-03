@@ -145,6 +145,22 @@ func (e StartOutsideRepoError) Error() string {
 
 func (e StartOutsideRepoError) Unwrap() error { return ErrNotARepository }
 
+// StartRefusedError is a start folder git refused to read for any reason but its lying
+// in no repository, such as dubious ownership or a permission denied. Stderr is what git
+// wrote, verbatim, for the failure's output beneath the line naming the folder.
+type StartRefusedError struct {
+	Start  string
+	Stderr string
+	err    error
+}
+
+func (e *StartRefusedError) Error() string {
+	return "git refused to read --releasable " + e.Start
+}
+
+// Unwrap exposes the runner error so errors.Is matches it.
+func (e *StartRefusedError) Unwrap() error { return e.err }
+
 // RootWithReleasablesError is a release started at the root of a repo with releasables.
 // Releasables holds the releasables' folders, sorted.
 type RootWithReleasablesError struct {
@@ -370,8 +386,7 @@ const notARepository = "not a git repository"
 
 // locate reads the repo root and start's prefix within it, a slash path with no trailing
 // slash, "" at the root. A start git says is notARepository lies in no repository;
-// any other refusal (dubious ownership, permission denied) keeps git's error, its
-// stderr included.
+// any other refusal of a start is a *StartRefusedError carrying git's stderr.
 func locate(ctx context.Context, r runner.CommandRunner, start string) (string, string, error) {
 	args := []string{"rev-parse", "--show-toplevel", "--show-prefix"}
 	if start != "" {
@@ -379,14 +394,13 @@ func locate(ctx context.Context, r runner.CommandRunner, start string) (string, 
 	}
 	res, err := r.Run(ctx, "git", args...)
 	if err != nil {
-		stderr := strings.TrimSpace(res.Stderr)
 		switch {
-		case start == "" || stderr == "":
+		case start == "" || strings.TrimSpace(res.Stderr) == "":
 			return "", "", fmt.Errorf("%w: %w", ErrNotARepository, err)
-		case strings.Contains(stderr, notARepository):
+		case strings.Contains(res.Stderr, notARepository):
 			return "", "", StartOutsideRepoError{Start: start}
 		}
-		return "", "", fmt.Errorf("%w: %w: %s", ErrNotARepository, err, stderr)
+		return "", "", &StartRefusedError{Start: start, Stderr: res.Stderr, err: err}
 	}
 	root, prefix, _ := strings.Cut(strings.TrimSuffix(res.Stdout, "\n"), "\n")
 	return root, strings.TrimSuffix(prefix, "/"), nil

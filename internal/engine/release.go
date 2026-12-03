@@ -2643,6 +2643,10 @@ func failureOutput(cause error) string {
 	if errors.As(cause, &cliErr) {
 		return cliErr.Stderr
 	}
+	var refused *gitrepo.StartRefusedError
+	if errors.As(cause, &refused) {
+		return refused.Stderr
+	}
 	return notesFailureOutput(cause)
 }
 
