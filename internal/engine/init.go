@@ -111,8 +111,10 @@ const configFileMode os.FileMode = 0o644
 //
 // The two targets are INDEPENDENT — one existing does not block the other. Files
 // land in the folder init runs in: at the root, the repo's own; below it, a part's,
-// once gitrepo.CheckPart finds it can be one (no part above it short of the root, no
-// tracked part below it, no other part sharing its tag prefix). Init scaffolds
+// once checkNewPart finds it can be one: no part above it short of the root, no tracked
+// part below it, and no other part sharing its tag prefix (its current file's, or with
+// --force the template's default). Making the repo's first part warns that the root no
+// longer releases on its own. Init scaffolds
 // NOTHING else (no hook scripts, prompt-override file, or auto-detected content) and
 // never calls Prompt — the created/skipped lines are the terminal output.
 //
