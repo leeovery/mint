@@ -89,7 +89,7 @@ Run it again after you upgrade mint: the agent checks what's already set up and 
 
 ### `init`
 
-Adds mint to a repo: a minimal `.mint.toml` (an empty body under a short header that points to this README and to `mint setup`) and a `release` shim, both in the folder you run it in. At the repo root that sets up the repo; in a folder below it, a [part](#releasing-part-of-a-monorepo) released on its own. `./release` runs `mint release` with whatever arguments you give it, plus `--part` naming its own folder, and says how to install mint where it's missing. Run it inside a git repo. Existing files are left alone unless you pass `--force`.
+Adds mint to a repo: a minimal `.mint.toml` (an empty body under a short header that points to this README and to `mint setup`) and a `release` shim, both in the folder you run it in. At the repo root that sets up the repo; in a folder below it, a [part](#releasing-part-of-a-monorepo) released on its own. `./release` runs `mint release` with `--part` naming its own folder, then whatever arguments you give it, and says how to install mint where it's missing. Run it inside a git repo. Existing files are left alone unless you pass `--force`.
 
 <img src="art/init.webp" alt="mint init creating .mint.toml and the release shim" width="840">
 
@@ -420,7 +420,7 @@ mint release -m --part apps/web
 
 Mint starts in the folder you run it from, or the one `--part DIR` names, relative to where you run it. From there it walks up to the nearest folder holding a `.mint.toml`, stopping below the repo root. That folder is the part. With no `.mint.toml` below the root, mint releases the whole repo.
 
-The `release` shim in a part passes `--part` with the folder it sits in. So the shim releases that part from wherever you run it. A relative `--notes-file` still resolves against the folder you ran it from. `--part` works the same on `mint release regenerate`. A shim from an older `mint init` has no `--part`, so it releases the part you run it from.
+The `release` shim in a part passes `--part` with the folder it sits in, ahead of your arguments. So the shim releases that part from wherever you run it. A `--part` you give the shim comes after its own, and wins. A relative `--notes-file` still resolves against the folder you ran it from. `--part` works the same on `mint release regenerate`. A shim from an older `mint init` has no `--part`, so it releases the part you run it from.
 
 A run on a part shows the folder in the header, such as `~/Code/repo/apps/web`.
 
@@ -465,7 +465,12 @@ Each refusal comes before mint changes anything:
 - **A `[commit]` table in a part.** A commit covers the whole repo, so `mint commit` reads only the `.mint.toml` at the root.
 - **A `--part` folder in another repo.** Run mint from inside that repo.
 
-`mint init` refuses a folder inside a part, or one that holds a part.
+`mint init` in a folder below the root sets up a part. It refuses a folder that:
+
+- sits inside a part, or holds one;
+- would tag with a prefix another part already uses: the folder's default, or the `tag_prefix` its `.mint.toml` already sets.
+
+With `--force` it writes the template, which sets no `tag_prefix`, so it checks the folder's default. When init makes the repo's first part, it warns `apps/web is now a part: the repo root no longer releases on its own`.
 
 ## Configuration
 
@@ -491,7 +496,7 @@ The tables below are the config reference: every key, its level, and its default
 | `ai_command` | `claude -p --model sonnet --safe-mode --tools "" --strict-mcp-config --no-session-persistence --system-prompt "Follow the instructions you are given and output only what they ask for."` | the AI invocation: prompt on stdin, message on stdout; split into program and arguments by POSIX shell quoting rules and run directly, never through a shell (see [Quoting in `ai_command`](#quoting-in-ai_command)); a blank value counts as unset |
 | `timeout` | `180` on release, `60` on commit | per-attempt AI deadline in seconds; `0` means no limit; a negative value counts as unset. Raise it if your `ai_command` runs slowly (see [The AI Transport](#the-ai-transport)) |
 | `max_prompt_bytes` | `1500000` | cap, in bytes, on the composed prompt of any single AI call: no call mint makes is bigger. Must be positive: `0` is rejected, never "no cap" |
-| `diff_exclude` | `[]` | pathspec globs kept out of every AI diff: what neither release notes nor commit messages should read (lockfiles, build output) |
+| `diff_exclude` | `[]` | pathspec globs kept out of every AI diff: what neither release notes nor commit messages should read (lockfiles, build output); relative to the folder holding the `.mint.toml` (the repo root, or a [part](#releasing-part-of-a-monorepo)'s folder) |
 
 The release-notes diff always leaves out `CHANGELOG.md`, `.mint.toml`, and `version_file` when it holds nothing but the version (no `version_pattern`). Commit messages read all three.
 
@@ -505,15 +510,15 @@ The release-notes diff always leaves out `CHANGELOG.md`, `.mint.toml`, and `vers
 | `publish` | `true` | create the GitHub release; `false` stops at tag and push |
 | `changelog` | `true` | maintain `CHANGELOG.md` |
 | `provider` | auto | publishing driver (default: detected from the remote host); an unsupported value skips publishing with a warning |
-| `context` | | project guidance added to the notes prompt: the text itself, or the path of a file under the repo root |
-| `prompt` | | path, from the repo root, to a file that replaces the notes prompt; `context` is then ignored |
+| `context` | | project guidance added to the notes prompt: the text itself, or the path of a file inside the folder holding the `.mint.toml`, given relative to it |
+| `prompt` | | path, relative to the folder holding the `.mint.toml` (the repo root, or a [part](#releasing-part-of-a-monorepo)'s folder), to a file that replaces the notes prompt; `context` is then ignored |
 | `on_notes_failure` | `abort` | `abort` fails loud: an attended release is offered the commit-subject list, writing the notes in the editor, or an abort, while an unattended one stops (`-y`); `fallback` ships the commit-subject list (the maintenance-release body when it is empty). See [When the notes fail](#when-the-notes-fail) |
-| `version_file` | | write the new version into this file (omit = tag-only release) |
+| `version_file` | | write the new version into this file, relative to the folder holding the `.mint.toml` (the repo root, or a [part](#releasing-part-of-a-monorepo)'s folder) (omit = tag-only release) |
 | `version_pattern` | | the line inside `version_file` to rewrite, with `{version}` where the version sits (`VERSION = "{version}"`); a pattern that matches nothing aborts the release before the tag (omit = the whole file is the version) |
 | `ai_command` | shared | override of the AI command for every release AI call and regenerate's `fresh` source; resolves `[release]` → shared → default |
 | `timeout` | shared, else `180` | override of the per-attempt AI deadline (seconds) for release and regenerate; resolves `[release]` → shared → default |
-| `diff_exclude` | `[]` | pathspec globs kept out of the release-notes diff only, added to the shared `diff_exclude` list; commit messages still read these paths (`.workflows/`, `.claude/`, `docs/`) |
-| `diff_keep` | `[]` | pathspec globs whose paths the exclusion check never raises; they add nothing to the release-notes diff and never override an exclusion, so a path both kept and excluded stays out of the notes |
+| `diff_exclude` | `[]` | pathspec globs kept out of the release-notes diff only, added to the shared `diff_exclude` list; commit messages still read these paths (`.workflows/`, `.claude/`, `docs/`); relative to the folder holding the `.mint.toml` (the repo root, or a [part](#releasing-part-of-a-monorepo)'s folder) |
+| `diff_keep` | `[]` | pathspec globs whose paths the exclusion check never raises; they add nothing to the release-notes diff and never override an exclusion, so a path both kept and excluded stays out of the notes; relative to the folder holding the `.mint.toml` (the repo root, or a [part](#releasing-part-of-a-monorepo)'s folder) |
 
 ### `[release.hooks]`
 

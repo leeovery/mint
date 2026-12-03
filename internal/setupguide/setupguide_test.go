@@ -1213,15 +1213,39 @@ func TestGuide_HookParagraphNamesMintPart(t *testing.T) {
 	}
 }
 
-// The guide says the shim passes --part with its own folder, as the shim mint init
-// writes does.
-func TestGuide_ShimPassesItsFolder(t *testing.T) {
+// The guide says the shim passes --part with its own folder ahead of the arguments it
+// is given, so a --part passed to it overrides its own, as the shim mint init writes
+// does.
+func TestGuide_ShimPassesItsFolderFirst(t *testing.T) {
 	t.Parallel()
 
-	if !strings.Contains(initgen.ReleaseShim(), `--part "$(dirname "$0")"`) {
-		t.Fatal("the release shim no longer passes --part with its own folder: reword the guide's shim paragraph")
+	if !strings.Contains(initgen.ReleaseShim(), `exec mint release --part "$(dirname "$0")" "$@"`) {
+		t.Fatal("the release shim no longer passes --part with its own folder ahead of its arguments: reword the guide's shim paragraph")
 	}
-	if want := "passing --part with its own folder"; !strings.Contains(setupguide.Guide(), want) {
-		t.Errorf("shim paragraph does not say %q", want)
+	body := setupguide.Guide()
+	for _, want := range []string{
+		"passing --part with its own folder ahead of the\narguments it is given",
+		"a --part passed to it overrides its own",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("shim paragraph does not say %q", want)
+		}
+	}
+}
+
+// The guide says what mint init refuses below the root and that it warns when it makes
+// the repo's first part, so the agent tells the user before running it.
+func TestGuide_PartsSectionNamesInitsPartChecks(t *testing.T) {
+	t.Parallel()
+
+	section := partsSection(t)
+	for _, want := range []string{
+		"mint init refuses a folder inside a part or holding one",
+		"one whose tag prefix another part already uses",
+		"When it makes the repo's first\n  part it warns that the repo root no longer releases on its own",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("parts section does not say %q", want)
+		}
 	}
 }

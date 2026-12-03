@@ -361,8 +361,9 @@ does. A dry run runs no hooks.
 
 The release shim: ` + "`./release`" + ` is the small executable wrapper mint init drops
 beside the .mint.toml it writes; it invokes mint release so the project keeps a
-familiar ./release entry point, passing --part with its own folder so it
-releases that folder's part from wherever it is run. mint init creates it — you do not write
+familiar ./release entry point, passing --part with its own folder ahead of the
+arguments it is given, so it releases that folder's part from wherever it is
+run, and a --part passed to it overrides its own. mint init creates it — you do not write
 it by hand — and it is then the project's: mint never reads it again, and mint
 init leaves it alone unless run with --force. A step that must ask in the user's
 terminal before mint starts, such as unlocking the keychain a pre_tag signing
@@ -405,7 +406,11 @@ Set a repo up in parts like this:
 
 - Put each part's .mint.toml AND its release shim in the part's folder: run
   mint init in that folder, which writes both there. Never put a part's config
-  at the repo root.
+  at the repo root. mint init refuses a folder inside a part or holding one,
+  and one whose tag prefix another part already uses (its folder's default, or
+  the tag_prefix its .mint.toml already sets). When it makes the repo's first
+  part it warns that the repo root no longer releases on its own: tell the user
+  that before running it.
 - Every path in a part's .mint.toml is relative to the part's folder:
   version_file, [release].prompt, [release].context when it names a file, and
   the diff_exclude and diff_keep globs. An absolute path, or one with a ..
