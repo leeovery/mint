@@ -147,6 +147,8 @@ type RegenerateWriteRequest struct {
 	Part gitrepo.Part
 	// KeepOut is the notes file, left out of the changelog commit's index match.
 	KeepOut git.Exclusion
+	// partArg is the run's partArg, which the commands it prints carry.
+	partArg string
 	// regens narrates each `r` and hints after its notes; chunkNotes keeps the version's
 	// chunk notes, saving those of a failed `r`. With either nil, an `r` is neither
 	// narrated nor hinted and keeps nothing.
@@ -226,7 +228,7 @@ func RegenerateWrite(ctx context.Context, deps ReleaseDeps, publisher publish.Pu
 			if pushed {
 				// Post-PONR: the changelog is already public, so never unwind — warn and
 				// point at the heal path, exactly as the forward path's post-push failure.
-				heal, with := healMove(deps, part, req.Tag, body, releaseName(publisher))
+				heal, with := healMove(deps, part, req.Tag, body, releaseName(publisher), req.partArg)
 				warnRegenerateProviderFailed(p, err, heal, with)
 				return nil
 			}
@@ -282,7 +284,7 @@ func reviewFresh(ctx context.Context, deps ReleaseDeps, req RegenerateWriteReque
 		return reviewGate(ctx, deps, reviewRegen{regenerator: regenerator}, req.reviewing(presenter.NotesReviewGate()), req.Body, req.VersionKey)
 	}
 	regen := req.regens.review(regenerator, req.chunkNotes)
-	return req.chunkNotes.reviewGate(ctx, deps, regen, req.reviewing(presenter.NotesReviewGate()), req.Body, req.VersionKey, regenerateRerun(req.VersionKey, req.Target))
+	return req.chunkNotes.reviewGate(ctx, deps, regen, req.reviewing(presenter.NotesReviewGate()), req.Body, req.VersionKey, regenerateRerun(req.VersionKey, req.Target, req.partArg))
 }
 
 // regenerateRegenerator selects the Regenerator the fresh regenerate gate's `r` choice
@@ -559,9 +561,9 @@ func warnRegenerateProviderSkipped(p presenter.Presenter, key string) {
 // with --notes-file, or, where it can't be saved, a lead telling the reader to. with
 // is what plain's warning re-heals the release with: the same command, the file
 // named, or, unsaved, the file the reader saves the notes to. The notes are kept as
-// part's own, as its chunk notes are.
-func healMove(deps ReleaseDeps, part gitrepo.Part, tag, body, release string) (move presenter.NextMove, with string) {
-	again := regenerateRerun(tag, RegenerateTargetRelease)
+// part's own, as its chunk notes are, and the command carries arg, the run's partArg.
+func healMove(deps ReleaseDeps, part gitrepo.Part, tag, body, release, arg string) (move presenter.NextMove, with string) {
+	again := regenerateRerun(tag, RegenerateTargetRelease, arg)
 	if saved := saveHealNotes(deps, part, tag, body); saved != "" {
 		command := notesFileCommand(again.command, saved)
 		return presenter.NextMove{Lead: "Re-heal the " + release + " from the notes just pushed, saved to " + saved + ":", Command: command}, command

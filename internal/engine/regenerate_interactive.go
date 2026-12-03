@@ -123,6 +123,9 @@ type RegenerateRunRequest struct {
 	// floor's subjects list the commits its notes read, the clean-tree check covers its
 	// folder, and the run writes its changelog and keeps its chunk notes as its own.
 	Part gitrepo.Part
+	// PartFlag is the --part folder as given, "" where none was: the commands the run
+	// prints carry it (partArg).
+	PartFlag string
 	// Project is the project name shown in the start-of-run header.
 	Project string
 	// ReleaseBranch is the resolved release branch the preflight on-branch and
@@ -296,7 +299,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 		chunkNotes.warnUnsaved(p)
 		if !offersChoice {
 			if reachesNotesFloor(err) {
-				p.NextMoves(regenerateNotesFloorMoves(err, req.Config, req.VersionKey, target, failure.SavedNotes))
+				p.NextMoves(regenerateNotesFloorMoves(err, req.Config, regenerateRerun(req.VersionKey, target, partArg(req.PartFlag, part)), failure.SavedNotes))
 			}
 			return abort(err)
 		}
@@ -319,6 +322,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 		LowerCap:    stage.lowerCap(),
 		Part:        part,
 		KeepOut:     keepOut,
+		partArg:     partArg(req.PartFlag, part),
 		regens:      regens,
 		chunkNotes:  chunkNotes,
 	})
@@ -565,9 +569,9 @@ func targetLabel(target RegenerateTarget, release string) string {
 // regenerateMoveCommand is mint release regenerate of tag from source, fresh, tag or
 // release, to target, as a next move names it: both given, as a regenerate with
 // either left out asks for it. -y and --plain are how the run was attended and
-// printed, which the reader pasting the move decides afresh.
-func regenerateMoveCommand(tag string, source RegenerateSource, target RegenerateTarget) string {
-	return "mint release regenerate " + tag + " --source " + sourceLabel(source) + " --target " + string(targetChoice(target))
+// printed, which the reader pasting the move decides afresh. part is the run's partArg.
+func regenerateMoveCommand(tag string, source RegenerateSource, target RegenerateTarget, part string) string {
+	return "mint release regenerate " + tag + " --source " + sourceLabel(source) + " --target " + string(targetChoice(target)) + part
 }
 
 // targetChoice is the target prompt's key, and --target's value, for target.

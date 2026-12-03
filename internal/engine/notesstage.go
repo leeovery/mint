@@ -208,11 +208,11 @@ func diffExcludeLine(entries []string, glob string) string {
 }
 
 // warnFallback names both commands for saved chunk notes, the release again being the
-// run's own: when it prints, whether this release will go out is not yet known. Call
+// run's own and the regenerate on its part: when it prints, whether this release will go out is not yet known. Call
 // it only once the stage has ended.
 func (s *notesStage) warnFallback(again rerun, version string) {
 	s.warnFallbackReleasing(func(saved string) string {
-		return "once this release is out, put them on it with " + notesFileCommand("mint release regenerate "+version, saved) +
+		return "once this release is out, put them on it with " + notesFileCommand("mint release regenerate "+version+again.part, saved) +
 			", or if the run ends before the push, release them with " + notesFileCommand(again.command, saved)
 	})
 }

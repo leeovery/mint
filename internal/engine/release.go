@@ -815,7 +815,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		chunkNotes.warnUnsaved(p)
 		if !offersChoice {
 			if atFloor {
-				p.NextMoves(deps.notesFloorMoves(err, cfg, releaseRerun(opts), failure.SavedNotes, answers.file()))
+				p.NextMoves(deps.notesFloorMoves(err, cfg, releaseRerun(opts, part), failure.SavedNotes, answers.file()))
 				stage.showSuggestions(answers.file(), cfg.Release.DiffExclude)
 			}
 			return Unwind(ctx, deps, start, made, err)
@@ -830,9 +830,9 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		deps.times.took(stageNotes, stage.stage.worked, stage.aiWrote)
 		chunkNotes.warnUnsaved(p)
 		if opts.DryRun {
-			stage.warnDryRunFallback(releaseRerun(opts))
+			stage.warnDryRunFallback(releaseRerun(opts, part))
 		} else {
-			stage.warnFallback(releaseRerun(opts), versionKey)
+			stage.warnFallback(releaseRerun(opts, part), versionKey)
 		}
 	}
 
@@ -859,7 +859,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// why ReleaseReviewGate's wording says "release", not "accept".
 	regens := stage.regens(func(lowerCap int) { hintLowerCap(p, lowerCap) })
 	regen := regens.review(perRunRegenerator(deps, generator, chunkNotes, regens, current.String(cfg.Release.TagPrefix), cfg), chunkNotes)
-	body, err = chunkNotes.reviewGate(ctx, deps, regen, route.reviewGate(kind), body, versionKey, releaseRerun(opts))
+	body, err = chunkNotes.reviewGate(ctx, deps, regen, route.reviewGate(kind), body, versionKey, releaseRerun(opts, part))
 	if err != nil {
 		// Unwind, not surfaceAndUnwind: reviewGate surfaces every failure it returns
 		// that needs a StageFailed, input closed at its question or at r's context line
@@ -1028,7 +1028,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		showRunning(p, stagePublish, writingText(publisher))
 		url, err := publisher.CreateRelease(ctx, tag, tag, body)
 		if err != nil {
-			warnPublishFailed(p, err, versionKey)
+			warnPublishFailed(p, err, versionKey, partArg(opts.Part, part))
 			outcome = presenter.OutcomeReleasedWithWarning
 			// The publish is the rest's: one that failed, however fast or slow, is no
 			// measure of the rest's usual work.
@@ -2537,9 +2537,9 @@ func downgradeReason(cause error) string {
 // push has already crossed the point of no return, so the tag is public and mint
 // must NOT unwind. It warns and points at the heal path, the regenerate that publishes
 // version's release from its tag; the run still finishes successfully. Plain's line
-// names the heal; the rail's row says what happened, and the heal's full command
-// reaches it as a Quiet next move.
-func warnPublishFailed(p presenter.Presenter, cause error, version string) {
+// names the heal; the rail's row says what happened, and the heal's full command, on
+// part (the run's partArg), reaches it as a Quiet next move.
+func warnPublishFailed(p presenter.Presenter, cause error, version, part string) {
 	p.Warn(presenter.Warning{
 		Key:     stagePublish,
 		Label:   "publish failed",
@@ -2549,7 +2549,7 @@ func warnPublishFailed(p presenter.Presenter, cause error, version string) {
 	})
 	p.NextMoves(presenter.NextMoves{Stage: stagePublish, Quiet: true, Moves: []presenter.NextMove{{
 		Lead:    "Publish the release from the tag's notes:",
-		Command: "mint release regenerate " + cmdline.Quote(version) + " --source tag --target release",
+		Command: "mint release regenerate " + cmdline.Quote(version) + " --source tag --target release" + part,
 	}}})
 }
 

@@ -164,7 +164,7 @@ func TestHealMove_WithNowhereToSaveTheNotesTheLeadSaysHowToHeal(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got, with := healMove(ReleaseDeps{ChunkNotes: tc.notes}, gitrepo.Part{Root: "/repo"}, "v1.4.0", "Initial release.\n", "GitHub release")
+			got, with := healMove(ReleaseDeps{ChunkNotes: tc.notes}, gitrepo.Part{Root: "/repo"}, "v1.4.0", "Initial release.\n", "GitHub release", "")
 			if got != want {
 				t.Errorf("heal = %+v, want %+v", got, want)
 			}
@@ -214,7 +214,7 @@ func TestHealMove_TheNotesAreSavedBesideTheTagsPartNotesNeverOverThem(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	move, _ := healMove(ReleaseDeps{ChunkNotes: store}, gitrepo.Part{Root: "/repo"}, "v1.4.0", body, "GitHub release")
+	move, _ := healMove(ReleaseDeps{ChunkNotes: store}, gitrepo.Part{Root: "/repo"}, "v1.4.0", body, "GitHub release", "")
 
 	healed := filepath.Join(filepath.Dir(parts), "v1.4.0.heal.md")
 	if want := "mint release regenerate v1.4.0 --target release --notes-file " + healed; move.Command != want {

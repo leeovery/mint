@@ -74,6 +74,9 @@ func TestParseRegenerateFlags_Part(t *testing.T) {
 			if got.Part != "x" || got.Version != tc.wantVersion || got.All != tc.wantAll || got.Target != tc.wantTarget {
 				t.Errorf("parseRegenerateFlags(%q) = %+v, want Part x, Version %q, All %v, Target %v", tc.args, got, tc.wantVersion, tc.wantAll, tc.wantTarget)
 			}
+			if run := regenerateRunFlags(got); run.PartFlag != "x" {
+				t.Errorf("regenerateRunFlags(%q).PartFlag = %q, want x, as given, for the commands the run prints", tc.args, run.PartFlag)
+			}
 		})
 	}
 }

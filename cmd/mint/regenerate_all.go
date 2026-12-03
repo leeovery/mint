@@ -76,6 +76,7 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 		ChangelogEnabled: cfg.Release.Changelog,
 		Project:          engine.ProjectName(part),
 		Part:             part,
+		PartFlag:         req.Part,
 		Prepare:          prepare,
 	})
 	if unreadable != nil {

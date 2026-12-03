@@ -46,7 +46,7 @@ func bindPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg c
 	switch {
 	case errors.As(err, &refusal):
 		surfaceStageFailure(p, stagePreflight, err)
-		p.NextMoves(previewAgainMoves(releaseRerun(opts)))
+		p.NextMoves(previewAgainMoves(releaseRerun(opts, part)))
 		return nil, abort(err)
 	case err != nil:
 		return nil, surface(p, stagePreflight, err)

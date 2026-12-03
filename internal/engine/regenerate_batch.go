@@ -58,6 +58,9 @@ type BatchRegenerateRequest struct {
 	// version's tag, the clean-tree check covers its folder, and the run rebuilds its
 	// changelog and keeps its chunk notes as its own.
 	Part gitrepo.Part
+	// PartFlag is the --part folder as given, "" where none was: the commands the run
+	// prints carry it (partArg).
+	PartFlag string
 	// Project is the project name shown in each version's start-of-run header.
 	Project string
 	// TagPrefix is the configured tag prefix, used to derive each version's bare x.y.z
@@ -140,15 +143,17 @@ func RegenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 
 // RegenerateAllRunRequest carries a --all backfill's inputs ahead of its questions:
 // the source and target given or to ask, whether the changelog is on, the project,
-// the part released (required, as a batch's Part), and Prepare, which resolves, once
-// both are answered, the batch to run, which runs on Part whatever Part it holds, and
-// the provider driver that writes its releases (nil where none resolved).
+// the part released (required, as a batch's Part) and the --part it was given by, and
+// Prepare, which resolves, once both are answered, the batch to run, which runs on
+// Part and PartFlag whatever it holds, and the provider driver that writes its
+// releases (nil where none resolved).
 type RegenerateAllRunRequest struct {
 	Source           OptionalRegenerateSource
 	Target           OptionalRegenerateTarget
 	ChangelogEnabled bool
 	Project          string
 	Part             gitrepo.Part
+	PartFlag         string
 	Prepare          func(ctx context.Context, source RegenerateSource, target RegenerateTarget) (BatchRegenerateRequest, publish.Publisher, error)
 }
 
@@ -173,7 +178,7 @@ func regenerateAllRun(ctx context.Context, deps ReleaseDeps, req RegenerateAllRu
 	if err != nil {
 		return err
 	}
-	batch.Part = req.Part
+	batch.Part, batch.PartFlag = req.Part, req.PartFlag
 	return regenerateAllValidated(ctx, deps, publisher, batch, req.ChangelogEnabled)
 }
 
@@ -440,14 +445,14 @@ func (s skippedVersion) cause() string {
 	return s.Reason + "; " + s.SavedNotes
 }
 
-// savedNotesPointer names the chunk notes failure saved and the regenerate of version
-// to target that puts them on it, or "" when failure saved none.
-func savedNotesPointer(failure error, version string, target RegenerateTarget) string {
+// savedNotesPointer names the chunk notes failure saved and again, the version's
+// regenerate, that puts them on it, or "" when failure saved none.
+func savedNotesPointer(failure error, again rerun) string {
 	saved := notes.SavedChunkNotesPath(failure)
 	if saved == "" {
 		return ""
 	}
-	return "part notes saved to " + saved + " — tidy them and put them on it with " + notesFileCommand(regenerateRerun(version, target).command, saved)
+	return "part notes saved to " + saved + " — tidy them and put them on it with " + notesFileCommand(again.command, saved)
 }
 
 // processOneVersion runs the per-version batch step for one resolved version: it opens
@@ -520,7 +525,7 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 			return RegeneratedVersion{}, nil, failVersion(p, node, stageNotes, err)
 		}
 		reason, output := notesSkipCause(err)
-		skip := skippedVersion{Tag: res.Tag, Reason: reason, SavedNotes: savedNotesPointer(err, versionKey, req.Target), saved: notes.SavedChunkNotesPath(err)}
+		skip := skippedVersion{Tag: res.Tag, Reason: reason, SavedNotes: savedNotesPointer(err, regenerateRerun(versionKey, req.Target, partArg(req.PartFlag, req.Part))), saved: notes.SavedChunkNotesPath(err)}
 		processed, recorded, skipErr := reportSkip(p, req, node, skip, output)
 		chunkNotes.warnUnsaved(p)
 		return processed, recorded, skipErr
@@ -696,21 +701,21 @@ func reportSkip(p presenter.Presenter, req BatchRegenerateRequest, node *blockin
 		Elapsed: node.elapsed(),
 		Output:  output,
 	})
-	p.NextMoves(presenter.NextMoves{Stage: skip.Tag, Quiet: true, Moves: []presenter.NextMove{skip.move(req.Source, req.Target)}})
+	p.NextMoves(presenter.NextMoves{Stage: skip.Tag, Quiet: true, Moves: []presenter.NextMove{skip.move(req.Source, req.Target, partArg(req.PartFlag, req.Part))}})
 	return RegeneratedVersion{}, &skip, nil
 }
 
 // move is the way to regenerate the skipped version again, from source to target as
 // the batch did: from the part notes it saved, from fresh notes where its source had
-// none, or the same again.
-func (s skippedVersion) move(source RegenerateSource, target RegenerateTarget) presenter.NextMove {
+// none, or the same again, each command carrying part, the run's partArg.
+func (s skippedVersion) move(source RegenerateSource, target RegenerateTarget, part string) presenter.NextMove {
 	switch {
 	case s.saved != "":
-		return notesFileMove(regenerateRerun(s.Tag, target), s.saved)
+		return notesFileMove(regenerateRerun(s.Tag, target, part), s.saved)
 	case s.bodiless:
-		return presenter.NextMove{Lead: s.Tag + " kept its old notes. To write them fresh:", Command: regenerateMoveCommand(s.Tag, RegenerateSourceFresh, target)}
+		return presenter.NextMove{Lead: s.Tag + " kept its old notes. To write them fresh:", Command: regenerateMoveCommand(s.Tag, RegenerateSourceFresh, target, part)}
 	}
-	return presenter.NextMove{Lead: s.Tag + " kept its old notes. To try it again:", Command: regenerateMoveCommand(s.Tag, source, target)}
+	return presenter.NextMove{Lead: s.Tag + " kept its old notes. To try it again:", Command: regenerateMoveCommand(s.Tag, source, target, part)}
 }
 
 // batchSummary computes the end-of-run Summary the presenter renders VERBATIM: the
@@ -750,6 +755,7 @@ func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRe
 		VersionKey:  versionKey,
 		Body:        body,
 		Regenerator: batchRegenerator(req.ProduceRegenerator, req.Source, res, chunkNotes.regenRun(regens)),
+		partArg:     partArg(req.PartFlag, req.Part),
 		regens:      regens,
 		chunkNotes:  chunkNotes,
 		node:        res.Tag,

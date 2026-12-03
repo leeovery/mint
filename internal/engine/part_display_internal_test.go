@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter/presentertest"
 )
@@ -40,7 +41,7 @@ func TestUnwind_InAPart_NamesThePartsConfigForTheAnswersItKept(t *testing.T) {
 func TestNotesFloorMoves_InAPart_SetOnNotesFailureInThePartsConfig(t *testing.T) {
 	t.Parallel()
 
-	moves := ReleaseDeps{}.notesFloorMoves(errors.New("notes failed"), config.Config{}, releaseRerun(ReleaseOptions{}), "", partDisplayFile)
+	moves := ReleaseDeps{}.notesFloorMoves(errors.New("notes failed"), config.Config{}, releaseRerun(ReleaseOptions{}, gitrepo.Part{Root: "/repo", Dir: "apps/v1"}), "", partDisplayFile)
 
 	want := "Ship that list whenever the AI fails, under [release] in " + partDisplayFile + ":"
 	for _, move := range moves.Moves {

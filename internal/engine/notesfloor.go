@@ -7,6 +7,7 @@ import (
 
 	"mint/internal/cmdline"
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/version"
@@ -69,25 +70,39 @@ func fallbackMove(configFile string) presenter.NextMove {
 	}
 }
 
-// regenerateNotesFloorMoves are the ways to put notes on version, already out, after an
-// unattended regenerate to target stopped at the floor on failure, then the moves that
-// clear failure's cause. Neither --no-ai nor on_notes_failure exists for a regenerate.
-func regenerateNotesFloorMoves(failure error, cfg config.Config, version string, target RegenerateTarget, savedNotes string) presenter.NextMoves {
-	moves := []presenter.NextMove{notesFileMove(regenerateRerun(version, target), savedNotes)}
+// regenerateNotesFloorMoves are the ways to put notes on a version already out after
+// an unattended regenerate stopped at the floor on failure, again being its regenerate
+// run again, then the moves that clear failure's cause. Neither --no-ai nor
+// on_notes_failure exists for a regenerate.
+func regenerateNotesFloorMoves(failure error, cfg config.Config, again rerun, savedNotes string) presenter.NextMoves {
+	moves := []presenter.NextMove{notesFileMove(again, savedNotes)}
 	return presenter.NextMoves{Stage: "notes", Moves: append(moves, causeMoves(failure, cfg)...)}
 }
 
 // rerun is a verb run again, as a next move names it: command carries the run's own
 // flags, so pasting it with only the move's change applied runs what the run was
-// running, the same version, branch, stash and dry run.
+// running, on the same part, the same version, branch, stash and dry run. part is the
+// run's partArg, which every other command the run prints carries too.
 type rerun struct {
-	verb, command string
+	verb, command, part string
 }
 
-// releaseRerun is mint release run again with the run's own flags: those of opts that
-// shape what it releases and from where. -y and --plain are how the run was attended
-// and printed, which the reader pasting the move decides afresh.
-func releaseRerun(opts ReleaseOptions) rerun {
+// partArg is the --part the commands a run prints carry, with its leading space: the
+// folder as given, relative to the caller's folder, where the reader pastes them, so
+// they find the run's part again. A run that found its part from the folder it ran in
+// needs none, pasted there, and neither does a run on the repo's root, a root shim's
+// --part ., which leaves a repo released whole printing what it always has.
+func partArg(given string, part gitrepo.Part) string {
+	if given == "" || part.IsRoot() {
+		return ""
+	}
+	return " --part " + cmdline.Quote(given)
+}
+
+// releaseRerun is mint release run again on part with the run's own flags: those of
+// opts that shape what it releases and from where. -y and --plain are how the run was
+// attended and printed, which the reader pasting the move decides afresh.
+func releaseRerun(opts ReleaseOptions, part gitrepo.Part) rerun {
 	command := "mint release" + versionFlags(opts)
 	for _, flag := range []struct {
 		set  bool
@@ -101,14 +116,15 @@ func releaseRerun(opts ReleaseOptions) rerun {
 			command += flag.name
 		}
 	}
-	return rerun{verb: "release", command: command}
+	arg := partArg(opts.Part, part)
+	return rerun{verb: "release", command: command + arg, part: arg}
 }
 
 // regenerateRerun is the regenerate of tag to target run again for a --notes-file
 // move, which takes the place of the run's source: --notes-file stands in for
-// --source, and is refused beside it.
-func regenerateRerun(tag string, target RegenerateTarget) rerun {
-	return rerun{verb: "regenerate", command: "mint release regenerate " + tag + " --target " + string(targetChoice(target))}
+// --source, and is refused beside it. part is the run's partArg.
+func regenerateRerun(tag string, target RegenerateTarget, part string) rerun {
+	return rerun{verb: "regenerate", command: "mint release regenerate " + tag + " --target " + string(targetChoice(target)) + part, part: part}
 }
 
 // versionFlags are the flags that pick opts' version, each with its leading space:
