@@ -9,11 +9,11 @@ import (
 	"mint/internal/runner"
 )
 
-// A part's pre_tag artifacts commit covers its folder alone: the probe and the stage
+// A releasable's pre_tag artifacts commit covers its folder alone: the probe and the stage
 // read only the folder, and the commit names the paths staged there, so a change the
-// user staged in another part stays staged and out of it. The notes file is left out
+// user staged in another releasable stays staged and out of it. The notes file is left out
 // beside the folder.
-func TestCommitDirtyTree_InAPart_CommitsOnlyThePathsStagedInIt(t *testing.T) {
+func TestCommitDirtyTree_InAReleasable_CommitsOnlyThePathsStagedInIt(t *testing.T) {
 	t.Parallel()
 
 	const dir = "/repo/root"
@@ -68,17 +68,17 @@ func TestCommitDirtyTree_InAPart_CommitsOnlyThePathsStagedInIt(t *testing.T) {
 	}
 }
 
-// With nothing staged in the part once its changes are added, no commit is made: an
-// empty pathspec list would commit the whole index, another part's staged changes
+// With nothing staged in the releasable once its changes are added, no commit is made: an
+// empty pathspec list would commit the whole index, another releasable's staged changes
 // with it.
-func TestCommitDirtyTree_InAPart_NothingStagedInIt_CommitsNothing(t *testing.T) {
+func TestCommitDirtyTree_InAReleasable_NothingStagedInIt_CommitsNothing(t *testing.T) {
 	t.Parallel()
 
 	r := runner.NewFakeRunner()
 	r.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: "?? apps/v1/vendor/\n"}}, // status --porcelain (dirty)
 		runner.ScriptedCall{}, // add -A
-		runner.ScriptedCall{}, // diff --cached --name-only (nothing staged in the part)
+		runner.ScriptedCall{}, // diff --cached --name-only (nothing staged in the releasable)
 	)
 
 	committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo", "subject", git.Scope{Dir: "apps/v1"})
@@ -93,10 +93,11 @@ func TestCommitDirtyTree_InAPart_NothingStagedInIt_CommitsNothing(t *testing.T) 
 	}
 }
 
-// A part's bookkeeping commit stages and commits the part's changelog and its version
-// file, each as a path from the repo root, in the repo at the root; a folder holding a
-// glob character is staged literally, matching that file alone, in a part or not.
-func TestCommitBookkeeping_RecordsThePartsFilesEachExactly(t *testing.T) {
+// A releasable's bookkeeping commit stages and commits the releasable's changelog and its
+// version file, each as a path from the repo root, in the repo at the root; a folder
+// holding a glob character is staged literally, matching that file alone, in a releasable
+// or not.
+func TestCommitBookkeeping_RecordsTheReleasablesFilesEachExactly(t *testing.T) {
 	t.Parallel()
 
 	const root = "/repo/root"
@@ -136,8 +137,8 @@ func TestCommitBookkeeping_RecordsThePartsFilesEachExactly(t *testing.T) {
 			r := runner.NewFakeRunner()
 			r.Seed("git", runner.Result{}, nil)
 
-			part := gitrepo.Part{Root: root, Dir: tt.dir}
-			if err := record.CommitBookkeeping(t.Context(), mutator(r), part, "🌿", "apps/v1/v0.3.5", tt.versionFile, true, true, ""); err != nil {
+			releasable := gitrepo.Releasable{Root: root, Dir: tt.dir}
+			if err := record.CommitBookkeeping(t.Context(), mutator(r), releasable, "🌿", "apps/v1/v0.3.5", tt.versionFile, true, true, ""); err != nil {
 				t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 			}
 

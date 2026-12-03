@@ -63,24 +63,24 @@ type SelectState struct {
 
 // Selector is the SINGLE notes-path precedence decision point. It holds the
 // composed providers — the normal-path Generator, the Assembler (for the
-// degenerate-check diff and the no-AI and fallback bodies), and the part — and
+// degenerate-check diff and the no-AI and fallback bodies), and the releasable — and
 // COMPOSES them; it reimplements none of them. The interactive
 // review gate and the orchestrator invoke SelectBody as the one place that decides
 // which body a release gets.
 type Selector struct {
 	generator      *Generator
 	assembler      *Assembler
-	part           gitrepo.Part
+	releasable     gitrepo.Releasable
 	fallbackNotice func(failure error)
 	check          *ExclusionCheck
 }
 
-// NewSelector builds a Selector over the composed providers for part. The same
+// NewSelector builds a Selector over the composed providers for releasable. The same
 // Assembler the Generator wraps is passed in directly so the degenerate-check diff, the
 // AI path and the no-AI and fallback commit-subject bodies share one git seam and one
-// rename pass. Its prompt and context files are read from part's folder.
-func NewSelector(generator *Generator, assembler *Assembler, part gitrepo.Part) *Selector {
-	return &Selector{generator: generator, assembler: assembler, part: part}
+// rename pass. Its prompt and context files are read from releasable's folder.
+func NewSelector(generator *Generator, assembler *Assembler, releasable gitrepo.Releasable) *Selector {
+	return &Selector{generator: generator, assembler: assembler, releasable: releasable}
 }
 
 // WithFallbackNotice returns a copy of s that hands notice the failure each
@@ -200,7 +200,7 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 		return body, KindNoAI, CacheInputs{Diff: diff}, nil
 	}
 
-	instructions, err := ResolveInstructions(s.part, cfg.Release)
+	instructions, err := ResolveInstructions(s.releasable, cfg.Release)
 	if err != nil {
 		return "", KindNormalAI, CacheInputs{}, fmt.Errorf("resolving notes instructions for cache key: %w", err)
 	}

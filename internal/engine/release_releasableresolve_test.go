@@ -17,9 +17,9 @@ import (
 	"mint/internal/runner"
 )
 
-// partRepo is a repo root holding a .mint.toml at each folder files names, written with
-// its contents.
-func partRepo(t *testing.T, files map[string]string) string {
+// releasableRepo is a repo root holding a .mint.toml at each folder files names, written
+// with its contents.
+func releasableRepo(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
 	for dir, contents := range files {
@@ -32,21 +32,21 @@ func partRepo(t *testing.T, files map[string]string) string {
 	return root
 }
 
-// seedPartReads scripts part resolution's two reads for a run started at prefix, a
-// folder below root with its trailing slash as git prints it ("" for the root): the
-// root and prefix, then the repo's tracked .mint.toml files.
-func seedPartReads(f *runner.FakeRunner, root, prefix string, tracked ...string) {
+// seedReleasableReads scripts releasable resolution's two reads for a run started at
+// prefix, a folder below root with its trailing slash as git prints it ("" for the root):
+// the root and prefix, then the repo's tracked .mint.toml files.
+func seedReleasableReads(f *runner.FakeRunner, root, prefix string, tracked ...string) {
 	var listed strings.Builder
 	for _, file := range tracked {
 		listed.WriteString(file + "\x00")
 	}
-	f.SeedCall("git", partsRead(root), ScriptedOut(listed.String()))
+	f.SeedCall("git", releasablesRead(root), ScriptedOut(listed.String()))
 	f.SeedSequence("git", ScriptedOut(root+"\n"+prefix+"\n")) // rev-parse --show-toplevel --show-prefix
 }
 
-// A part that can't release is refused on the preflight node in the resolver's words,
+// A releasable that can't release is refused on the preflight node in the resolver's words,
 // before the config, the branch or any other git read.
-func TestRelease_ARefusedPart_FailsPreflightAfterTheTwoReads(t *testing.T) {
+func TestRelease_ARefusedReleasable_FailsPreflightAfterTheTwoReads(t *testing.T) {
 	t.Parallel()
 
 	const appPrefix = "[release]\ntag_prefix = \"app-v\"\n"
@@ -58,32 +58,32 @@ func TestRelease_ARefusedPart_FailsPreflightAfterTheTwoReads(t *testing.T) {
 		want    string
 	}{
 		{
-			name:    "the root of a repo with parts",
+			name:    "the root of a repo with releasables",
 			files:   map[string]string{"apps/v1": "", "pipeline": ""},
 			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
-			want:    "this repo releases in parts (apps/v1, pipeline): run mint in one of them, or pass --part",
+			want:    "the repo root doesn't release on its own here: its releasables are apps/v1, pipeline; run mint in one of them, or pass --releasable",
 		},
 		{
-			name:    "a part inside another",
+			name:    "a releasable inside another",
 			files:   map[string]string{"apps/v1": "", "apps/v1/inner": ""},
 			prefix:  "apps/v1/inner/",
 			tracked: []string{"apps/v1/.mint.toml", "apps/v1/inner/.mint.toml"},
-			want:    "part apps/v1/inner sits inside part apps/v1: a part can't hold another part",
+			want:    "releasable apps/v1/inner sits inside releasable apps/v1: a releasable can't hold another",
 		},
 		{
-			name:    "a tag prefix another part shares",
+			name:    "a tag prefix another releasable shares",
 			files:   map[string]string{"apps/v1": appPrefix, "apps/v2": appPrefix},
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/v1/.mint.toml", "apps/v2/.mint.toml"},
-			want:    `parts apps/v1 and apps/v2 share the tag prefix "app-v": give one its own [release].tag_prefix`,
+			want:    `releasables apps/v1 and apps/v2 share the tag prefix "app-v": give one its own [release].tag_prefix`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := partRepo(t, tc.files)
+			root := releasableRepo(t, tc.files)
 			f := runner.NewFakeRunner()
-			seedPartReads(f, root, tc.prefix, tc.tracked...)
+			seedReleasableReads(f, root, tc.prefix, tc.tracked...)
 			rec := &presentertest.RecordingPresenter{}
 
 			err := engine.Release(t.Context(), newDeps(rec, f), patchOptions())
@@ -97,7 +97,7 @@ func TestRelease_ARefusedPart_FailsPreflightAfterTheTwoReads(t *testing.T) {
 				t.Errorf("commands ran = %q, want only the root reads %q", got, rootReadLines(root))
 			}
 			if countKind(rec, presentertest.KindRunStarted) != 0 {
-				t.Error("a refused part drew the run's header")
+				t.Error("a refused releasable drew the run's header")
 			}
 		})
 	}
@@ -107,14 +107,14 @@ func sameFailureLine(a, b presenter.StageFailure) bool {
 	return a.Name == b.Name && a.Key == b.Key && a.Message == b.Message
 }
 
-// A run inside a part reads the part's own .mint.toml: its default tag prefix, the
-// folder plus /v, picks the part's tags out of the repo's listing.
-func TestRelease_InsideAPart_ItsDefaultTagPrefixPicksItsTags(t *testing.T) {
+// A run inside a releasable reads the releasable's own .mint.toml: its default tag
+// prefix, the folder plus /v, picks the releasable's tags out of the repo's listing.
+func TestRelease_InsideAReleasable_ItsDefaultTagPrefixPicksItsTags(t *testing.T) {
 	t.Parallel()
 
-	root := partRepo(t, map[string]string{"apps/v1": "", "apps/v2": ""})
+	root := releasableRepo(t, map[string]string{"apps/v1": "", "apps/v2": ""})
 	f := runner.NewFakeRunner()
-	seedPartReads(f, root, "apps/v1/", "apps/v1/.mint.toml", "apps/v2/.mint.toml")
+	seedReleasableReads(f, root, "apps/v1/", "apps/v1/.mint.toml", "apps/v2/.mint.toml")
 	f.SeedSequence("git",
 		ScriptedOut("origin/main"),                              // symbolic-ref --short origin/HEAD
 		ScriptedOut("v9.9.9\napps/v1/v0.3.4\napps/v2/v5.0.0\n"), // tag --list
@@ -136,7 +136,7 @@ func TestRelease_InsideAPart_ItsDefaultTagPrefixPicksItsTags(t *testing.T) {
 		}
 	}
 	if !slices.Equal(started, []string{"0.3.5"}) {
-		t.Errorf("run started at versions %q, want [0.3.5], the part's next", started)
+		t.Errorf("run started at versions %q, want [0.3.5], the releasable's next", started)
 	}
 	if got, want := succeededDetail(rec, "version"), "apps/v1/v0.3.5 (patch bump)"; got != want {
 		t.Errorf("version detail = %q, want %q", got, want)
@@ -153,18 +153,18 @@ func succeededDetail(rec *presentertest.RecordingPresenter, name string) string 
 	return ""
 }
 
-// partCommitConfig is a part's .mint.toml with a [commit] table, which only the root's
-// file may hold.
-const partCommitConfig = "[commit]\nai_command = \"claude -p\"\n"
+// releasableCommitConfig is a releasable's .mint.toml with a [commit] table, which only
+// the root's file may hold.
+const releasableCommitConfig = "[commit]\nai_command = \"claude -p\"\n"
 
-// A [commit] table in a part's .mint.toml fails the run as config, naming the part's
-// file, before any read past part resolution.
-func TestRelease_InsideAPart_ACommitTableFailsAsConfig(t *testing.T) {
+// A [commit] table in a releasable's .mint.toml fails the run as config, naming the
+// releasable's file, before any read past releasable resolution.
+func TestRelease_InsideAReleasable_ACommitTableFailsAsConfig(t *testing.T) {
 	t.Parallel()
 
-	root := partRepo(t, map[string]string{"apps/v1": partCommitConfig})
+	root := releasableRepo(t, map[string]string{"apps/v1": releasableCommitConfig})
 	f := runner.NewFakeRunner()
-	seedPartReads(f, root, "apps/v1/", "apps/v1/.mint.toml")
+	seedReleasableReads(f, root, "apps/v1/", "apps/v1/.mint.toml")
 	rec := &presentertest.RecordingPresenter{}
 
 	err := engine.Release(t.Context(), newDeps(rec, f), patchOptions())
@@ -173,7 +173,7 @@ func TestRelease_InsideAPart_ACommitTableFailsAsConfig(t *testing.T) {
 	want := []presenter.StageFailure{{
 		Name:    "config",
 		Key:     "config",
-		Message: "invalid apps/v1/.mint.toml: [commit] is not valid in a part — commits cover the whole repo and read only the root's .mint.toml",
+		Message: "invalid apps/v1/.mint.toml: [commit] is not valid in a releasable — commits cover the whole repo and read only the root's .mint.toml",
 	}}
 	if got := failedStages(rec); !slices.EqualFunc(got, want, sameFailureLine) {
 		t.Errorf("failed stages = %+v, want %+v", got, want)
@@ -183,10 +183,10 @@ func TestRelease_InsideAPart_ACommitTableFailsAsConfig(t *testing.T) {
 	}
 }
 
-// A dry run inside a part clears the part's last preview once the part is located,
-// before any later step can fail: one that fails as config leaves none, and so does a
-// part its checks refuse.
-func TestRelease_DryRunInsideAPart_ClearsThePreviewOnceThePartIsLocated(t *testing.T) {
+// A dry run inside a releasable clears the releasable's last preview once the releasable
+// is located, before any later step can fail: one that fails as config leaves none, and
+// so does a releasable its checks refuse.
+func TestRelease_DryRunInsideAReleasable_ClearsThePreviewOnceTheReleasableIsLocated(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -196,13 +196,13 @@ func TestRelease_DryRunInsideAPart_ClearsThePreviewOnceThePartIsLocated(t *testi
 		tracked []string
 	}{
 		{
-			name:    "a part that resolves, then fails as config",
-			files:   map[string]string{"apps/v1": partCommitConfig},
+			name:    "a releasable that resolves, then fails as config",
+			files:   map[string]string{"apps/v1": releasableCommitConfig},
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/v1/.mint.toml"},
 		},
 		{
-			name:    "a part refused",
+			name:    "a releasable refused",
 			files:   map[string]string{"apps/v1": "", "apps/v1/inner": ""},
 			prefix:  "apps/v1/inner/",
 			tracked: []string{"apps/v1/.mint.toml", "apps/v1/inner/.mint.toml"},
@@ -211,16 +211,16 @@ func TestRelease_DryRunInsideAPart_ClearsThePreviewOnceThePartIsLocated(t *testi
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := partRepo(t, tc.files)
-			// The preview is the part's own.
-			part := gitrepo.Part{Root: root, Dir: strings.TrimSuffix(tc.prefix, "/")}
+			root := releasableRepo(t, tc.files)
+			// The preview is the releasable's own.
+			releasable := gitrepo.Releasable{Root: root, Dir: strings.TrimSuffix(tc.prefix, "/")}
 			store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 			last := notescache.Preview{Body: "## the last preview\n", Kind: notes.KindNoAI, Version: "0.3.5"}
-			if err := store.WritePreview(part, last, "", ""); err != nil {
+			if err := store.WritePreview(releasable, last, "", ""); err != nil {
 				t.Fatalf("writing the last preview: %v", err)
 			}
 			f := runner.NewFakeRunner()
-			seedPartReads(f, root, tc.prefix, tc.tracked...)
+			seedReleasableReads(f, root, tc.prefix, tc.tracked...)
 			rec := &presentertest.RecordingPresenter{}
 			deps := newDeps(rec, f)
 			deps.NoteCache = store
@@ -231,7 +231,7 @@ func TestRelease_DryRunInsideAPart_ClearsThePreviewOnceThePartIsLocated(t *testi
 				t.Fatal("the dry run returned nil, want it to fail")
 			}
 
-			_, found, err := store.ReadPreview(part)
+			_, found, err := store.ReadPreview(releasable)
 			if err != nil {
 				t.Fatalf("reading the preview: %v", err)
 			}

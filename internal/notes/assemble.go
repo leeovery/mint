@@ -86,25 +86,26 @@ type ExcludeConfig struct {
 }
 
 // Assembler builds the release diff context through the CommandRunner seam. It
-// holds the rename pass its reads of a part share, so it is not safe for concurrent
+// holds the rename pass its reads of a releasable share, so it is not safe for concurrent
 // use; no notes read runs concurrently.
 type Assembler struct {
-	runner  runner.CommandRunner
-	part    gitrepo.Part
-	exclude ExcludeConfig
-	renames *renamePass
+	runner     runner.CommandRunner
+	releasable gitrepo.Releasable
+	exclude    ExcludeConfig
+	renames    *renamePass
 }
 
-// NewAssembler builds an Assembler over r reading part with the consolidated
+// NewAssembler builds an Assembler over r reading releasable with the consolidated
 // ExcludeConfig. The runner is injected for the same seam-testability reason as the
-// sibling engine packages. Every diff and Change Map read runs at part's repo root,
+// sibling engine packages. Every diff and Change Map read runs at releasable's repo root,
 // through the paths the selection reads: for a repo released whole git reads their
-// `-- .` and `:(exclude)` pathspecs cwd-relative, and for a part they are root-anchored.
-// exclude carries the diff_exclude globs and the version_file strategy inputs, all
-// relative to part's folder and excluded ON TOP OF the built-in always-excludes. A zero
-// ExcludeConfig (no globs, no version_file) excludes the built-ins alone.
-func NewAssembler(r runner.CommandRunner, part gitrepo.Part, exclude ExcludeConfig) *Assembler {
-	return &Assembler{runner: r, part: part, exclude: exclude, renames: &renamePass{runner: r, part: part}}
+// `-- .` and `:(exclude)` pathspecs cwd-relative, and for a releasable they are
+// root-anchored. exclude carries the diff_exclude globs and the version_file strategy
+// inputs, all relative to releasable's folder and excluded ON TOP OF the built-in
+// always-excludes. A zero ExcludeConfig (no globs, no version_file) excludes the
+// built-ins alone.
+func NewAssembler(r runner.CommandRunner, releasable gitrepo.Releasable, exclude ExcludeConfig) *Assembler {
+	return &Assembler{runner: r, releasable: releasable, exclude: exclude, renames: &renamePass{runner: r, releasable: releasable}}
 }
 
 // Exclude adds globs to those a leaves out of every later diff and Change Map.
@@ -114,7 +115,7 @@ func (a *Assembler) Exclude(globs ...string) {
 
 // excludePathspecs returns the ordered :(exclude) pathspec arguments shared by the
 // diff and Change Map git calls — the UNION of the exclusion tiers, in the root's form,
-// which the selection anchors at a part's folder. git
+// which the selection anchors at a releasable's folder. git
 // interprets each glob as a pathspec pattern, so a glob matching nothing is harmless
 // and a force-added tracked file matching a glob is
 // excluded by git like any other path. A version_file ALSO listed in Globs is excluded
@@ -155,7 +156,7 @@ func forwardRange(lastTag string) string {
 // diff tool (diff.external) from rewriting the "diff --git a/P b/P" headers the
 // chunker and the exclusion check read.
 // It runs at the repo root, so `-- .` covers the whole tree and git reads every
-// :(exclude) glob root-relative; a part's diff reads its folder followed through
+// :(exclude) glob root-relative; a releasable's diff reads its folder followed through
 // renames, the globs anchored at the folder (selection). GIT performs every exclusion
 // via the :(exclude) pathspecs. The returned text is git's stdout verbatim — whatever
 // git emits flows through unfiltered. A consequence: a gitignored-but-force-added file
@@ -196,7 +197,7 @@ func (a *Assembler) AssembleRange(ctx context.Context, diffRange string) (string
 		return "", fmt.Errorf("assembling release diff for %s: %w", diffRange, err)
 	}
 	args := append([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, read...)
-	res, err := a.runner.RunInDir(ctx, a.part.Root, nil, "git", args...)
+	res, err := a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", args...)
 	if err != nil {
 		return "", fmt.Errorf("assembling release diff for %s: %w", diffRange, err)
 	}
@@ -204,8 +205,8 @@ func (a *Assembler) AssembleRange(ctx context.Context, diffRange string) (string
 	return res.Stdout, nil
 }
 
-// selection is what a's reads of a range read: its part less its exclusions as they
+// selection is what a's reads of a range read: its releasable less its exclusions as they
 // stand, Exclude answers included.
 func (a *Assembler) selection() selection {
-	return selection{part: a.part, excludes: a.excludePathspecs(), renames: a.renames}
+	return selection{releasable: a.releasable, excludes: a.excludePathspecs(), renames: a.renames}
 }

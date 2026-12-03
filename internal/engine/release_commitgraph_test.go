@@ -202,7 +202,7 @@ func TestCommitGraph_OnlyHook_OneArtifactCommitThenTagAtHEAD(t *testing.T) {
 	// After startingHEAD: status (dirty) → add -A → artifact commit → [no bookkeeping
 	// staging/commit: changelog disabled, no version file] → gh auth → tag → push.
 	seedProvider(f)
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),             // rev-parse --show-toplevel
 		ScriptedOut("origin/main"),    // symbolic-ref --short origin/HEAD
@@ -274,7 +274,7 @@ func TestCommitGraph_Neither_ZeroCommitsThenTagAtExistingHEAD(t *testing.T) {
 	f := runner.NewFakeRunner()
 	// The spine jumps from the startingHEAD capture straight to the tag + push.
 	seedProvider(f)
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

@@ -10,8 +10,8 @@ import (
 	"mint/internal/config"
 )
 
-// writePartConfig writes body to {root}/{dir}/.mint.toml, making the folder.
-func writePartConfig(t *testing.T, root, dir, body string) {
+// writeReleasableConfig writes body to {root}/{dir}/.mint.toml, making the folder.
+func writeReleasableConfig(t *testing.T, root, dir, body string) {
 	t.Helper()
 	folder := filepath.Join(root, filepath.FromSlash(dir))
 	if err := os.MkdirAll(folder, 0o755); err != nil {
@@ -72,7 +72,7 @@ func TestLoad_TheRootKeepsItsRules(t *testing.T) {
 	}
 }
 
-func TestLoadPart_TagPrefix(t *testing.T) {
+func TestLoadReleasable_TagPrefix(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -80,8 +80,8 @@ func TestLoadPart_TagPrefix(t *testing.T) {
 		body *string
 		want string
 	}{
-		{"an absent file takes the part default", nil, "apps/v1/v"},
-		{"an unset key takes the part default", ptr("[release]\npublish = false\n"), "apps/v1/v"},
+		{"an absent file takes the releasable default", nil, "apps/v1/v"},
+		{"an unset key takes the releasable default", ptr("[release]\npublish = false\n"), "apps/v1/v"},
 		{"an explicit v stays v", ptr("[release]\ntag_prefix = \"v\"\n"), "v"},
 		{"an explicit empty prefix stays empty", ptr("[release]\ntag_prefix = \"\"\n"), ""},
 		{"an explicit prefix is used", ptr("[release]\ntag_prefix = \"ferry-ios-v\"\n"), "ferry-ios-v"},
@@ -93,12 +93,12 @@ func TestLoadPart_TagPrefix(t *testing.T) {
 
 			root := t.TempDir()
 			if tc.body != nil {
-				writePartConfig(t, root, "apps/v1", *tc.body)
+				writeReleasableConfig(t, root, "apps/v1", *tc.body)
 			}
 
-			cfg, err := config.LoadPart(root, "apps/v1")
+			cfg, err := config.LoadReleasable(root, "apps/v1")
 			if err != nil {
-				t.Fatalf("LoadPart returned unexpected error: %v", err)
+				t.Fatalf("LoadReleasable returned unexpected error: %v", err)
 			}
 			if cfg.Release.TagPrefix != tc.want {
 				t.Errorf("TagPrefix = %q, want %q", cfg.Release.TagPrefix, tc.want)
@@ -107,10 +107,10 @@ func TestLoadPart_TagPrefix(t *testing.T) {
 	}
 }
 
-func TestLoadPart_Refusals(t *testing.T) {
+func TestLoadReleasable_Refusals(t *testing.T) {
 	t.Parallel()
 
-	const commitMsg = "invalid apps/v1/.mint.toml: [commit] is not valid in a part — commits cover the whole repo and read only the root's .mint.toml"
+	const commitMsg = "invalid apps/v1/.mint.toml: [commit] is not valid in a releasable — commits cover the whole repo and read only the root's .mint.toml"
 	tests := []struct {
 		name string
 		body string
@@ -123,7 +123,7 @@ func TestLoadPart_Refusals(t *testing.T) {
 		{"a commit table is refused before its bad ai_command", "[commit]\nai_command = \"'\"\n", commitMsg},
 		{
 			"a backslashed path that climbs out", "[release]\nversion_file = \"..\\\\VERSION\"\n",
-			`invalid apps/v1/.mint.toml: release.version_file "..\\VERSION" must be relative to the part's folder and stay inside it`,
+			`invalid apps/v1/.mint.toml: release.version_file "..\\VERSION" must be relative to the releasable's folder and stay inside it`,
 		},
 		{
 			"an explicit prefix no tag can carry", "[release]\ntag_prefix = \"ios app/v\"\n",
@@ -131,54 +131,54 @@ func TestLoadPart_Refusals(t *testing.T) {
 		},
 		{
 			"a version file that climbs out", "[release]\nversion_file = \"../VERSION\"\n",
-			`invalid apps/v1/.mint.toml: release.version_file "../VERSION" must be relative to the part's folder and stay inside it`,
+			`invalid apps/v1/.mint.toml: release.version_file "../VERSION" must be relative to the releasable's folder and stay inside it`,
 		},
 		{
 			"an absolute version file", "[release]\nversion_file = \"/etc/VERSION\"\n",
-			`invalid apps/v1/.mint.toml: release.version_file "/etc/VERSION" must be relative to the part's folder and stay inside it`,
+			`invalid apps/v1/.mint.toml: release.version_file "/etc/VERSION" must be relative to the releasable's folder and stay inside it`,
 		},
 		{
 			"a prompt with a .. segment inside it", "[release]\nprompt = \"docs/../../p.md\"\n",
-			`invalid apps/v1/.mint.toml: release.prompt "docs/../../p.md" must be relative to the part's folder and stay inside it`,
+			`invalid apps/v1/.mint.toml: release.prompt "docs/../../p.md" must be relative to the releasable's folder and stay inside it`,
 		},
 		{
 			"a shared diff_exclude entry that climbs out", "diff_exclude = [\"*.lock\", \"../shared/**\"]\n",
-			`invalid apps/v1/.mint.toml: diff_exclude "../shared/**" must be relative to the part's folder and stay inside it`,
+			`invalid apps/v1/.mint.toml: diff_exclude "../shared/**" must be relative to the releasable's folder and stay inside it`,
 		},
 		{
 			"an absolute release diff_exclude entry", "[release]\ndiff_exclude = [\"/vendor/**\"]\n",
-			`invalid apps/v1/.mint.toml: release.diff_exclude "/vendor/**" must be relative to the part's folder and stay inside it`,
+			`invalid apps/v1/.mint.toml: release.diff_exclude "/vendor/**" must be relative to the releasable's folder and stay inside it`,
 		},
 		{
 			"a release diff_keep entry that climbs out", "[release]\ndiff_keep = [\"..\"]\n",
-			`invalid apps/v1/.mint.toml: release.diff_keep ".." must be relative to the part's folder and stay inside it`,
+			`invalid apps/v1/.mint.toml: release.diff_keep ".." must be relative to the releasable's folder and stay inside it`,
 		},
 		{
 			"a version file written from the repo root", "[release]\nversion_file = \"apps/v1/Config/Ferry.xcconfig\"\n",
-			`invalid apps/v1/.mint.toml: release.version_file "apps/v1/Config/Ferry.xcconfig" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "Config/Ferry.xcconfig"?)`,
+			`invalid apps/v1/.mint.toml: release.version_file "apps/v1/Config/Ferry.xcconfig" starts with the releasable's own folder; paths here are relative to apps/v1 (did you mean "Config/Ferry.xcconfig"?)`,
 		},
 		{
 			"a prompt written from the repo root", "[release]\nprompt = \"apps/v1/prompt.md\"\n",
-			`invalid apps/v1/.mint.toml: release.prompt "apps/v1/prompt.md" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "prompt.md"?)`,
+			`invalid apps/v1/.mint.toml: release.prompt "apps/v1/prompt.md" starts with the releasable's own folder; paths here are relative to apps/v1 (did you mean "prompt.md"?)`,
 		},
 		{
 			"a shared diff_exclude entry written from the repo root", "diff_exclude = [\"*.lock\", \"apps/v1/docs/**\"]\n",
-			`invalid apps/v1/.mint.toml: diff_exclude "apps/v1/docs/**" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "docs/**"?)`,
+			`invalid apps/v1/.mint.toml: diff_exclude "apps/v1/docs/**" starts with the releasable's own folder; paths here are relative to apps/v1 (did you mean "docs/**"?)`,
 		},
 		{
 			"a release diff_exclude entry written from the repo root", "[release]\ndiff_exclude = [\"apps/v1/Generated/\"]\n",
-			`invalid apps/v1/.mint.toml: release.diff_exclude "apps/v1/Generated/" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "Generated/"?)`,
+			`invalid apps/v1/.mint.toml: release.diff_exclude "apps/v1/Generated/" starts with the releasable's own folder; paths here are relative to apps/v1 (did you mean "Generated/"?)`,
 		},
 		{
 			"a release diff_keep entry written from the repo root", "[release]\ndiff_keep = [\"apps/v1/docs/api/\"]\n",
-			`invalid apps/v1/.mint.toml: release.diff_keep "apps/v1/docs/api/" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "docs/api/"?)`,
+			`invalid apps/v1/.mint.toml: release.diff_keep "apps/v1/docs/api/" starts with the releasable's own folder; paths here are relative to apps/v1 (did you mean "docs/api/"?)`,
 		},
 		{
-			"a strict error names the part's file", "[release]\nnope = 1\n",
+			"a strict error names the releasable's file", "[release]\nnope = 1\n",
 			`invalid apps/v1/.mint.toml: unknown key "nope" in [release]`,
 		},
 		{
-			"a type error names the part's file", "[release]\npublish = \"yes\"\n",
+			"a type error names the releasable's file", "[release]\npublish = \"yes\"\n",
 			"invalid apps/v1/.mint.toml: publish must be a boolean",
 		},
 	}
@@ -187,11 +187,11 @@ func TestLoadPart_Refusals(t *testing.T) {
 			t.Parallel()
 
 			root := t.TempDir()
-			writePartConfig(t, root, "apps/v1", tc.body)
+			writeReleasableConfig(t, root, "apps/v1", tc.body)
 
-			_, err := config.LoadPart(root, "apps/v1")
+			_, err := config.LoadReleasable(root, "apps/v1")
 			if err == nil {
-				t.Fatalf("LoadPart returned nil error, want %q", tc.want)
+				t.Fatalf("LoadReleasable returned nil error, want %q", tc.want)
 			}
 			if err.Error() != tc.want {
 				t.Errorf("error = %q, want %q", err.Error(), tc.want)
@@ -200,7 +200,7 @@ func TestLoadPart_Refusals(t *testing.T) {
 	}
 }
 
-func TestLoadPart_TheDefaultPrefixMustFormATagName(t *testing.T) {
+func TestLoadReleasable_TheDefaultPrefixMustFormATagName(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -208,9 +208,9 @@ func TestLoadPart_TheDefaultPrefixMustFormATagName(t *testing.T) {
 		body *string
 		want string
 	}{
-		{"my app", ptr(""), `invalid my app/.mint.toml: the part's default tag prefix "my app/v" can't form a git tag name — set [release].tag_prefix`},
-		{".github/actions", ptr("[release]\npublish = false\n"), `invalid .github/actions/.mint.toml: the part's default tag prefix ".github/actions/v" can't form a git tag name — set [release].tag_prefix`},
-		{"my app", nil, `invalid my app/.mint.toml: the part's default tag prefix "my app/v" can't form a git tag name — set [release].tag_prefix`},
+		{"my app", ptr(""), `invalid my app/.mint.toml: the releasable's default tag prefix "my app/v" can't form a git tag name — set [release].tag_prefix`},
+		{".github/actions", ptr("[release]\npublish = false\n"), `invalid .github/actions/.mint.toml: the releasable's default tag prefix ".github/actions/v" can't form a git tag name — set [release].tag_prefix`},
+		{"my app", nil, `invalid my app/.mint.toml: the releasable's default tag prefix "my app/v" can't form a git tag name — set [release].tag_prefix`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.dir, func(t *testing.T) {
@@ -218,10 +218,10 @@ func TestLoadPart_TheDefaultPrefixMustFormATagName(t *testing.T) {
 
 			root := t.TempDir()
 			if tc.body != nil {
-				writePartConfig(t, root, tc.dir, *tc.body)
+				writeReleasableConfig(t, root, tc.dir, *tc.body)
 			}
 
-			_, err := config.LoadPart(root, tc.dir)
+			_, err := config.LoadReleasable(root, tc.dir)
 			if err == nil || err.Error() != tc.want {
 				t.Errorf("error = %v, want %q", err, tc.want)
 			}
@@ -229,13 +229,13 @@ func TestLoadPart_TheDefaultPrefixMustFormATagName(t *testing.T) {
 	}
 
 	root := t.TempDir()
-	writePartConfig(t, root, "my app", "[release]\ntag_prefix = \"my-app-v\"\n")
-	if cfg, err := config.LoadPart(root, "my app"); err != nil || cfg.Release.TagPrefix != "my-app-v" {
-		t.Errorf("LoadPart = %q, %v; want an explicit prefix to stand in for the default", cfg.Release.TagPrefix, err)
+	writeReleasableConfig(t, root, "my app", "[release]\ntag_prefix = \"my-app-v\"\n")
+	if cfg, err := config.LoadReleasable(root, "my app"); err != nil || cfg.Release.TagPrefix != "my-app-v" {
+		t.Errorf("LoadReleasable = %q, %v; want an explicit prefix to stand in for the default", cfg.Release.TagPrefix, err)
 	}
 }
 
-func TestLoadPart_TagNameRules(t *testing.T) {
+func TestLoadReleasable_TagNameRules(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -269,9 +269,9 @@ func TestLoadPart_TagNameRules(t *testing.T) {
 			t.Parallel()
 
 			root := t.TempDir()
-			writePartConfig(t, root, "apps/v1", "[release]\ntag_prefix = \""+escapeTOML(tc.prefix)+"\"\n")
+			writeReleasableConfig(t, root, "apps/v1", "[release]\ntag_prefix = \""+escapeTOML(tc.prefix)+"\"\n")
 
-			_, err := config.LoadPart(root, "apps/v1")
+			_, err := config.LoadReleasable(root, "apps/v1")
 			if valid := err == nil; valid != tc.valid {
 				t.Errorf("tag_prefix %q: err = %v, want valid %v", tc.prefix, err, tc.valid)
 			}
@@ -296,11 +296,11 @@ func escapeTOML(s string) string {
 	return b.String()
 }
 
-func TestLoadPart_PathsInsideThePartLoad(t *testing.T) {
+func TestLoadReleasable_PathsInsideTheReleasableLoad(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	writePartConfig(t, root, "apps/v1", `diff_exclude = ["**/*.snap"]
+	writeReleasableConfig(t, root, "apps/v1", `diff_exclude = ["**/*.snap"]
 [release]
 version_file = "Config/VERSION"
 prompt = "./notes-prompt.md"
@@ -309,9 +309,9 @@ diff_exclude = ["Generated/**"]
 diff_keep = ["Generated/Keep.swift"]
 `)
 
-	cfg, err := config.LoadPart(root, "apps/v1")
+	cfg, err := config.LoadReleasable(root, "apps/v1")
 	if err != nil {
-		t.Fatalf("LoadPart returned unexpected error: %v", err)
+		t.Fatalf("LoadReleasable returned unexpected error: %v", err)
 	}
 	if cfg.Release.VersionFile != "Config/VERSION" || cfg.Release.Prompt != "./notes-prompt.md" {
 		t.Errorf("paths = %q, %q; want them carried verbatim", cfg.Release.VersionFile, cfg.Release.Prompt)
@@ -322,9 +322,9 @@ diff_keep = ["Generated/Keep.swift"]
 }
 
 // A [release].context written from the repo root is refused where it names a file
-// there, which it would otherwise miss, being read relative to the part, and ship as
+// there, which it would otherwise miss, being read relative to the releasable, and ship as
 // its literal path; one that names no file is the literal text it always may be.
-func TestLoadPart_AContextWrittenFromTheRoot(t *testing.T) {
+func TestLoadReleasable_AContextWrittenFromTheRoot(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -332,7 +332,7 @@ func TestLoadPart_AContextWrittenFromTheRoot(t *testing.T) {
 	}{
 		{
 			name: "names a file", context: "apps/v1/notes-context.md",
-			want: `invalid apps/v1/.mint.toml: release.context "apps/v1/notes-context.md" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "notes-context.md"?)`,
+			want: `invalid apps/v1/.mint.toml: release.context "apps/v1/notes-context.md" starts with the releasable's own folder; paths here are relative to apps/v1 (did you mean "notes-context.md"?)`,
 		},
 		{name: "names a folder", context: "apps/v1/Sources"},
 		{name: "names nothing", context: "apps/v1/ is the iOS app"},
@@ -341,7 +341,7 @@ func TestLoadPart_AContextWrittenFromTheRoot(t *testing.T) {
 			t.Parallel()
 
 			root := t.TempDir()
-			writePartConfig(t, root, "apps/v1", fmt.Sprintf("[release]\ncontext = %q\n", tc.context))
+			writeReleasableConfig(t, root, "apps/v1", fmt.Sprintf("[release]\ncontext = %q\n", tc.context))
 			if err := os.WriteFile(filepath.Join(root, "apps", "v1", "notes-context.md"), []byte("Write for iOS users.\n"), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -349,10 +349,10 @@ func TestLoadPart_AContextWrittenFromTheRoot(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			_, err := config.LoadPart(root, "apps/v1")
+			_, err := config.LoadReleasable(root, "apps/v1")
 			if tc.want == "" {
 				if err != nil {
-					t.Errorf("LoadPart returned unexpected error: %v", err)
+					t.Errorf("LoadReleasable returned unexpected error: %v", err)
 				}
 				return
 			}
@@ -363,20 +363,20 @@ func TestLoadPart_AContextWrittenFromTheRoot(t *testing.T) {
 	}
 }
 
-// Only the part's folder and a slash open a path written from the root: a folder that
-// merely starts with the same letters is the part's own.
-func TestLoadPart_AFolderNamedLikeThePartsLoads(t *testing.T) {
+// Only the releasable's folder and a slash open a path written from the root: a folder that
+// merely starts with the same letters is the releasable's own.
+func TestLoadReleasable_AFolderNamedLikeTheReleasablesLoads(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	writePartConfig(t, root, "apps/v1", "[release]\nversion_file = \"apps/v10/VERSION\"\ndiff_exclude = [\"apps/v1*\"]\n")
+	writeReleasableConfig(t, root, "apps/v1", "[release]\nversion_file = \"apps/v10/VERSION\"\ndiff_exclude = [\"apps/v1*\"]\n")
 
-	if _, err := config.LoadPart(root, "apps/v1"); err != nil {
-		t.Errorf("LoadPart returned unexpected error: %v", err)
+	if _, err := config.LoadReleasable(root, "apps/v1"); err != nil {
+		t.Errorf("LoadReleasable returned unexpected error: %v", err)
 	}
 }
 
-func TestPartTagPrefix(t *testing.T) {
+func TestReleasableTagPrefix(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -387,7 +387,7 @@ func TestPartTagPrefix(t *testing.T) {
 		wantOK bool
 	}{
 		{"an explicit prefix", "pipeline", ptr("[release]\ntag_prefix = \"pipe-v\"\n"), "pipe-v", true},
-		{"an unset key takes the part default", "pipeline", ptr("[release]\npublish = false\n"), "pipeline/v", true},
+		{"an unset key takes the releasable default", "pipeline", ptr("[release]\npublish = false\n"), "pipeline/v", true},
 		{"the root's default is v", "", ptr(""), "v", true},
 		{"keys a strict load refuses are not read", "pipeline", ptr("[commit]\nnope = 1\n[release]\ntag_prefix = \"pipe-v\"\nbogus = true\n"), "pipe-v", true},
 		{"a missing file is skipped", "pipeline", nil, "", false},
@@ -400,12 +400,12 @@ func TestPartTagPrefix(t *testing.T) {
 
 			root := t.TempDir()
 			if tc.body != nil {
-				writePartConfig(t, root, tc.dir, *tc.body)
+				writeReleasableConfig(t, root, tc.dir, *tc.body)
 			}
 
-			got, ok := config.PartTagPrefix(root, tc.dir)
+			got, ok := config.ReleasableTagPrefix(root, tc.dir)
 			if got != tc.want || ok != tc.wantOK {
-				t.Errorf("PartTagPrefix = %q, %v; want %q, %v", got, ok, tc.want, tc.wantOK)
+				t.Errorf("ReleasableTagPrefix = %q, %v; want %q, %v", got, ok, tc.want, tc.wantOK)
 			}
 		})
 	}

@@ -1,5 +1,0 @@
-.mint.toml: created
-release: created
-init: WARN - apps/v1 is now a part: the repo root no longer releases on its own
---- stderr ---
-init: WARN - apps/v1 is now a part: the repo root no longer releases on its own

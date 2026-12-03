@@ -19,9 +19,9 @@ import (
 	"mint/internal/runner"
 )
 
-// writeParts lays out a repo root holding a .mint.toml, with the given body, in each of
-// the given slash folders ("" for the root).
-func writeParts(t *testing.T, files map[string]string) string {
+// writeReleasables lays out a repo root holding a .mint.toml, with the given body, in
+// each of the given slash folders ("" for the root).
+func writeReleasables(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
 	for dir, body := range files {
@@ -48,7 +48,7 @@ func lsFilesArgs(root string) []string {
 	return []string{"-C", root, "ls-files", "-z", "--", ":(top,glob)**/.mint.toml"}
 }
 
-func TestResolvePart(t *testing.T) {
+func TestResolveReleasable(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -62,7 +62,7 @@ func TestResolvePart(t *testing.T) {
 		wantMsg string
 	}{
 		{
-			name:  "a repo with no parts and no config releases whole",
+			name:  "a repo with no releasables and no config releases whole",
 			files: map[string]string{},
 			want:  "",
 		},
@@ -80,14 +80,14 @@ func TestResolvePart(t *testing.T) {
 			want:    "",
 		},
 		{
-			name:    "a part is found from its own folder",
+			name:    "a releasable is found from its own folder",
 			files:   map[string]string{"apps/v1": "", "pipeline": ""},
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
 			want:    "apps/v1",
 		},
 		{
-			name:    "a part is found from a folder inside it",
+			name:    "a releasable is found from a folder inside it",
 			files:   map[string]string{"apps/v1": "", "pipeline": ""},
 			prefix:  "apps/v1/Sources/App/",
 			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
@@ -119,67 +119,67 @@ func TestResolvePart(t *testing.T) {
 			want:    "apps/v1",
 		},
 		{
-			name:    "Ferry's layout releases a part beside a root config",
+			name:    "Ferry's layout releases a releasable beside a root config",
 			files:   map[string]string{"": "", "apps/v1": "", "pipeline": ""},
 			prefix:  "apps/v1/",
 			tracked: []string{".mint.toml", "apps/v1/.mint.toml", "pipeline/.mint.toml"},
 			want:    "apps/v1",
 		},
 		{
-			name:    "a single-level part beside a root config is not inside the root",
+			name:    "a single-level releasable beside a root config is not inside the root",
 			files:   map[string]string{"": "", "pipeline": ""},
 			prefix:  "pipeline/stages/",
 			tracked: []string{".mint.toml", "pipeline/.mint.toml"},
 			want:    "pipeline",
 		},
 		{
-			name:    "a part listed once per merge stage counts once",
+			name:    "a releasable listed once per merge stage counts once",
 			files:   map[string]string{"apps/v1": "", "pipeline": ""},
 			tracked: []string{"apps/v1/.mint.toml", "apps/v1/.mint.toml", "apps/v1/.mint.toml", "pipeline/.mint.toml"},
-			wantErr: gitrepo.RootWithPartsError{Parts: []string{"apps/v1", "pipeline"}},
-			wantMsg: "this repo releases in parts (apps/v1, pipeline): run mint in one of them, or pass --part",
+			wantErr: gitrepo.RootWithReleasablesError{Releasables: []string{"apps/v1", "pipeline"}},
+			wantMsg: "the repo root doesn't release on its own here: its releasables are apps/v1, pipeline; run mint in one of them, or pass --releasable",
 		},
 		{
-			name:    "the root refuses where the repo has parts and no root config",
+			name:    "the root refuses where the repo has releasables and no root config",
 			files:   map[string]string{"apps/v1": "", "pipeline": ""},
 			tracked: []string{"pipeline/.mint.toml", "apps/v1/.mint.toml"},
-			wantErr: gitrepo.RootWithPartsError{Parts: []string{"apps/v1", "pipeline"}},
-			wantMsg: "this repo releases in parts (apps/v1, pipeline): run mint in one of them, or pass --part",
+			wantErr: gitrepo.RootWithReleasablesError{Releasables: []string{"apps/v1", "pipeline"}},
+			wantMsg: "the repo root doesn't release on its own here: its releasables are apps/v1, pipeline; run mint in one of them, or pass --releasable",
 		},
 		{
-			name:    "the root refuses where the repo has parts beside a root config",
+			name:    "the root refuses where the repo has releasables beside a root config",
 			files:   map[string]string{"": "", "apps/v1": "", "pipeline": ""},
 			prefix:  "docs/",
 			tracked: []string{".mint.toml", "apps/v1/.mint.toml", "pipeline/.mint.toml"},
-			wantErr: gitrepo.RootWithPartsError{Parts: []string{"apps/v1", "pipeline"}},
-			wantMsg: "this repo releases in parts (apps/v1, pipeline): run mint in one of them, or pass --part",
+			wantErr: gitrepo.RootWithReleasablesError{Releasables: []string{"apps/v1", "pipeline"}},
+			wantMsg: "the repo root doesn't release on its own here: its releasables are apps/v1, pipeline; run mint in one of them, or pass --releasable",
 		},
 		{
-			name:    "a part with a tracked part above it refuses",
+			name:    "a releasable with a tracked releasable above it refuses",
 			files:   map[string]string{"apps": "", "apps/v1": ""},
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/.mint.toml", "apps/v1/.mint.toml"},
-			wantErr: gitrepo.NestedPartError{Outer: "apps", Inner: "apps/v1"},
-			wantMsg: "part apps/v1 sits inside part apps: a part can't hold another part",
+			wantErr: gitrepo.NestedReleasableError{Outer: "apps", Inner: "apps/v1"},
+			wantMsg: "releasable apps/v1 sits inside releasable apps: a releasable can't hold another",
 		},
 		{
-			name:    "a part with an untracked config above it refuses",
+			name:    "a releasable with an untracked config above it refuses",
 			files:   map[string]string{"apps": "", "apps/v1": ""},
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/v1/.mint.toml"},
-			wantErr: gitrepo.NestedPartError{Outer: "apps", Inner: "apps/v1"},
-			wantMsg: "part apps/v1 sits inside part apps: a part can't hold another part",
+			wantErr: gitrepo.NestedReleasableError{Outer: "apps", Inner: "apps/v1"},
+			wantMsg: "releasable apps/v1 sits inside releasable apps: a releasable can't hold another",
 		},
 		{
-			name:    "a part holding a tracked part below it refuses",
+			name:    "a releasable holding a tracked releasable below it refuses",
 			files:   map[string]string{"apps": "", "apps/v1": ""},
 			prefix:  "apps/",
 			tracked: []string{"apps/.mint.toml", "apps/v1/.mint.toml"},
-			wantErr: gitrepo.NestedPartError{Outer: "apps", Inner: "apps/v1"},
-			wantMsg: "part apps/v1 sits inside part apps: a part can't hold another part",
+			wantErr: gitrepo.NestedReleasableError{Outer: "apps", Inner: "apps/v1"},
+			wantMsg: "releasable apps/v1 sits inside releasable apps: a releasable can't hold another",
 		},
 		{
-			name:    "a folder sharing a part's name prefix is not inside it",
+			name:    "a folder sharing a releasable's name prefix is not inside it",
 			files:   map[string]string{"apps": "", "apps-legacy": ""},
 			prefix:  "apps/",
 			tracked: []string{"apps-legacy/.mint.toml", "apps/.mint.toml"},
@@ -193,19 +193,19 @@ func TestResolvePart(t *testing.T) {
 			},
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
-			wantErr: gitrepo.DuplicateTagPrefixError{Part: "apps/v1", Other: "pipeline", Prefix: "ferry-v"},
-			wantMsg: `parts apps/v1 and pipeline share the tag prefix "ferry-v": give one its own [release].tag_prefix`,
+			wantErr: gitrepo.DuplicateTagPrefixError{Releasable: "apps/v1", Other: "pipeline", Prefix: "ferry-v"},
+			wantMsg: `releasables apps/v1 and pipeline share the tag prefix "ferry-v": give one its own [release].tag_prefix`,
 		},
 		{
-			name: "another part's explicit prefix matching this part's default refuses",
+			name: "another releasable's explicit prefix matching this releasable's default refuses",
 			files: map[string]string{
 				"apps/v1":  "",
 				"pipeline": "[release]\ntag_prefix = \"apps/v1/v\"\n",
 			},
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
-			wantErr: gitrepo.DuplicateTagPrefixError{Part: "apps/v1", Other: "pipeline", Prefix: "apps/v1/v"},
-			wantMsg: `parts apps/v1 and pipeline share the tag prefix "apps/v1/v": give one its own [release].tag_prefix`,
+			wantErr: gitrepo.DuplicateTagPrefixError{Releasable: "apps/v1", Other: "pipeline", Prefix: "apps/v1/v"},
+			wantMsg: `releasables apps/v1 and pipeline share the tag prefix "apps/v1/v": give one its own [release].tag_prefix`,
 		},
 		{
 			name: "a prefix that extends another does not collide with it",
@@ -218,7 +218,7 @@ func TestResolvePart(t *testing.T) {
 			want:    "apps/v1",
 		},
 		{
-			name: "another part's unparseable config is skipped",
+			name: "another releasable's unparseable config is skipped",
 			files: map[string]string{
 				"apps/v1":  "",
 				"pipeline": "[release\ntag_prefix = \"apps/v1/v\"\n",
@@ -228,7 +228,7 @@ func TestResolvePart(t *testing.T) {
 			want:    "apps/v1",
 		},
 		{
-			name: "only this part's prefix is compared, never another pair",
+			name: "only this releasable's prefix is compared, never another pair",
 			files: map[string]string{
 				"apps/v1":  "",
 				"design":   "[release]\ntag_prefix = \"shared-v\"\n",
@@ -244,7 +244,7 @@ func TestResolvePart(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := writeParts(t, tc.files)
+			root := writeReleasables(t, tc.files)
 			start := ""
 			if tc.start != nil {
 				start = tc.start(root)
@@ -264,7 +264,7 @@ func TestResolvePart(t *testing.T) {
 			r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: listing}})
 			wantArgv = append(wantArgv, lsFilesArgs(root))
 
-			part, err := resolveAndCheck(t.Context(), r, start)
+			releasable, err := resolveAndCheck(t.Context(), r, start)
 
 			if tc.wantErr != nil {
 				if !reflect.DeepEqual(err, tc.wantErr) {
@@ -275,10 +275,10 @@ func TestResolvePart(t *testing.T) {
 				}
 			} else {
 				if err != nil {
-					t.Fatalf("ResolvePart returned unexpected error: %v", err)
+					t.Fatalf("ResolveReleasable returned unexpected error: %v", err)
 				}
-				if want := (gitrepo.Part{Root: root, Dir: tc.want}); part != want {
-					t.Errorf("part = %+v, want %+v", part, want)
+				if want := (gitrepo.Releasable{Root: root, Dir: tc.want}); releasable != want {
+					t.Errorf("releasable = %+v, want %+v", releasable, want)
 				}
 			}
 			assertArgv(t, r, wantArgv...)
@@ -286,47 +286,47 @@ func TestResolvePart(t *testing.T) {
 	}
 }
 
-// resolveAndCheck locates the part from start, then checks it can release, as a release
-// does.
-func resolveAndCheck(ctx context.Context, r runner.CommandRunner, start string) (gitrepo.Part, error) {
-	part, err := gitrepo.ResolvePart(ctx, r, start)
+// resolveAndCheck locates the releasable from start, then checks it can release, as a
+// release does.
+func resolveAndCheck(ctx context.Context, r runner.CommandRunner, start string) (gitrepo.Releasable, error) {
+	releasable, err := gitrepo.ResolveReleasable(ctx, r, start)
 	if err != nil {
-		return gitrepo.Part{}, err
+		return gitrepo.Releasable{}, err
 	}
-	if err := gitrepo.CheckPart(ctx, r, part); err != nil {
-		return gitrepo.Part{}, err
+	if err := gitrepo.CheckReleasable(ctx, r, releasable); err != nil {
+		return gitrepo.Releasable{}, err
 	}
-	return part, nil
+	return releasable, nil
 }
 
-// Locating a part reads only where it is; checking it lists the repo's parts and
-// refuses it there, so a caller can act on the located part between the two.
-func TestResolvePart_LocatesWithoutChecking(t *testing.T) {
+// Locating a releasable reads only where it is; checking it lists the repo's releasables
+// and refuses it there, so a caller can act on the located releasable between the two.
+func TestResolveReleasable_LocatesWithoutChecking(t *testing.T) {
 	t.Parallel()
 
-	root := writeParts(t, map[string]string{"apps": "", "apps/v1": ""})
+	root := writeReleasables(t, map[string]string{"apps": "", "apps/v1": ""})
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\napps/v1/\n"}})
 	r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: "apps/.mint.toml\x00apps/v1/.mint.toml\x00"}})
 
-	part, err := gitrepo.ResolvePart(t.Context(), r, "")
+	releasable, err := gitrepo.ResolveReleasable(t.Context(), r, "")
 	if err != nil {
-		t.Fatalf("ResolvePart returned unexpected error: %v", err)
+		t.Fatalf("ResolveReleasable returned unexpected error: %v", err)
 	}
-	if want := (gitrepo.Part{Root: root, Dir: "apps/v1"}); part != want {
-		t.Errorf("part = %+v, want %+v", part, want)
+	if want := (gitrepo.Releasable{Root: root, Dir: "apps/v1"}); releasable != want {
+		t.Errorf("releasable = %+v, want %+v", releasable, want)
 	}
 	assertArgv(t, r, revParseArgs(""))
 
-	err = gitrepo.CheckPart(t.Context(), r, part)
-	if want := (gitrepo.NestedPartError{Outer: "apps", Inner: "apps/v1"}); !reflect.DeepEqual(err, want) {
+	err = gitrepo.CheckReleasable(t.Context(), r, releasable)
+	if want := (gitrepo.NestedReleasableError{Outer: "apps", Inner: "apps/v1"}); !reflect.DeepEqual(err, want) {
 		t.Errorf("error = %#v, want %#v", err, want)
 	}
 	assertArgv(t, r, revParseArgs(""), lsFilesArgs(root))
 }
 
-// The folder mint runs in is the part, with no walk up to the .mint.toml above it: the
-// folder mint init sets up. At the root it is the root.
+// The folder mint runs in is the releasable, with no walk up to the .mint.toml above it:
+// the folder mint init sets up. At the root it is the root.
 func TestResolveFolder_IsTheFolderMintRunsIn(t *testing.T) {
 	t.Parallel()
 
@@ -334,21 +334,21 @@ func TestResolveFolder_IsTheFolderMintRunsIn(t *testing.T) {
 		name, prefix, want string
 	}{
 		{name: "the root", prefix: "", want: ""},
-		{name: "a folder below a part", prefix: "apps/v1/src/", want: "apps/v1/src"},
+		{name: "a folder below a releasable", prefix: "apps/v1/src/", want: "apps/v1/src"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := writeParts(t, map[string]string{"apps/v1": ""})
+			root := writeReleasables(t, map[string]string{"apps/v1": ""})
 			r := runner.NewFakeRunner()
 			r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n" + tc.prefix + "\n"}})
 
-			part, err := gitrepo.ResolveFolder(t.Context(), r)
+			releasable, err := gitrepo.ResolveFolder(t.Context(), r)
 			if err != nil {
 				t.Fatalf("ResolveFolder returned unexpected error: %v", err)
 			}
-			if want := (gitrepo.Part{Root: root, Dir: tc.want}); part != want {
-				t.Errorf("part = %+v, want %+v", part, want)
+			if want := (gitrepo.Releasable{Root: root, Dir: tc.want}); releasable != want {
+				t.Errorf("releasable = %+v, want %+v", releasable, want)
 			}
 			assertArgv(t, r, revParseArgs(""))
 		})
@@ -368,14 +368,14 @@ func TestResolveFolder_OutsideARepositoryIsErrNotARepository(t *testing.T) {
 
 // A folder's own tag prefix is its .mint.toml's, or its folder's default where it holds
 // none yet; CheckFresh takes the default whatever the file says, as for a folder about
-// to get the template. Another part's missing file is still skipped.
-func TestParts_TagPrefixOfAFolder(t *testing.T) {
+// to get the template. Another releasable's missing file is still skipped.
+func TestReleasables_TagPrefixOfAFolder(t *testing.T) {
 	t.Parallel()
 
 	const claimsV1 = "[release]\ntag_prefix = \"apps/v1/v\"\n"
 	const claimsV2 = "[release]\ntag_prefix = \"apps/v2/v\"\n"
 	clash := func(other string) error {
-		return gitrepo.DuplicateTagPrefixError{Part: "apps/v1", Other: other, Prefix: "apps/v1/v"}
+		return gitrepo.DuplicateTagPrefixError{Releasable: "apps/v1", Other: other, Prefix: "apps/v1/v"}
 	}
 	for _, tc := range []struct {
 		name    string
@@ -384,38 +384,38 @@ func TestParts_TagPrefixOfAFolder(t *testing.T) {
 		fresh   bool
 		want    error
 	}{
-		{name: "no file yet, its default another part claims", files: map[string]string{"pipeline": claimsV1}, tracked: "pipeline/.mint.toml\x00", want: clash("pipeline")},
+		{name: "no file yet, its default another releasable claims", files: map[string]string{"pipeline": claimsV1}, tracked: "pipeline/.mint.toml\x00", want: clash("pipeline")},
 		{name: "no file yet, its default free", files: map[string]string{"pipeline": ""}, tracked: "pipeline/.mint.toml\x00"},
-		{name: "a tracked part whose file is gone is skipped", files: map[string]string{}, tracked: "pipeline/.mint.toml\x00"},
-		{name: "its file's prefix another part claims", files: map[string]string{"apps/v1": claimsV2, "apps/v2": ""}, tracked: "apps/v2/.mint.toml\x00", want: gitrepo.DuplicateTagPrefixError{Part: "apps/v1", Other: "apps/v2", Prefix: "apps/v2/v"}},
+		{name: "a tracked releasable whose file is gone is skipped", files: map[string]string{}, tracked: "pipeline/.mint.toml\x00"},
+		{name: "its file's prefix another releasable claims", files: map[string]string{"apps/v1": claimsV2, "apps/v2": ""}, tracked: "apps/v2/.mint.toml\x00", want: gitrepo.DuplicateTagPrefixError{Releasable: "apps/v1", Other: "apps/v2", Prefix: "apps/v2/v"}},
 		{name: "fresh, its file's clashing prefix set aside", files: map[string]string{"apps/v1": claimsV2, "apps/v2": ""}, tracked: "apps/v2/.mint.toml\x00", fresh: true},
-		{name: "fresh, its default another part claims", files: map[string]string{"apps/v1": claimsV2, "pipeline": claimsV1}, tracked: "pipeline/.mint.toml\x00", fresh: true, want: clash("pipeline")},
+		{name: "fresh, its default another releasable claims", files: map[string]string{"apps/v1": claimsV2, "pipeline": claimsV1}, tracked: "pipeline/.mint.toml\x00", fresh: true, want: clash("pipeline")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := writeParts(t, tc.files)
+			root := writeReleasables(t, tc.files)
 			r := runner.NewFakeRunner()
 			r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: tc.tracked}})
-			parts, err := gitrepo.ListParts(t.Context(), r, root)
+			releasables, err := gitrepo.ListReleasables(t.Context(), r, root)
 			if err != nil {
-				t.Fatalf("ListParts returned unexpected error: %v", err)
+				t.Fatalf("ListReleasables returned unexpected error: %v", err)
 			}
 
-			part := gitrepo.Part{Root: root, Dir: "apps/v1"}
-			check := parts.Check
+			releasable := gitrepo.Releasable{Root: root, Dir: "apps/v1"}
+			check := releasables.Check
 			if tc.fresh {
-				check = parts.CheckFresh
+				check = releasables.CheckFresh
 			}
-			if err := check(part); !reflect.DeepEqual(err, tc.want) {
+			if err := check(releasable); !reflect.DeepEqual(err, tc.want) {
 				t.Errorf("error = %#v, want %#v", err, tc.want)
 			}
 		})
 	}
 }
 
-// ListParts says whether the repo has any parts.
-func TestListParts_None(t *testing.T) {
+// ListReleasables says whether the repo has any releasables.
+func TestListReleasables_None(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -428,11 +428,11 @@ func TestListParts_None(t *testing.T) {
 	} {
 		r := runner.NewFakeRunner()
 		r.SeedCall("git", lsFilesArgs("/repo"), runner.ScriptedCall{Result: runner.Result{Stdout: tc.tracked}})
-		parts, err := gitrepo.ListParts(t.Context(), r, "/repo")
+		releasables, err := gitrepo.ListReleasables(t.Context(), r, "/repo")
 		if err != nil {
-			t.Fatalf("ListParts returned unexpected error: %v", err)
+			t.Fatalf("ListReleasables returned unexpected error: %v", err)
 		}
-		if got := parts.None(); got != tc.want {
+		if got := releasables.None(); got != tc.want {
 			t.Errorf("tracked %q: None() = %v, want %v", tc.tracked, got, tc.want)
 		}
 	}
@@ -442,30 +442,30 @@ func TestListParts_None(t *testing.T) {
 // given.
 var callerRootArgs = []string{"rev-parse", "--show-toplevel"}
 
-func TestResolvePart_AStartInAnotherRepoRefuses(t *testing.T) {
+func TestResolveReleasable_AStartInAnotherRepoRefuses(t *testing.T) {
 	t.Parallel()
 
-	ferry := writeParts(t, map[string]string{"apps/v1": ""})
+	ferry := writeReleasables(t, map[string]string{"apps/v1": ""})
 	start := filepath.Join(ferry, "apps", "v1")
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{Result: runner.Result{Stdout: ferry + "\napps/v1/\n"}})
 	r.SeedCall("git", callerRootArgs, runner.ScriptedCall{Result: runner.Result{Stdout: "/Users/dev/Code/mint\n"}})
 
-	_, err := gitrepo.ResolvePart(t.Context(), r, start)
+	_, err := gitrepo.ResolveReleasable(t.Context(), r, start)
 
 	if want := (gitrepo.OtherRepoError{Start: start, Root: ferry}); !reflect.DeepEqual(err, want) {
 		t.Fatalf("error = %#v, want %#v", err, want)
 	}
-	if want := "--part " + start + " is in another repo (" + ferry + "): run mint from inside it"; err.Error() != want {
+	if want := "--releasable " + start + " is in another repo (" + ferry + "): run mint from inside it"; err.Error() != want {
 		t.Errorf("message = %q, want %q", err.Error(), want)
 	}
 	assertArgv(t, r, revParseArgs(start), callerRootArgs)
 }
 
-func TestResolvePart_AStartFromOutsideAnyRepoIsErrNotARepository(t *testing.T) {
+func TestResolveReleasable_AStartFromOutsideAnyRepoIsErrNotARepository(t *testing.T) {
 	t.Parallel()
 
-	ferry := writeParts(t, map[string]string{"apps/v1": ""})
+	ferry := writeReleasables(t, map[string]string{"apps/v1": ""})
 	start := filepath.Join(ferry, "apps", "v1")
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{Result: runner.Result{Stdout: ferry + "\napps/v1/\n"}})
@@ -474,7 +474,7 @@ func TestResolvePart_AStartFromOutsideAnyRepoIsErrNotARepository(t *testing.T) {
 		Err:    errors.New("exit status 128"),
 	})
 
-	_, err := gitrepo.ResolvePart(t.Context(), r, start)
+	_, err := gitrepo.ResolveReleasable(t.Context(), r, start)
 
 	if !errors.Is(err, gitrepo.ErrNotARepository) {
 		t.Errorf("error = %v, want it to match ErrNotARepository", err)
@@ -482,7 +482,7 @@ func TestResolvePart_AStartFromOutsideAnyRepoIsErrNotARepository(t *testing.T) {
 }
 
 // A start in no repository at all says so in the folder's name, not git's words.
-func TestResolvePart_AStartInNoRepoSaysSo(t *testing.T) {
+func TestResolveReleasable_AStartInNoRepoSaysSo(t *testing.T) {
 	t.Parallel()
 
 	start := t.TempDir()
@@ -492,12 +492,12 @@ func TestResolvePart_AStartInNoRepoSaysSo(t *testing.T) {
 		Err:    errors.New("exit status 128"),
 	})
 
-	_, err := gitrepo.ResolvePart(t.Context(), r, start)
+	_, err := gitrepo.ResolveReleasable(t.Context(), r, start)
 
 	if want := (gitrepo.StartOutsideRepoError{Start: start}); !reflect.DeepEqual(err, want) {
 		t.Fatalf("error = %#v, want %#v", err, want)
 	}
-	if want := "--part " + start + " is not inside a git repository"; err.Error() != want {
+	if want := "--releasable " + start + " is not inside a git repository"; err.Error() != want {
 		t.Errorf("message = %q, want %q", err.Error(), want)
 	}
 	if !errors.Is(err, gitrepo.ErrNotARepository) {
@@ -505,10 +505,10 @@ func TestResolvePart_AStartInNoRepoSaysSo(t *testing.T) {
 	}
 }
 
-// A start below the root that names no part, its walk reaching the root, says so where
-// the repo has parts, naming them; in a repo released whole it walks to the root, as
-// any folder of the repo does.
-func TestResolvePart_AStartThatNamesNoPart(t *testing.T) {
+// A start below the root that names no releasable, its walk reaching the root, says so
+// where the repo has releasables, naming them; in a repo released whole it walks to the
+// root, as any folder of the repo does.
+func TestResolveReleasable_AStartThatNamesNoReleasable(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -516,13 +516,13 @@ func TestResolvePart_AStartThatNamesNoPart(t *testing.T) {
 		tracked string
 		refused bool
 	}{
-		{name: "in a repo with parts", tracked: "apps/v1/.mint.toml\x00", refused: true},
+		{name: "in a repo with releasables", tracked: "apps/v1/.mint.toml\x00", refused: true},
 		{name: "in a repo released whole", tracked: ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := writeParts(t, map[string]string{"apps/v1": ""})
+			root := writeReleasables(t, map[string]string{"apps/v1": ""})
 			start := filepath.Join(root, "pipeline")
 			if err := os.MkdirAll(start, 0o755); err != nil {
 				t.Fatal(err)
@@ -532,57 +532,57 @@ func TestResolvePart_AStartThatNamesNoPart(t *testing.T) {
 			r.SeedCall("git", callerRootArgs, runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n"}})
 			r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: tc.tracked}})
 
-			part, err := gitrepo.ResolvePart(t.Context(), r, start)
+			releasable, err := gitrepo.ResolveReleasable(t.Context(), r, start)
 
 			if !tc.refused {
-				if err != nil || part != (gitrepo.Part{Root: root}) {
-					t.Errorf("ResolvePart = %+v, %v, want the root", part, err)
+				if err != nil || releasable != (gitrepo.Releasable{Root: root}) {
+					t.Errorf("ResolveReleasable = %+v, %v, want the root", releasable, err)
 				}
 				return
 			}
-			want := gitrepo.NoPartError{Start: start, Parts: []string{"apps/v1"}}
+			want := gitrepo.NotReleasableError{Start: start, Releasables: []string{"apps/v1"}}
 			if !reflect.DeepEqual(err, want) {
 				t.Fatalf("error = %#v, want %#v", err, want)
 			}
-			if msg := "--part " + start + " holds no .mint.toml: this repo releases in parts (apps/v1), so pass one of them"; err.Error() != msg {
+			if msg := "--releasable " + start + " holds no .mint.toml: this repo's releasables are apps/v1, so pass one of them"; err.Error() != msg {
 				t.Errorf("message = %q, want %q", err.Error(), msg)
 			}
 		})
 	}
 }
 
-func TestResolvePart_ACancelledReadStaysACancel(t *testing.T) {
+func TestResolveReleasable_ACancelledReadStaysACancel(t *testing.T) {
 	t.Parallel()
 
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Err: context.Canceled})
 
-	_, err := gitrepo.ResolvePart(t.Context(), r, "")
+	_, err := gitrepo.ResolveReleasable(t.Context(), r, "")
 
 	if !errors.Is(err, context.Canceled) || !errors.Is(err, gitrepo.ErrNotARepository) {
 		t.Errorf("error = %v, want it to match both context.Canceled and ErrNotARepository", err)
 	}
 }
 
-func TestCheckPart_TheRefusalsMatchByType(t *testing.T) {
+func TestCheckReleasable_TheRefusalsMatchByType(t *testing.T) {
 	t.Parallel()
 
-	root := writeParts(t, map[string]string{"apps": "", "apps/v1": ""})
+	root := writeReleasables(t, map[string]string{"apps": "", "apps/v1": ""})
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: "apps/.mint.toml\x00apps/v1/.mint.toml\x00"}})
 
-	err := gitrepo.CheckPart(t.Context(), r, gitrepo.Part{Root: root, Dir: "apps/v1"})
+	err := gitrepo.CheckReleasable(t.Context(), r, gitrepo.Releasable{Root: root, Dir: "apps/v1"})
 
-	var nested gitrepo.NestedPartError
-	if !errors.As(fmt.Errorf("resolving the part: %w", err), &nested) || nested.Outer != "apps" || nested.Inner != "apps/v1" {
-		t.Errorf("error = %v, want a NestedPartError naming apps and apps/v1 through a wrap", err)
+	var nested gitrepo.NestedReleasableError
+	if !errors.As(fmt.Errorf("resolving the releasable: %w", err), &nested) || nested.Outer != "apps" || nested.Inner != "apps/v1" {
+		t.Errorf("error = %v, want a NestedReleasableError naming apps and apps/v1 through a wrap", err)
 	}
 }
 
-func TestResolvePart_AStartThatIsNotADirectoryRefusesBeforeGitRuns(t *testing.T) {
+func TestResolveReleasable_AStartThatIsNotADirectoryRefusesBeforeGitRuns(t *testing.T) {
 	t.Parallel()
 
-	root := writeParts(t, map[string]string{"": ""})
+	root := writeReleasables(t, map[string]string{"": ""})
 	tests := []struct {
 		name  string
 		start string
@@ -596,7 +596,7 @@ func TestResolvePart_AStartThatIsNotADirectoryRefusesBeforeGitRuns(t *testing.T)
 
 			r := runner.NewFakeRunner()
 
-			_, err := gitrepo.ResolvePart(t.Context(), r, tc.start)
+			_, err := gitrepo.ResolveReleasable(t.Context(), r, tc.start)
 
 			if want := (gitrepo.StartNotDirectoryError{Start: tc.start}); !reflect.DeepEqual(err, want) {
 				t.Fatalf("error = %#v, want %#v", err, want)
@@ -611,7 +611,7 @@ func TestResolvePart_AStartThatIsNotADirectoryRefusesBeforeGitRuns(t *testing.T)
 	}
 }
 
-func TestResolvePart_AStartThatCannotBeReadIsWrappedNotCalledMissing(t *testing.T) {
+func TestResolveReleasable_AStartThatCannotBeReadIsWrappedNotCalledMissing(t *testing.T) {
 	t.Parallel()
 
 	locked := filepath.Join(t.TempDir(), "locked")
@@ -625,7 +625,7 @@ func TestResolvePart_AStartThatCannotBeReadIsWrappedNotCalledMissing(t *testing.
 	}
 	r := runner.NewFakeRunner()
 
-	_, err := gitrepo.ResolvePart(t.Context(), r, start)
+	_, err := gitrepo.ResolveReleasable(t.Context(), r, start)
 
 	var notDir gitrepo.StartNotDirectoryError
 	if errors.As(err, &notDir) || !errors.Is(err, fs.ErrPermission) || !strings.HasPrefix(err.Error(), "reading "+start+": ") {
@@ -636,7 +636,7 @@ func TestResolvePart_AStartThatCannotBeReadIsWrappedNotCalledMissing(t *testing.
 	}
 }
 
-func TestResolvePart_OutsideARepositoryIsErrNotARepository(t *testing.T) {
+func TestResolveReleasable_OutsideARepositoryIsErrNotARepository(t *testing.T) {
 	t.Parallel()
 
 	start := t.TempDir()
@@ -646,28 +646,28 @@ func TestResolvePart_OutsideARepositoryIsErrNotARepository(t *testing.T) {
 		Err:    errors.New("exit status 128"),
 	})
 
-	part, err := gitrepo.ResolvePart(t.Context(), r, start)
+	releasable, err := gitrepo.ResolveReleasable(t.Context(), r, start)
 
 	if !errors.Is(err, gitrepo.ErrNotARepository) {
 		t.Errorf("error = %v, want it to match ErrNotARepository", err)
 	}
-	if part != (gitrepo.Part{}) {
-		t.Errorf("part = %+v, want the zero Part", part)
+	if releasable != (gitrepo.Releasable{}) {
+		t.Errorf("releasable = %+v, want the zero Releasable", releasable)
 	}
 	assertArgv(t, r, revParseArgs(start))
 }
 
-func TestCheckPart_AFailedPartsListingFailsTheCheck(t *testing.T) {
+func TestCheckReleasable_AFailedReleasablesListingFailsTheCheck(t *testing.T) {
 	t.Parallel()
 
-	root := writeParts(t, map[string]string{})
+	root := writeReleasables(t, map[string]string{})
 	r := runner.NewFakeRunner()
 	listErr := errors.New("exit status 128")
 	r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{ExitCode: 128}, Err: listErr})
 
-	err := gitrepo.CheckPart(t.Context(), r, gitrepo.Part{Root: root})
+	err := gitrepo.CheckReleasable(t.Context(), r, gitrepo.Releasable{Root: root})
 
-	if !errors.Is(err, listErr) || !strings.HasPrefix(err.Error(), "listing the repo's parts: ") {
+	if !errors.Is(err, listErr) || !strings.HasPrefix(err.Error(), "listing the repo's releasables: ") {
 		t.Errorf("error = %v, want the listing's failure wrapped", err)
 	}
 }
@@ -685,14 +685,14 @@ func assertArgv(t *testing.T, r *runner.FakeRunner, want ...[]string) {
 	}
 }
 
-func TestPart_Paths(t *testing.T) {
+func TestReleasable_Paths(t *testing.T) {
 	t.Parallel()
 
-	root := gitrepo.Part{Root: "/repo"}
-	part := gitrepo.Part{Root: "/repo", Dir: "apps/v1"}
+	root := gitrepo.Releasable{Root: "/repo"}
+	releasable := gitrepo.Releasable{Root: "/repo", Dir: "apps/v1"}
 
-	if !root.IsRoot() || part.IsRoot() {
-		t.Errorf("IsRoot = %v, %v; want true for the root, false for a part", root.IsRoot(), part.IsRoot())
+	if !root.IsRoot() || releasable.IsRoot() {
+		t.Errorf("IsRoot = %v, %v; want true for the root, false for a releasable", root.IsRoot(), releasable.IsRoot())
 	}
 	if got, want := root.Abs(), "/repo"; got != want {
 		t.Errorf("root Abs = %q, want %q", got, want)
@@ -700,76 +700,76 @@ func TestPart_Paths(t *testing.T) {
 	// The root's folder is its root as given, uncleaned and in git's slashes, so the
 	// caches a repo released whole is keyed by carry on.
 	for _, given := range []string{"/repo/", "C:/repo"} {
-		if got := (gitrepo.Part{Root: given}).Abs(); got != given {
+		if got := (gitrepo.Releasable{Root: given}).Abs(); got != given {
 			t.Errorf("root %q Abs = %q, want it byte for byte", given, got)
 		}
 	}
-	if got, want := part.Abs(), filepath.FromSlash("/repo/apps/v1"); got != want {
-		t.Errorf("part Abs = %q, want %q", got, want)
+	if got, want := releasable.Abs(), filepath.FromSlash("/repo/apps/v1"); got != want {
+		t.Errorf("releasable Abs = %q, want %q", got, want)
 	}
 	repoPaths := []struct {
-		part gitrepo.Part
-		rel  string
-		want string
+		releasable gitrepo.Releasable
+		rel        string
+		want       string
 	}{
 		{root, "CHANGELOG.md", "CHANGELOG.md"},
 		{root, "./VERSION", "./VERSION"},
-		{part, "CHANGELOG.md", "apps/v1/CHANGELOG.md"},
-		{part, "Sources/App.swift", "apps/v1/Sources/App.swift"},
+		{releasable, "CHANGELOG.md", "apps/v1/CHANGELOG.md"},
+		{releasable, "Sources/App.swift", "apps/v1/Sources/App.swift"},
 	}
 	for _, tc := range repoPaths {
-		if got := tc.part.RepoPath(tc.rel); got != tc.want {
-			t.Errorf("%+v RepoPath(%q) = %q, want %q", tc.part, tc.rel, got, tc.want)
+		if got := tc.releasable.RepoPath(tc.rel); got != tc.want {
+			t.Errorf("%+v RepoPath(%q) = %q, want %q", tc.releasable, tc.rel, got, tc.want)
 		}
 	}
 
 	inside := []struct {
-		part     gitrepo.Part
-		repoPath string
-		wantRel  string
-		wantIn   bool
+		releasable gitrepo.Releasable
+		repoPath   string
+		wantRel    string
+		wantIn     bool
 	}{
 		{root, "pipeline/main.go", "pipeline/main.go", true},
-		{part, "apps/v1", "", true},
-		{part, "apps/v1/CHANGELOG.md", "CHANGELOG.md", true},
-		{part, "apps/v1/Sources/App.swift", "Sources/App.swift", true},
-		{part, "apps/v10/CHANGELOG.md", "", false},
-		{part, "apps", "", false},
-		{part, "CHANGELOG.md", "", false},
+		{releasable, "apps/v1", "", true},
+		{releasable, "apps/v1/CHANGELOG.md", "CHANGELOG.md", true},
+		{releasable, "apps/v1/Sources/App.swift", "Sources/App.swift", true},
+		{releasable, "apps/v10/CHANGELOG.md", "", false},
+		{releasable, "apps", "", false},
+		{releasable, "CHANGELOG.md", "", false},
 	}
 	for _, tc := range inside {
-		if got := tc.part.Contains(tc.repoPath); got != tc.wantIn {
-			t.Errorf("%+v Contains(%q) = %v, want %v", tc.part, tc.repoPath, got, tc.wantIn)
+		if got := tc.releasable.Contains(tc.repoPath); got != tc.wantIn {
+			t.Errorf("%+v Contains(%q) = %v, want %v", tc.releasable, tc.repoPath, got, tc.wantIn)
 		}
-		rel, ok := tc.part.PartPath(tc.repoPath)
+		rel, ok := tc.releasable.Within(tc.repoPath)
 		if rel != tc.wantRel || ok != tc.wantIn {
-			t.Errorf("%+v PartPath(%q) = %q, %v; want %q, %v", tc.part, tc.repoPath, rel, ok, tc.wantRel, tc.wantIn)
+			t.Errorf("%+v Within(%q) = %q, %v; want %q, %v", tc.releasable, tc.repoPath, rel, ok, tc.wantRel, tc.wantIn)
 		}
 	}
 }
 
-// A repo released whole keeps the cache name it has always had; a part's is its own,
-// never a repo's nor another part's, however the folder names line up.
-func TestPart_Scope(t *testing.T) {
+// A repo released whole keeps the cache name it has always had; a releasable's is its own,
+// never a repo's nor another releasable's, however the folder names line up.
+func TestReleasable_Scope(t *testing.T) {
 	t.Parallel()
 
 	root := filepath.FromSlash("/code/app")
-	if got, want := (gitrepo.Part{Root: root}).Scope(), fsutil.RepoScope(root); got != want {
+	if got, want := (gitrepo.Releasable{Root: root}).Scope(), fsutil.RepoScope(root); got != want {
 		t.Errorf("root Scope = %q, want RepoScope's %q byte for byte", got, want)
 	}
-	if got, want := (gitrepo.Part{Root: root, Dir: "apps/v1"}).Scope(), "@-code-app@apps%2Fv1"; got != want {
-		t.Errorf("part Scope = %q, want %q", got, want)
+	if got, want := (gitrepo.Releasable{Root: root, Dir: "apps/v1"}).Scope(), "@-code-app@apps%2Fv1"; got != want {
+		t.Errorf("releasable Scope = %q, want %q", got, want)
 	}
 
 	distinct := []struct {
 		name string
-		a, b gitrepo.Part
+		a, b gitrepo.Releasable
 	}{
-		{"a part and a sibling repo named for it", gitrepo.Part{Root: root, Dir: "pipeline"}, gitrepo.Part{Root: filepath.FromSlash("/code/app-pipeline")}},
-		{"a part and a repo whose folder holds the @", gitrepo.Part{Root: root, Dir: "pipeline"}, gitrepo.Part{Root: filepath.FromSlash("/code/app@pipeline")}},
-		{"a nested folder and a dashed one", gitrepo.Part{Root: root, Dir: "apps/v1"}, gitrepo.Part{Root: root, Dir: "apps-v1"}},
-		{"a folder holding the @ and a root holding it", gitrepo.Part{Root: root, Dir: "a@b"}, gitrepo.Part{Root: filepath.FromSlash("/code/app@a"), Dir: "b"}},
-		{"a part and its repo", gitrepo.Part{Root: root, Dir: "pipeline"}, gitrepo.Part{Root: root}},
+		{"a releasable and a sibling repo named for it", gitrepo.Releasable{Root: root, Dir: "pipeline"}, gitrepo.Releasable{Root: filepath.FromSlash("/code/app-pipeline")}},
+		{"a releasable and a repo whose folder holds the @", gitrepo.Releasable{Root: root, Dir: "pipeline"}, gitrepo.Releasable{Root: filepath.FromSlash("/code/app@pipeline")}},
+		{"a nested folder and a dashed one", gitrepo.Releasable{Root: root, Dir: "apps/v1"}, gitrepo.Releasable{Root: root, Dir: "apps-v1"}},
+		{"a folder holding the @ and a root holding it", gitrepo.Releasable{Root: root, Dir: "a@b"}, gitrepo.Releasable{Root: filepath.FromSlash("/code/app@a"), Dir: "b"}},
+		{"a releasable and its repo", gitrepo.Releasable{Root: root, Dir: "pipeline"}, gitrepo.Releasable{Root: root}},
 	}
 	for _, tc := range distinct {
 		if tc.a.Scope() == tc.b.Scope() {
@@ -778,16 +778,16 @@ func TestPart_Scope(t *testing.T) {
 	}
 }
 
-// A part's Scope is one path component, so one that runs past 200 bytes is cut to them:
-// as much of it as fits, never splitting a character, then "#" and 16 hex digits of its
-// hash, which tell apart two cut ones that start alike. One of 200 bytes is whole.
-func TestPart_Scope_ALongPartsNameIsCutToFit(t *testing.T) {
+// A releasable's Scope is one path component, so one that runs past 200 bytes is cut to
+// them: as much of it as fits, never splitting a character, then "#" and 16 hex digits of
+// its hash, which tell apart two cut ones that start alike. One of 200 bytes is whole.
+func TestReleasable_Scope_ALongReleasablesNameIsCutToFit(t *testing.T) {
 	t.Parallel()
 
 	const longest = 200
 	root := filepath.FromSlash("/code/app")
 	prefix := "@" + fsutil.RepoScope(root) + "@"
-	whole := gitrepo.Part{Root: root, Dir: strings.Repeat("a", longest-len(prefix))}
+	whole := gitrepo.Releasable{Root: root, Dir: strings.Repeat("a", longest-len(prefix))}
 	if got, want := whole.Scope(), prefix+whole.Dir; got != want {
 		t.Errorf("Scope of %d bytes = %q, want it whole, %q", longest, got, want)
 	}
@@ -797,20 +797,20 @@ func TestPart_Scope_ALongPartsNameIsCutToFit(t *testing.T) {
 	accented := filepath.FromSlash("/code/x" + strings.Repeat("é", 120))
 	for _, tc := range []struct {
 		name       string
-		part       gitrepo.Part
+		releasable gitrepo.Releasable
 		startsWith string
 	}{
-		{"a folder one byte past", gitrepo.Part{Root: root, Dir: whole.Dir + "a"}, prefix + whole.Dir[:longest-len(prefix)-17]},
-		{"a deep folder whose slashes escape", gitrepo.Part{Root: root, Dir: deep + "v1"}, prefix + "apps%2Fapps%2F"},
-		{"a long root of two-byte letters", gitrepo.Part{Root: accented, Dir: "v1"}, "@-code-xé"},
+		{"a folder one byte past", gitrepo.Releasable{Root: root, Dir: whole.Dir + "a"}, prefix + whole.Dir[:longest-len(prefix)-17]},
+		{"a deep folder whose slashes escape", gitrepo.Releasable{Root: root, Dir: deep + "v1"}, prefix + "apps%2Fapps%2F"},
+		{"a long root of two-byte letters", gitrepo.Releasable{Root: accented, Dir: "v1"}, "@-code-xé"},
 	} {
-		got := tc.part.Scope()
+		got := tc.releasable.Scope()
 		if len(got) > longest || !utf8.ValidString(got) || !hashed.MatchString(got) || !strings.HasPrefix(got, tc.startsWith) {
 			t.Errorf("%s: Scope = %q (%d bytes), want valid UTF-8 of at most %d bytes starting %q and ending # and 16 hex digits", tc.name, got, len(got), longest, tc.startsWith)
 		}
 	}
 
-	a, b := gitrepo.Part{Root: root, Dir: deep + "v1"}, gitrepo.Part{Root: root, Dir: deep + "v2"}
+	a, b := gitrepo.Releasable{Root: root, Dir: deep + "v1"}, gitrepo.Releasable{Root: root, Dir: deep + "v2"}
 	if a.Scope() == b.Scope() {
 		t.Errorf("%q and %q share the Scope %q", a.Dir, b.Dir, a.Scope())
 	}

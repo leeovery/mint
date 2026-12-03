@@ -72,7 +72,7 @@ func TestRegenerate_UnloadableConfig_StopsBeforeAnyTagReadOrAICall(t *testing.T)
 				t.Fatalf("writing .mint.toml: %v", err)
 			}
 			f := runner.NewFakeRunner()
-			seedNoParts(f, root)
+			seedNoReleasables(f, root)
 			f.SeedSequence("git", gitOut(root+"\n")) // rev-parse --show-toplevel
 			rec := &presentertest.RecordingPresenter{}
 			req := parseRegenArgs(t, "1.4.0", "--source", "fresh", "--target", "release")
@@ -82,7 +82,7 @@ func TestRegenerate_UnloadableConfig_StopsBeforeAnyTagReadOrAICall(t *testing.T)
 				t.Fatalf("exit code = %d, want 1; events %+v", code, rec.Events)
 			}
 
-			want := [][]string{{"rev-parse", "--show-toplevel", "--show-prefix"}, partsRead(root)}
+			want := [][]string{{"rev-parse", "--show-toplevel", "--show-prefix"}, releasablesRead(root)}
 			if got := f.Invocations(); !slices.EqualFunc(got, want, func(inv runner.Invocation, args []string) bool {
 				return inv.Name == "git" && slices.Equal(inv.Args, args)
 			}) {

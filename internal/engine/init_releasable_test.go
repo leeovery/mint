@@ -1,8 +1,8 @@
 package engine_test
 
 // This file pins mint init below the repo root: it sets up the folder it runs in as a
-// part, writing both files there and naming the part in its run, and refuses a folder
-// that can't be a part before writing anything or opening the run.
+// releasable, writing both files there and naming the releasable in its run, and refuses
+// a folder that can't be a releasable before writing anything or opening the run.
 
 import (
 	"os"
@@ -34,18 +34,18 @@ func initIn(t *testing.T, root, dir string, opts engine.InitOptions, tracked ...
 	for _, file := range tracked {
 		listed += file + "\x00"
 	}
-	f.SeedCall("git", partsRead(root), ScriptedOut(listed))
+	f.SeedCall("git", releasablesRead(root), ScriptedOut(listed))
 	rec := &presentertest.RecordingPresenter{}
 	deps := engine.InitDeps{Presenter: rec, Runner: f, MintVersion: "0.1.2", Home: filepath.Dir(root)}
 	return rec, f, engine.Init(t.Context(), deps, opts)
 }
 
 // Below the root, init writes both files in the folder it runs in, never at the root,
-// once the repo's parts are listed; its run names the part and its folder.
-func TestInit_InASubfolder_SetsUpAPartThere(t *testing.T) {
+// once the repo's releasables are listed; its run names the releasable and its folder.
+func TestInit_InASubfolder_SetsUpAReleasableThere(t *testing.T) {
 	t.Parallel()
 
-	root := partRepo(t, map[string]string{"pipeline": ""})
+	root := releasableRepo(t, map[string]string{"pipeline": ""})
 	if err := os.MkdirAll(filepath.Join(root, "apps", "v1"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -55,10 +55,10 @@ func TestInit_InASubfolder_SetsUpAPartThere(t *testing.T) {
 		t.Fatalf("Init returned unexpected error: %v", err)
 	}
 
-	part := filepath.Join(root, "apps", "v1")
-	for _, path := range []string{configPath(part), shimPath(part)} {
+	releasable := filepath.Join(root, "apps", "v1")
+	for _, path := range []string{configPath(releasable), shimPath(releasable)} {
 		if _, err := os.Stat(path); err != nil {
-			t.Errorf("%s: %v, want it written in the part", path, err)
+			t.Errorf("%s: %v, want it written in the releasable", path, err)
 		}
 	}
 	for _, path := range []string{configPath(root), shimPath(root)} {
@@ -83,10 +83,10 @@ func TestInit_InASubfolder_SetsUpAPartThere(t *testing.T) {
 	}
 }
 
-// A folder that can't be a part is refused on the init node in the resolver's words,
-// with nothing written and no run opened: one inside a part, whether tracked or only on
-// disk, and one holding a tracked part below it.
-func TestInit_InAFolderThatCantBeAPart_Refuses(t *testing.T) {
+// A folder that can't be a releasable is refused on the init node in the resolver's words,
+// with nothing written and no run opened: one inside a releasable, whether tracked or
+// only on disk, and one holding a tracked releasable below it.
+func TestInit_InAFolderThatCantBeAReleasable_Refuses(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -97,30 +97,30 @@ func TestInit_InAFolderThatCantBeAPart_Refuses(t *testing.T) {
 		want    string
 	}{
 		{
-			name:    "inside a tracked part",
+			name:    "inside a tracked releasable",
 			files:   map[string]string{"apps": ""},
 			dir:     "apps/v1",
 			tracked: []string{"apps/.mint.toml"},
-			want:    "part apps/v1 sits inside part apps: a part can't hold another part",
+			want:    "releasable apps/v1 sits inside releasable apps: a releasable can't hold another",
 		},
 		{
-			name:  "inside a part only on disk",
+			name:  "inside a releasable only on disk",
 			files: map[string]string{"apps": ""},
 			dir:   "apps/v1",
-			want:  "part apps/v1 sits inside part apps: a part can't hold another part",
+			want:  "releasable apps/v1 sits inside releasable apps: a releasable can't hold another",
 		},
 		{
-			name:    "above a tracked part",
+			name:    "above a tracked releasable",
 			files:   map[string]string{"apps/v1": ""},
 			dir:     "apps",
 			tracked: []string{"apps/v1/.mint.toml"},
-			want:    "part apps/v1 sits inside part apps: a part can't hold another part",
+			want:    "releasable apps/v1 sits inside releasable apps: a releasable can't hold another",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := partRepo(t, tc.files)
+			root := releasableRepo(t, tc.files)
 			folder := filepath.Join(root, filepath.FromSlash(tc.dir))
 			if err := os.MkdirAll(folder, 0o755); err != nil {
 				t.Fatal(err)
@@ -150,13 +150,13 @@ func TestInit_InAFolderThatCantBeAPart_Refuses(t *testing.T) {
 	}
 }
 
-// At the root of a repo that releases in parts, init sets up the root's .mint.toml,
+// At the root of a repo with releasables, init sets up the root's .mint.toml,
 // the one mint commit reads, and writes no release shim, saying why: the root never
 // releases there, so its shim could only be refused.
-func TestInit_AtTheRootOfARepoWithParts_WritesTheConfigAlone(t *testing.T) {
+func TestInit_AtTheRootOfARepoWithReleasables_WritesTheConfigAlone(t *testing.T) {
 	t.Parallel()
 
-	root := partRepo(t, map[string]string{"apps/v1": ""})
+	root := releasableRepo(t, map[string]string{"apps/v1": ""})
 	rec, f, err := initIn(t, root, "", engine.InitOptions{Force: true}, "apps/v1/.mint.toml")
 	if err != nil {
 		t.Fatalf("Init returned unexpected error: %v", err)
@@ -174,7 +174,7 @@ func TestInit_AtTheRootOfARepoWithParts_WritesTheConfigAlone(t *testing.T) {
 	}
 	if got := initEvents(rec); !reflect.DeepEqual(got, []presenter.InitOutcome{
 		{Action: presenter.InitCreated, Target: ".mint.toml"},
-		{Action: presenter.InitSkipped, Target: "release", Reason: "this repo releases in parts, each with its own release script"},
+		{Action: presenter.InitSkipped, Target: "release", Reason: "this repo has releasables, each with its own release script"},
 	}) {
 		t.Errorf("outcomes = %+v, want the config created and the shim skipped saying why", got)
 	}
@@ -186,7 +186,7 @@ func TestInit_AtTheRootOfARepoWithParts_WritesTheConfigAlone(t *testing.T) {
 // Below the root, a folder whose tag prefix can't form a tag name, its default from a
 // folder named as no tag can be, is set up with a warning naming the fix; a prefix
 // that can stays quiet.
-func TestInit_APartWhosePrefixCantFormATag_WarnsToSetOne(t *testing.T) {
+func TestInit_AReleasableWhosePrefixCantFormATag_WarnsToSetOne(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -203,7 +203,7 @@ func TestInit_APartWhosePrefixCantFormATag_WarnsToSetOne(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := partRepo(t, map[string]string{"pipeline": ""})
+			root := releasableRepo(t, map[string]string{"pipeline": ""})
 			folder := filepath.Join(root, filepath.FromSlash(tc.dir))
 			if err := os.MkdirAll(folder, 0o755); err != nil {
 				t.Fatal(err)
@@ -225,9 +225,9 @@ func TestInit_APartWhosePrefixCantFormATag_WarnsToSetOne(t *testing.T) {
 	}
 }
 
-// The repo's first part ends the root releasing on its own, which init warns of once;
-// a part beside others changes nothing for the root, and init says nothing.
-func TestInit_TheReposFirstPart_WarnsTheRootNoLongerReleasesAlone(t *testing.T) {
+// The repo's first releasable ends the root releasing on its own, which init warns of once;
+// a releasable beside others changes nothing for the root, and init says nothing.
+func TestInit_TheReposFirstReleasable_WarnsTheRootNoLongerReleasesAlone(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -235,13 +235,13 @@ func TestInit_TheReposFirstPart_WarnsTheRootNoLongerReleasesAlone(t *testing.T) 
 		tracked []string
 		want    []presenter.Warning
 	}{
-		{name: "the first part", want: []presenter.Warning{{Label: "init", Message: "apps/v1 is now a part: the repo root no longer releases on its own"}}},
-		{name: "a second part", tracked: []string{"pipeline/.mint.toml"}},
+		{name: "the first releasable", want: []presenter.Warning{{Label: "init", Message: "apps/v1 is now a releasable: the repo root no longer releases on its own"}}},
+		{name: "a second releasable", tracked: []string{"pipeline/.mint.toml"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := partRepo(t, map[string]string{"pipeline": ""})
+			root := releasableRepo(t, map[string]string{"pipeline": ""})
 			if err := os.MkdirAll(filepath.Join(root, "apps", "v1"), 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -257,8 +257,8 @@ func TestInit_TheReposFirstPart_WarnsTheRootNoLongerReleasesAlone(t *testing.T) 
 	}
 }
 
-// A folder's tag prefix must be free among the repo's parts. With no .mint.toml yet it
-// is the folder's default; one already there keeps its own, so init refuses where that
+// A folder's tag prefix must be free among the repo's releasables. With no .mint.toml yet
+// it is the folder's default; one already there keeps its own, so init refuses where that
 // clashes; under --force the file is about to become the template, which sets none, so
 // the folder's default is checked in its place.
 func TestInit_TheFoldersTagPrefixMustBeFree(t *testing.T) {
@@ -275,12 +275,12 @@ func TestInit_TheFoldersTagPrefixMustBeFree(t *testing.T) {
 		{
 			name:  "no file yet, its default taken",
 			files: map[string]string{"apps/v2": claimsV1},
-			want:  `parts apps/v1 and apps/v2 share the tag prefix "apps/v1/v": give one its own [release].tag_prefix`,
+			want:  `releasables apps/v1 and apps/v2 share the tag prefix "apps/v1/v": give one its own [release].tag_prefix`,
 		},
 		{
 			name:  "its file's prefix taken",
 			files: map[string]string{"apps/v1": claimsV2, "apps/v2": ""},
-			want:  `parts apps/v1 and apps/v2 share the tag prefix "apps/v2/v": give one its own [release].tag_prefix`,
+			want:  `releasables apps/v1 and apps/v2 share the tag prefix "apps/v2/v": give one its own [release].tag_prefix`,
 		},
 		{
 			name:  "its file's prefix taken, under --force",
@@ -291,7 +291,7 @@ func TestInit_TheFoldersTagPrefixMustBeFree(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := partRepo(t, tc.files)
+			root := releasableRepo(t, tc.files)
 			if err := os.MkdirAll(filepath.Join(root, "apps", "v1"), 0o755); err != nil {
 				t.Fatal(err)
 			}

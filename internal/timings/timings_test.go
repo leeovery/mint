@@ -15,8 +15,8 @@ import (
 const repoFile = "-Users-lee-Code-mint.json"
 
 var (
-	repo      = gitrepo.Part{Root: "/Users/lee/Code/mint"}
-	otherRepo = gitrepo.Part{Root: "/Users/lee/Code/press"}
+	repo      = gitrepo.Releasable{Root: "/Users/lee/Code/mint"}
+	otherRepo = gitrepo.Releasable{Root: "/Users/lee/Code/press"}
 )
 
 type sample struct {
@@ -378,13 +378,13 @@ func TestStore_ReposNeverShareAFile(t *testing.T) {
 	}
 }
 
-// A part's history is its own: never its repo's, a sibling repo's named for it, nor
-// another part's whose folder reads the same with its slash a dash.
-func TestStore_PartsNeverShareAFile(t *testing.T) {
+// A releasable's history is its own: never its repo's, a sibling repo's named for it, nor
+// another releasable's whose folder reads the same with its slash a dash.
+func TestStore_ReleasablesNeverShareAFile(t *testing.T) {
 	t.Parallel()
 
 	store := timings.NewStore(t.TempDir())
-	owners := []gitrepo.Part{
+	owners := []gitrepo.Releasable{
 		repo,
 		{Root: repo.Root, Dir: "pipeline"},
 		{Root: repo.Root + "-pipeline"},

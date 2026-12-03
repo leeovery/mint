@@ -1,5 +1,5 @@
-// Package timings is mint's per-part history of how long its work takes (a repo
-// released whole being one part), which the rail reads to show how long a stage
+// Package timings is mint's per-releasable history of how long its work takes (a repo
+// released whole being one releasable), which the rail reads to show how long a stage
 // usually runs. Each series is a plain string key the caller chooses (a stage key, or
 // the run's rest); the package knows nothing of stages or hooks.
 //
@@ -12,8 +12,8 @@
 // other-version file reads as empty history, which the next save overwrites. Timings
 // never fail a run, so Load returns no error and a caller ignores Save's.
 //
-// Files live under the user's cache directory, one per part named by its Scope,
-// outside the notes cache's per-part directories, whose pruning deletes every .json
+// Files live under the user's cache directory, one per releasable named by its Scope,
+// outside the notes cache's per-releasable directories, whose pruning deletes every .json
 // there but its own.
 package timings
 
@@ -92,21 +92,21 @@ type Store struct {
 	base string
 }
 
-// Part is whose history the store keeps: a part of a repo, or a repo released whole,
-// by its Scope, a name of one path component no other part or repo has (that of
-// gitrepo.Part, which the engine passes). An alias of the bare interface, not a type
-// of its own, so a seam may name it or the notes cache's Part alike.
-type Part = interface{ Scope() string }
+// Releasable is whose history the store keeps: a releasable of a repo, or a repo released
+// whole, by its Scope, a name of one path component no other releasable or repo has (that
+// of gitrepo.Releasable, which the engine passes). An alias of the bare interface, not a
+// type of its own, so a seam may name it or the notes cache's Releasable alike.
+type Releasable = interface{ Scope() string }
 
 // NewStore builds a Store rooted at base.
 func NewStore(base string) *Store {
 	return &Store{base: base}
 }
 
-// Load reads part's history, never nil. A file that is missing, unreadable,
+// Load reads releasable's history, never nil. A file that is missing, unreadable,
 // corrupt or of another version is empty history.
-func (s *Store) Load(part Part) *History {
-	data, err := os.ReadFile(s.path(part))
+func (s *Store) Load(releasable Releasable) *History {
+	data, err := os.ReadFile(s.path(releasable))
 	if err != nil {
 		return new(History)
 	}
@@ -133,9 +133,9 @@ func newest(samples []int64) []int64 {
 	return samples[max(0, len(samples)-maxSamples):]
 }
 
-// Save writes h as part's history atomically, creating the base directory as
+// Save writes h as releasable's history atomically, creating the base directory as
 // needed.
-func (s *Store) Save(part Part, h *History) error {
+func (s *Store) Save(releasable Releasable, h *History) error {
 	if err := os.MkdirAll(s.base, 0o755); err != nil {
 		return fmt.Errorf("creating timings dir %q: %w", s.base, err)
 	}
@@ -143,12 +143,12 @@ func (s *Store) Save(part Part, h *History) error {
 	if err != nil {
 		return fmt.Errorf("encoding timings: %w", err)
 	}
-	if err := fsutil.WriteFile(s.path(part), data, filePerm); err != nil {
+	if err := fsutil.WriteFile(s.path(releasable), data, filePerm); err != nil {
 		return fmt.Errorf("writing timings: %w", err)
 	}
 	return nil
 }
 
-func (s *Store) path(part Part) string {
-	return filepath.Join(s.base, part.Scope()+".json")
+func (s *Store) path(releasable Releasable) string {
+	return filepath.Join(s.base, releasable.Scope()+".json")
 }

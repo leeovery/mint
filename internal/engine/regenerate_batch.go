@@ -52,15 +52,15 @@ type BatchRegenerateRequest struct {
 	// Versions is the matching version set to backfill, ordered OLDEST → NEWEST. The
 	// loop processes it in slice order and never reorders.
 	Versions []version.Resolution
-	// Part is the part the versions were released from, required: its Root is the repo
-	// the run reads and writes, a repo released whole being the part at its root. A
-	// fresh source refuses the run up front where its folder didn't exist at any
-	// version's tag, the clean-tree check covers its folder, and the run rebuilds its
+	// Releasable is the releasable the versions were released from, required: its Root is
+	// the repo the run reads and writes, a repo released whole being the releasable at
+	// its root. A fresh source refuses the run up front where its folder didn't exist at
+	// any version's tag, the clean-tree check covers its folder, and the run rebuilds its
 	// changelog and keeps its chunk notes as its own.
-	Part gitrepo.Part
-	// PartFlag is the --part folder as given, "" where none was: the commands the run
-	// prints carry it (partArg).
-	PartFlag string
+	Releasable gitrepo.Releasable
+	// ReleasableFlag is the --releasable folder as given, "" where none was: the commands
+	// the run prints carry it (releasableArg).
+	ReleasableFlag string
 	// Project is the project name shown in each version's start-of-run header.
 	Project string
 	// TagPrefix is the configured tag prefix, used to derive each version's bare x.y.z
@@ -123,7 +123,7 @@ type RegeneratedVersion struct {
 // version; the abort surfaces through the presenter as a single stage failure and
 // carries a non-zero exit.
 //
-// The changelog lives in req.Part's folder. The target is read from req.Target: a
+// The changelog lives in req.Releasable's folder. The target is read from req.Target: a
 // release-only target makes NO changelog commit (the loop wrote the
 // provider releases and there is nothing more to do); a changelog/both target drives
 // the whole-file rebuild AFTER the loop so the file is regenerated from every real
@@ -143,17 +143,17 @@ func RegenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 
 // RegenerateAllRunRequest carries a --all backfill's inputs ahead of its questions:
 // the source and target given or to ask, whether the changelog is on, the project,
-// the part released (required, as a batch's Part) and the --part it was given by, and
-// Prepare, which resolves, once both are answered, the batch to run, which runs on
-// Part and PartFlag whatever it holds, and the provider driver that writes its
-// releases (nil where none resolved).
+// the releasable released (required, as a batch's Releasable) and the --releasable it was
+// given by, and Prepare, which resolves, once both are answered, the batch to run, which
+// runs on Releasable and ReleasableFlag whatever it holds, and the provider driver that
+// writes its releases (nil where none resolved).
 type RegenerateAllRunRequest struct {
 	Source           OptionalRegenerateSource
 	Target           OptionalRegenerateTarget
 	ChangelogEnabled bool
 	Project          string
-	Part             gitrepo.Part
-	PartFlag         string
+	Releasable       gitrepo.Releasable
+	ReleasableFlag   string
 	Prepare          func(ctx context.Context, source RegenerateSource, target RegenerateTarget) (BatchRegenerateRequest, publish.Publisher, error)
 }
 
@@ -169,7 +169,7 @@ func RegenerateAllRun(ctx context.Context, deps ReleaseDeps, req RegenerateAllRu
 
 // regenerateAllRun is RegenerateAllRun's run; RegenerateAllRun closes it.
 func regenerateAllRun(ctx context.Context, deps ReleaseDeps, req RegenerateAllRunRequest) error {
-	deps.run.Open(presenter.RunInfo{Project: req.Project, Header: deps.header(regenerateAllCommand, req.Part)})
+	deps.run.Open(presenter.RunInfo{Project: req.Project, Header: deps.header(regenerateAllCommand, req.Releasable)})
 	source, target, err := ResolveRegenerateAxes(deps.Presenter, req.Source, req.Target, req.ChangelogEnabled)
 	if err != nil {
 		return err
@@ -178,7 +178,7 @@ func regenerateAllRun(ctx context.Context, deps ReleaseDeps, req RegenerateAllRu
 	if err != nil {
 		return err
 	}
-	batch.Part, batch.PartFlag = req.Part, req.PartFlag
+	batch.Releasable, batch.ReleasableFlag = req.Releasable, req.ReleasableFlag
 	return regenerateAllValidated(ctx, deps, publisher, batch, req.ChangelogEnabled)
 }
 
@@ -189,7 +189,7 @@ func regenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 	release := releaseName(publisher)
 	deps.run.Start(presenter.RunInfo{
 		Project: req.Project,
-		Header:  deps.header(regenerateAllCommand, req.Part),
+		Header:  deps.header(regenerateAllCommand, req.Releasable),
 		Start:   batchStart(req, release),
 		Toward:  batchDone,
 		Quiet:   true,
@@ -206,12 +206,12 @@ func regenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 	if req.Source == RegenerateSourceRelease && publisher == nil {
 		return surface(deps.Presenter, "publish", errReleaseSourceNoPublisher)
 	}
-	// A fresh source can't read a version of a part whose folder didn't exist at its
+	// A fresh source can't read a version of a releasable whose folder didn't exist at its
 	// tag: every such version is named and the whole run refused before any is written,
 	// rather than one skipped at a time or given the empty-diff floor. This is the
 	// batch's one check: each version's body is produced unchecked after it.
 	if req.Source == RegenerateSourceFresh {
-		if err := requirePartAt(ctx, deps.Runner, req.Part, rangedTags(req.Versions)...); err != nil {
+		if err := requireReleasableAt(ctx, deps.Runner, req.Releasable, rangedTags(req.Versions)...); err != nil {
 			return surface(deps.Presenter, stageNotes, err)
 		}
 	}
@@ -231,7 +231,7 @@ func regenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 	// applicable gate routes through the same surfaced abort as every other failure,
 	// before the loop starts.
 	gates := regenerateGateSet(req.Target, publisher != nil)
-	gates.Scope = git.Scope{Dir: req.Part.Dir}
+	gates.Scope = git.Scope{Dir: req.Releasable.Dir}
 	if err := RegeneratePreflight(ctx, deps, req.ReleaseBranch, gates); err != nil {
 		return err
 	}
@@ -487,7 +487,7 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 		Project: req.Project,
 		Version: versionKey,
 		Action:  regenerateAction,
-		Header:  deps.header(regenerateAllCommand, req.Part),
+		Header:  deps.header(regenerateAllCommand, req.Releasable),
 	})
 	p.ShowPlan(presenter.Plan{Steps: regenerateSteps(req.Source, req.Target, res.Tag)})
 	node := startQuietStep(p, deps.clock(), stepOf{name: res.Tag, key: res.Tag}, readingText(req.Source, batch.release))
@@ -517,7 +517,7 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 	// StageSucceeded — the skip Warn narrates it instead. On the rail the notes are a
 	// step of the version's node, which goes on past them.
 	stage := startNotesStep(p, deps.clock(), stepOf{name: stageNotes, key: res.Tag, ongoing: true})
-	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, req.Part, res.Tag)
+	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, req.Releasable, res.Tag)
 	body, err := req.ProduceBody(ctx, req.Source, res, preReadBody, chunkNotes.sinks(stage))
 	if err != nil {
 		batch.hint.tried(stage)
@@ -525,7 +525,7 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 			return RegeneratedVersion{}, nil, failVersion(p, node, stageNotes, err)
 		}
 		reason, output := notesSkipCause(err)
-		skip := skippedVersion{Tag: res.Tag, Reason: reason, SavedNotes: savedNotesPointer(err, regenerateRerun(versionKey, req.Target, partArg(req.PartFlag, req.Part))), saved: notes.SavedChunkNotesPath(err)}
+		skip := skippedVersion{Tag: res.Tag, Reason: reason, SavedNotes: savedNotesPointer(err, regenerateRerun(versionKey, req.Target, releasableArg(req.ReleasableFlag, req.Releasable))), saved: notes.SavedChunkNotesPath(err)}
 		processed, recorded, skipErr := reportSkip(p, req, node, skip, output)
 		chunkNotes.warnUnsaved(p)
 		return processed, recorded, skipErr
@@ -701,21 +701,21 @@ func reportSkip(p presenter.Presenter, req BatchRegenerateRequest, node *blockin
 		Elapsed: node.elapsed(),
 		Output:  output,
 	})
-	p.NextMoves(presenter.NextMoves{Stage: skip.Tag, Quiet: true, Moves: []presenter.NextMove{skip.move(req.Source, req.Target, partArg(req.PartFlag, req.Part))}})
+	p.NextMoves(presenter.NextMoves{Stage: skip.Tag, Quiet: true, Moves: []presenter.NextMove{skip.move(req.Source, req.Target, releasableArg(req.ReleasableFlag, req.Releasable))}})
 	return RegeneratedVersion{}, &skip, nil
 }
 
 // move is the way to regenerate the skipped version again, from source to target as
 // the batch did: from the part notes it saved, from fresh notes where its source had
-// none, or the same again, each command carrying part, the run's partArg.
-func (s skippedVersion) move(source RegenerateSource, target RegenerateTarget, part string) presenter.NextMove {
+// none, or the same again, each command carrying releasable, the run's releasableArg.
+func (s skippedVersion) move(source RegenerateSource, target RegenerateTarget, releasable string) presenter.NextMove {
 	switch {
 	case s.saved != "":
-		return notesFileMove(regenerateRerun(s.Tag, target, part), s.saved)
+		return notesFileMove(regenerateRerun(s.Tag, target, releasable), s.saved)
 	case s.bodiless:
-		return presenter.NextMove{Lead: s.Tag + " kept its old notes. To write them fresh:", Command: regenerateMoveCommand(s.Tag, RegenerateSourceFresh, target, part)}
+		return presenter.NextMove{Lead: s.Tag + " kept its old notes. To write them fresh:", Command: regenerateMoveCommand(s.Tag, RegenerateSourceFresh, target, releasable)}
 	}
-	return presenter.NextMove{Lead: s.Tag + " kept its old notes. To try it again:", Command: regenerateMoveCommand(s.Tag, source, target, part)}
+	return presenter.NextMove{Lead: s.Tag + " kept its old notes. To try it again:", Command: regenerateMoveCommand(s.Tag, source, target, releasable)}
 }
 
 // batchSummary computes the end-of-run Summary the presenter renders VERBATIM: the
@@ -750,15 +750,15 @@ func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRe
 		Source: req.Source,
 		// Target is inert here today — gateRegenerate keys off Source only — but is
 		// set so the inner request faithfully mirrors the batch's resolved target.
-		Target:      req.Target,
-		Tag:         "",
-		VersionKey:  versionKey,
-		Body:        body,
-		Regenerator: batchRegenerator(req.ProduceRegenerator, req.Source, res, chunkNotes.regenRun(regens)),
-		partArg:     partArg(req.PartFlag, req.Part),
-		regens:      regens,
-		chunkNotes:  chunkNotes,
-		node:        res.Tag,
+		Target:        req.Target,
+		Tag:           "",
+		VersionKey:    versionKey,
+		Body:          body,
+		Regenerator:   batchRegenerator(req.ProduceRegenerator, req.Source, res, chunkNotes.regenRun(regens)),
+		releasableArg: releasableArg(req.ReleasableFlag, req.Releasable),
+		regens:        regens,
+		chunkNotes:    chunkNotes,
+		node:          res.Tag,
 	})
 }
 

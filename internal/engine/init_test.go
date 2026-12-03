@@ -18,11 +18,11 @@ import (
 )
 
 // seedRoot scripts the FakeRunner so `git rev-parse --show-toplevel --show-prefix`
-// resolves to root with no prefix, and the repo lists no parts — the two reads mint
+// resolves to root with no prefix, and the repo lists no releasables — the two reads mint
 // init issues at the root — so init writes the two files at that root.
 func seedRoot(r *runner.FakeRunner, root string) {
 	r.Seed("git", runner.Result{Stdout: root + "\n"}, nil)
-	seedNoParts(r, root)
+	seedNoReleasables(r, root)
 }
 
 // configPath / shimPath are the two targets mint init drops at the repo root.
@@ -277,7 +277,7 @@ func TestInit_Force_RestoresExecutableMode(t *testing.T) {
 // TestInit_WritesAtRepoRoot proves the files land at the git-resolved root, NOT
 // the invocation directory: the FakeRunner resolves the root to a temp dir, both
 // files appear under that root, and init issues exactly the root-resolution read and
-// the read of the repo's parts.
+// the read of the repo's releasables.
 func TestInit_WritesAtRepoRoot(t *testing.T) {
 	t.Parallel()
 
@@ -297,13 +297,13 @@ func TestInit_WritesAtRepoRoot(t *testing.T) {
 
 	inv := r.Invocations()
 	if len(inv) != 2 {
-		t.Fatalf("runner invocations = %d, want exactly 2 (the root read, then the parts read); got %v", len(inv), inv)
+		t.Fatalf("runner invocations = %d, want exactly 2 (the root read, then the releasables read); got %v", len(inv), inv)
 	}
 	if inv[0].Name != "git" || !reflect.DeepEqual(inv[0].Args, []string{"rev-parse", "--show-toplevel", "--show-prefix"}) {
 		t.Errorf("root read = %s %v, want git rev-parse --show-toplevel --show-prefix", inv[0].Name, inv[0].Args)
 	}
-	if inv[1].Name != "git" || !reflect.DeepEqual(inv[1].Args, partsRead(root)) {
-		t.Errorf("parts read = %s %v, want git %v", inv[1].Name, inv[1].Args, partsRead(root))
+	if inv[1].Name != "git" || !reflect.DeepEqual(inv[1].Args, releasablesRead(root)) {
+		t.Errorf("releasables read = %s %v, want git %v", inv[1].Name, inv[1].Args, releasablesRead(root))
 	}
 }
 

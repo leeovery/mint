@@ -56,7 +56,7 @@ func singlePassFailsUnder(onFailure string) freshProducer {
 			}
 			return "", &ai.GenerationError{Stdout: usageLimitOutput, ExitCode: 1}
 		}
-		return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(failsNotesCalls), gitrepo.Part{}, cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(failsNotesCalls), gitrepo.Releasable{}, cfg, res, sinks)
 	}
 }
 
@@ -236,7 +236,7 @@ func TestRegenerateRun_NotesFloorEdit_UnsavedChunkNotesOpenEmptyOverAnEarlierFil
 	const earlier = "- an earlier failure's notes\n"
 	ed := &fakeEditor{}
 	run := newAttendedRegenFloor(t, ed)
-	path, err := notescache.NewChunkNotes(run.base()).Save(gitrepo.Part{Root: run.root}, regenFloorTag, earlier)
+	path, err := notescache.NewChunkNotes(run.base()).Save(gitrepo.Releasable{Root: run.root}, regenFloorTag, earlier)
 	if err != nil {
 		t.Fatalf("pre-saving chunk notes: %v", err)
 	}

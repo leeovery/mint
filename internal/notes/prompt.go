@@ -320,7 +320,7 @@ func ComposePrompt(instructions, changeMap, diff string) string {
 const contextHeader = "Additional project context (apply the rules above with this in mind):"
 
 // ResolveInstructions produces the "instructions" half of the AI input from
-// config's two prompt-control knobs, reading files relative to part's folder. This is
+// config's two prompt-control knobs, reading files relative to releasable's folder. This is
 // the IO side of prompt assembly (it may read files); ComposePrompt is the pure side.
 //
 // Resolution, in precedence order:
@@ -332,19 +332,19 @@ const contextHeader = "Additional project context (apply the rules above with th
 //     configured prompt is an explicit operator choice.
 //   - else → the DEFAULT prompt, with rel.Context (if set) INJECTED (appended, not
 //     replacing). Context is "string OR file": if its value names an existing file
-//     (resolved relative to part's folder, and in a part only where it stays inside
+//     (resolved relative to releasable's folder, and in a releasable only where it stays inside
 //     the folder) the file's CONTENTS are injected; otherwise the value is treated as
 //     a literal string.
 //   - neither set → the default prompt verbatim.
-func ResolveInstructions(part gitrepo.Part, rel config.Release) (string, error) {
+func ResolveInstructions(releasable gitrepo.Releasable, rel config.Release) (string, error) {
 	if rel.Prompt != "" {
-		return readPromptOverride(part.Abs(), rel.Prompt)
+		return readPromptOverride(releasable.Abs(), rel.Prompt)
 	}
 	if rel.Context == "" {
 		return DefaultPrompt, nil
 	}
 
-	context, err := resolveContext(part, rel.Context)
+	context, err := resolveContext(releasable, rel.Context)
 	if err != nil {
 		return "", err
 	}
@@ -363,15 +363,15 @@ func readPromptOverride(dir, path string) (string, error) {
 }
 
 // resolveContext implements the string-or-file detection for [release].context: if
-// value names a file that exists under part's folder, its contents are returned;
-// otherwise value is returned as the literal context string. In a part, a value whose
-// path climbs out of the folder is a literal string too: a part reads no file it does
+// value names a file that exists under releasable's folder, its contents are returned;
+// otherwise value is returned as the literal context string. In a releasable, a value whose
+// path climbs out of the folder is a literal string too: a releasable reads no file it does
 // not own. A stat error other than not-exist (e.g. a permission problem) is surfaced
 // rather than silently treated as a literal string, so a genuine IO fault is not
 // masked.
-func resolveContext(part gitrepo.Part, value string) (string, error) {
-	path := filepath.Join(part.Abs(), value)
-	if !part.IsRoot() && !within(part.Abs(), path) {
+func resolveContext(releasable gitrepo.Releasable, value string) (string, error) {
+	path := filepath.Join(releasable.Abs(), value)
+	if !releasable.IsRoot() && !within(releasable.Abs(), path) {
 		return value, nil
 	}
 	info, err := os.Stat(path)

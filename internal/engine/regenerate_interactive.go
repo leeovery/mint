@@ -117,15 +117,15 @@ type RegenerateRunRequest struct {
 	// DiffRange is the version's own range, `{PreviousTag}..{Tag}`, the notes floor's
 	// commit subjects are listed over.
 	DiffRange string
-	// Part is the part the version was released from, required: its Root is the repo
-	// the run reads and writes, a repo released whole being the part at its root. A
-	// fresh source refuses the run where its folder didn't exist at Tag, the notes
-	// floor's subjects list the commits its notes read, the clean-tree check covers its
-	// folder, and the run writes its changelog and keeps its chunk notes as its own.
-	Part gitrepo.Part
-	// PartFlag is the --part folder as given, "" where none was: the commands the run
-	// prints carry it (partArg).
-	PartFlag string
+	// Releasable is the releasable the version was released from, required: its Root is
+	// the repo the run reads and writes, a repo released whole being the releasable at
+	// its root. A fresh source refuses the run where its folder didn't exist at Tag, the
+	// notes floor's subjects list the commits its notes read, the clean-tree check covers
+	// its folder, and the run writes its changelog and keeps its chunk notes as its own.
+	Releasable gitrepo.Releasable
+	// ReleasableFlag is the --releasable folder as given, "" where none was: the commands
+	// the run prints carry it (releasableArg).
+	ReleasableFlag string
 	// Project is the project name shown in the start-of-run header.
 	Project string
 	// ReleaseBranch is the resolved release branch the preflight on-branch and
@@ -203,8 +203,8 @@ func RegenerateRunResolving(ctx context.Context, deps ReleaseDeps, req Regenerat
 // regenerateRun is RegenerateRunResolving's run; RegenerateRunResolving closes it.
 func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResolver, req RegenerateRunRequest) error {
 	p := deps.Presenter
-	part := req.Part
-	header := deps.header(regenerateCommand, part)
+	releasable := req.Releasable
+	header := deps.header(regenerateCommand, releasable)
 	deps.run.Open(presenter.RunInfo{Project: req.Project, Header: header})
 	publisher, err := resolve(ctx)
 	if err != nil {
@@ -262,12 +262,12 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	// through the same surfaced abort as every other failure.
 	var keepOut git.Exclusion
 	if target.writesChangelog() {
-		if keepOut, err = notesExclusion(ctx, deps.Runner, part.Root, req.NotesFile); err != nil {
+		if keepOut, err = notesExclusion(ctx, deps.Runner, releasable.Root, req.NotesFile); err != nil {
 			return surface(p, regeneratePreflightStage, err)
 		}
 	}
 	gates := regenerateGateSet(target, publisher != nil)
-	gates.Scope = git.Scope{Dir: part.Dir, KeepOut: keepOut}
+	gates.Scope = git.Scope{Dir: releasable.Dir, KeepOut: keepOut}
 	if err := RegeneratePreflight(ctx, deps, req.ReleaseBranch, gates); err != nil {
 		return err
 	}
@@ -287,7 +287,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	// runs, and a StageSucceeded carrying the engine-measured Elapsed once the body
 	// resolves; a failure surfaces a StageFailed and emits no StageSucceeded.
 	stage := startNotesStage(p, deps.clock())
-	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, part, req.Tag)
+	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, releasable, req.Tag)
 	body, err := produceRegenerateBody(ctx, deps.Runner, req, source, chunkNotes.sinks(stage))
 	gateSource := source
 	if err != nil {
@@ -300,7 +300,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 		chunkNotes.warnUnsaved(p)
 		if !offersChoice {
 			if reachesNotesFloor(err) {
-				p.NextMoves(regenerateNotesFloorMoves(err, req.Config, regenerateRerun(req.VersionKey, target, partArg(req.PartFlag, part)), failure.SavedNotes))
+				p.NextMoves(regenerateNotesFloorMoves(err, req.Config, regenerateRerun(req.VersionKey, target, releasableArg(req.ReleasableFlag, releasable)), failure.SavedNotes))
 			}
 			return abort(err)
 		}
@@ -314,18 +314,18 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 
 	regens := stage.regens(func(lowerCap int) { hintLowerCap(p, lowerCap) })
 	err = RegenerateWrite(ctx, deps, publisher, RegenerateWriteRequest{
-		Source:      gateSource,
-		Target:      target,
-		Tag:         req.Tag,
-		VersionKey:  req.VersionKey,
-		Body:        body,
-		Regenerator: produceRegenerator(req.ProduceRegenerator, source, chunkNotes.regenRun(regens)),
-		LowerCap:    stage.lowerCap(),
-		Part:        part,
-		KeepOut:     keepOut,
-		partArg:     partArg(req.PartFlag, part),
-		regens:      regens,
-		chunkNotes:  chunkNotes,
+		Source:        gateSource,
+		Target:        target,
+		Tag:           req.Tag,
+		VersionKey:    req.VersionKey,
+		Body:          body,
+		Regenerator:   produceRegenerator(req.ProduceRegenerator, source, chunkNotes.regenRun(regens)),
+		LowerCap:      stage.lowerCap(),
+		Releasable:    releasable,
+		KeepOut:       keepOut,
+		releasableArg: releasableArg(req.ReleasableFlag, releasable),
+		regens:        regens,
+		chunkNotes:    chunkNotes,
 	})
 	if err != nil {
 		return err
@@ -340,14 +340,14 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 }
 
 // produceRegenerateBody is the body req's run writes from source: the supplied one, or
-// what ProduceBody produces, a fresh source's refused first where the part's folder
+// what ProduceBody produces, a fresh source's refused first where the releasable's folder
 // didn't exist at the tag its range reads up to. A first release has no range.
 func produceRegenerateBody(ctx context.Context, r runner.CommandRunner, req RegenerateRunRequest, source RegenerateSource, sinks NotesSinks) (string, error) {
 	if req.Supplied != nil {
 		return *req.Supplied, nil
 	}
 	if source == RegenerateSourceFresh && req.DiffRange != "" {
-		if err := requirePartAt(ctx, r, req.Part, req.Tag); err != nil {
+		if err := requireReleasableAt(ctx, r, req.Releasable, req.Tag); err != nil {
 			return "", err
 		}
 	}
@@ -570,9 +570,10 @@ func targetLabel(target RegenerateTarget, release string) string {
 // regenerateMoveCommand is mint release regenerate of tag from source, fresh, tag or
 // release, to target, as a next move names it: both given, as a regenerate with
 // either left out asks for it. -y and --plain are how the run was attended and
-// printed, which the reader pasting the move decides afresh. part is the run's partArg.
-func regenerateMoveCommand(tag string, source RegenerateSource, target RegenerateTarget, part string) string {
-	return "mint release regenerate " + tag + " --source " + sourceLabel(source) + " --target " + string(targetChoice(target)) + part
+// printed, which the reader pasting the move decides afresh. releasable is the run's
+// releasableArg.
+func regenerateMoveCommand(tag string, source RegenerateSource, target RegenerateTarget, releasable string) string {
+	return "mint release regenerate " + tag + " --source " + sourceLabel(source) + " --target " + string(targetChoice(target)) + releasable
 }
 
 // targetChoice is the target prompt's key, and --target's value, for target.

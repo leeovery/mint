@@ -53,7 +53,7 @@ func (noProgress) CallSucceeded(int)       {}
 // Generator is the NORMAL AI release-notes path: it orchestrates the assembly
 // pieces (diff, Change Map, prompt compose, size check) and hands the finished
 // prompt — or, over the cap, the chunk and merge prompts — to the transport. It
-// holds the git-aware Assembler, the AI Transport, and the part (for
+// holds the git-aware Assembler, the AI Transport, and the releasable (for
 // ResolveInstructions, which reads context/prompt files from its folder);
 // max_prompt_bytes and the [release] knobs arrive per-call via config.Config.
 //
@@ -63,10 +63,10 @@ func (noProgress) CallSucceeded(int)       {}
 // this type's concern. It also does NOT decide abort-vs-fallback on a failure —
 // it surfaces the typed cause and leaves on_notes_failure routing to its caller.
 type Generator struct {
-	assembler *Assembler
-	transport Transport
-	part      gitrepo.Part
-	progress  Progress
+	assembler  *Assembler
+	transport  Transport
+	releasable gitrepo.Releasable
+	progress   Progress
 	// saveChunkNotes keeps a failed chunked run's finished chunk notes; nil keeps none.
 	saveChunkNotes SaveChunkNotes
 	// keepMergeInputs is handed a written chunked run's merge inputs; nil is handed none.
@@ -77,11 +77,11 @@ type Generator struct {
 }
 
 // NewGenerator builds a Generator over the assembler (the git seam), the AI
-// transport, and the part whose folder its prompt and context files are read from.
+// transport, and the releasable whose folder its prompt and context files are read from.
 // Dependencies are injected so production wires the real Assembler + ai.Transport
 // while tests pass a FakeRunner-backed Assembler and a recording fake transport.
-func NewGenerator(assembler *Assembler, transport Transport, part gitrepo.Part) *Generator {
-	return &Generator{assembler: assembler, transport: transport, part: part, progress: noProgress{}}
+func NewGenerator(assembler *Assembler, transport Transport, releasable gitrepo.Releasable) *Generator {
+	return &Generator{assembler: assembler, transport: transport, releasable: releasable, progress: noProgress{}}
 }
 
 // WithProgress returns a copy of g that reports its generations to progress; g
@@ -220,7 +220,7 @@ func (g *Generator) generateFromDiffWithContext(ctx context.Context, diffRange, 
 		return "", fmt.Errorf("building change map for notes: %w", err)
 	}
 
-	releaseInstructions, err := ResolveInstructions(g.part, cfg.Release)
+	releaseInstructions, err := ResolveInstructions(g.releasable, cfg.Release)
 	if err != nil {
 		return "", fmt.Errorf("resolving notes instructions: %w", err)
 	}

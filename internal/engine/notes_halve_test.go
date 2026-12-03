@@ -107,7 +107,7 @@ func TestRelease_SinglePassClassifiedSize_HalvedNotesShipByteIdentical(t *testin
 // the default cap whose single-pass call overflows.
 func produceHalved(ctx context.Context, tr notes.Transport, root string, res version.Resolution) (string, *runner.FakeRunner, error) {
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	body, err := engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{Root: root}, freshCfg(), res, engine.NotesSinks{})
+	body, err := engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{Root: root}, freshCfg(), res, engine.NotesSinks{})
 	return body, notesGit, err
 }
 

@@ -22,9 +22,9 @@ import (
 func newSelector(t *testing.T, r *runner.FakeRunner, transport notes.Transport) *notes.Selector {
 	t.Helper()
 	root := t.TempDir()
-	assembler := notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{})
-	gen := notes.NewGenerator(assembler, transport, gitrepo.Part{Root: root})
-	return notes.NewSelector(gen, assembler, gitrepo.Part{Root: root})
+	assembler := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{})
+	gen := notes.NewGenerator(assembler, transport, gitrepo.Releasable{Root: root})
+	return notes.NewSelector(gen, assembler, gitrepo.Releasable{Root: root})
 }
 
 // abortRel is a Release that aborts the normal AI path on failure — the strict

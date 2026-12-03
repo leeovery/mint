@@ -8,7 +8,7 @@ import (
 )
 
 // Runner executes a lifecycle hook's command(s) through the shared CommandRunner
-// seam, so the whole mechanism — sh -c, the part's folder as cwd, MINT_* injection,
+// seam, so the whole mechanism — sh -c, the releasable's folder as cwd, MINT_* injection,
 // ordered execution, first-failure stop — is driven and asserted in tests without
 // spawning processes.
 type Runner struct {
@@ -40,7 +40,7 @@ func (e *HookError) Error() string {
 // Unwrap exposes the underlying runner error so errors.Is matches it.
 func (e *HookError) Unwrap() error { return e.err }
 
-// Run executes the hook described by value from dir, the folder of the part being
+// Run executes the hook described by value from dir, the folder of the releasable being
 // released (the repo root for a repo released whole), with env injected. value is
 // the parsed [release.hooks] entry, normalised to an ordered list of command
 // strings; an absent/empty value (nil, "", or an empty slice) is a no-op that

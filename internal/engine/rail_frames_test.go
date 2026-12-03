@@ -158,7 +158,7 @@ func newRailWorldReading(t *testing.T, cols, rows int, config string, in io.Read
 // at v1.2.3 on main, every preflight gate passing, its work stashed first under
 // --autostash.
 func (w *railWorld) readGates(stash bool) {
-	seedNoParts(w.f, w.root)
+	seedNoReleasables(w.f, w.root)
 	w.f.SeedSequence("git",
 		ScriptedOut(w.root),        // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -355,9 +355,9 @@ var railRuns = map[string]railRun{
 		w.published(ScriptedOut(railURL + "\n"))
 		return w.release(t, nil)
 	}},
-	// A release of the part apps/v1 of pigeon through its review, accepted: the header
-	// names the part's folder, the stations its tags.
-	"release-part-100": {run: releasePart},
+	// A release of the releasable apps/v1 of pigeon through its review, accepted: the
+	// header names the releasable's folder, the stations its tags.
+	"release-releasable-100": {run: releaseReleasable},
 	// A release whose input closes at its review, Ctrl-D: the notes node fails saying
 	// why, as commit's message does.
 	"release-closed-at-review-100": {aborted: true, run: func(t *testing.T) (string, error) {

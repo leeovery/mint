@@ -29,7 +29,7 @@ func TestCommitBookkeeping_ChangelogOnly_StagesChangelogAndCommitsWithSubject(t 
 	r.Seed("git", runner.Result{}, nil)
 
 	const dir = "/repo/root"
-	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: dir}, "🌿", "v0.0.1", "version.txt", true, false, ""); err != nil {
+	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Releasable{Root: dir}, "🌿", "v0.0.1", "version.txt", true, false, ""); err != nil {
 		t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 	}
 
@@ -58,7 +58,7 @@ func TestCommitBookkeeping_BothChanged_FoldsIntoOneCommit(t *testing.T) {
 	r.Seed("git", runner.Result{}, nil)
 
 	const dir = "/repo/root"
-	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: dir}, "🌿", "v0.0.1", "version.txt", true, true, ""); err != nil {
+	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Releasable{Root: dir}, "🌿", "v0.0.1", "version.txt", true, true, ""); err != nil {
 		t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 	}
 
@@ -87,7 +87,7 @@ func TestCommitBookkeeping_VersionOnly_StagesVersionFileAndCommits(t *testing.T)
 	r.Seed("git", runner.Result{}, nil)
 
 	const dir = "/repo/root"
-	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: dir}, "🌿", "v0.0.1", "version.txt", false, true, ""); err != nil {
+	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Releasable{Root: dir}, "🌿", "v0.0.1", "version.txt", false, true, ""); err != nil {
 		t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 	}
 
@@ -114,7 +114,7 @@ func TestCommitBookkeeping_NeitherChanged_SkipsCommit(t *testing.T) {
 	r := runner.NewFakeRunner()
 
 	const dir = "/repo/root"
-	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: dir}, "🌿", "v0.0.1", "version.txt", false, false, ""); err != nil {
+	if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Releasable{Root: dir}, "🌿", "v0.0.1", "version.txt", false, false, ""); err != nil {
 		t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 	}
 
@@ -146,7 +146,7 @@ func TestCommitBookkeeping_SubjectHonoursPrefixAndTag(t *testing.T) {
 			r := runner.NewFakeRunner()
 			r.Seed("git", runner.Result{}, nil)
 
-			if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: "/repo"}, tt.commitPrefix, tt.tag, "version.txt", true, false, ""); err != nil {
+			if err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Releasable{Root: "/repo"}, tt.commitPrefix, tt.tag, "version.txt", true, false, ""); err != nil {
 				t.Fatalf("CommitBookkeeping returned unexpected error: %v", err)
 			}
 
@@ -168,7 +168,7 @@ func TestCommitBookkeeping_StageFails_SurfacesError(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stderr: "fatal: pathspec error\n", ExitCode: 128}, errors.New("exit status 128"))
 
-	err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: "/repo"}, "🌿", "v0.0.1", "version.txt", true, false, "")
+	err := record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Releasable{Root: "/repo"}, "🌿", "v0.0.1", "version.txt", true, false, "")
 	if err == nil {
 		t.Fatal("CommitBookkeeping returned nil error, want the git add failure to surface")
 	}
@@ -190,7 +190,7 @@ func TestCommits_AFailureOnceStaged_IsAnUncommittedError(t *testing.T) {
 		return err
 	}
 	bookkeeping := func(r *runner.FakeRunner) error {
-		return record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: "/repo"}, "🌿", "v0.0.1", "", true, false, "")
+		return record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Releasable{Root: "/repo"}, "🌿", "v0.0.1", "", true, false, "")
 	}
 	tests := []struct {
 		name   string

@@ -305,19 +305,19 @@ func TestParseSemVer_Valid(t *testing.T) {
 			want:   version.SemVer{Major: 1, Minor: 2, Patch: 3},
 		},
 		{
-			name:   "a part's whole prefix is stripped",
+			name:   "a releasable's whole prefix is stripped",
 			value:  "apps/v1/v0.4.0",
 			prefix: "apps/v1/v",
 			want:   version.SemVer{Major: 0, Minor: 4, Patch: 0},
 		},
 		{
-			name:   "a part's version takes its v alone",
+			name:   "a releasable's version takes its v alone",
 			value:  "v0.4.0",
 			prefix: "apps/v1/v",
 			want:   version.SemVer{Major: 0, Minor: 4, Patch: 0},
 		},
 		{
-			name:   "a part's bare version",
+			name:   "a releasable's bare version",
 			value:  "0.4.0",
 			prefix: "apps/v1/v",
 			want:   version.SemVer{Major: 0, Minor: 4, Patch: 0},
@@ -363,7 +363,7 @@ func TestParseSemVer_Rejects(t *testing.T) {
 }
 
 // Only a prefix ending in v takes a lone leading v: under any other the v is a stray
-// byte, and a part's v is taken once, never twice.
+// byte, and a releasable's v is taken once, never twice.
 func TestParseSemVer_ALoneVOnlyWhereThePrefixEndsInV(t *testing.T) {
 	t.Parallel()
 

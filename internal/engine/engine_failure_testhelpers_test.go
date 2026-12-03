@@ -24,7 +24,7 @@ import (
 // is never invoked in abort mode.
 func wrapNotesAbort(t *testing.T, cause error) error {
 	t.Helper()
-	_, err := notes.ResolveFailure(t.Context(), notes.NewAssembler(runner.NewFakeRunner(), gitrepo.Part{}, notes.ExcludeConfig{}), cause, "v1.0.0", config.Release{OnNotesFailure: "abort"})
+	_, err := notes.ResolveFailure(t.Context(), notes.NewAssembler(runner.NewFakeRunner(), gitrepo.Releasable{}, notes.ExcludeConfig{}), cause, "v1.0.0", config.Release{OnNotesFailure: "abort"})
 	if err == nil {
 		t.Fatalf("ResolveFailure returned nil error in abort mode for %v", cause)
 	}

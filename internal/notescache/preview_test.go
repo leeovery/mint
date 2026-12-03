@@ -22,7 +22,7 @@ func previewStore(t *testing.T) *notescache.Store {
 	return notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 }
 
-func readPreview(t *testing.T, store *notescache.Store, repo gitrepo.Part) notescache.Preview {
+func readPreview(t *testing.T, store *notescache.Store, repo gitrepo.Releasable) notescache.Preview {
 	t.Helper()
 	p, found, err := store.ReadPreview(repo)
 	if err != nil || !found {
@@ -34,7 +34,7 @@ func readPreview(t *testing.T, store *notescache.Store, repo gitrepo.Part) notes
 func TestPreview_RoundTripsWhatTheDryRunShowed(t *testing.T) {
 	t.Parallel()
 
-	store, repo := previewStore(t), gitrepo.Part{Root: t.TempDir()}
+	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 	want := notescache.Preview{Body: "## Notes\n", Kind: notes.KindNormalAI, Version: "1.2.4"}
 	if err := store.WritePreview(repo, want, previewDiff, previewInstructions); err != nil {
 		t.Fatalf("WritePreview: %v", err)
@@ -65,7 +65,7 @@ func TestPreview_HashesWhatItsKindCameFrom(t *testing.T) {
 		{kind: notes.KindNormalAI, diff: true, instructions: true},
 		{kind: notes.KindFallback, diff: true, instructions: true, readsCommits: true},
 	} {
-		store, repo := previewStore(t), gitrepo.Part{Root: t.TempDir()}
+		store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 		if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: tc.kind, Version: "1.2.4"}, previewDiff, previewInstructions); err != nil {
 			t.Fatalf("WritePreview of kind %v: %v", tc.kind, err)
 		}
@@ -102,7 +102,7 @@ func TestPreview_HashesWhatItsKindCameFrom(t *testing.T) {
 func TestPreview_ANewOneReplacesTheLast(t *testing.T) {
 	t.Parallel()
 
-	store, repo := previewStore(t), gitrepo.Part{Root: t.TempDir()}
+	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 	for _, body := range []string{"first", "second"} {
 		if err := store.WritePreview(repo, notescache.Preview{Body: body, Kind: notes.KindNoAI, Version: "1.2.4"}, previewDiff, ""); err != nil {
 			t.Fatalf("WritePreview: %v", err)
@@ -117,7 +117,7 @@ func TestPreview_ANewOneReplacesTheLast(t *testing.T) {
 func TestPreview_ClearLeavesNone_AndClearingNoneIsNoError(t *testing.T) {
 	t.Parallel()
 
-	store, repo := previewStore(t), gitrepo.Part{Root: t.TempDir()}
+	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 	if err := store.ClearPreview(repo); err != nil {
 		t.Fatalf("ClearPreview with no preview: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestPreview_ARecordThatCantBeReadIsAnError(t *testing.T) {
 	t.Parallel()
 
 	for _, doc := range []string{"{not json", `{"body":"b","kind":"supplied","version":"1.2.4"}`} {
-		store, repo := previewStore(t), gitrepo.Part{Root: t.TempDir()}
+		store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 		path := store.PreviewPath(repo)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
@@ -157,7 +157,7 @@ func TestPreview_ARecordThatCantBeReadIsAnError(t *testing.T) {
 func TestPreview_ASuppliedBodyIsNeverRecorded(t *testing.T) {
 	t.Parallel()
 
-	store, repo := previewStore(t), gitrepo.Part{Root: t.TempDir()}
+	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 	if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: notes.KindSupplied, Version: "1.2.4"}, "", ""); err == nil {
 		t.Fatal("WritePreview of a supplied body returned no error")
 	}
@@ -170,7 +170,7 @@ func TestPreview_ASuppliedBodyIsNeverRecorded(t *testing.T) {
 func TestPreview_PruneNeverRemovesIt(t *testing.T) {
 	t.Parallel()
 
-	store, repo := previewStore(t), gitrepo.Part{Root: t.TempDir()}
+	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 	if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: notes.KindNoAI, Version: "1.2.4"}, previewDiff, ""); err != nil {
 		t.Fatal(err)
 	}

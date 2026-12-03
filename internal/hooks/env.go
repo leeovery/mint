@@ -2,7 +2,7 @@
 // value under [release.hooks] keyed by lifecycle point (preflight, pre_tag,
 // post_release); the value is a single shell command string or an ordered array
 // of them. This package runs those commands as `sh -c "<entry>"` from the folder
-// of the part being released, the repo root for a repo released whole, with mint's
+// of the releasable being released, the repo root for a repo released whole, with mint's
 // MINT_* variables injected on top of the inherited environment, stopping at the
 // first non-zero exit.
 //
@@ -48,9 +48,10 @@ type HookEnv struct {
 	// NotesFile is the --notes-file's absolute path, empty when none was given. A hook
 	// that checks the tree, as mint's clean-tree check does, leaves it out.
 	NotesFile string
-	// Part is the folder of the part being released, relative to the repo root and
-	// slash-separated, empty for a repo released whole, which MINT_PART names ".".
-	Part string
+	// Releasable is the folder of the releasable being released, relative to the repo
+	// root and slash-separated, empty for a repo released whole, which MINT_RELEASABLE
+	// names ".".
+	Releasable string
 }
 
 // NewHookEnv assembles a HookEnv from release state so the lifecycle points share
@@ -69,7 +70,7 @@ func NewHookEnv(newVersion, previousVersion, versionTag string, bump Bump, dryRu
 // Render materialises the injected variables as an ordered slice of "KEY=VALUE"
 // entries suitable for layering on the inherited environment. It is the SINGLE
 // render point for the MINT_* set, so adding a variable is one edit here.
-// MINT_PART is set on every run, "." for a repo released whole. MINT_NOTES_FILE is
+// MINT_RELEASABLE is set on every run, "." for a repo released whole. MINT_NOTES_FILE is
 // set only when a notes file was given; otherwise it is Unset, so a hook never sees
 // one inherited from a mint that ran this one, or from a shell.
 func (e HookEnv) Render() []string {
@@ -79,7 +80,7 @@ func (e HookEnv) Render() []string {
 		"MINT_VERSION_TAG=" + e.VersionTag,
 		"MINT_BUMP=" + string(e.Bump),
 		"MINT_DRY_RUN=" + renderDryRun(e.DryRun),
-		"MINT_PART=" + cmp.Or(e.Part, "."),
+		"MINT_RELEASABLE=" + cmp.Or(e.Releasable, "."),
 	}
 	if e.NotesFile == "" {
 		return append(env, runner.Unset("MINT_NOTES_FILE"))

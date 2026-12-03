@@ -36,17 +36,17 @@ var errNoPreviewStore = errors.New("mint has no cache directory, so no dry run c
 // run. A preview that doesn't match the release fails preflight naming why, with the
 // move to preview again, and returns an exit-1 *AbortError; so do a tree it can't read
 // and a run with no cache directory, without the move.
-func bindPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, state notes.SelectState, versionKey string, opts ReleaseOptions) (*notescache.Preview, error) {
+func bindPreview(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Releasable, cfg config.Config, state notes.SelectState, versionKey string, opts ReleaseOptions) (*notescache.Preview, error) {
 	if !opts.FromPreview {
 		return nil, nil
 	}
 	p := deps.Presenter
-	preview, err := matchPreview(ctx, deps, part, cfg, state, versionKey)
+	preview, err := matchPreview(ctx, deps, releasable, cfg, state, versionKey)
 	var refusal previewRefusal
 	switch {
 	case errors.As(err, &refusal):
 		surfaceStageFailure(p, stagePreflight, err)
-		p.NextMoves(previewAgainMoves(releaseRerun(opts, part)))
+		p.NextMoves(previewAgainMoves(releaseRerun(opts, releasable)))
 		return nil, abort(err)
 	case err != nil:
 		return nil, surface(p, stagePreflight, err)
@@ -54,16 +54,16 @@ func bindPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg c
 	return &preview, nil
 }
 
-// matchPreview reads part's own preview and checks it against the release of
+// matchPreview reads releasable's own preview and checks it against the release of
 // versionKey over the tree as it stands: the version, whether this is still a first
-// release, and then what the preview's kind came from in part (checkInputs). A
+// release, and then what the preview's kind came from in releasable (checkInputs). A
 // previewRefusal says why it doesn't match; any other error is a read of the tree that
 // failed, or no cache directory to read the preview from.
-func matchPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, state notes.SelectState, versionKey string) (notescache.Preview, error) {
+func matchPreview(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Releasable, cfg config.Config, state notes.SelectState, versionKey string) (notescache.Preview, error) {
 	if deps.NoteCache == nil {
 		return notescache.Preview{}, errNoPreviewStore
 	}
-	preview, found, err := deps.NoteCache.ReadPreview(part)
+	preview, found, err := deps.NoteCache.ReadPreview(releasable)
 	switch {
 	case err != nil:
 		return notescache.Preview{}, previewRefusal("the preview can't be read: " + err.Error())
@@ -75,7 +75,7 @@ func matchPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg 
 	case (preview.Kind == notes.KindFirstRelease) != state.FirstRelease:
 		return notescache.Preview{}, errLastReleaseChanged
 	}
-	if err := checkInputs(ctx, deps, part, cfg, state.LastTag, preview); err != nil {
+	if err := checkInputs(ctx, deps, releasable, cfg, state.LastTag, preview); err != nil {
 		return notescache.Preview{}, err
 	}
 	return preview, nil
@@ -85,10 +85,10 @@ func matchPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg 
 // since lastTag, and refuses the first that changed: the diff for every kind but a
 // first release's, the prompt and context for the AI's notes and the fallback, and the
 // commit subjects for --no-ai's and the fallback's, which an amended message changes
-// though the diff doesn't. Each is read in part, as the notes read it, the diff and the
-// subjects through one Assembler sharing its rename pass.
-func checkInputs(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, lastTag string, preview notescache.Preview) error {
-	assembler := notes.NewAssembler(deps.Runner, part, notesExcludeConfig(cfg))
+// though the diff doesn't. Each is read in releasable, as the notes read it, the diff and
+// the subjects through one Assembler sharing its rename pass.
+func checkInputs(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Releasable, cfg config.Config, lastTag string, preview notescache.Preview) error {
+	assembler := notes.NewAssembler(deps.Runner, releasable, notesExcludeConfig(cfg))
 	if preview.ReadsDiff() {
 		diff, err := assembler.AssembleDiff(ctx, lastTag)
 		if err != nil {
@@ -99,7 +99,7 @@ func checkInputs(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg c
 		}
 	}
 	if preview.ReadsInstructions() {
-		instructions, err := notes.ResolveInstructions(part, cfg.Release)
+		instructions, err := notes.ResolveInstructions(releasable, cfg.Release)
 		if err != nil {
 			return fmt.Errorf("resolving notes instructions: %w", err)
 		}

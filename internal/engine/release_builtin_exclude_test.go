@@ -75,7 +75,7 @@ func TestRegenerateFreshBody_MintConfigIsLeftOutOfTheNotesDiffAndChangeMap(t *te
 	tr := &freshTransport{body: "notes"}
 
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Part{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
@@ -115,7 +115,7 @@ func TestRegenerateFreshBody_VersionFileExclusionBesideTheBuiltIns(t *testing.T)
 			cfg.Release.VersionFile = "VERSION"
 			cfg.Release.VersionPattern = tt.versionPattern
 			res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-			if _, err := engine.RegenerateFreshBody(t.Context(), f, &freshTransport{body: "notes"}, gitrepo.Part{Root: t.TempDir()}, cfg, res, engine.NotesSinks{}); err != nil {
+			if _, err := engine.RegenerateFreshBody(t.Context(), f, &freshTransport{body: "notes"}, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{}); err != nil {
 				t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 			}
 

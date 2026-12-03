@@ -12,7 +12,7 @@ import (
 func TestBuildChangeMap_CountsARenamesChurnAtItsNewPath(t *testing.T) {
 	t.Parallel()
 
-	// Without -z git's numstat prints a rename in one field, the part the two paths
+	// Without -z git's numstat prints a rename in one field, the releasable the two paths
 	// share outside braces around what differs; the churn counts at the new path, as
 	// name-status keys the rename.
 	tests := []struct {
@@ -51,7 +51,7 @@ func TestBuildChangeMap_CountsARenamesChurnAtItsNewPath(t *testing.T) {
 			area:       "guide/",
 		},
 		{
-			name:       "a brace in the shared part",
+			name:       "a brace in the shared releasable",
 			nameStatus: "R100\tx{y/a/c.go\tx{y/b/c.go",
 			numstat:    "4\t1\tx{y/{a => b}/c.go",
 			newPath:    "x{y/b/c.go",
@@ -65,7 +65,7 @@ func TestBuildChangeMap_CountsARenamesChurnAtItsNewPath(t *testing.T) {
 
 			r := seedChangeMapGit(t, tt.nameStatus+"\n", tt.numstat+"\n")
 
-			got, err := notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}).BuildChangeMap(t.Context(), "v1.0.0", config.DefaultMaxPromptBytes)
+			got, err := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}).BuildChangeMap(t.Context(), "v1.0.0", config.DefaultMaxPromptBytes)
 			if err != nil {
 				t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
 			}

@@ -190,10 +190,10 @@ func (s *notesStage) suggested(suggestion notes.Suggestion, m notes.Matches) {
 }
 
 // showSuggestions prints the suggestions an unattended run's check reported, each with the
-// [release].diff_exclude line that would exclude it in part's .mint.toml:
-// releaseExclude, the key as loaded, with its glob appended. A part's file is named
+// [release].diff_exclude line that would exclude it in releasable's .mint.toml:
+// releaseExclude, the key as loaded, with its glob appended. A releasable's file is named
 // in plain's line too, so it is never taken for the root's.
-func (s *notesStage) showSuggestions(part gitrepo.Part, releaseExclude []string) {
+func (s *notesStage) showSuggestions(releasable gitrepo.Releasable, releaseExclude []string) {
 	if len(s.suggestions) == 0 {
 		return
 	}
@@ -202,7 +202,7 @@ func (s *notesStage) showSuggestions(part gitrepo.Part, releaseExclude []string)
 		shown[i].Line = diffExcludeLine(releaseExclude, shown[i].Glob)
 	}
 	s.p.ExclusionSuggestions(presenter.ExclusionSuggestions{
-		Stage: "notes", Table: releaseTable, File: part.RepoPath(config.FileName), NameFile: !part.IsRoot(), Suggestions: shown,
+		Stage: "notes", Table: releaseTable, File: releasable.RepoPath(config.FileName), NameFile: !releasable.IsRoot(), Suggestions: shown,
 	})
 }
 
@@ -212,11 +212,11 @@ func diffExcludeLine(entries []string, glob string) string {
 }
 
 // warnFallback names both commands for saved chunk notes, the release again being the
-// run's own and the regenerate on its part: when it prints, whether this release will go out is not yet known. Call
-// it only once the stage has ended.
+// run's own and the regenerate on its releasable: when it prints, whether this release
+// will go out is not yet known. Call it only once the stage has ended.
 func (s *notesStage) warnFallback(again rerun, version string) {
 	s.warnFallbackReleasing(func(saved string) string {
-		return "once this release is out, put them on it with " + notesFileCommand("mint release regenerate "+version+again.part, saved) +
+		return "once this release is out, put them on it with " + notesFileCommand("mint release regenerate "+version+again.releasable, saved) +
 			", or if the run ends before the push, release them with " + notesFileCommand(again.command, saved)
 	})
 }

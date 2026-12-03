@@ -12,9 +12,9 @@ import (
 	"mint/internal/runner"
 )
 
-// partNotesDiff is the part's notes diff the exclusion check reads: its source change
-// and a design document it suggests leaving out, both under apps/v1.
-func partNotesDiff() string {
+// releasableNotesDiff is the releasable's notes diff the exclusion check reads: its
+// source change and a design document it suggests leaving out, both under apps/v1.
+func releasableNotesDiff() string {
 	diff := exportGoDiff + designDocDiff
 	for _, side := range []string{" a/", " b/", "--- a/", "+++ b/"} {
 		diff = strings.ReplaceAll(diff, side, side+"apps/v1/")
@@ -22,17 +22,17 @@ func partNotesDiff() string {
 	return diff
 }
 
-// A part's exclusion answers that fail to commit are put back: the part's .mint.toml
-// is unstaged to the starting commit and its edit reverted, and nothing else is named
-// by any step of the unwind.
-func TestRelease_InAPart_AFailedAnswersCommitPutsBackThePartsConfigAlone(t *testing.T) {
+// A releasable's exclusion answers that fail to commit are put back: the releasable's
+// .mint.toml is unstaged to the starting commit and its edit reverted, and nothing else
+// is named by any step of the unwind.
+func TestRelease_InAReleasable_AFailedAnswersCommitPutsBackTheReleasablesConfigAlone(t *testing.T) {
 	t.Parallel()
 
-	const partConfig = "[release]\n"
-	root := partRepo(t, map[string]string{"apps/v1": partConfig, "pipeline": ""})
-	r := partRelease{root: root}
+	const releasableConfig = "[release]\n"
+	root := releasableRepo(t, map[string]string{"apps/v1": releasableConfig, "pipeline": ""})
+	r := releasableRelease{root: root}
 	f := runner.NewFakeRunner()
-	seedPartReads(f, root, "apps/v1/", "apps/v1/.mint.toml", "pipeline/.mint.toml")
+	seedReleasableReads(f, root, "apps/v1/", "apps/v1/.mint.toml", "pipeline/.mint.toml")
 	f.SeedFallback("gh", runner.Result{}, nil)
 	for _, rev := range []string{"HEAD", "apps/v1/v0.3.3"} {
 		f.SeedCall("git", deadEntryScanArgs(rev), ScriptedOut("apps/v1/src/export.go\x00"))
@@ -51,7 +51,7 @@ func TestRelease_InAPart_AFailedAnswersCommitPutsBackThePartsConfigAlone(t *test
 		{"git remote get-url origin", ScriptedOut(githubRemoteURL)},
 		{"git rev-parse HEAD", ScriptedOut(startingSHA)},
 		{"git diff -M --name-status -z apps/v1/v0.3.3..HEAD", ScriptedOut("")},
-		{"git diff --src-prefix=a/ --dst-prefix=b/ --no-color --no-ext-diff -M apps/v1/v0.3.3..HEAD -- :(top,literal)apps/v1 :(top,exclude,literal)apps/v1/CHANGELOG.md :(top,exclude,literal)apps/v1/.mint.toml", ScriptedOut(partNotesDiff())},
+		{"git diff --src-prefix=a/ --dst-prefix=b/ --no-color --no-ext-diff -M apps/v1/v0.3.3..HEAD -- :(top,literal)apps/v1 :(top,exclude,literal)apps/v1/CHANGELOG.md :(top,exclude,literal)apps/v1/.mint.toml", ScriptedOut(releasableNotesDiff())},
 		{userChangesRead(root, "apps/v1/.mint.toml"), unchangedFiles},
 		{r.git("check-ignore -q -- apps/v1/.mint.toml"), configNotIgnored},
 		{r.git("add apps/v1/.mint.toml"), ScriptedOut("")},
@@ -66,7 +66,7 @@ func TestRelease_InAPart_AFailedAnswersCommitPutsBackThePartsConfigAlone(t *test
 	assertAbortNonZero(t, engine.Release(t.Context(), attendedDeps(rec, f), patchOptions()))
 
 	assertGitSteps(t, f, root, commandLinesOf(steps))
-	assertFileUnchanged(t, filepath.Join(root, "apps", "v1", ".mint.toml"), partConfig)
+	assertFileUnchanged(t, filepath.Join(root, "apps", "v1", ".mint.toml"), releasableConfig)
 	if _, err := os.Stat(filepath.Join(root, ".mint.toml")); !os.IsNotExist(err) {
 		t.Errorf("a .mint.toml at the repo root: %v, want none", err)
 	}
@@ -74,7 +74,7 @@ func TestRelease_InAPart_AFailedAnswersCommitPutsBackThePartsConfigAlone(t *test
 		t.Errorf("a notes call was made after the answers failed to commit")
 	}
 	if got := invocationsNamed(f, "git"); slices.ContainsFunc(got, func(inv runner.Invocation) bool { return strings.Contains(stepLine(inv), "pipeline") }) {
-		t.Errorf("a git step named the other part")
+		t.Errorf("a git step named the other releasable")
 	}
 }
 

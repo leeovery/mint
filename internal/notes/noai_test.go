@@ -21,7 +21,7 @@ func TestNoAIBody_ProducesCommitSubjectListBodyNoAICall(t *testing.T) {
 	const subjects = "Add login flow\nFix token refresh\n"
 	r := seedCommitSubjects(t, subjects)
 
-	body, err := notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), "v1.0.0")
+	body, err := notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), "v1.0.0")
 	if err != nil {
 		t.Fatalf("NoAIBody returned unexpected error: %v", err)
 	}
@@ -44,7 +44,7 @@ func TestNoAIBody_NeverAbortsEvenWhenAIWouldHaveFailed(t *testing.T) {
 	const subjects = "One change\nTwo change\n"
 	r := seedCommitSubjects(t, subjects)
 
-	body, err := notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), "v3.0.0")
+	body, err := notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), "v3.0.0")
 	if err != nil {
 		t.Fatalf("NoAIBody aborted (err = %v), want it to never abort", err)
 	}
@@ -61,7 +61,7 @@ func TestNoAIBody_NonEmptyBodyWhenNoCommitsSinceLastTag(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: ""}, nil) // empty log: no commits since last tag.
 
-	body, err := notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), "v4.0.0")
+	body, err := notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), "v4.0.0")
 	if err != nil {
 		t.Fatalf("NoAIBody returned unexpected error on empty log: %v", err)
 	}
@@ -97,14 +97,14 @@ func TestNoAIBody_SharesFallbackBuilderWithOnNotesFailureFallback(t *testing.T) 
 			// ResolveFailure in fallback mode shares the non-AI body selector.
 			resolveRel := config.Release{OnNotesFailure: "fallback"}
 			resolveRunner := newFallbackRunner(t, tc.subjects)
-			resolveBody, resolveErr := notes.ResolveFailure(t.Context(), notes.NewAssembler(resolveRunner, gitrepo.Part{}, notes.ExcludeConfig{}), ai.ErrGenerationFailed, "v5.0.0", resolveRel)
+			resolveBody, resolveErr := notes.ResolveFailure(t.Context(), notes.NewAssembler(resolveRunner, gitrepo.Releasable{}, notes.ExcludeConfig{}), ai.ErrGenerationFailed, "v5.0.0", resolveRel)
 			if resolveErr != nil {
 				t.Fatalf("ResolveFailure returned unexpected error: %v", resolveErr)
 			}
 
 			// NoAIBody must produce an identical body for the same inputs.
 			noAIRunner := newFallbackRunner(t, tc.subjects)
-			noAIBody, noAIErr := notes.NoAIBody(t.Context(), notes.NewAssembler(noAIRunner, gitrepo.Part{}, notes.ExcludeConfig{}), "v5.0.0")
+			noAIBody, noAIErr := notes.NoAIBody(t.Context(), notes.NewAssembler(noAIRunner, gitrepo.Releasable{}, notes.ExcludeConfig{}), "v5.0.0")
 			if noAIErr != nil {
 				t.Fatalf("NoAIBody returned unexpected error: %v", noAIErr)
 			}
@@ -125,7 +125,7 @@ func TestNoAIBody_GitFails_SurfacesGenuineError(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stderr: "fatal: bad revision\n", ExitCode: 128}, errors.New("exit status 128"))
 
-	_, err := notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), "v9.9.9")
+	_, err := notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), "v9.9.9")
 	if err == nil {
 		t.Fatal("NoAIBody returned nil error on a genuine git failure, want it surfaced")
 	}
@@ -152,13 +152,13 @@ func TestNonAIBody_EmptySubjectList_ShipsTheMaintenanceBody(t *testing.T) {
 		{
 			name: "--no-ai",
 			body: func(r runner.CommandRunner) (string, error) {
-				return notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), "v6.0.0")
+				return notes.NoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), "v6.0.0")
 			},
 		},
 		{
 			name: "on_notes_failure = fallback",
 			body: func(r runner.CommandRunner) (string, error) {
-				return notes.ResolveFailure(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), ai.ErrGenerationFailed, "v6.0.0", config.Release{OnNotesFailure: "fallback"})
+				return notes.ResolveFailure(t.Context(), notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), ai.ErrGenerationFailed, "v6.0.0", config.Release{OnNotesFailure: "fallback"})
 			},
 		},
 	}
@@ -243,7 +243,7 @@ func TestVersionNoAIBody_ListsTheVersionsSubjectsAsItsForwardReleaseDid(t *testi
 
 			r := seedCommitSubjects(t, tt.subjects)
 
-			body, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), "v1.1.0..v1.2.0", "v1.2.0")
+			body, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), "v1.1.0..v1.2.0", "v1.2.0")
 			if err != nil {
 				t.Fatalf("VersionNoAIBody returned unexpected error: %v", err)
 			}
@@ -265,7 +265,7 @@ func TestVersionNoAIBody_GitFailureNamesTheRange(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{}, errors.New("exit status 128"))
 
-	_, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), "v1.1.0..v1.2.0", "v1.2.0")
+	_, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), "v1.1.0..v1.2.0", "v1.2.0")
 
 	if got, want := err.Error(), "building commit-subject fallback for v1.1.0..v1.2.0: exit status 128"; got != want {
 		t.Errorf("err = %q, want %q", got, want)

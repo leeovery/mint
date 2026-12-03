@@ -65,7 +65,7 @@ func TestRelease_InvalidConfig_AbortsAtConfigLoad(t *testing.T) {
 			// Only the root resolution precedes config.Load; every later call stays unseeded
 			// so reaching one would still be recorded and caught below.
 			f.Seed("git", runner.Result{Stdout: root}, nil)
-			seedNoParts(f, root)
+			seedNoReleasables(f, root)
 			rec := &presentertest.RecordingPresenter{}
 
 			err := engine.Release(t.Context(), newDeps(rec, f), patchOptions())

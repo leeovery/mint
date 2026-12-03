@@ -50,8 +50,8 @@ type RegenerateGateSet struct {
 	// CommitsAndPushes selects the clean-tree + on-branch + remote-sync gates: true
 	// when the run commits + pushes the changelog (target changelog or both).
 	CommitsAndPushes bool
-	// Scope is what the clean-tree gate covers: the part's folder, less the notes file.
-	// The zero value is the whole repo.
+	// Scope is what the clean-tree gate covers: the releasable's folder, less the notes
+	// file. The zero value is the whole repo.
 	Scope git.Scope
 }
 

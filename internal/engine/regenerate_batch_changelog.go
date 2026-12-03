@@ -56,7 +56,7 @@ const batchRebuildSubject = "docs(changelog): regenerate release notes"
 func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRequest, collected []RegeneratedVersion) error {
 	p := deps.Presenter
 	node := startChangelogNode(deps, "rebuilding "+record.ChangelogFileName+"…")
-	part := req.Part
+	releasable := req.Releasable
 
 	// Capture the clean starting HEAD before any mutation so a pre-push failure resets
 	// to exactly here — the same clean-start capture the single-version 5-9 path uses.
@@ -72,13 +72,13 @@ func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, req BatchRegen
 
 	// A change the user made to CHANGELOG.md while the run waited stops it before the
 	// rebuild, which would take the change into mint's commit.
-	if err := refuseUserChanges(ctx, deps.Mutator, part.Root, part.RepoPath(record.ChangelogFileName)); err != nil {
+	if err := refuseUserChanges(ctx, deps.Mutator, releasable.Root, releasable.RepoPath(record.ChangelogFileName)); err != nil {
 		return surface(p, stageRecord, err)
 	}
 	// The rebuild may leave CHANGELOG.md changed, so the close claims no more than the
 	// recovery can name.
 	deps.run.Left(noClaim)
-	result, err := record.RebuildChangelog(part.Abs(), sections)
+	result, err := record.RebuildChangelog(releasable.Abs(), sections)
 	if err != nil {
 		return surface(p, stageRecord, err)
 	}
@@ -92,7 +92,7 @@ func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, req BatchRegen
 		return nil
 	}
 
-	if err := commitAndPushRebuild(ctx, deps, part, startingHEAD, result.Created, node); err != nil {
+	if err := commitAndPushRebuild(ctx, deps, releasable, startingHEAD, result.Created, node); err != nil {
 		return err
 	}
 	node.succeeded(presenter.StageSuccess{Detail: rebuilt + " · committed and pushed", Commit: batchRebuildSubject})
@@ -167,11 +167,11 @@ func regeneratedByTag(collected []RegeneratedVersion) map[string]string {
 // node, resetting the local commit back to startingHEAD on any pre-push failure — the
 // same recovery the single-version 5-9 path uses, run once for the whole batch. A
 // failed commit puts the rebuilt file back, removing it where the rebuild created it
-// (created). The push is the point of no return. The changelog is part's, in its
+// (created). The push is the point of no return. The changelog is releasable's, in its
 // folder.
-func commitAndPushRebuild(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, startingHEAD string, created bool, node *blockingStage) error {
-	start := resetTarget{HEAD: startingHEAD, Root: part.Root}
-	if err := warnIndexBehind(deps.Presenter, part.Root, stageRecord, stageAndCommitChangelog(ctx, deps.Mutator, part, batchRebuildSubject, created, "")); err != nil {
+func commitAndPushRebuild(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Releasable, startingHEAD string, created bool, node *blockingStage) error {
+	start := resetTarget{HEAD: startingHEAD, Root: releasable.Root}
+	if err := warnIndexBehind(deps.Presenter, releasable.Root, stageRecord, stageAndCommitChangelog(ctx, deps.Mutator, releasable, batchRebuildSubject, created, "")); err != nil {
 		cause := fmt.Errorf("batch rebuild: %w", err)
 		return resetAndAbort(ctx, deps, start, false, stageFailure(stageRecord, cause), cause)
 	}

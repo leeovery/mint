@@ -9,12 +9,12 @@ import (
 	"mint/internal/runner"
 )
 
-func TestBuildChangeMap_InAPart_GroupsByThePartsOwnFolders(t *testing.T) {
+func TestBuildChangeMap_InAReleasable_GroupsByTheReleasablesOwnFolders(t *testing.T) {
 	t.Parallel()
 
-	// Every path in the part is grouped relative to its folder, so the areas, new
-	// packages and top-level entries are the part's own rather than one apps/ area; a
-	// rename into the part from outside it names both its sides from the repo root.
+	// Every path in the releasable is grouped relative to its folder, so the areas, new
+	// packages and top-level entries are the releasable's own rather than one apps/ area; a
+	// rename into the releasable from outside it names both its sides from the repo root.
 	// The rename's churn, in git's numstat rename notation, counts at its new path.
 	nameStatus := "A\tapps/v1/Widget/w.swift\n" +
 		"A\tapps/v1/Widget/x.swift\n" +
@@ -33,9 +33,9 @@ func TestBuildChangeMap_InAPart_GroupsByThePartsOwnFolders(t *testing.T) {
 		runner.ScriptedCall{Result: runner.Result{Stdout: nameStatus}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: numstat}},
 	)
-	part := gitrepo.Part{Root: partRoot, Dir: "apps/v1"}
+	releasable := gitrepo.Releasable{Root: releasableRoot, Dir: "apps/v1"}
 
-	got, err := notes.NewAssembler(r, part, notes.ExcludeConfig{}).BuildChangeMap(t.Context(), "apps/v1/v0.3.3", config.DefaultMaxPromptBytes)
+	got, err := notes.NewAssembler(r, releasable, notes.ExcludeConfig{}).BuildChangeMap(t.Context(), "apps/v1/v0.3.3", config.DefaultMaxPromptBytes)
 	if err != nil {
 		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
 	}
@@ -56,13 +56,13 @@ func TestBuildChangeMap_InAPart_GroupsByThePartsOwnFolders(t *testing.T) {
 	}
 }
 
-func TestBuildChangeMap_InAPart_NamesARenameAcrossItsEdgeFromTheRoot(t *testing.T) {
+func TestBuildChangeMap_InAReleasable_NamesARenameAcrossItsEdgeFromTheRoot(t *testing.T) {
 	t.Parallel()
 
 	// Ferry's move: Ferry/ into apps/v1/ under its own name, so each file made relative
-	// to the part reads the same as where it came from. A rename across the edge names
-	// both its sides from the repo root, either way across; one wholly inside the part
-	// stays relative to its folder.
+	// to the releasable reads the same as where it came from. A rename across the edge
+	// names both its sides from the repo root, either way across; one wholly inside the
+	// releasable stays relative to its folder.
 	nameStatus := "R100\tFerry/f1.swift\tapps/v1/Ferry/f1.swift\n" +
 		"R100\tapps/v1/Notes/n.md\tNotes/n.md\n" +
 		"R100\tapps/v1/a.swift\tapps/v1/b.swift\n"
@@ -76,9 +76,9 @@ func TestBuildChangeMap_InAPart_NamesARenameAcrossItsEdgeFromTheRoot(t *testing.
 		runner.ScriptedCall{Result: runner.Result{Stdout: nameStatus}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: ""}},
 	)
-	part := gitrepo.Part{Root: partRoot, Dir: "apps/v1"}
+	releasable := gitrepo.Releasable{Root: releasableRoot, Dir: "apps/v1"}
 
-	got, err := notes.NewAssembler(r, part, notes.ExcludeConfig{}).BuildChangeMap(t.Context(), "apps/v1/v0.3.3", config.DefaultMaxPromptBytes)
+	got, err := notes.NewAssembler(r, releasable, notes.ExcludeConfig{}).BuildChangeMap(t.Context(), "apps/v1/v0.3.3", config.DefaultMaxPromptBytes)
 	if err != nil {
 		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
 	}

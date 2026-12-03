@@ -33,9 +33,9 @@ var initRuns = map[string]initRun{
 	"init-empty-100": {},
 	// A repo with its .mint.toml already there: the release shim created beside it.
 	"init-present-100": {present: []string{".mint.toml"}},
-	// The folder apps/v1 of a repo with no parts yet: both files created there, the
+	// The folder apps/v1 of a repo with no releasables yet: both files created there, the
 	// header naming the folder.
-	"init-part-100": {dir: "apps/v1"},
+	"init-releasable-100": {dir: "apps/v1"},
 }
 
 // initialise runs r into pigeon at ~/Code/pigeon under a home of its own, drawing on p.
@@ -58,7 +58,7 @@ func initialise(t *testing.T, p presenter.Presenter, r initRun) error {
 	} else {
 		seedFolder(f, root, r.dir)
 	}
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	deps := engine.InitDeps{Presenter: p, Runner: f, MintVersion: "0.1.2", Home: home}
 	return engine.Init(t.Context(), deps, engine.InitOptions{})
 }

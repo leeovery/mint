@@ -27,8 +27,8 @@ import (
 // surface(s) to rewrite unattended. A supplied flag skips its question; a reuse source
 // FORCES release without asking (the 5-2 axis contract). -y is threaded so the per-version
 // review gates skip; the axis prompts themselves skip+echo inside the presenter under -y.
-// Every version's notes read part.
-func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.CommandRunner, cfg config.Config, part gitrepo.Part, releaseBranch string, req regenerateRequest) int {
+// Every version's notes read releasable.
+func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.CommandRunner, cfg config.Config, releasable gitrepo.Releasable, releaseBranch string, req regenerateRequest) int {
 	source, target := regenerateRunAxes(req)
 	// A version set that can't be read has no stage to fail: its line is the cmd
 	// layer's own, printed once the run has closed.
@@ -52,7 +52,7 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 		return engine.BatchRegenerateRequest{
 			Source:    source,
 			Versions:  versions,
-			Project:   engine.ProjectName(part),
+			Project:   engine.ProjectName(releasable),
 			TagPrefix: cfg.Release.TagPrefix,
 			Yes:       req.Yes,
 			Target:    target,
@@ -61,12 +61,12 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 			// the target — the only point at which a bare `--all` (no --target) knows
 			// which surface(s) it writes.
 			ReleaseBranch: releaseBranch,
-			ProduceBody:   newBatchBodyProducer(r, cfg, part, publisher),
+			ProduceBody:   newBatchBodyProducer(r, cfg, releasable, publisher),
 			// Each version's fresh notes-review gate `r` choice consults this
 			// per-version regenerator, bound to that version's resolved range. Without
 			// it the rendered `r` would abort on every interactive fresh `--all`
 			// backfill.
-			ProduceRegenerator: newBatchRegeneratorProducer(r, cfg, part),
+			ProduceRegenerator: newBatchRegeneratorProducer(r, cfg, releasable),
 		}, publisher, nil
 	}
 
@@ -74,9 +74,9 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 		Source:           source,
 		Target:           target,
 		ChangelogEnabled: cfg.Release.Changelog,
-		Project:          engine.ProjectName(part),
-		Part:             part,
-		PartFlag:         req.Part,
+		Project:          engine.ProjectName(releasable),
+		Releasable:       releasable,
+		ReleasableFlag:   req.Releasable,
 		Prepare:          prepare,
 	})
 	if unreadable != nil {
@@ -89,14 +89,14 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 }
 
 // newBatchBodyProducer builds the canonical, Resolution-keyed ProduceBody
-// closure for part: per version it dispatches to the matching deterministic read
+// closure for releasable: per version it dispatches to the matching deterministic read
 // (reuse → tag annotation, release → provider release body) or the fresh re-diff+AI
 // producer for the resolved source. This is the single home of the body source
 // dispatch — the batch path threads each version's Resolution through it, and
 // newRegenerateBodyProducer binds the single-version's fixed Resolution and
 // delegates here. The publisher backs the provider-release read; a fresh version
 // reports a chunked run to its sinks.
-func newBatchBodyProducer(r runner.CommandRunner, cfg config.Config, part gitrepo.Part, publisher publish.Publisher) func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error) {
+func newBatchBodyProducer(r runner.CommandRunner, cfg config.Config, releasable gitrepo.Releasable, publisher publish.Publisher) func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error) {
 	return func(ctx context.Context, source engine.RegenerateSource, res version.Resolution, preReadBody string, sinks engine.NotesSinks) (string, error) {
 		switch source {
 		case engine.RegenerateSourceTag:
@@ -115,13 +115,13 @@ func newBatchBodyProducer(r runner.CommandRunner, cfg config.Config, part gitrep
 			}
 			return engine.RequireReleaseBody(ctx, publisher, res.Tag)
 		default:
-			return engine.RegenerateFreshBody(ctx, r, nil, part, cfg, res, sinks)
+			return engine.RegenerateFreshBody(ctx, r, nil, releasable, cfg, res, sinks)
 		}
 	}
 }
 
 // newBatchRegeneratorProducer builds the canonical, Resolution-keyed
-// ProduceRegenerator closure for part: per version it binds the per-version fresh
+// ProduceRegenerator closure for releasable: per version it binds the per-version fresh
 // regenerator (engine.RegenerateFreshRegenerator over the merge inputs that
 // version's chunked run kept, else over its resolved range) for a FRESH source —
 // backing each version's notes-review gate `r` choice — and returns nil for the
@@ -129,11 +129,11 @@ func newBatchBodyProducer(r runner.CommandRunner, cfg config.Config, part gitrep
 // is the single home of the regenerator source dispatch — the batch path threads each
 // version's Resolution through it, and newRegenerateRegeneratorProducer binds the
 // single-version's fixed Resolution and delegates here.
-func newBatchRegeneratorProducer(r runner.CommandRunner, cfg config.Config, part gitrepo.Part) func(engine.RegenerateSource, version.Resolution, engine.RegenRun) engine.Regenerator {
+func newBatchRegeneratorProducer(r runner.CommandRunner, cfg config.Config, releasable gitrepo.Releasable) func(engine.RegenerateSource, version.Resolution, engine.RegenRun) engine.Regenerator {
 	return func(source engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
 		if source != engine.RegenerateSourceFresh {
 			return nil
 		}
-		return engine.RegenerateFreshRegenerator(r, nil, part, cfg, res, run)
+		return engine.RegenerateFreshRegenerator(r, nil, releasable, cfg, res, run)
 	}
 }

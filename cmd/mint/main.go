@@ -143,17 +143,17 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 	}
 
 	// The changelog-disabled axis check needs the loaded config; locate and check the
-	// part and load its config the same way the forward release pipeline does
+	// releasable and load its config the same way the forward release pipeline does
 	// (read-only — no mutation, no network).
-	part, err := gitrepo.ResolvePart(ctx, r, req.Part)
+	releasable, err := gitrepo.ResolveReleasable(ctx, r, req.Releasable)
 	if err == nil {
-		err = gitrepo.CheckPart(ctx, r, part)
+		err = gitrepo.CheckReleasable(ctx, r, releasable)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
 		return exitCode(err)
 	}
-	cfg, err := config.LoadPart(part.Root, part.Dir)
+	cfg, err := config.LoadReleasable(releasable.Root, releasable.Dir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
 		return exitCode(err)
@@ -190,15 +190,15 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 	}
 
 	// The --all batch backfill (every version, oldest → newest) and the single-version
-	// interactive run share the resolved deps/runner/config/part; both thread the
+	// interactive run share the resolved deps/runner/config/releasable; both thread the
 	// resolved release branch so the engine can preflight the RESOLVED target subset
 	// AFTER the interactive axis prompts (a bare invocation does not know its surface(s)
 	// until the source/target prompts resolve — the cmd layer cannot run that gate set).
 	if validated.All {
-		return runRegenerateAll(ctx, deps, r, cfg, part, releaseBranch, validated)
+		return runRegenerateAll(ctx, deps, r, cfg, releasable, releaseBranch, validated)
 	}
 
-	return runRegenerateSingle(ctx, deps, r, cfg, part, releaseBranch, validated, supplied)
+	return runRegenerateSingle(ctx, deps, r, cfg, releasable, releaseBranch, validated, supplied)
 }
 
 // runRegenerateSingle executes one single-version interactive regenerate run: it
@@ -209,8 +209,8 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 // engine for the preflight on-branch / remote-sync gates, which run AFTER the
 // interactive target resolves (a bare `regenerate <ver>` does not know its surface(s)
 // until then). supplied is the --notes-file body read at startup, nil without the flag.
-// The version's notes read part.
-func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.CommandRunner, cfg config.Config, part gitrepo.Part, releaseBranch string, req regenerateRequest, supplied *string) int {
+// The version's notes read releasable.
+func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.CommandRunner, cfg config.Config, releasable gitrepo.Releasable, releaseBranch string, req regenerateRequest, supplied *string) int {
 	res, err := version.ResolveRegenerateTarget(ctx, r, cfg.Release.TagPrefix, req.Version)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
@@ -230,8 +230,8 @@ func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.
 	runReq.Tag = res.Tag
 	runReq.VersionKey = versionKey.String("")
 	runReq.DiffRange = res.DiffRange()
-	runReq.Part = part
-	runReq.Project = engine.ProjectName(part)
+	runReq.Releasable = releasable
+	runReq.Project = engine.ProjectName(releasable)
 	runReq.ReleaseBranch = releaseBranch
 	runReq.ChangelogEnabled = cfg.Release.Changelog
 	runReq.Config = cfg
@@ -246,12 +246,12 @@ func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.
 		return publisher, err
 	}
 	runReq.ProduceBody = func(ctx context.Context, source engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
-		return newRegenerateBodyProducer(r, cfg, part, res, publisher)(ctx, source, sinks)
+		return newRegenerateBodyProducer(r, cfg, releasable, res, publisher)(ctx, source, sinks)
 	}
 	// The fresh notes-review gate's `r` choice consults this per-run regenerator,
 	// bound to the resolved range — the regenerate analogue of the forward path's
 	// per-run regenerator. Without it the rendered `r` would abort.
-	runReq.ProduceRegenerator = newRegenerateRegeneratorProducer(r, cfg, part, res)
+	runReq.ProduceRegenerator = newRegenerateRegeneratorProducer(r, cfg, releasable, res)
 
 	if err := engine.RegenerateRunResolving(ctx, deps, runReq, resolve); err != nil {
 		return exitCode(err)
@@ -454,21 +454,21 @@ func classifyCommand(args []string) (commandKind, []string) {
 		return commandUnknown, nil
 	}
 	rest := args[1:]
-	part := leadingPart(rest)
-	if len(rest) > len(part) && rest[len(part)] == "regenerate" {
-		return commandRegenerate, append(slices.Clone(part), rest[len(part)+1:]...)
+	releasable := leadingReleasable(rest)
+	if len(rest) > len(releasable) && rest[len(releasable)] == "regenerate" {
+		return commandRegenerate, append(slices.Clone(releasable), rest[len(releasable)+1:]...)
 	}
 	return commandRelease, rest
 }
 
-// leadingPart is the --part flags args open with, `--part DIR` or `--part=DIR`, as the
-// release shim passes its own ahead of the person's arguments, which may open with one
-// too. classifyCommand looks past them for regenerate and hands them on to the verb's
-// parser, where the last one wins.
-func leadingPart(args []string) []string {
+// leadingReleasable is the --releasable flags args open with, `--releasable DIR` or
+// `--releasable=DIR`, as the release shim passes its own ahead of the person's arguments,
+// which may open with one too. classifyCommand looks past them for regenerate and hands
+// them on to the verb's parser, where the last one wins.
+func leadingReleasable(args []string) []string {
 	n := 0
 	for {
-		width := partFlagWidth(args[n:])
+		width := releasableFlagWidth(args[n:])
 		if width == 0 {
 			return args[:n]
 		}
@@ -476,14 +476,14 @@ func leadingPart(args []string) []string {
 	}
 }
 
-// partFlagWidth is how many tokens a --part flag opening args takes: 1 joined to its
-// value, 2 beside it, and 0 where args open with no --part and its value.
-func partFlagWidth(args []string) int {
+// releasableFlagWidth is how many tokens a --releasable flag opening args takes: 1 joined
+// to its value, 2 beside it, and 0 where args open with no --releasable and its value.
+func releasableFlagWidth(args []string) int {
 	if len(args) == 0 {
 		return 0
 	}
 	switch name, _, joined := strings.Cut(args[0], "="); {
-	case name != "--part" && name != "-part":
+	case name != "--releasable" && name != "-releasable":
 		return 0
 	case joined:
 		return 1

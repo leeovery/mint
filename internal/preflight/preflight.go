@@ -99,9 +99,9 @@ func RunLocalGates(ctx context.Context, r runner.CommandRunner, releaseBranch, t
 // must be empty. Any porcelain entry — uncommitted/unstaged tracked changes or a
 // non-ignored untracked file — fails the gate. Gitignored files are exempt:
 // porcelain omits them by default and --ignored is deliberately not passed, so
-// build outputs never trip the gate. The probe covers scope alone: a part's folder,
+// build outputs never trip the gate. The probe covers scope alone: a releasable's folder,
 // so work in progress elsewhere in the repo never blocks its release, or the whole
-// repo; either way less the notes file, whose changes never count. A part's refusal
+// repo; either way less the notes file, whose changes never count. A releasable's refusal
 // names its folder, the tree the gate read.
 func CheckCleanTree(ctx context.Context, r runner.CommandRunner, scope git.Scope) error {
 	args := append([]string{"status", "--porcelain"}, scope.Pathspec()...)

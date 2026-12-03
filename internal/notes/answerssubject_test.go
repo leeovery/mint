@@ -22,10 +22,10 @@ var forwardSubjectLists = []struct {
 	list func(context.Context, runner.CommandRunner, string) (string, error)
 }{
 	{name: "--no-ai", list: func(ctx context.Context, r runner.CommandRunner, lastTag string) (string, error) {
-		return notes.NoAIBody(ctx, notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), lastTag)
+		return notes.NoAIBody(ctx, notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), lastTag)
 	}},
 	{name: "on_notes_failure fallback", list: func(ctx context.Context, r runner.CommandRunner, lastTag string) (string, error) {
-		return notes.ResolveFailure(ctx, notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), ai.ErrGenerationFailed, lastTag, config.Release{OnNotesFailure: "fallback"})
+		return notes.ResolveFailure(ctx, notes.NewAssembler(r, gitrepo.Releasable{}, notes.ExcludeConfig{}), ai.ErrGenerationFailed, lastTag, config.Release{OnNotesFailure: "fallback"})
 	}},
 }
 
@@ -96,7 +96,7 @@ func TestVersionNoAIBody_LeavesOutTheAnswersCommitAndKeepsThePreTagArtifactCommi
 	t.Parallel()
 
 	const log = "🌿 Release v1.3.0\n" + answersV130 + "\nchore(release): pre-tag artifacts for v1.3.0\nfeat: add export\n"
-	body, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(seedCommitSubjects(t, log), gitrepo.Part{}, notes.ExcludeConfig{}), "v1.2.0..v1.3.0", "v1.3.0")
+	body, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(seedCommitSubjects(t, log), gitrepo.Releasable{}, notes.ExcludeConfig{}), "v1.2.0..v1.3.0", "v1.3.0")
 	if err != nil {
 		t.Fatalf("VersionNoAIBody returned unexpected error: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestVersionNoAIBody_TagOnTheAnswersCommitLeavesTheSubjectBeneathListed(t *t
 	t.Parallel()
 
 	const log = answersV130 + "\ndocs: notes ahead of Release v1.3.0\nfeat: add export\n"
-	body, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(seedCommitSubjects(t, log), gitrepo.Part{}, notes.ExcludeConfig{}), "v1.2.0..v1.3.0", "v1.3.0")
+	body, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(seedCommitSubjects(t, log), gitrepo.Releasable{}, notes.ExcludeConfig{}), "v1.2.0..v1.3.0", "v1.3.0")
 	if err != nil {
 		t.Fatalf("VersionNoAIBody returned unexpected error: %v", err)
 	}
@@ -122,7 +122,7 @@ func TestVersionNoAIBody_OnlyTheBookkeepingAndAnswersCommitsGiveTheMaintenanceBo
 	t.Parallel()
 
 	const log = "🌿 Release v1.3.0\n" + answersV130 + "\n"
-	body, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(seedCommitSubjects(t, log), gitrepo.Part{}, notes.ExcludeConfig{}), "v1.2.0..v1.3.0", "v1.3.0")
+	body, err := notes.VersionNoAIBody(t.Context(), notes.NewAssembler(seedCommitSubjects(t, log), gitrepo.Releasable{}, notes.ExcludeConfig{}), "v1.2.0..v1.3.0", "v1.3.0")
 	if err != nil {
 		t.Fatalf("VersionNoAIBody returned unexpected error: %v", err)
 	}

@@ -14,9 +14,9 @@ import (
 )
 
 // rangeSubjects lists the commit subjects over revRange of the commits a's notes read,
-// git's stdout verbatim: every commit for a repo released whole, and for a part those
+// git's stdout verbatim: every commit for a repo released whole, and for a releasable those
 // that touch what its diff reads, its folder and the outside sides of the renames it
-// follows, so an edit made before a file moved into the part is listed as the diff
+// follows, so an edit made before a file moved into the releasable is listed as the diff
 // shows it.
 //
 // This metadata is a FALLBACK RECORD ONLY — it is NEVER fed to the AI. The AI ingests
@@ -31,19 +31,19 @@ func rangeSubjects(ctx context.Context, a *Assembler, revRange string) (string, 
 	return res.Stdout, nil
 }
 
-// logSubjects runs the log rangeSubjects reads. A part's is limited to the selection's
-// paths, root-anchored and run at the repo root as every read with a pathspec is, with
-// no exclusions, as a whole repo's log has none: a commit is listed for touching what
-// the notes read, whatever else it touched.
+// logSubjects runs the log rangeSubjects reads. A releasable's is limited to the
+// selection's paths, root-anchored and run at the repo root as every read with a pathspec
+// is, with no exclusions, as a whole repo's log has none: a commit is listed for touching
+// what the notes read, whatever else it touched.
 func logSubjects(ctx context.Context, a *Assembler, revRange string) (runner.Result, error) {
-	if a.part.IsRoot() {
+	if a.releasable.IsRoot() {
 		return a.runner.Run(ctx, "git", "log", "--format=%s", revRange)
 	}
 	paths, err := a.selection().paths(ctx, revRange)
 	if err != nil {
 		return runner.Result{}, err
 	}
-	return a.runner.RunInDir(ctx, a.part.Root, nil, "git", slices.Concat([]string{"log", "--format=%s", revRange, "--"}, paths)...)
+	return a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", slices.Concat([]string{"log", "--format=%s", revRange, "--"}, paths)...)
 }
 
 // ResolveFailure routes a NORMAL-PATH notes failure to a body or an abort error,

@@ -29,7 +29,7 @@ import (
 // *UncommittedError: what it staged stays staged. A commit that landed with the index
 // left behind it is an *IndexBehindError, committed true.
 //
-// The probe, the stage and the commit cover scope alone (git.Scope). Within a part
+// The probe, the stage and the commit cover scope alone (git.Scope). Within a releasable
 // that is its folder: a change elsewhere in the repo, the user's own or the hook's,
 // neither triggers the commit nor rides in it, and stays as it is, staged or not.
 // The notes file, scope's KeepOut, is left out too: its changes neither trigger the
@@ -62,17 +62,17 @@ func CommitDirtyTree(ctx context.Context, m *git.Mutator, dir, subject string, s
 // CommitBookkeeping builds the single release-bookkeeping commit, FOLDING the
 // changelog change and the version-file projection into ONE commit with subject
 // `{commitPrefix} Release {tag}` (e.g. the default 🌿 prefix yields
-// `🌿 Release v0.0.1`). Every git invocation targets part's repo root via
+// `🌿 Release v0.0.1`). Every git invocation targets releasable's repo root via
 // `git -C {root}` so it is independent of the process working directory.
 //
 // changelogChanged and versionChanged are the net-change signals from
 // WriteChangelog and ProjectVersionFile. Only what actually changed is staged: the
-// part's changelog when changelogChanged, and versionFile when versionChanged (and a
+// releasable's changelog when changelogChanged, and versionFile when versionChanged (and a
 // versionFile path is configured) — mint never `git add`s an untouched or absent
 // path. Whatever changed is staged in ONE `git -C {root} add {paths…}` invocation,
 // so the version file is NEVER given its own separate commit — it is always folded
 // here alongside the changelog. Each path is relative to the repo root: the
-// changelog in part's folder, and versionFile named as git names it (RepoPath), so
+// changelog in releasable's folder, and versionFile named as git names it (RepoPath), so
 // the commit's literal pathspec matches it. The stage names each exactly
 // (git.ExactPathspec), so a path holding a glob character stages that file alone.
 //
@@ -90,15 +90,15 @@ func CommitDirtyTree(ctx context.Context, m *git.Mutator, dir, subject string, s
 // The commit takes the staged paths alone (CommitPaths), so whatever else the index
 // holds, a notes file's edits or the user's own, neither rides in it nor loses its
 // staged state; keepOut, the notes file, is left out of the index match after it.
-func CommitBookkeeping(ctx context.Context, m *git.Mutator, part gitrepo.Part, commitPrefix, tag, versionFile string, changelogChanged, versionChanged bool, keepOut git.Exclusion) error {
+func CommitBookkeeping(ctx context.Context, m *git.Mutator, releasable gitrepo.Releasable, commitPrefix, tag, versionFile string, changelogChanged, versionChanged bool, keepOut git.Exclusion) error {
 	// The no-op branch consumes the SAME shared predicate the engine spine consults
 	// to fold the resulting commit into its tracked state, so the two can never desync.
 	if !BookkeepingWillCommit(versionFile, changelogChanged, versionChanged) {
 		return nil
 	}
 
-	paths := bookkeepingPaths(part.RepoPath(ChangelogFileName), versionFile, changelogChanged, versionChanged)
-	addArgs := []string{"-C", part.Root, "add"}
+	paths := bookkeepingPaths(releasable.RepoPath(ChangelogFileName), versionFile, changelogChanged, versionChanged)
+	addArgs := []string{"-C", releasable.Root, "add"}
 	for _, path := range paths {
 		addArgs = append(addArgs, git.ExactPathspec(path))
 	}
@@ -107,7 +107,7 @@ func CommitBookkeeping(ctx context.Context, m *git.Mutator, part gitrepo.Part, c
 	}
 
 	subject := BookkeepingSubject(commitPrefix, tag)
-	if err := CommitPaths(ctx, m, part.Root, subject, paths, keepOut); err != nil {
+	if err := CommitPaths(ctx, m, releasable.Root, subject, paths, keepOut); err != nil {
 		return committedAnyway(err, func(err error) error {
 			return &UncommittedError{err: fmt.Errorf("committing release bookkeeping %q: %w", subject, err)}
 		})
@@ -297,11 +297,11 @@ func (e *GitError) Unwrap() error { return e.err }
 // CommitStaged commits what the index stages in scope, in the repo at dir, with
 // subject, reporting whether a commit was made. For the whole repo it commits the
 // index as it is, unless scope's KeepOut has staged edits. Then, and always within a
-// part, it names the paths staged in scope on stdin instead: a part's clean-tree check
-// leaves the rest of the repo as the user has it, so the index may hold a change
-// staged in another part, which a commit of the whole index would sweep in; and a
-// bare pathspec on `git commit` would commit the work-tree content of every tracked
-// path it matched, sweeping in unstaged and assume-unchanged edits. The named paths
+// releasable, it names the paths staged in scope on stdin instead: a releasable's
+// clean-tree check leaves the rest of the repo as the user has it, so the index may hold
+// a change staged in another releasable, which a commit of the whole index would sweep
+// in; and a bare pathspec on `git commit` would commit the work-tree content of every
+// tracked path it matched, sweeping in unstaged and assume-unchanged edits. The named paths
 // are still committed from the work tree, which matches the index only for paths
 // staged just before the call. The list is never empty when the commit runs, since an
 // empty pathspec file commits the whole index, KeepOut's staged edits included. That
@@ -336,7 +336,7 @@ func CommitStaged(ctx context.Context, m *git.Mutator, dir, subject string, scop
 }
 
 // commitNamesPaths reports whether CommitStaged's commit names the paths staged in
-// scope rather than taking the whole index: always within a part, and for the whole
+// scope rather than taking the whole index: always within a releasable, and for the whole
 // repo where the notes file has staged edits.
 func commitNamesPaths(ctx context.Context, m *git.Mutator, dir string, scope git.Scope) (bool, error) {
 	if scope.Dir != "" {

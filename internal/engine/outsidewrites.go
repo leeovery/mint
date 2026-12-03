@@ -17,11 +17,11 @@ import (
 	"mint/internal/runner"
 )
 
-// outsideWatch is the repo outside a part's folder as it stood before the part's
-// pre_tag hook ran: what changes there is no part of the release, so mint neither
-// commits nor unwinds it, and says so once the hook is done. The watch only warns, so
-// a read that fails leaves it blind, never failing the stage. It can't tell the hook's
-// writes from the user's own made while it ran.
+// outsideWatch is the repo outside a releasable's folder as it stood before the
+// releasable's pre_tag hook ran: what changes there is no part of the release, so mint
+// neither commits nor unwinds it, and says so once the hook is done. The watch only
+// warns, so a read that fails leaves it blind, never failing the stage. It can't tell the
+// hook's writes from the user's own made while it ran.
 //
 // It is best effort, with two blind spots accepted: an edit inside an untracked nested
 // repo or a submodule changes neither the status letters nor, as a rule, the folder's

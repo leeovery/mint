@@ -67,14 +67,14 @@ type StartState struct {
 	// normal path; it is captured to document the starting fact and to never delete a
 	// pre-existing tag mint did not create.
 	TagExisted bool
-	// Part is the part released: its Root is the repo's, under which the unwind puts
-	// back the files mint wrote, each named from there. The zero value is the repo the
-	// working directory is in, released whole.
-	Part gitrepo.Part
+	// Releasable is the releasable released: its Root is the repo's, under which the
+	// unwind puts back the files mint wrote, each named from there. The zero value is the
+	// repo the working directory is in, released whole.
+	Releasable gitrepo.Releasable
 	// Scope is what the run's tree steps covered, the pre_tag artifacts commit among
-	// them: Part's folder, less the notes file, Scope.KeepOut, which the unwind never
+	// them: Releasable's folder, less the notes file, Scope.KeepOut, which the unwind never
 	// reads as a change of mint's. In it alone the unwind reads what pre_tag's changes
-	// mint staged, so a change staged in another part stays staged.
+	// mint staged, so a change staged in another releasable stays staged.
 	Scope git.Scope
 }
 
@@ -439,7 +439,7 @@ func resetIfMade(ctx context.Context, deps ReleaseDeps, start StartState, made M
 	if made.Commits <= 0 {
 		return false, true, stagedIndex{}
 	}
-	staged, manual, output, err := resetTo(ctx, deps.Mutator, resetTarget{HEAD: start.HEAD, Root: start.Part.Root}, "")
+	staged, manual, output, err := resetTo(ctx, deps.Mutator, resetTarget{HEAD: start.HEAD, Root: start.Releasable.Root}, "")
 	if err != nil {
 		// The manual reset drops the answers commit along with mint's other commits.
 		warnUnwindIncomplete(deps.Presenter, output, append(manual, restore...)...)
@@ -474,22 +474,22 @@ func restoreWritesIfMade(ctx context.Context, deps ReleaseDeps, start StartState
 		return false, MadeState{}
 	}
 	tracked, untracked := made.recordFiles()
-	unrestored := putBack(ctx, deps, start.Part.Root, tracked, untracked, made.recordStaged)
+	unrestored := putBack(ctx, deps, start.Releasable.Root, tracked, untracked, made.recordStaged)
 	preTagLeft := made.preTagStaged && !restorePreTag(ctx, deps, start)
 	return true, made.writesLeft(unrestored, preTagLeft)
 }
 
 // restorePreTag returns the paths of pre_tag's changes mint staged to HEAD, reporting
 // whether it did. It reads them from the index in what the artifacts commit covered
-// (start.Scope): within a part, a change the user staged in another part is no change
-// of mint's, so it stays staged.
+// (start.Scope): within a releasable, a change the user staged in another releasable is
+// no change of mint's, so it stays staged.
 func restorePreTag(ctx context.Context, deps ReleaseDeps, start StartState) bool {
-	staged, output, err := stagedPaths(ctx, deps.Mutator, start.Part.Root, start.Scope)
+	staged, output, err := stagedPaths(ctx, deps.Mutator, start.Releasable.Root, start.Scope)
 	if err != nil {
 		warnUnwindIncomplete(deps.Presenter, output, manualStep{does: "unstage and remove the pre_tag changes mint staged"})
 		return false
 	}
-	return restoreToHEAD(ctx, deps, start.Part.Root, staged)
+	return restoreToHEAD(ctx, deps, start.Releasable.Root, staged)
 }
 
 // putBack returns tracked, files mint wrote over under root, to HEAD's content, and
@@ -865,14 +865,14 @@ type unwindOutcome struct {
 }
 
 // unwindEvent builds the Unwound payload: what the unwind undid, the exclusion
-// answers it kept, and where it left start's part. Only a clean outcome reads "repo
-// clean" (or its part's folder clean), so the narration never calls the repo clean
+// answers it kept, and where it left start's releasable. Only a clean outcome reads "repo
+// clean" (or its releasable's folder clean), so the narration never calls the repo clean
 // after a failed step.
 // Each part is ASCII, so the plain presenter's joined line stays byte-pure, and none
 // leads with a "Reverted:"-style prefix — the presenter prefixes the line with
 // "unwound", so a prefix here would double-label.
 func unwindEvent(start StartState, made MadeState, outcome unwindOutcome) presenter.Unwind {
-	event := presenter.Unwind{Undone: undone(start.Tag, made, outcome), Repo: repoState(outcome.clean, start.Part), Key: stageUnwind}
+	event := presenter.Unwind{Undone: undone(start.Tag, made, outcome), Repo: repoState(outcome.clean, start.Releasable), Key: stageUnwind}
 	if outcome.answersKept {
 		event.Kept = answersKept(made.answersFile)
 	}
@@ -925,17 +925,17 @@ func joinAnd(parts []string) string {
 
 // repoState is where the unwind left the repo: "repo clean" when all recovery
 // succeeded, or "manual cleanup required" when a recovery step failed (the failure
-// was already warned with the exact manual step). In a part it is the part's folder
-// that is clean ("apps/v1 clean"): another part's work in progress was never mint's to
-// touch, so the repo as a whole may well not be.
-func repoState(clean bool, part gitrepo.Part) string {
+// was already warned with the exact manual step). In a releasable it is the releasable's
+// folder that is clean ("apps/v1 clean"): another releasable's work in progress was never
+// mint's to touch, so the repo as a whole may well not be.
+func repoState(clean bool, releasable gitrepo.Releasable) string {
 	switch {
 	case !clean:
 		return manualCleanup
-	case part.IsRoot():
+	case releasable.IsRoot():
 		return "repo clean"
 	}
-	return part.Dir + " clean"
+	return releasable.Dir + " clean"
 }
 
 // commitsPhrase renders the reset-commit count with correct singular/plural grammar:

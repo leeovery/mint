@@ -176,7 +176,7 @@ func produceSixAreaWave(ctx context.Context, tr notes.Transport, root string, re
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = sixAreaCap
 	notesGit := seedFreshGit(sixAreaGit())
-	return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{Root: root}, cfg, res, engine.NotesSinks{})
+	return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{Root: root}, cfg, res, engine.NotesSinks{})
 }
 
 func TestRegenerateRun_Unattended_WaveEnds_StopsNamingTheFailureThatEndedIt(t *testing.T) {

@@ -13,11 +13,11 @@ import (
 )
 
 // ChangelogFileName is the fixed name of the changelog in the folder a release
-// writes, its part's: the repo root for a repo released whole. record owns this file
+// writes, its releasable's: the repo root for a repo released whole. record owns this file
 // as a write-only projection — it writes it but never reads it as a source of truth.
 // It is exported as the single owned symbol the engine staging sites reference
-// (`git -C {root} add CHANGELOG.md`, the part's folder before it in a part), so the
-// written path and the staged path can never drift.
+// (`git -C {root} add CHANGELOG.md`, the releasable's folder before it in a releasable),
+// so the written path and the staged path can never drift.
 const ChangelogFileName = "CHANGELOG.md"
 
 // ChangelogDateLayout formats the section-header date as YYYY-MM-DD (Go's reference

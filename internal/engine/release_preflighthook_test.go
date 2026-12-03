@@ -235,7 +235,7 @@ func TestRelease_PreflightHook_NotRunWhenGateFails(t *testing.T) {
 
 	f := runner.NewFakeRunner()
 	// Resolve + fetch succeed; the clean-tree gate fails (porcelain non-empty).
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -261,8 +261,8 @@ func TestRelease_PreflightHook_NotRunWhenGateFails(t *testing.T) {
 
 // assertHookBeforeMutation fails the test if any mutation command (a git step at the
 // root: an add, commit, restore, rm or update-index; an annotated tag, push, or
-// provider release) precedes the hook at hookAt. Part resolution's listing of the
-// repo's parts, a read at the root, is the one root step allowed before it.
+// provider release) precedes the hook at hookAt. Releasable resolution's listing of the
+// repo's releasables, a read at the root, is the one root step allowed before it.
 func assertHookBeforeMutation(t *testing.T, f *runner.FakeRunner, root string, hookAt int) {
 	t.Helper()
 	mutations := []string{
@@ -271,10 +271,10 @@ func assertHookBeforeMutation(t *testing.T, f *runner.FakeRunner, root string, h
 		"git push",          // atomic push
 		"gh release create", // provider release
 	}
-	partsListing := commandLine(runner.Invocation{Name: "git", Args: partsRead(root)})
+	releasablesListing := commandLine(runner.Invocation{Name: "git", Args: releasablesRead(root)})
 	for at, inv := range f.Invocations()[:hookAt] {
 		line := commandLine(inv)
-		if line == partsListing {
+		if line == releasablesListing {
 			continue
 		}
 		for _, prefix := range mutations {

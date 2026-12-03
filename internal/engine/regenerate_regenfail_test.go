@@ -292,10 +292,10 @@ func TestRegenerateAll_RegenOnAChunkedVersionFails_SavesItsFileNamesItsRegenerat
 		if res.Tag != "v1.3.0" {
 			return "## fresh " + res.Tag + "\n", nil
 		}
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{}, cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Part{}, cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Releasable{}, cfg, res, run)
 	}
 
 	_, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(root, req))

@@ -135,7 +135,7 @@ func (repo previewRepo) release(t *testing.T, opts engine.ReleaseOptions, rec *p
 // recorded is the repo's preview record, found false where there is none.
 func (repo previewRepo) recorded(t *testing.T) (notescache.Preview, bool) {
 	t.Helper()
-	p, found, err := repo.store(cacheWriteClock).ReadPreview(gitrepo.Part{Root: repo.root})
+	p, found, err := repo.store(cacheWriteClock).ReadPreview(gitrepo.Releasable{Root: repo.root})
 	if err != nil {
 		t.Fatalf("reading the preview record: %v", err)
 	}
@@ -149,7 +149,7 @@ func (repo previewRepo) recorded(t *testing.T) (notescache.Preview, bool) {
 func seedBinding(f *runner.FakeRunner, root, tags string, bind ...runner.ScriptedCall) {
 	seedTrees(f, priorTagTree...)
 	seedProvider(f)
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -606,7 +606,7 @@ func TestRelease_FromPreview_UnreadablePreview_RefusesWithItsOwnReason(t *testin
 	t.Parallel()
 
 	repo := newPreviewRepo(t, previewHooksConfig)
-	path := repo.store(cacheWriteClock).PreviewPath(gitrepo.Part{Root: repo.root})
+	path := repo.store(cacheWriteClock).PreviewPath(gitrepo.Releasable{Root: repo.root})
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -703,7 +703,7 @@ func TestRelease_FromPreview_ADryRunShowingNoNotesOfMintsClearsThePreview(t *tes
 			fails:  true,
 			seed: func(root string) func(*runner.FakeRunner) {
 				return func(f *runner.FakeRunner) {
-					seedNoParts(f, root)
+					seedNoReleasables(f, root)
 					f.SeedSequence("git", ScriptedOut(root)) // rev-parse --show-toplevel
 				}
 			},
@@ -723,7 +723,7 @@ func TestRelease_FromPreview_ADryRunShowingNoNotesOfMintsClearsThePreview(t *tes
 			fails: true,
 			seed: func(root string) func(*runner.FakeRunner) {
 				return func(f *runner.FakeRunner) {
-					seedNoParts(f, root)
+					seedNoReleasables(f, root)
 					f.SeedSequence("git",
 						ScriptedOut(root),          // rev-parse --show-toplevel
 						ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -955,18 +955,18 @@ type failingPreviewStore struct {
 	clearErr, writeErr error
 }
 
-func (s failingPreviewStore) ClearPreview(part notescache.Part) error {
+func (s failingPreviewStore) ClearPreview(releasable notescache.Releasable) error {
 	if s.clearErr != nil {
 		return s.clearErr
 	}
-	return s.Store.ClearPreview(part)
+	return s.Store.ClearPreview(releasable)
 }
 
-func (s failingPreviewStore) WritePreview(part notescache.Part, p notescache.Preview, diff, instructions string) error {
+func (s failingPreviewStore) WritePreview(releasable notescache.Releasable, p notescache.Preview, diff, instructions string) error {
 	if s.writeErr != nil {
 		return s.writeErr
 	}
-	return s.Store.WritePreview(part, p, diff, instructions)
+	return s.Store.WritePreview(releasable, p, diff, instructions)
 }
 
 // A dry run that can't keep its preview still finishes, warning what --from-preview
@@ -1244,7 +1244,7 @@ func (w *railWorld) previewed(t *testing.T, diff string) {
 	t.Helper()
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return railEpoch })
 	p := notescache.Preview{Body: railNotes, Kind: notes.KindNormalAI, Version: "1.3.0"}
-	if err := store.WritePreview(gitrepo.Part{Root: w.root}, p, diff, notes.DefaultPrompt); err != nil {
+	if err := store.WritePreview(gitrepo.Releasable{Root: w.root}, p, diff, notes.DefaultPrompt); err != nil {
 		t.Fatalf("recording the preview: %v", err)
 	}
 	w.deps.NoteCache = store

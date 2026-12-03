@@ -100,7 +100,7 @@ var sectionMarkers = []struct {
 }{
 	{"overview", setupguide.MarkerOverview},
 	{"pipeline", setupguide.MarkerPipeline},
-	{"parts", setupguide.MarkerParts},
+	{"releasables", setupguide.MarkerReleasables},
 	{"etiquette", setupguide.MarkerEtiquette},
 	{"minimalism", setupguide.MarkerMinimalism},
 	{"existing-config", setupguide.MarkerExistingConfig},
@@ -1131,53 +1131,54 @@ func TestGuide_ProcedureChecksTheShimAndTheAgentFile(t *testing.T) {
 	}
 }
 
-// partsSection returns the parts section of the guide: from its marker to the next
-// section's.
-func partsSection(t *testing.T) string {
+// releasablesSection returns the releasables section of the guide: from its marker to the
+// next section's.
+func releasablesSection(t *testing.T) string {
 	t.Helper()
 
 	body := setupguide.Guide()
-	start := strings.Index(body, setupguide.MarkerParts)
+	start := strings.Index(body, setupguide.MarkerReleasables)
 	end := strings.Index(body, setupguide.MarkerEtiquette)
 	if start < 0 || end < start {
-		t.Fatalf("parts section not found before the etiquette section (start %d, end %d)", start, end)
+		t.Fatalf("releasables section not found before the etiquette section (start %d, end %d)", start, end)
 	}
 	return body[start:end]
 }
 
-// An agent setting mint up in a monorepo puts each part's config and shim in the
-// part's folder, through mint init run there, with its paths relative to the part,
-// and keeps [commit] at the root.
-func TestGuide_PartsSectionPutsEachPartsConfigInItsFolder(t *testing.T) {
+// An agent setting mint up in a monorepo puts each releasable's config and shim in the
+// releasable's folder, through mint init run there, with its paths relative to the
+// releasable, and keeps [commit] at the root.
+func TestGuide_ReleasablesSectionPutsEachReleasablesConfigInItsFolder(t *testing.T) {
 	t.Parallel()
 
-	section := partsSection(t)
+	section := releasablesSection(t)
 	for _, want := range []string{
-		"Put each part's .mint.toml AND its release shim in the part's folder: run\n  mint init in that folder",
-		"Every path in a part's .mint.toml is relative to the part's folder",
-		"A part never reads the root's .mint.toml",
-		"[commit] never goes in a part's .mint.toml, which mint refuses",
+		"Put each releasable's .mint.toml AND its release shim in the releasable's\n  folder: run mint init in that folder",
+		"Every path in a releasable's .mint.toml is relative to the releasable's folder",
+		"A releasable never reads the root's .mint.toml",
+		"[commit] never goes in a releasable's .mint.toml, which mint refuses",
 		"mint commit reads only the root's .mint.toml",
-		"once the repo tracks a part the root never\n  releases",
+		"once the repo tracks a releasable the root never\n  releases",
 	} {
 		if !strings.Contains(section, want) {
-			t.Errorf("parts section does not say %q", want)
+			t.Errorf("releasables section does not say %q", want)
 		}
 	}
 }
 
-// The tag the parts section shows is the one mint gives a part with no tag_prefix.
-func TestGuide_PartsSectionShowsThePartsDefaultTag(t *testing.T) {
+// The tag the releasables section shows is the one mint gives a releasable with no
+// tag_prefix.
+func TestGuide_ReleasablesSectionShowsTheReleasablesDefaultTag(t *testing.T) {
 	t.Parallel()
 
-	if want := "`" + config.DefaultTagPrefix("apps/web") + "1.4.0`"; !strings.Contains(partsSection(t), want) {
-		t.Errorf("parts section does not show the default tag %s", want)
+	if want := "`" + config.DefaultTagPrefix("apps/web") + "1.4.0`"; !strings.Contains(releasablesSection(t), want) {
+		t.Errorf("releasables section does not show the default tag %s", want)
 	}
 }
 
-// The guide says mint refuses [commit] in a part: a part's file holding one must
-// fail to load, saying so.
-func TestGuide_PartsSectionCommitRefusalHolds(t *testing.T) {
+// The guide says mint refuses [commit] in a releasable: a releasable's file holding one
+// must fail to load, saying so.
+func TestGuide_ReleasablesSectionCommitRefusalHolds(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
@@ -1188,24 +1189,24 @@ func TestGuide_PartsSectionCommitRefusalHolds(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, config.FileName), []byte("[commit]\ncontext = \"x\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := config.LoadPart(root, "apps/web")
-	if err == nil || !strings.Contains(err.Error(), "[commit] is not valid in a part") {
-		t.Errorf("LoadPart of a part holding [commit] = %v, want the [commit] refusal the guide names", err)
+	_, err := config.LoadReleasable(root, "apps/web")
+	if err == nil || !strings.Contains(err.Error(), "[commit] is not valid in a releasable") {
+		t.Errorf("LoadReleasable of a releasable holding [commit] = %v, want the [commit] refusal the guide names", err)
 	}
 }
 
-// The hook paragraph names MINT_PART, "." for a repo released whole, as hooks get it,
-// and says hooks run from the part's folder.
-func TestGuide_HookParagraphNamesMintPart(t *testing.T) {
+// The hook paragraph names MINT_RELEASABLE, "." for a repo released whole, as hooks get it,
+// and says hooks run from the releasable's folder.
+func TestGuide_HookParagraphNamesMintReleasable(t *testing.T) {
 	t.Parallel()
 
-	if !slices.Contains(hooks.HookEnv{}.Render(), "MINT_PART=.") {
-		t.Fatal("a repo released whole no longer gets MINT_PART=.: reword the guide's hook paragraph")
+	if !slices.Contains(hooks.HookEnv{}.Render(), "MINT_RELEASABLE=.") {
+		t.Fatal("a repo released whole no longer gets MINT_RELEASABLE=.: reword the guide's hook paragraph")
 	}
 	body := setupguide.Guide()
 	for _, want := range []string{
-		"sh -c from the part's folder (the repo root for a repo released whole)",
-		"MINT_PART (the part's folder from the repo root,\nsuch as apps/web, or . for a repo released whole)",
+		"sh -c from the releasable's folder (the repo root for a repo released whole)",
+		"MINT_RELEASABLE (the releasable's folder from the\nrepo root, such as apps/web, or . for a repo released whole)",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("hook paragraph does not say %q", want)
@@ -1213,20 +1214,20 @@ func TestGuide_HookParagraphNamesMintPart(t *testing.T) {
 	}
 }
 
-// The guide says the shim passes --part with its own folder ahead of the arguments it
-// is given, so a --part passed to it overrides its own, as the shim mint init writes
+// The guide says the shim passes --releasable with its own folder ahead of the arguments it
+// is given, so a --releasable passed to it overrides its own, as the shim mint init writes
 // does.
 func TestGuide_ShimPassesItsFolderFirst(t *testing.T) {
 	t.Parallel()
 
-	if !strings.Contains(initgen.ReleaseShim(), `exec mint release --part "$(dirname "$0")" "$@"`) {
-		t.Fatal("the release shim no longer passes --part with its own folder ahead of its arguments: reword the guide's shim paragraph")
+	if !strings.Contains(initgen.ReleaseShim(), `exec mint release --releasable "$(dirname "$0")" "$@"`) {
+		t.Fatal("the release shim no longer passes --releasable with its own folder ahead of its arguments: reword the guide's shim paragraph")
 	}
 	body := setupguide.Guide()
 	for _, want := range []string{
-		"passing --part with its own folder ahead of the\narguments it is given",
-		"so it releases that folder's part from anywhere in its\nrepo",
-		"a --part passed to it overrides its own",
+		"passing --releasable with its own folder ahead\nof the arguments it is given",
+		"so it releases that folder's releasable from\nanywhere in its repo",
+		"a --releasable passed to it overrides its own",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("shim paragraph does not say %q", want)
@@ -1234,18 +1235,18 @@ func TestGuide_ShimPassesItsFolderFirst(t *testing.T) {
 	}
 }
 
-// The upgrade section brings an older shim moved into a part up to date with the exec
+// The upgrade section brings an older shim moved into a releasable up to date with the exec
 // line mint init now writes, or by running mint init there without --force.
-func TestGuide_ExistingConfigUpgradesAnOldShimInAPart(t *testing.T) {
+func TestGuide_ExistingConfigUpgradesAnOldShimInAReleasable(t *testing.T) {
 	t.Parallel()
 
-	const exec = `exec mint release --part "$(dirname "$0")" "$@"`
+	const exec = `exec mint release --releasable "$(dirname "$0")" "$@"`
 	if !strings.Contains(initgen.ReleaseShim(), exec) {
 		t.Fatal("the release shim's exec line has changed: reword the guide's old-shim upgrade")
 	}
 	section := setupguide.Guide()
 	for _, want := range []string{
-		"A shim an older mint init wrote passes no --part",
+		"A shim an older mint init wrote passes no --releasable",
 		"(never --force, which\n  also overwrites that .mint.toml)",
 		"change its last line to\n  `" + exec + "`",
 	} {
@@ -1256,18 +1257,18 @@ func TestGuide_ExistingConfigUpgradesAnOldShimInAPart(t *testing.T) {
 }
 
 // The guide says what mint init refuses below the root and that it warns when it makes
-// the repo's first part, so the agent tells the user before running it.
-func TestGuide_PartsSectionNamesInitsPartChecks(t *testing.T) {
+// the repo's first releasable, so the agent tells the user before running it.
+func TestGuide_ReleasablesSectionNamesInitsReleasableChecks(t *testing.T) {
 	t.Parallel()
 
-	section := partsSection(t)
+	section := releasablesSection(t)
 	for _, want := range []string{
-		"mint init refuses a folder inside a part or holding one",
-		"one whose tag prefix another part already uses",
-		"When it makes the repo's first\n  part it warns that the repo root no longer releases on its own",
+		"mint init refuses a folder inside a releasable or holding one",
+		"one whose tag prefix another releasable already uses",
+		"When it makes the repo's first\n  releasable it warns that the repo root no longer releases on its own",
 	} {
 		if !strings.Contains(section, want) {
-			t.Errorf("parts section does not say %q", want)
+			t.Errorf("releasables section does not say %q", want)
 		}
 	}
 }

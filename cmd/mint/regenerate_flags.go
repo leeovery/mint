@@ -66,9 +66,10 @@ type regenerateRequest struct {
 	NotesFile string
 	// NotesFileSet reports that --notes-file was given, an empty value included.
 	NotesFileSet bool
-	// Part is the raw --part folder: where part resolution starts looking for the part,
-	// relative to the directory mint was run from; empty for that directory.
-	Part string
+	// Releasable is the raw --releasable folder: where releasable resolution starts
+	// looking for the releasable, relative to the directory mint was run from; empty for
+	// that directory.
+	Releasable string
 	// Target is the resolved write surface, or targetUnset when --target is
 	// omitted.
 	Target regenerateTarget
@@ -96,11 +97,11 @@ func parseRegenerateFlags(args []string) (regenerateRequest, error) {
 	fs.SetOutput(io.Discard) // main prints its own error; suppress flag's default usage dump
 
 	var all, yes, plain bool
-	var source, notesFile, target, part string
+	var source, notesFile, target, releasable string
 	fs.StringVar(&source, "source", "", "notes source: fresh, tag, or release (default fresh)")
 	fs.StringVar(&notesFile, "notes-file", "", "notes source: the finished notes in file P (one version only)")
 	fs.StringVar(&target, "target", "", "surface(s) to write: release, changelog, or both")
-	fs.StringVar(&part, "part", "", "regenerate the part in DIR")
+	fs.StringVar(&releasable, "releasable", "", "regenerate the releasable in DIR")
 	fs.BoolVar(&all, "all", false, "regenerate every version, oldest → newest")
 	fs.BoolVar(&yes, "y", false, "skip the confirmation / per-version review gate")
 	fs.BoolVar(&yes, "yes", false, "skip the confirmation / per-version review gate")
@@ -145,7 +146,7 @@ func parseRegenerateFlags(args []string) (regenerateRequest, error) {
 		SourceSet:    source != "",
 		NotesFile:    notesFile,
 		NotesFileSet: notesFileSet,
-		Part:         part,
+		Releasable:   releasable,
 		Target:       parsedTarget,
 		All:          all,
 		Yes:          yes,
@@ -172,7 +173,7 @@ func checkNotesFileScope(notesFileSet, all, sourceSet bool) error {
 // before a flag (`<version> --source tag`) would otherwise swallow the flags.
 //
 // It walks the tokens, passing flag tokens (and the VALUE of a value-taking flag —
-// --source, --notes-file, --target or --part — when written as a separate token)
+// --source, --notes-file, --target or --releasable — when written as a separate token)
 // straight through, and treats any bare non-flag token as the positional, as it does
 // every token after a `--`. More than one positional is a usage error (regenerate takes
 // at most one <version>), so nothing after a `--` is silently dropped.
@@ -213,12 +214,12 @@ func isFlagToken(arg string) bool {
 }
 
 // isValueFlag reports whether a flag token is one of the value-taking flags
-// (--source, --notes-file, --target, --part) in its separate-token form (i.e. without an inline "=value").
-// Both the "--flag" and "-flag" spellings are recognised, mirroring the flag
-// package's leniency.
+// (--source, --notes-file, --target, --releasable) in its separate-token form (i.e.
+// without an inline "=value"). Both the "--flag" and "-flag" spellings are recognised,
+// mirroring the flag package's leniency.
 func isValueFlag(arg string) bool {
 	switch arg {
-	case "--source", "-source", "--notes-file", "-notes-file", "--target", "-target", "--part", "-part":
+	case "--source", "-source", "--notes-file", "-notes-file", "--target", "-target", "--releasable", "-releasable":
 		return true
 	default:
 		return false

@@ -141,9 +141,9 @@ func TestRunLocalGates_Exclusion_ReachesTheCleanTreeGate(t *testing.T) {
 	}
 }
 
-// A part's clean-tree gate reads its folder alone, the notes file still left out: a
-// change elsewhere in the repo shows in no probe, so it never blocks the part.
-func TestCheckCleanTree_InAPart_ProbesThePartsFolderAlone(t *testing.T) {
+// A releasable's clean-tree gate reads its folder alone, the notes file still left out: a
+// change elsewhere in the repo shows in no probe, so it never blocks the releasable.
+func TestCheckCleanTree_InAReleasable_ProbesTheReleasablesFolderAlone(t *testing.T) {
 	t.Parallel()
 
 	for _, tt := range []struct {
@@ -180,7 +180,7 @@ func TestCheckCleanTree_InAPart_ProbesThePartsFolderAlone(t *testing.T) {
 }
 
 // The refusal names the tree the gate read: the working tree for a repo released
-// whole, the part's folder in a part, whose dirt is all the gate saw.
+// whole, the releasable's folder in a releasable, whose dirt is all the gate saw.
 func TestCheckCleanTree_TheRefusalNamesTheTreeItRead(t *testing.T) {
 	t.Parallel()
 
@@ -190,7 +190,7 @@ func TestCheckCleanTree_TheRefusalNamesTheTreeItRead(t *testing.T) {
 		want  string
 	}{
 		{name: "the whole repo", scope: git.Scope{}, want: "working tree is not clean; commit or stash your changes, then re-run"},
-		{name: "a part", scope: git.Scope{Dir: "apps/v1"}, want: "working tree in apps/v1 is not clean; commit or stash your changes, then re-run"},
+		{name: "a releasable", scope: git.Scope{Dir: "apps/v1"}, want: "working tree in apps/v1 is not clean; commit or stash your changes, then re-run"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

@@ -104,7 +104,7 @@ func (repo chunkedCacheRepo) entry(t *testing.T, diff string) notescache.Entry {
 
 func (repo chunkedCacheRepo) cacheDir(diff string) string {
 	store := notescache.NewStore(repo.cacheBase, time.Now)
-	return filepath.Dir(store.EntryPath(gitrepo.Part{Root: repo.root}, cachedKey(diff, "1.2.4")))
+	return filepath.Dir(store.EntryPath(gitrepo.Releasable{Root: repo.root}, cachedKey(diff, "1.2.4")))
 }
 
 func gateQuestions(rec *presentertest.RecordingPresenter) []string {
@@ -383,10 +383,10 @@ func TestRegenerateAll_FreshChunkedNotes_NeitherOfferNorWriteCachedNotes(t *test
 	cfg := chunkingCfg()
 	req := batchReq(engine.RegenerateSourceFresh, versions, false)
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, res version.Resolution, _ string, sinks engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGits[res.Tag], transports[res.Tag], gitrepo.Part{}, cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGits[res.Tag], transports[res.Tag], gitrepo.Releasable{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGits[res.Tag], transports[res.Tag], gitrepo.Part{}, cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGits[res.Tag], transports[res.Tag], gitrepo.Releasable{}, cfg, res, run)
 	}
 	deps := regenWriteDeps(rec, f)
 	deps.NoteCache = notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })

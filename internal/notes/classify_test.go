@@ -73,7 +73,7 @@ func classifyPromptFor(t *testing.T, failure *ai.GenerationError) string {
 	t.Helper()
 	st := &sequenceTransport{replies: []reply{{err: failure}, {body: "OTHER"}}}
 	r := seedNormalPathGit(t, "diff --git a/a.go b/a.go\n+x\n", "M\ta.go\n", "1\t0\ta.go\n")
-	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}), st, gitrepo.Part{Root: t.TempDir()})
+	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), st, gitrepo.Releasable{Root: t.TempDir()})
 
 	if _, err := gen.Generate(t.Context(), "v1.0.0", normalCfg()); err == nil {
 		t.Fatal("Generate returned nil error, want the failed call's failure")
@@ -95,7 +95,7 @@ func TestGenerator_SinglePassFailsWithOutput_ToolGetsThePromptTwiceThenOneClassi
 	r.SeedSequence("claude", failed, failed, runner.ScriptedCall{Result: runner.Result{Stdout: "SIZE\n"}})
 	transport := ai.NewTransport(r, ai.Config{AICommand: "claude", Timeout: runner.DurationPtr(0)})
 	root := t.TempDir()
-	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Part{Root: root})
+	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root})
 
 	if _, err := gen.Generate(t.Context(), "v1.0.0", normalCfg()); err == nil {
 		t.Fatal("Generate returned nil error, want the failed call's failure")
@@ -310,7 +310,7 @@ func TestGenerator_ClassifyCallReturnsEmptyFirst_TransportRetriesItOnce(t *testi
 		runner.ScriptedCall{Result: runner.Result{Stdout: "OTHER\n"}},
 	)
 	transport := ai.NewTransport(r, ai.Config{AICommand: "claude", Timeout: runner.DurationPtr(0)})
-	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Part{Root: t.TempDir()})
+	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: t.TempDir()})
 
 	if _, err := gen.Generate(t.Context(), "v1.0.0", normalCfg()); err == nil {
 		t.Fatal("Generate returned nil error, want the failed call's failure")
@@ -337,7 +337,7 @@ func TestGenerator_ClassifyAnswersOther_TheFailureIsTheNotesCallsOwn(t *testing.
 	failure := &ai.GenerationError{Stdout: "Not logged in · Please run /login\n", ExitCode: 1}
 	st := &sequenceTransport{replies: []reply{{err: failure}, {body: "OTHER"}}}
 	r := seedNormalPathGit(t, "diff --git a/a.go b/a.go\n+x\n", "M\ta.go\n", "1\t0\ta.go\n")
-	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}), st, gitrepo.Part{Root: t.TempDir()})
+	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), st, gitrepo.Releasable{Root: t.TempDir()})
 
 	_, err := gen.Generate(t.Context(), "v1.0.0", normalCfg())
 
@@ -379,7 +379,7 @@ func TestGenerator_ClassifyPromptAgainstTheCap_SentOnlyWhenItFits(t *testing.T) 
 			if err := os.WriteFile(filepath.Join(root, "prompt.md"), []byte("Write release notes."), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}), st, gitrepo.Part{Root: root})
+			gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), st, gitrepo.Releasable{Root: root})
 			cfg := normalCfg()
 			cfg.MaxPromptBytes = tc.cap
 			cfg.Release.Prompt = "prompt.md"

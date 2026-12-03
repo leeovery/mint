@@ -1,5 +1,5 @@
-// Package config loads mint's optional .mint.toml from the repo root or a part's folder
-// (LoadPart), and appends globs to and drops entries from its [release] lists
+// Package config loads mint's optional .mint.toml from the repo root or a releasable's
+// folder (LoadReleasable), and appends globs to and drops entries from its [release] lists
 // (EditReleaseGlobs). Config is fully optional: zero config yields sensible defaults
 // everywhere, so Load never requires a file to exist.
 //
@@ -40,7 +40,7 @@ import (
 	"mint/internal/cmdline"
 )
 
-// FileName is the fixed name mint looks for at the repo root and in a part's folder.
+// FileName is the fixed name mint looks for at the repo root and in a releasable's folder.
 const FileName = ".mint.toml"
 
 // Default values for the Phase 1 [release] keys. ReleaseBranch's default is the
@@ -315,9 +315,9 @@ func defaults() Config {
 // (TimeoutFor applies the verb's shipped floor) while a non-nil value (even 0) is an
 // explicit operator choice; integer seconds makes a non-integer TOML value a strict
 // decode error at Load, exactly like max_prompt_bytes. Commit is a pointer so a [commit]
-// table, empty or not and in any TOML spelling, is told apart from none: a part's file may
-// not hold one. The string fields are decoded onto a struct pre-seeded with defaults, so
-// the decoder only overwrites keys actually present in the file.
+// table, empty or not and in any TOML spelling, is told apart from none: a releasable's
+// file may not hold one. The string fields are decoded onto a struct pre-seeded with
+// defaults, so the decoder only overwrites keys actually present in the file.
 type fileShape struct {
 	Release        releaseShape `toml:"release"`
 	Commit         *commitShape `toml:"commit"`
@@ -347,8 +347,8 @@ type commitShape struct {
 }
 
 // releaseShape mirrors the on-disk [release] table. TagPrefix is a *string because its
-// default depends on where the file sits ("v" at the root, the part's folder plus "/v" in
-// a part), so nil means absent while an explicit "v" or "" stays as written.
+// default depends on where the file sits ("v" at the root, the releasable's folder plus
+// "/v" in a releasable), so nil means absent while an explicit "v" or "" stays as written.
 type releaseShape struct {
 	TagPrefix      *string    `toml:"tag_prefix"`
 	CommitPrefix   string     `toml:"commit_prefix"`
@@ -383,14 +383,15 @@ type hooksShape struct {
 // present file overrides only the keys it specifies; absent keys keep their
 // defaults. Malformed TOML surfaces as an error.
 func Load(root string) (Config, error) {
-	return LoadPart(root, "")
+	return LoadReleasable(root, "")
 }
 
-// LoadPart reads the .mint.toml of the part at dir and is Load where dir is "". dir is
-// clean, slash-separated and relative to root, with no trailing slash. A part's file is
-// decoded as strictly as the root's and its errors name the part's file; validatePart
-// then holds it to what a part may say, before any other check.
-func LoadPart(root, dir string) (Config, error) {
+// LoadReleasable reads the .mint.toml of the releasable at dir and is Load where dir is
+// "". dir is clean, slash-separated and relative to root, with no trailing slash. A
+// releasable's file is decoded as strictly as the root's and its errors name the
+// releasable's file; validateReleasable then holds it to what a releasable may say,
+// before any other check.
+func LoadReleasable(root, dir string) (Config, error) {
 	name := configDisplayName(dir)
 	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), FileName))
 	if err != nil {
@@ -429,7 +430,7 @@ func LoadPart(root, dir string) (Config, error) {
 	}
 
 	if dir != "" {
-		if err := validatePart(name, root, dir, shape); err != nil {
+		if err := validateReleasable(name, root, dir, shape); err != nil {
 			return Config{}, err
 		}
 	}

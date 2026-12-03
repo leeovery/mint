@@ -140,7 +140,7 @@ func TestRelease_NotesFloorNextMoves_SavedChunkNotesAreTheNotesFileRoute(t *test
 
 type failingChunkNotesSaver struct{}
 
-func (failingChunkNotesSaver) Save(notescache.Part, string, string) (string, error) {
+func (failingChunkNotesSaver) Save(notescache.Releasable, string, string) (string, error) {
 	return "", errors.New("mkdir /cache: permission denied")
 }
 

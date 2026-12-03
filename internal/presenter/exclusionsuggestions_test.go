@@ -47,7 +47,7 @@ func TestPlainPresenterExclusionSuggestions_PrintsEachSuggestionWithItsLineOnOne
 	assertBytePureASCIIStreams(t, "plain exclusion suggestions", out, errBuf)
 }
 
-// Plain names a part's file, as its suggestions go there and not in the root's; the
+// Plain names a releasable's file, as its suggestions go there and not in the root's; the
 // root's line, File set or not, ends on the table as it always has.
 func TestPlainPresenterExclusionSuggestions_NamesTheFileWhereAsked(t *testing.T) {
 	t.Parallel()
@@ -57,7 +57,7 @@ func TestPlainPresenterExclusionSuggestions_NamesTheFileWhereAsked(t *testing.T)
 		named      bool
 		want       string
 	}{
-		{name: "a part's", file: "apps/v1/.mint.toml", named: true, want: ` under [release] in apps/v1/.mint.toml` + "\n"},
+		{name: "a releasable's", file: "apps/v1/.mint.toml", named: true, want: ` under [release] in apps/v1/.mint.toml` + "\n"},
 		{name: "the root's", file: ".mint.toml", want: ` under [release]` + "\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

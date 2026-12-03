@@ -96,12 +96,12 @@ func newFramedRun(t *testing.T, transport notes.Transport, files []pieceFile, re
 		nameStatus.WriteString("M\t" + f.path + "\n")
 		fmt.Fprintf(&numstat, "%d\t0\t%s\n", len(f.diff)/64, f.path)
 	}
-	changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus.String(), numstat.String()), gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}).
+	changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus.String(), numstat.String()), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}).
 		BuildChangeMap(t.Context(), "v1.0.0", config.DefaultMaxPromptBytes)
 	if err != nil {
 		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
 	}
-	instructions, err := notes.ResolveInstructions(gitrepo.Part{Root: root}, release)
+	instructions, err := notes.ResolveInstructions(gitrepo.Releasable{Root: root}, release)
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
@@ -111,7 +111,7 @@ func newFramedRun(t *testing.T, transport notes.Transport, files []pieceFile, re
 	}
 	r := seedNormalPathGit(t, diff.String(), nameStatus.String(), numstat.String())
 	return framedRun{
-		gen:          notes.NewGenerator(notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Part{Root: root}),
+		gen:          notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root}),
 		cfg:          cfg,
 		instructions: instructions,
 		changeMap:    changeMap,

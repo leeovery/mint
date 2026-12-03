@@ -2,8 +2,8 @@ package engine
 
 // This file is the engine's --autostash escape hatch — the opt-in WIP stash/restore
 // that lets a release run from a DIRTY tree. When enabled, mint stashes what the
-// clean-tree gate covers (`git stash push --include-untracked` over the part's folder,
-// the whole working tree for a repo released whole, less the notes file) BEFORE the
+// clean-tree gate covers (`git stash push --include-untracked` over the releasable's
+// folder, the whole working tree for a repo released whole, less the notes file) BEFORE the
 // gate, so the gate observes a clean tree, then restores the WIP (`git stash pop`)
 // afterward — on success AND on abort/failure.
 //
@@ -51,7 +51,7 @@ const noChangesToStash = "No local changes to save"
 // clean-tree gate still guards correctness (a dirty tree that failed to stash simply
 // aborts at the gate as it would without --autostash).
 //
-// The stash covers scope alone: in a part, its folder, so work in progress elsewhere
+// The stash covers scope alone: in a releasable, its folder, so work in progress elsewhere
 // in the repo is never stashed and stays as it is. The notes file, scope's KeepOut,
 // is left out of the stash and stays in the work tree, staged edits still staged.
 // When nothing in scope has changed, git saves nothing and no pop is owed.

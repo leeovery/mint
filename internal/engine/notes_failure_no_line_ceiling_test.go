@@ -62,7 +62,7 @@ func TestRegenerateRun_FreshNotesFailureOverOldLineCeiling_CarriesAICausePhrase(
 	tr := &freshTransport{err: fmt.Errorf("transport: %w", ai.ErrGenerationFailed)}
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, _ engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{Root: dir}, freshCfg(), version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}, engine.NotesSinks{})
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{Root: dir}, freshCfg(), version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}, engine.NotesSinks{})
 	}
 
 	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err == nil {

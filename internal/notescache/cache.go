@@ -1,5 +1,5 @@
-// Package notescache is mint's notes cache, which holds two things per part (a repo
-// released whole being one part).
+// Package notescache is mint's notes cache, which holds two things per releasable (a repo
+// released whole being one releasable).
 //
 // The REUSE CACHE holds the AI's notes: Write persists the notes the AI wrote on a dry
 // or real run, and Lookup lets a later real run for the same inputs reuse the exact
@@ -10,18 +10,18 @@
 // what would ship. Each entry stores the note body, with what its merge was composed
 // from when a chunked run wrote it, and its write time. An entry never expires: the
 // key already says whether anything that shapes the notes changed, and Prune keeps one
-// entry per part.
+// entry per releasable.
 //
 // The PREVIEW RECORD (preview.go) holds what the last dry run showed, whatever wrote
 // it, for --from-preview to ship. Only dry runs write or clear it.
 //
-// Both are PART-SCOPED (namespaced by the part's Scope, so previews never collide
-// across repos or across the parts of one) and live under the user's cache directory
-// (os.UserCacheDir) in a per-part sub-directory — so no project is ever polluted with
-// an in-repo cache dir.
+// Both are RELEASABLE-SCOPED (namespaced by the releasable's Scope, so previews never
+// collide across repos or across the releasables of one) and live under the user's cache
+// directory (os.UserCacheDir) in a per-releasable sub-directory — so no project is ever
+// polluted with an in-repo cache dir.
 //
-// ChunkNotes keeps a failed chunked run's finished chunk notes under the same per-part
-// naming, in a base directory of its own.
+// ChunkNotes keeps a failed chunked run's finished chunk notes under the same
+// per-releasable naming, in a base directory of its own.
 package notescache
 
 import (
@@ -76,38 +76,39 @@ func Key(diff, version, instructions string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// Part is whose notes the store and ChunkNotes keep: a part of a repo, or a repo
-// released whole, by its Scope, a name of one path component no other part or repo has
-// (that of gitrepo.Part, which the engine passes). An alias of the bare interface, not
-// a type of its own, so a seam may name it or the stage times' Part alike.
-type Part = interface{ Scope() string }
+// Releasable is whose notes the store and ChunkNotes keep: a releasable of a repo, or a
+// repo released whole, by its Scope, a name of one path component no other releasable or
+// repo has (that of gitrepo.Releasable, which the engine passes). An alias of the bare
+// interface, not a type of its own, so a seam may name it or the stage times' Releasable
+// alike.
+type Releasable = interface{ Scope() string }
 
 // Store reads and writes note cache entries under a base directory, namespaced into a
-// per-part sub-directory and stamped with an injected clock. The base is the user
+// per-releasable sub-directory and stamped with an injected clock. The base is the user
 // cache dir in production and a t.TempDir() in tests, so entries never live inside a
 // repo.
 type Store struct {
 	// base is the cache root the entries live under: production passes the user cache
 	// dir ({UserCacheDir}/mint/cache); tests pass a t.TempDir(). Entries live under
-	// {base}/<per-part sub-dir>, so the cache is never inside any repo.
+	// {base}/<per-releasable sub-dir>, so the cache is never inside any repo.
 	base string
 	// now supplies the write stamp; injected so tests get a deterministic time.
 	now func() time.Time
 }
 
 // NewStore builds a Store rooted at base (the user cache dir in production, a
-// t.TempDir() in tests): entries are namespaced by a per-part sub-directory so
-// caches never collide across repos or parts and never live inside a repo. now
+// t.TempDir() in tests): entries are namespaced by a per-releasable sub-directory so
+// caches never collide across repos or releasables and never live inside a repo. now
 // supplies the write stamp.
 func NewStore(base string, now func() time.Time) *Store {
 	return &Store{base: base, now: now}
 }
 
 // Write persists body, with merge, nil for notes a single pass wrote, under key for
-// part, stamping the entry with the store's clock. It creates the part's cache
+// releasable, stamping the entry with the store's clock. It creates the releasable's cache
 // directory as needed, then writes the JSON entry atomically.
-func (s *Store) Write(part Part, key, body string, merge *notes.MergeInputs) error {
-	dir := s.cacheDir(part)
+func (s *Store) Write(releasable Releasable, key, body string, merge *notes.MergeInputs) error {
+	dir := s.cacheDir(releasable)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating note cache dir %q: %w", dir, err)
 	}
@@ -117,19 +118,19 @@ func (s *Store) Write(part Part, key, body string, merge *notes.MergeInputs) err
 	if err != nil {
 		return fmt.Errorf("encoding note cache entry: %w", err)
 	}
-	if err := writeFileAtomic(s.EntryPath(part, key), data); err != nil {
+	if err := writeFileAtomic(s.EntryPath(releasable, key), data); err != nil {
 		return fmt.Errorf("writing note cache entry: %w", err)
 	}
 	return nil
 }
 
-// Lookup reads the cache entry for (part, key) and reports whether one exists,
+// Lookup reads the cache entry for (releasable, key) and reports whether one exists,
 // however old — the reuse side of the cache (task 4-8). An absent entry yields
 // (Entry{}, false, nil) so the real run regenerates. A genuine read/decode error (a
 // corrupt entry, a permissions failure) propagates so the caller can decide — it is
 // NOT swallowed as a miss.
-func (s *Store) Lookup(part Part, key string) (Entry, bool, error) {
-	data, err := os.ReadFile(s.EntryPath(part, key))
+func (s *Store) Lookup(releasable Releasable, key string) (Entry, bool, error) {
+	data, err := os.ReadFile(s.EntryPath(releasable, key))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return Entry{}, false, nil // a clean miss: regenerate.
@@ -144,28 +145,28 @@ func (s *Store) Lookup(part Part, key string) (Entry, bool, error) {
 	return entry, true, nil
 }
 
-// EntryPath returns the absolute path of the cache entry file for (part, key).
+// EntryPath returns the absolute path of the cache entry file for (releasable, key).
 // It is exported so the reuse side (task 4-8) and tests can locate an entry by its
 // computed key.
-func (s *Store) EntryPath(part Part, key string) string {
-	return filepath.Join(s.cacheDir(part), key+entryFileExt)
+func (s *Store) EntryPath(releasable Releasable, key string) string {
+	return filepath.Join(s.cacheDir(releasable), key+entryFileExt)
 }
 
-// cacheDir resolves the part's cache directory: {base}/<the part's Scope>, a
-// readable, filesystem-safe name no other repo or part shares.
-func (s *Store) cacheDir(part Part) string {
-	return filepath.Join(s.base, part.Scope())
+// cacheDir resolves the releasable's cache directory: {base}/<the releasable's Scope>, a
+// readable, filesystem-safe name no other repo or releasable shares.
+func (s *Store) cacheDir(releasable Releasable) string {
+	return filepath.Join(s.base, releasable.Scope())
 }
 
-// Prune deletes every cache entry for part EXCEPT keepKey's, bounding the part's
-// cache to the current diff's note so stale entries (older diffs and versions) never
-// accumulate, and never touching another part's. It is best-effort HOUSEKEEPING: a
-// directory it cannot read is a no-op, and a file it cannot delete is left in place (a
-// leftover entry is harmless — reuse is only an optimization). It removes ONLY this
-// package's own ".json" entries, so the preview record, which isn't one, is never
-// pruned.
-func (s *Store) Prune(part Part, keepKey string) {
-	dir := s.cacheDir(part)
+// Prune deletes every cache entry for releasable EXCEPT keepKey's, bounding the
+// releasable's cache to the current diff's note so stale entries (older diffs and
+// versions) never accumulate, and never touching another releasable's. It is best-effort
+// HOUSEKEEPING: a directory it cannot read is a no-op, and a file it cannot delete is
+// left in place (a leftover entry is harmless — reuse is only an optimization). It
+// removes ONLY this package's own ".json" entries, so the preview record, which isn't
+// one, is never pruned.
+func (s *Store) Prune(releasable Releasable, keepKey string) {
+	dir := s.cacheDir(releasable)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return

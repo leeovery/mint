@@ -91,15 +91,15 @@ func (r clockedRunner) RunInDir(ctx context.Context, dir string, env []string, n
 type fakeTimings struct {
 	history  *timings.History
 	saves    int
-	savedFor timings.Part
+	savedFor timings.Releasable
 	failSave error
 }
 
-func (s *fakeTimings) Load(timings.Part) *timings.History { return s.history }
+func (s *fakeTimings) Load(timings.Releasable) *timings.History { return s.history }
 
-func (s *fakeTimings) Save(part timings.Part, h *timings.History) error {
+func (s *fakeTimings) Save(releasable timings.Releasable, h *timings.History) error {
 	s.saves++
-	s.savedFor, s.history = part, h
+	s.savedFor, s.history = releasable, h
 	return s.failSave
 }
 
@@ -208,7 +208,7 @@ func (r *timedRelease) landed(t *testing.T) {
 // false for a series with none.
 func (r *timedRelease) recorded(t *testing.T) map[string]time.Duration {
 	t.Helper()
-	if r.store.saves != 1 || r.store.savedFor != (gitrepo.Part{Root: r.root}) {
+	if r.store.saves != 1 || r.store.savedFor != (gitrepo.Releasable{Root: r.root}) {
 		t.Fatalf("saves = %d for %+v, want one for the repo %q", r.store.saves, r.store.savedFor, r.root)
 	}
 	got := map[string]time.Duration{}

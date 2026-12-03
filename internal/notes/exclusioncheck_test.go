@@ -397,8 +397,8 @@ func TestSelector_ExclusionCheck_RunsBeforeCacheReuseAndTheNotesCall(t *testing.
 	r := seedNormalPathGit(t, modifiedFileDiff("src/a.go", "+a\n"), "M\tsrc/a.go\n", "1\t0\tsrc/a.go\n")
 	tr := &orderTransport{}
 	root := t.TempDir()
-	assembler := notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{})
-	sel := notes.NewSelector(notes.NewGenerator(assembler, tr, gitrepo.Part{Root: root}), assembler, gitrepo.Part{Root: root}).
+	assembler := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{})
+	sel := notes.NewSelector(notes.NewGenerator(assembler, tr, gitrepo.Releasable{Root: root}), assembler, gitrepo.Releasable{Root: root}).
 		WithExclusionCheck(notes.NewExclusionCheck(tr, nil, nil))
 	reuse := func(string, string) (string, bool, error) {
 		tr.calls = append(tr.calls, "reuse")
@@ -427,8 +427,8 @@ func TestSelector_ExclusionCheckCancelled_ReturnsTheCancelBeforeAnyNotesCall(t *
 		return "", context.Canceled
 	})
 	root := t.TempDir()
-	assembler := notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{})
-	sel := notes.NewSelector(notes.NewGenerator(assembler, tr, gitrepo.Part{Root: root}), assembler, gitrepo.Part{Root: root}).
+	assembler := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{})
+	sel := notes.NewSelector(notes.NewGenerator(assembler, tr, gitrepo.Releasable{Root: root}), assembler, gitrepo.Releasable{Root: root}).
 		WithExclusionCheck(notes.NewExclusionCheck(tr, nil, nil))
 
 	_, _, err := sel.SelectBody(t.Context(), notes.SelectState{LastTag: "v1.0.0"}, normalCfg())
@@ -446,8 +446,8 @@ func TestSelector_PromptFileMissing_FailsBeforeTheCheckCall(t *testing.T) {
 	r := seedNormalPathGit(t, modifiedFileDiff("src/a.go", "+a\n"), "M\tsrc/a.go\n", "1\t0\tsrc/a.go\n")
 	tr := &recordingTransport{body: "none"}
 	root := t.TempDir()
-	assembler := notes.NewAssembler(r, gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{})
-	sel := notes.NewSelector(notes.NewGenerator(assembler, tr, gitrepo.Part{Root: root}), assembler, gitrepo.Part{Root: root}).
+	assembler := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{})
+	sel := notes.NewSelector(notes.NewGenerator(assembler, tr, gitrepo.Releasable{Root: root}), assembler, gitrepo.Releasable{Root: root}).
 		WithExclusionCheck(notes.NewExclusionCheck(tr, nil, nil))
 	cfg := normalCfg()
 	cfg.Release.Prompt = "missing-prompt.md"

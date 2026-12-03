@@ -69,13 +69,13 @@ func (noCheckNarration) CheckDone()          {}
 // its notes. Its call carries no diff, only the changed paths the notes diff carries
 // that the keep list does not cover.
 type ExclusionCheck struct {
-	transport Transport
-	keep      []string
-	narration CheckNarration
-	pauses    SuggestionPauses
-	report    func(Suggestion, Matches)
-	record    func(context.Context, Answers) error
-	part      gitrepo.Part
+	transport  Transport
+	keep       []string
+	narration  CheckNarration
+	pauses     SuggestionPauses
+	report     func(Suggestion, Matches)
+	record     func(context.Context, Answers) error
+	releasable gitrepo.Releasable
 }
 
 // Suggestion is a glob the check's answer suggests leaving out of the notes, with the
@@ -153,13 +153,14 @@ func (c *ExclusionCheck) WithRecord(record func(context.Context, Answers) error)
 	return &d
 }
 
-// ForPart returns a copy of c for a release of part: it lists, asks about and matches
-// each changed path by its side inside part, relative to part's folder, as part's keep
-// list and the globs its answers record are written; a path with no side inside the
-// part is not listed, as no glob of the part's can leave it out. c itself is unchanged.
-func (c *ExclusionCheck) ForPart(part gitrepo.Part) *ExclusionCheck {
+// ForReleasable returns a copy of c for a release of releasable: it lists, asks about and
+// matches each changed path by its side inside releasable, relative to releasable's
+// folder, as releasable's keep list and the globs its answers record are written; a path
+// with no side inside the releasable is not listed, as no glob of the releasable's can
+// leave it out. c itself is unchanged.
+func (c *ExclusionCheck) ForReleasable(releasable gitrepo.Releasable) *ExclusionCheck {
 	d := *c
-	d.part = part
+	d.releasable = releasable
 	return &d
 }
 
@@ -174,7 +175,7 @@ func (c *ExclusionCheck) ForPart(part gitrepo.Part) *ExclusionCheck {
 // cancel while it waits, is returned and ends the pauses. It returns the globs answered
 // Exclude, in the order answered; a report excludes nothing.
 func (c *ExclusionCheck) Check(ctx context.Context, diff string, maxPromptBytes int) ([]string, error) {
-	files := diffPaths(diff, c.part)
+	files := diffPaths(diff, c.releasable)
 	paths := slices.DeleteFunc(slices.Clone(files), func(p checkedPath) bool { return coveredBy(c.keep, p.path) })
 	if len(paths) == 0 {
 		c.narration.AllKept()
@@ -363,41 +364,41 @@ type checkedPath struct {
 	diffBytes int
 }
 
-// diffPaths is each file section of diff as the check lists it for part.
-func diffPaths(diff string, part gitrepo.Part) []checkedPath {
+// diffPaths is each file section of diff as the check lists it for releasable.
+func diffPaths(diff string, releasable gitrepo.Releasable) []checkedPath {
 	var paths []checkedPath
 	for _, file := range splitFileDiffs(diff) {
-		if path, change, listed := partSide(file, part); listed {
+		if path, change, listed := releasableSide(file, releasable); listed {
 			paths = append(paths, checkedPath{path: path, change: change, diffBytes: len(file)})
 		}
 	}
 	return paths
 }
 
-// partSide is fileDiff's path and change as the check lists them for part: for a repo
-// released whole, as git names them; in a part, by the file's side inside it, relative
-// to its folder, a rename across the folder's edge by the side the selection judges it
-// by (rename.across), and false for a file with no side inside. A rename across the
-// edge spells out both its sides as rename.shown names them, while the path it lists
-// stays relative to the folder, as the globs that match it are.
-func partSide(fileDiff string, part gitrepo.Part) (path, change string, listed bool) {
+// releasableSide is fileDiff's path and change as the check lists them for releasable:
+// for a repo released whole, as git names them; in a releasable, by the file's side
+// inside it, relative to its folder, a rename across the folder's edge by the side the
+// selection judges it by (rename.across), and false for a file with no side inside. A
+// rename across the edge spells out both its sides as rename.shown names them, while the
+// path it lists stays relative to the folder, as the globs that match it are.
+func releasableSide(fileDiff string, releasable gitrepo.Releasable) (path, change string, listed bool) {
 	path = headerPath(fileDiff)
-	if part.IsRoot() {
+	if releasable.IsRoot() {
 		return path, fileChange(fileDiff), true
 	}
 	from, renamed := renameSource(fileDiff)
 	moved := rename{from: from, to: path}
-	if inside, _, crosses := moved.across(part); renamed && crosses {
-		shownFrom, shownTo := moved.shown(part)
-		return partRelative(part, inside), "renamed from " + shownFrom + " to " + shownTo, true
+	if inside, _, crosses := moved.across(releasable); renamed && crosses {
+		shownFrom, shownTo := moved.shown(releasable)
+		return releasableRelative(releasable, inside), "renamed from " + shownFrom + " to " + shownTo, true
 	}
-	if !part.Contains(path) {
+	if !releasable.Contains(path) {
 		return "", "", false
 	}
 	if renamed {
-		return partRelative(part, path), "renamed from " + partRelative(part, from), true
+		return releasableRelative(releasable, path), "renamed from " + releasableRelative(releasable, from), true
 	}
-	return partRelative(part, path), fileChange(fileDiff), true
+	return releasableRelative(releasable, path), fileChange(fileDiff), true
 }
 
 // fileChange reads a file section's change from its extended header lines, which

@@ -29,7 +29,7 @@ func anyBranchOptions() engine.ReleaseOptions {
 // runs. The caller seeds the trailing gh calls.
 func seedAnyBranchHappyGit(f *runner.FakeRunner, root, releaseBranch, tag string) {
 	seedProvider(f)
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD
@@ -93,7 +93,7 @@ func TestRelease_NoAnyBranch_OffBranch_StillAborts(t *testing.T) {
 
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -151,7 +151,7 @@ func TestRelease_AnyBranch_DoesNotWeakenCleanTreeGate(t *testing.T) {
 
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -178,7 +178,7 @@ func TestRelease_AnyBranch_DoesNotWeakenTagFreeGate(t *testing.T) {
 
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -207,7 +207,7 @@ func TestRelease_AnyBranch_DoesNotWeakenRemoteSyncGate(t *testing.T) {
 
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
-	seedNoParts(f, root)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

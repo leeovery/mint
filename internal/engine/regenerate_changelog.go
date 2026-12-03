@@ -41,8 +41,8 @@ import (
 // the reused forward in-place section-replace and stages at most one CHANGELOG commit,
 // returning whether a commit was made.
 //
-// part is the part released (the changelog lives in its folder, the repo root for a
-// repo released whole); versionKey is the bare x.y.z section key used in the
+// releasable is the releasable released (the changelog lives in its folder, the repo root
+// for a repo released whole); versionKey is the bare x.y.z section key used in the
 // `## [x.y.z] - date` header; tag is the canonical tag string used in the commit
 // subject; date is the INJECTED section-header date (matching the forward writer's
 // injected-date semantics, so re-recording an unchanged body+date is a true
@@ -51,7 +51,7 @@ import (
 // The changelog write always runs with the writer enabled (the caller only invokes this
 // for a changelog/both target, having already validated changelog != false up front).
 // When the write nets a change, the changelog is staged in ONE `git -C {root} add
-// CHANGELOG.md` (the part's folder before it) and committed alone with subject
+// CHANGELOG.md` (the releasable's folder before it) and committed alone with subject
 // `docs(changelog): regenerate notes for {tag}` through the lock-resilient Mutator,
 // leaving everything else the index holds staged and out of the commit, and keepOut,
 // the notes file, out of the index match after it; committed is true. When the write
@@ -61,8 +61,8 @@ import (
 // *uncommittedChangelog, which resetAndAbort puts back; a failed stage short-circuits
 // before the commit so it can never produce a commit. A commit that landed with the
 // index left behind it is a *record.IndexBehindError, committed true.
-func RegenerateChangelog(ctx context.Context, m *git.Mutator, part gitrepo.Part, versionKey, tag string, date time.Time, body string, keepOut git.Exclusion) (committed bool, err error) {
-	writeResult, err := record.WriteChangelog(part.Abs(), versionKey, date, body, true)
+func RegenerateChangelog(ctx context.Context, m *git.Mutator, releasable gitrepo.Releasable, versionKey, tag string, date time.Time, body string, keepOut git.Exclusion) (committed bool, err error) {
+	writeResult, err := record.WriteChangelog(releasable.Abs(), versionKey, date, body, true)
 	if err != nil {
 		return false, fmt.Errorf("regenerating changelog for %s: %w", tag, err)
 	}
@@ -72,7 +72,7 @@ func RegenerateChangelog(ctx context.Context, m *git.Mutator, part gitrepo.Part,
 		return false, nil
 	}
 
-	if err := stageAndCommitChangelog(ctx, m, part, regenerateChangelogSubject(tag), writeResult.Created, keepOut); err != nil {
+	if err := stageAndCommitChangelog(ctx, m, releasable, regenerateChangelogSubject(tag), writeResult.Created, keepOut); err != nil {
 		var behind *record.IndexBehindError
 		return errors.As(err, &behind), fmt.Errorf("regenerating changelog for %s: %w", tag, err)
 	}

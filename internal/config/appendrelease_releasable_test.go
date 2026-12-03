@@ -9,14 +9,14 @@ import (
 	"mint/internal/config"
 )
 
-func TestEditReleaseGlobs_GivenAPartsFolder_EditsThePartsFileAndLeavesTheRootsAsItWas(t *testing.T) {
+func TestEditReleaseGlobs_GivenAReleasablesFolder_EditsTheReleasablesFileAndLeavesTheRootsAsItWas(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
 	rootFile := "[commit]\ndiff_exclude = [\"specs/\"]\n"
-	partFile := "[release]\ndiff_exclude = [\"specs/\", \"gone/\"]\n"
+	releasableFile := "[release]\ndiff_exclude = [\"specs/\", \"gone/\"]\n"
 	writeConfig(t, root, rootFile)
-	writePartConfig(t, root, "apps/v1", partFile)
+	writeReleasableConfig(t, root, "apps/v1", releasableFile)
 
 	add := config.ReleaseGlobs{DiffExclude: []string{"docs/design/"}, DiffKeep: []string{"docs/api/"}}
 	if err := config.EditReleaseGlobs(filepath.Join(root, "apps", "v1"), add, config.ReleaseGlobs{DiffExclude: []string{"gone/"}}); err != nil {
@@ -28,11 +28,11 @@ func TestEditReleaseGlobs_GivenAPartsFolder_EditsThePartsFileAndLeavesTheRootsAs
 	}
 	want := "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\"]\ndiff_keep = [\"docs/api/\"]\n"
 	if got := readConfig(t, filepath.Join(root, "apps", "v1")); got != want {
-		t.Errorf("the part's .mint.toml =\n%s\nwant\n%s", got, want)
+		t.Errorf("the releasable's .mint.toml =\n%s\nwant\n%s", got, want)
 	}
-	cfg, err := config.LoadPart(root, "apps/v1")
+	cfg, err := config.LoadReleasable(root, "apps/v1")
 	if err != nil {
-		t.Fatalf("the part's written .mint.toml does not load: %v", err)
+		t.Fatalf("the releasable's written .mint.toml does not load: %v", err)
 	}
 	if want := []string{"specs/", "docs/design/"}; !slices.Equal(cfg.Release.DiffExclude, want) {
 		t.Errorf("[release].diff_exclude = %q, want %q", cfg.Release.DiffExclude, want)

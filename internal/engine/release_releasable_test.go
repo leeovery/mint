@@ -1,12 +1,12 @@
 package engine_test
 
-// This file pins a release of one part of a repo end to end: every check of the tree,
-// the autostash and the pre_tag artifacts commit cover the part's folder alone, the
-// notes file kept out beside it; the record stage writes and commits the part's own
-// CHANGELOG.md and version file; the hooks run in the part's folder with MINT_PART
-// naming it; a pre_tag hook that writes outside the part is warned of and left alone;
-// an unwind puts back the part's files alone; and its preview is its own. A repo
-// released whole makes none of these reads.
+// This file pins a release of one releasable in a repo end to end: every check of the tree,
+// the autostash and the pre_tag artifacts commit cover the releasable's folder alone, the
+// notes file kept out beside it; the record stage writes and commits the releasable's own
+// CHANGELOG.md and version file; the hooks run in the releasable's folder with
+// MINT_RELEASABLE naming it; a pre_tag hook that writes outside the releasable is warned
+// of and left alone; an unwind puts back the releasable's files alone; and its preview is
+// its own. A repo released whole makes none of these reads.
 
 import (
 	"context"
@@ -28,33 +28,33 @@ import (
 	"mint/internal/runner"
 )
 
-// partHooksConfig is a part's .mint.toml with a plain version file and a hook at every
-// point.
-const partHooksConfig = "[release]\nversion_file = \"VERSION\"\n\n" +
+// releasableHooksConfig is a releasable's .mint.toml with a plain version file and a hook
+// at every point.
+const releasableHooksConfig = "[release]\nversion_file = \"VERSION\"\n\n" +
 	"[release.hooks]\npreflight = \"check.sh\"\npre_tag = \"build.sh\"\npost_release = \"notify.sh\"\n"
 
-// The tag a first release of the part apps/v1 cuts, under its default prefix, and the
+// The tag a first release of the releasable apps/v1 cuts, under its default prefix, and the
 // subjects of the commits it makes.
 const (
-	partTag                = "apps/v1/v0.0.1"
-	partArtifactsSubject   = "chore(release): pre-tag artifacts for " + partTag
-	partBookkeepingSubject = "🌿 Release " + partTag
+	releasableTag                = "apps/v1/v0.0.1"
+	releasableArtifactsSubject   = "chore(release): pre-tag artifacts for " + releasableTag
+	releasableBookkeepingSubject = "🌿 Release " + releasableTag
 )
 
-// otherPartsWork is the status outside apps/v1 as the run finds it: a change the user
-// staged in another part, which no step of the part's release may touch.
-const otherPartsWork = "M  pipeline/main.go\x00"
+// otherReleasablesWork is the status outside apps/v1 as the run finds it: a change the user
+// staged in another releasable, which no step of the releasable's release may touch.
+const otherReleasablesWork = "M  pipeline/main.go\x00"
 
-// partRelease is a first release of the part apps/v1 of the repo at root, keeping out
-// notes, the notes file, as a path from the root ("" for none), its pre_tag hook doing
-// what hook says.
-type partRelease struct {
+// releasableRelease is a first release of the releasable apps/v1 of the repo at root,
+// keeping out notes, the notes file, as a path from the root ("" for none), its pre_tag
+// hook doing what hook says.
+type releasableRelease struct {
 	root  string
 	notes string
 	hook  preTagHook
 }
 
-// preTagHook is what the part's pre_tag hook does as it runs: removes each path in
+// preTagHook is what the releasable's pre_tag hook does as it runs: removes each path in
 // removes, a path from the root; writes each file in writes with its contents; then
 // cancels the run, where cancels is set; then fails with err, where it is set.
 type preTagHook struct {
@@ -64,8 +64,8 @@ type preTagHook struct {
 	err     error
 }
 
-// hookRunner runs the part's hooks on the FakeRunner, recording each, the pre_tag hook
-// doing what hook says.
+// hookRunner runs the releasable's hooks on the FakeRunner, recording each, the pre_tag
+// hook doing what hook says.
 type hookRunner struct {
 	*runner.FakeRunner
 	root   string
@@ -111,54 +111,54 @@ func (c cancelAwareRunner) Run(ctx context.Context, name string, args ...string)
 	return c.FakeRunner.Run(ctx, name, args...)
 }
 
-func (r partRelease) git(args string) string { return "git -C " + r.root + " " + args }
+func (r releasableRelease) git(args string) string { return "git -C " + r.root + " " + args }
 
-// keepingOut is the notes file's exclusion after a part's pathspec, "" for none.
-func (r partRelease) keepingOut() string {
+// keepingOut is the notes file's exclusion after a releasable's pathspec, "" for none.
+func (r releasableRelease) keepingOut() string {
 	if r.notes == "" {
 		return ""
 	}
 	return " " + excludePathspec(r.notes)
 }
 
-// inPart is the pathspec of a step that covers the part: its folder, less the notes
-// file.
-func (r partRelease) inPart() string { return " -- :(top,literal)apps/v1" + r.keepingOut() }
+// inReleasable is the pathspec of a step that covers the releasable: its folder, less the
+// notes file.
+func (r releasableRelease) inReleasable() string { return " -- :(top,literal)apps/v1" + r.keepingOut() }
 
-// outside is the pathspec of the read of the repo outside the part, less the notes
+// outside is the pathspec of the read of the repo outside the releasable, less the notes
 // file.
-func (r partRelease) outside() string {
+func (r releasableRelease) outside() string {
 	return " -- :(top,literal,exclude)apps/v1" + r.keepingOut()
 }
 
 // committed is the read of the paths a commit of mint's changed, less the notes file.
-func (r partRelease) committed() gitStep {
+func (r releasableRelease) committed() gitStep {
 	if r.notes == "" {
 		return gitStep{committedPathsRead(r.root), committedPaths}
 	}
 	return gitStep{committedPathsRead(r.root, r.notes), committedPaths}
 }
 
-// outsideRead is the read of the status outside the part, git answering status.
-func (r partRelease) outsideRead(status string) gitStep {
+// outsideRead is the read of the status outside the releasable, git answering status.
+func (r releasableRelease) outsideRead(status string) gitStep {
 	return r.outsideReadAnswered(ScriptedOut(status))
 }
 
-// outsideReadAnswered is the read of the status outside the part, git answering with
+// outsideReadAnswered is the read of the status outside the releasable, git answering with
 // answer.
-func (r partRelease) outsideReadAnswered(answer runner.ScriptedCall) gitStep {
+func (r releasableRelease) outsideReadAnswered(answer runner.ScriptedCall) gitStep {
 	return gitStep{r.git("--no-optional-locks status --porcelain -z --no-renames --untracked-files=all" + r.outside()), answer}
 }
 
-// artifacts is the artifacts commit of what the hook left in the part, bundle.js,
+// artifacts is the artifacts commit of what the hook left in the releasable, bundle.js,
 // naming that path alone, git answering the commit with outcome.
-func (r partRelease) artifacts(outcome runner.ScriptedCall) []gitStep {
+func (r releasableRelease) artifacts(outcome runner.ScriptedCall) []gitStep {
 	steps := []gitStep{
-		{r.git("status --porcelain" + r.inPart()), ScriptedOut(" M apps/v1/bundle.js\n")},
-		{r.git("add -A" + r.inPart()), ScriptedOut("")},
-		{r.git("diff --cached --name-only -z --no-renames" + r.inPart()), ScriptedOut("apps/v1/bundle.js\x00")},
+		{r.git("status --porcelain" + r.inReleasable()), ScriptedOut(" M apps/v1/bundle.js\n")},
+		{r.git("add -A" + r.inReleasable()), ScriptedOut("")},
+		{r.git("diff --cached --name-only -z --no-renames" + r.inReleasable()), ScriptedOut("apps/v1/bundle.js\x00")},
 		{headRead(r.root), headBeforeCommit},
-		{r.git("commit -m "+partArtifactsSubject+" --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/bundle.js"), outcome},
+		{r.git("commit -m "+releasableArtifactsSubject+" --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/bundle.js"), outcome},
 	}
 	if outcome.Err != nil {
 		return steps
@@ -167,20 +167,20 @@ func (r partRelease) artifacts(outcome runner.ScriptedCall) []gitStep {
 }
 
 // tagAndPush is the tag, git answering with outcome, then the push where it succeeds.
-func (r partRelease) tagAndPush(outcome runner.ScriptedCall) []gitStep {
-	steps := []gitStep{{"git tag -a --cleanup=verbatim " + partTag + " -F -", outcome}}
+func (r releasableRelease) tagAndPush(outcome runner.ScriptedCall) []gitStep {
+	steps := []gitStep{{"git tag -a --cleanup=verbatim " + releasableTag + " -F -", outcome}}
 	if outcome.Err != nil {
 		return steps
 	}
-	return append(steps, gitStep{"git push --atomic origin HEAD " + partTag, ScriptedOut("")})
+	return append(steps, gitStep{"git push --atomic origin HEAD " + releasableTag, ScriptedOut("")})
 }
 
 // stashPop is the autostash's pop as the run ends.
 var stashPop = gitStep{"git stash pop", ScriptedOut("")}
 
-// releasedSteps are the steps of a release of the part that ends tagged and pushed,
+// releasedSteps are the steps of a release of the releasable that ends tagged and pushed,
 // the outside reading before then after around its pre_tag hook.
-func (r partRelease) releasedSteps(before, after string) []gitStep {
+func (r releasableRelease) releasedSteps(before, after string) []gitStep {
 	return slices.Concat(
 		r.gates(),
 		r.preTag(before, after),
@@ -192,9 +192,9 @@ func (r partRelease) releasedSteps(before, after string) []gitStep {
 }
 
 // undoneCommits is the unwind's reset of mint's commits to the starting commit, git
-// first reading what the index stages, the other part's pipeline/main.go, and after
+// first reading what the index stages, the other releasable's pipeline/main.go, and after
 // the reset staging it again.
-func (r partRelease) undoneCommits() []gitStep {
+func (r releasableRelease) undoneCommits() []gitStep {
 	return []gitStep{
 		{indexRead(r.root), indexHolds("M.", "pipeline/main.go")},
 		{"git write-tree", ScriptedOut(stagedTree + "\n")},
@@ -203,10 +203,10 @@ func (r partRelease) undoneCommits() []gitStep {
 	}
 }
 
-// gates are the part's steps from the read of its notes file's ignore rule to the
+// gates are the releasable's steps from the read of its notes file's ignore rule to the
 // capture of the starting commit: an autostash of its folder, its folder's clean-tree
 // check, and the repo-wide gates unchanged.
-func (r partRelease) gates() []gitStep {
+func (r releasableRelease) gates() []gitStep {
 	var steps []gitStep
 	if r.notes != "" {
 		steps = append(steps, gitStep{r.git("ls-files -z --others --ignored --exclude-standard -- :(top,literal)" + r.notes), ScriptedOut("")})
@@ -215,40 +215,41 @@ func (r partRelease) gates() []gitStep {
 		gitStep{"git symbolic-ref --short refs/remotes/origin/HEAD", ScriptedOut("origin/main")},
 		gitStep{"git tag --list", ScriptedOut("v0.9.0\npipeline/v0.2.0\n")},
 		gitStep{"git rev-parse HEAD --abbrev-ref HEAD", ScriptedHead()},
-		gitStep{"git stash push --include-untracked" + r.inPart(), ScriptedOut("Saved working directory and index state WIP on main\n")},
+		gitStep{"git stash push --include-untracked" + r.inReleasable(), ScriptedOut("Saved working directory and index state WIP on main\n")},
 		gitStep{"git fetch --tags", ScriptedOut("")},
-		gitStep{"git status --porcelain" + r.inPart(), ScriptedOut("")},
+		gitStep{"git status --porcelain" + r.inReleasable(), ScriptedOut("")},
 		gitStep{"git rev-parse --abbrev-ref HEAD", ScriptedOut("main")},
-		gitStep{"git rev-parse -q --verify refs/tags/" + partTag, ScriptedNonZero()},
+		gitStep{"git rev-parse -q --verify refs/tags/" + releasableTag, ScriptedNonZero()},
 		gitStep{"git rev-list --left-right --count @{u}...HEAD", ScriptedOut("0\t1")},
-		gitStep{"git ls-remote --tags origin refs/tags/" + partTag, ScriptedOut("")},
+		gitStep{"git ls-remote --tags origin refs/tags/" + releasableTag, ScriptedOut("")},
 		gitStep{"git remote get-url origin", ScriptedOut(githubRemoteURL)},
 		gitStep{"git rev-parse HEAD", ScriptedOut(startingSHA)},
 	)
 }
 
-// preTag is the pre_tag hook's steps: the read outside the part before and after it,
+// preTag is the pre_tag hook's steps: the read outside the releasable before and after it,
 // finding before then after, then the artifacts commit.
-func (r partRelease) preTag(before, after string) []gitStep {
+func (r releasableRelease) preTag(before, after string) []gitStep {
 	return append([]gitStep{r.outsideRead(before), r.outsideRead(after)}, r.artifacts(ScriptedOut(""))...)
 }
 
 // recordChecks are the record stage's reads ahead of its writes: how git spells the
-// part's version file, then whether the user changed it or the part's changelog.
-func (r partRelease) recordChecks() []gitStep {
+// releasable's version file, then whether the user changed it or the releasable's
+// changelog.
+func (r releasableRelease) recordChecks() []gitStep {
 	return []gitStep{
 		{spellingRead(r.root, "apps/v1/VERSION"), ScriptedOut("apps/v1/VERSION\x00")},
 		{userChangesRead(r.root, "apps/v1/CHANGELOG.md", "apps/v1/VERSION"), unchangedFiles},
 	}
 }
 
-// bookkeeping is the bookkeeping commit of the part's changelog and version file, git
+// bookkeeping is the bookkeeping commit of the releasable's changelog and version file, git
 // answering the commit with outcome.
-func (r partRelease) bookkeeping(outcome runner.ScriptedCall) []gitStep {
+func (r releasableRelease) bookkeeping(outcome runner.ScriptedCall) []gitStep {
 	steps := []gitStep{
 		{r.git("add apps/v1/CHANGELOG.md apps/v1/VERSION"), ScriptedOut("")},
 		{headRead(r.root), headBeforeCommit},
-		{r.git("commit -m "+partBookkeepingSubject+" --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/CHANGELOG.md", "apps/v1/VERSION"), outcome},
+		{r.git("commit -m "+releasableBookkeepingSubject+" --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/CHANGELOG.md", "apps/v1/VERSION"), outcome},
 	}
 	if outcome.Err != nil {
 		return steps
@@ -256,25 +257,26 @@ func (r partRelease) bookkeeping(outcome runner.ScriptedCall) []gitStep {
 	return append(steps, gitStep{headRead(r.root), headAfterCommit}, r.committed())
 }
 
-// newPartRelease is a repo whose part apps/v1 holds config and a VERSION, beside the
-// part pipeline, with notes, the notes file, written in the part where one is given.
-// Its pre_tag hook writes the part's bundle.js.
-func newPartRelease(t *testing.T, config, notes string) partRelease {
+// newReleasableRelease is a repo whose releasable apps/v1 holds config and a VERSION,
+// beside the releasable pipeline, with notes, the notes file, written in the releasable
+// where one is given. Its pre_tag hook writes the releasable's bundle.js.
+func newReleasableRelease(t *testing.T, config, notes string) releasableRelease {
 	t.Helper()
-	root := partRepo(t, map[string]string{"apps/v1": config, "pipeline": ""})
+	root := releasableRepo(t, map[string]string{"apps/v1": config, "pipeline": ""})
 	writeFile(t, root, "apps/v1/VERSION", previousVersion)
 	if notes != "" {
-		writeFile(t, root, notes, "## Part notes\n")
+		writeFile(t, root, notes, "## Releasable notes\n")
 	}
-	return partRelease{root: root, notes: notes, hook: preTagHook{writes: map[string]string{"apps/v1/bundle.js": "built\n"}}}
+	return releasableRelease{root: root, notes: notes, hook: preTagHook{writes: map[string]string{"apps/v1/bundle.js": "built\n"}}}
 }
 
-// run releases the part, scripting steps after part resolution, the provider's read
-// of origin among them, returning what it recorded, its runner and its error.
-func (r partRelease) run(t *testing.T, steps []gitStep) (*presentertest.RecordingPresenter, *runner.FakeRunner, error) {
+// run releases the releasable, scripting steps after releasable resolution, the
+// provider's read of origin among them, returning what it recorded, its runner and its
+// error.
+func (r releasableRelease) run(t *testing.T, steps []gitStep) (*presentertest.RecordingPresenter, *runner.FakeRunner, error) {
 	t.Helper()
 	f := runner.NewFakeRunner()
-	seedPartReads(f, r.root, "apps/v1/", "apps/v1/.mint.toml", "pipeline/.mint.toml")
+	seedReleasableReads(f, r.root, "apps/v1/", "apps/v1/.mint.toml", "pipeline/.mint.toml")
 	f.SeedFallback("gh", runner.Result{}, nil)
 	f.SeedSequence("git", scripted(steps)...)
 	f.Seed("sh", runner.Result{}, nil)
@@ -293,8 +295,8 @@ func (r partRelease) run(t *testing.T, steps []gitStep) (*presentertest.Recordin
 	return rec, f, err
 }
 
-// assertGitSteps fails unless the git steps f recorded after part resolution are want,
-// exactly and in order.
+// assertGitSteps fails unless the git steps f recorded after releasable resolution are
+// want, exactly and in order.
 func assertGitSteps(t *testing.T, f *runner.FakeRunner, root string, want []string) {
 	t.Helper()
 	got := pathspecStepLines(f)
@@ -320,9 +322,9 @@ func pathspecStepLines(f *runner.FakeRunner) []string {
 	return lines
 }
 
-// The hook writes the part's bundle.js alone, so the outside reads the same before and
-// after it: no warning.
-func TestRelease_InAPart_ScopesEveryTreeStepAndRecordsThePartsOwnFiles(t *testing.T) {
+// The hook writes the releasable's bundle.js alone, so the outside reads the same before
+// and after it: no warning.
+func TestRelease_InAReleasable_ScopesEveryTreeStepAndRecordsTheReleasablesOwnFiles(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -330,13 +332,13 @@ func TestRelease_InAPart_ScopesEveryTreeStepAndRecordsThePartsOwnFiles(t *testin
 		notes string
 	}{
 		{name: "no notes file"},
-		{name: "a notes file in the part", notes: "apps/v1/NOTES.md"},
+		{name: "a notes file in the releasable", notes: "apps/v1/NOTES.md"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			r := newPartRelease(t, partHooksConfig, tc.notes)
-			steps := r.releasedSteps(otherPartsWork, otherPartsWork)
+			r := newReleasableRelease(t, releasableHooksConfig, tc.notes)
+			steps := r.releasedSteps(otherReleasablesWork, otherReleasablesWork)
 
 			rec, f, err := r.run(t, steps)
 			if err != nil {
@@ -346,25 +348,25 @@ func TestRelease_InAPart_ScopesEveryTreeStepAndRecordsThePartsOwnFiles(t *testin
 			assertGitSteps(t, f, r.root, commandLinesOf(steps))
 			assertFileUnchanged(t, filepath.Join(r.root, "apps", "v1", "VERSION"), "0.0.1\n")
 			if _, err := os.Stat(filepath.Join(r.root, "apps", "v1", "CHANGELOG.md")); err != nil {
-				t.Errorf("the part's CHANGELOG.md: %v, want it written", err)
+				t.Errorf("the releasable's CHANGELOG.md: %v, want it written", err)
 			}
 			if _, err := os.Stat(filepath.Join(r.root, "CHANGELOG.md")); !os.IsNotExist(err) {
 				t.Errorf("a CHANGELOG.md at the repo root: %v, want none", err)
 			}
 			if got := warnings(rec); len(got) != 0 {
-				t.Errorf("warnings = %+v, want none: the hook wrote only inside the part", got)
+				t.Errorf("warnings = %+v, want none: the hook wrote only inside the releasable", got)
 			}
 			assertRunFinished(t, rec)
 		})
 	}
 }
 
-// Every hook runs in the part's folder, MINT_PART naming the folder from the repo
-// root.
-func TestRelease_InAPart_RunsEveryHookInThePartsFolder(t *testing.T) {
+// Every hook runs in the releasable's folder, MINT_RELEASABLE naming the folder from the
+// repo root.
+func TestRelease_InAReleasable_RunsEveryHookInTheReleasablesFolder(t *testing.T) {
 	t.Parallel()
 
-	r := newPartRelease(t, partHooksConfig, "")
+	r := newReleasableRelease(t, releasableHooksConfig, "")
 
 	_, f, err := r.run(t, r.releasedSteps("", ""))
 	if err != nil {
@@ -376,10 +378,10 @@ func TestRelease_InAPart_RunsEveryHookInThePartsFolder(t *testing.T) {
 	for _, inv := range hooks {
 		ran = append(ran, inv.Args[len(inv.Args)-1])
 		if want := filepath.Join(r.root, "apps", "v1"); inv.Dir != want {
-			t.Errorf("hook %q ran in %q, want the part's folder %q", inv.Args, inv.Dir, want)
+			t.Errorf("hook %q ran in %q, want the releasable's folder %q", inv.Args, inv.Dir, want)
 		}
-		if !slices.Contains(inv.Env, "MINT_PART=apps/v1") {
-			t.Errorf("hook %q env = %v, want MINT_PART=apps/v1", inv.Args, inv.Env)
+		if !slices.Contains(inv.Env, "MINT_RELEASABLE=apps/v1") {
+			t.Errorf("hook %q env = %v, want MINT_RELEASABLE=apps/v1", inv.Args, inv.Env)
 		}
 	}
 	if want := []string{"check.sh", "build.sh", "notify.sh"}; !slices.Equal(ran, want) {
@@ -387,20 +389,20 @@ func TestRelease_InAPart_RunsEveryHookInThePartsFolder(t *testing.T) {
 	}
 }
 
-// What changes outside the part while the pre_tag hook runs is warned of once, naming
+// What changes outside the releasable while the pre_tag hook runs is warned of once, naming
 // each file whose entry is new, gone, or changed on disk under the same status letters;
 // a file it leaves as it was goes unnamed. Mint commits none of them: the artifacts
-// commit names the part's paths alone.
-func TestRelease_InAPart_ChangesOutsideWhileThePreTagHookRunsAreWarnedOfAndLeftAlone(t *testing.T) {
+// commit names the releasable's paths alone.
+func TestRelease_InAReleasable_ChangesOutsideWhileThePreTagHookRunsAreWarnedOfAndLeftAlone(t *testing.T) {
 	t.Parallel()
 
-	r := newPartRelease(t, partHooksConfig, "")
+	r := newReleasableRelease(t, releasableHooksConfig, "")
 	writeFile(t, r.root, "pipeline/main.go", "package main\n")
 	writeFile(t, r.root, "shared/lib.go", "package shared\n")
 	r.hook.writes["shared/lib.go"] = "package shared\n\nfunc Rebuilt() {}\n"
 	r.hook.writes["dist/two"] = "two\n"
-	before := otherPartsWork + " M shared/lib.go\x00 D shared/gone.go\x00?? dist/one\x00"
-	after := otherPartsWork + " M shared/lib.go\x00?? dist/one\x00?? dist/two\x00"
+	before := otherReleasablesWork + " M shared/lib.go\x00 D shared/gone.go\x00?? dist/one\x00"
+	after := otherReleasablesWork + " M shared/lib.go\x00?? dist/one\x00?? dist/two\x00"
 	steps := r.releasedSteps(before, after)
 
 	rec, f, err := r.run(t, steps)
@@ -419,10 +421,10 @@ func TestRelease_InAPart_ChangesOutsideWhileThePreTagHookRunsAreWarnedOfAndLeftA
 	assertRunFinished(t, rec)
 }
 
-// A path outside the part that Lstat can't read never blinds the watch: one under a
+// A path outside the releasable that Lstat can't read never blinds the watch: one under a
 // folder now a file reads as missing, as a gone file does, and one it fails on
 // otherwise keeps its letters; the warning still names each change.
-func TestRelease_InAPart_APathThatCantBeStattedStillLeavesTheOutsideWatched(t *testing.T) {
+func TestRelease_InAReleasable_APathThatCantBeStattedStillLeavesTheOutsideWatched(t *testing.T) {
 	t.Parallel()
 
 	replacesGen := preTagHook{removes: []string{"tools/gen"}, writes: map[string]string{"tools/gen": "a file now\n"}}
@@ -437,8 +439,8 @@ func TestRelease_InAPart_APathThatCantBeStattedStillLeavesTheOutsideWatched(t *t
 			name:   "a folder the hook replaces with a file",
 			setup:  func(t *testing.T, root string) { t.Helper(); writeFile(t, root, "tools/gen/x.go", "package gen\n") },
 			hook:   replacesGen,
-			before: otherPartsWork,
-			after:  otherPartsWork + " D tools/gen/x.go\x00?? tools/gen\x00",
+			before: otherReleasablesWork,
+			after:  otherReleasablesWork + " D tools/gen/x.go\x00?? tools/gen\x00",
 			want:   "tools/gen, tools/gen/x.go",
 		},
 		{
@@ -450,8 +452,8 @@ func TestRelease_InAPart_APathThatCantBeStattedStillLeavesTheOutsideWatched(t *t
 				}
 			},
 			hook:   replacesGen,
-			before: otherPartsWork + " D tools/gen/x.go\x00",
-			after:  otherPartsWork + " D tools/gen/x.go\x00?? tools/gen\x00",
+			before: otherReleasablesWork + " D tools/gen/x.go\x00",
+			after:  otherReleasablesWork + " D tools/gen/x.go\x00?? tools/gen\x00",
 			want:   "tools/gen",
 		},
 		{
@@ -466,15 +468,15 @@ func TestRelease_InAPart_APathThatCantBeStattedStillLeavesTheOutsideWatched(t *t
 				t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
 			},
 			hook:   preTagHook{writes: map[string]string{"dist/two": "two\n"}},
-			before: otherPartsWork + " M locked/f\x00",
-			after:  otherPartsWork + " M locked/f\x00?? dist/two\x00",
+			before: otherReleasablesWork + " M locked/f\x00",
+			after:  otherReleasablesWork + " M locked/f\x00?? dist/two\x00",
 			want:   "dist/two",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			r := newPartRelease(t, partHooksConfig, "")
+			r := newReleasableRelease(t, releasableHooksConfig, "")
 			writeFile(t, r.root, "pipeline/main.go", "package main\n")
 			tc.setup(t, r.root)
 			r.hook.removes = tc.hook.removes
@@ -501,29 +503,29 @@ func TestRelease_InAPart_APathThatCantBeStattedStillLeavesTheOutsideWatched(t *t
 
 // The outside is read only to warn: a read that fails says it couldn't check, in git's
 // words, and the release goes on.
-func TestRelease_InAPart_AFailedOutsideReadWarnsAndTheReleaseGoesOn(t *testing.T) {
+func TestRelease_InAReleasable_AFailedOutsideReadWarnsAndTheReleaseGoesOn(t *testing.T) {
 	t.Parallel()
 
 	const stderr = "fatal: unable to read index\n"
 	for _, tc := range []struct {
 		name  string
-		reads func(r partRelease) []gitStep
+		reads func(r releasableRelease) []gitStep
 	}{
 		{
 			name:  "the read before the hook",
-			reads: func(r partRelease) []gitStep { return []gitStep{r.outsideReadAnswered(gitFailing(stderr))} },
+			reads: func(r releasableRelease) []gitStep { return []gitStep{r.outsideReadAnswered(gitFailing(stderr))} },
 		},
 		{
 			name: "the read after it",
-			reads: func(r partRelease) []gitStep {
-				return []gitStep{r.outsideRead(otherPartsWork), r.outsideReadAnswered(gitFailing(stderr))}
+			reads: func(r releasableRelease) []gitStep {
+				return []gitStep{r.outsideRead(otherReleasablesWork), r.outsideReadAnswered(gitFailing(stderr))}
 			},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			r := newPartRelease(t, partHooksConfig, "")
+			r := newReleasableRelease(t, releasableHooksConfig, "")
 			steps := slices.Concat(
 				r.gates(),
 				tc.reads(r),
@@ -550,9 +552,9 @@ func TestRelease_InAPart_AFailedOutsideReadWarnsAndTheReleaseGoesOn(t *testing.T
 }
 
 // A pre_tag hook that fails, or is interrupted, still has what changed outside the
-// part while it ran warned of, read past the interrupt, before its stage fails; a read
-// that fails then says nothing, the hook's failure being the news.
-func TestRelease_InAPart_AFailedPreTagHookStillWarnsOfChangesOutside(t *testing.T) {
+// releasable while it ran warned of, read past the interrupt, before its stage fails; a
+// read that fails then says nothing, the hook's failure being the news.
+func TestRelease_InAReleasable_AFailedPreTagHookStillWarnsOfChangesOutside(t *testing.T) {
 	t.Parallel()
 
 	changed := []presenter.Warning{{
@@ -565,19 +567,19 @@ func TestRelease_InAPart_AFailedPreTagHookStillWarnsOfChangesOutside(t *testing.
 		after   runner.ScriptedCall
 		want    []presenter.Warning
 	}{
-		{name: "a hook that fails", after: ScriptedOut(otherPartsWork + "?? dist/half\x00"), want: changed},
-		{name: "a hook interrupted", cancels: true, after: ScriptedOut(otherPartsWork + "?? dist/half\x00"), want: changed},
+		{name: "a hook that fails", after: ScriptedOut(otherReleasablesWork + "?? dist/half\x00"), want: changed},
+		{name: "a hook interrupted", cancels: true, after: ScriptedOut(otherReleasablesWork + "?? dist/half\x00"), want: changed},
 		{name: "a hook that fails, the read after it failing too", after: gitFailing("fatal: unable to read index\n")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			r := newPartRelease(t, partHooksConfig, "")
+			r := newReleasableRelease(t, releasableHooksConfig, "")
 			r.hook.err = errors.New("exit status 1")
 			r.hook.cancels = tc.cancels
 			steps := slices.Concat(
 				r.gates(),
-				[]gitStep{r.outsideRead(otherPartsWork), r.outsideReadAnswered(tc.after), stashPop},
+				[]gitStep{r.outsideRead(otherReleasablesWork), r.outsideReadAnswered(tc.after), stashPop},
 			)
 
 			rec, f, err := r.run(t, steps)
@@ -594,17 +596,17 @@ func TestRelease_InAPart_AFailedPreTagHookStillWarnsOfChangesOutside(t *testing.
 	}
 }
 
-// An artifacts commit that fails leaves what it staged in the part staged, and the
-// unwind puts back exactly that, read from the part's folder alone: the other part's
-// staged pipeline/main.go is named by no step, so it stays staged. The autostash pops
-// after.
-func TestRelease_InAPart_AFailedArtifactsCommitPutsBackThePartsStagedPathsAlone(t *testing.T) {
+// An artifacts commit that fails leaves what it staged in the releasable staged, and the
+// unwind puts back exactly that, read from the releasable's folder alone: the other
+// releasable's staged pipeline/main.go is named by no step, so it stays staged. The
+// autostash pops after.
+func TestRelease_InAReleasable_AFailedArtifactsCommitPutsBackTheReleasablesStagedPathsAlone(t *testing.T) {
 	t.Parallel()
 
-	r := newPartRelease(t, partHooksConfig, "")
+	r := newReleasableRelease(t, releasableHooksConfig, "")
 	steps := slices.Concat(
 		r.gates(),
-		[]gitStep{r.outsideRead(otherPartsWork), r.outsideRead(otherPartsWork)},
+		[]gitStep{r.outsideRead(otherReleasablesWork), r.outsideRead(otherReleasablesWork)},
 		r.artifacts(gitFailing(commitStderr)),
 		[]gitStep{
 			{r.git("diff --cached --name-only -z --no-renames -- :(top,literal)apps/v1"), ScriptedOut("apps/v1/bundle.js\x00")},
@@ -619,7 +621,7 @@ func TestRelease_InAPart_AFailedArtifactsCommitPutsBackThePartsStagedPathsAlone(
 	assertGitSteps(t, f, r.root, commandLinesOf(steps))
 	for _, inv := range f.Invocations() {
 		if strings.Contains(inv.Stdin, "pipeline/main.go") || slices.ContainsFunc(inv.Args, func(arg string) bool { return strings.Contains(arg, "pipeline") }) {
-			t.Errorf("git step %q names the other part's staged file", stepLine(inv))
+			t.Errorf("git step %q names the other releasable's staged file", stepLine(inv))
 		}
 	}
 	if sf := stageFailedName(t, rec); sf != "pre_tag" {
@@ -627,17 +629,17 @@ func TestRelease_InAPart_AFailedArtifactsCommitPutsBackThePartsStagedPathsAlone(
 	}
 }
 
-// A failure once the record stage has written puts back the part's changelog and
+// A failure once the record stage has written puts back the releasable's changelog and
 // version file alone, and resets the artifacts commit, keeping the user's work: the
-// other part's staged change is staged again after the reset, and named by no other
+// other releasable's staged change is staged again after the reset, and named by no other
 // step of the unwind.
-func TestRelease_InAPart_AnUnwindPutsBackThePartsFilesAlone(t *testing.T) {
+func TestRelease_InAReleasable_AnUnwindPutsBackTheReleasablesFilesAlone(t *testing.T) {
 	t.Parallel()
 
-	r := newPartRelease(t, partHooksConfig, "")
+	r := newReleasableRelease(t, releasableHooksConfig, "")
 	steps := slices.Concat(
 		r.gates(),
-		r.preTag(otherPartsWork, otherPartsWork),
+		r.preTag(otherReleasablesWork, otherReleasablesWork),
 		r.recordChecks(),
 		r.bookkeeping(gitFailing(commitStderr)),
 		[]gitStep{{r.git("restore --source=HEAD --staged --worktree --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/VERSION", "apps/v1/CHANGELOG.md"), ScriptedOut("")}},
@@ -655,18 +657,18 @@ func TestRelease_InAPart_AnUnwindPutsBackThePartsFilesAlone(t *testing.T) {
 }
 
 // A tag that fails unwinds both of mint's commits, the artifacts and the bookkeeping,
-// with one reset to the starting commit, the other part's staged change staged again
+// with one reset to the starting commit, the other releasable's staged change staged again
 // after it.
-func TestRelease_InAPart_AFailedTagResetsBothCommits(t *testing.T) {
+func TestRelease_InAReleasable_AFailedTagResetsBothCommits(t *testing.T) {
 	t.Parallel()
 
-	r := newPartRelease(t, partHooksConfig, "")
+	r := newReleasableRelease(t, releasableHooksConfig, "")
 	steps := slices.Concat(
 		r.gates(),
-		r.preTag(otherPartsWork, otherPartsWork),
+		r.preTag(otherReleasablesWork, otherReleasablesWork),
 		r.recordChecks(),
 		r.bookkeeping(ScriptedOut("")),
-		r.tagAndPush(gitFailing("fatal: tag '"+partTag+"' already exists\n")),
+		r.tagAndPush(gitFailing("fatal: tag '"+releasableTag+"' already exists\n")),
 		r.undoneCommits(),
 		[]gitStep{stashPop},
 	)
@@ -680,10 +682,10 @@ func TestRelease_InAPart_AFailedTagResetsBothCommits(t *testing.T) {
 	}
 }
 
-// A repo released whole runs its pre_tag hook in the root, MINT_PART ".", and reads
+// A repo released whole runs its pre_tag hook in the root, MINT_RELEASABLE ".", and reads
 // nothing outside it: the hook's status reads and the artifacts commit are the ones it
 // has always made.
-func TestRelease_Whole_PreTagMakesNoOutsideReadAndNamesTheRootPart(t *testing.T) {
+func TestRelease_Whole_PreTagMakesNoOutsideReadAndNamesTheRootReleasable(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
@@ -726,20 +728,20 @@ func TestRelease_Whole_PreTagMakesNoOutsideReadAndNamesTheRootPart(t *testing.T)
 		t.Errorf("git steps =\n  %s\nwant\n  %s", strings.Join(got, "\n  "), strings.Join(want, "\n  "))
 	}
 	hooks := invocationsNamed(f, "sh")
-	if len(hooks) != 1 || hooks[0].Dir != root || !slices.Contains(hooks[0].Env, "MINT_PART=.") {
-		t.Errorf("hooks = %+v, want build.sh alone, run in %q with MINT_PART=.", hooks, root)
+	if len(hooks) != 1 || hooks[0].Dir != root || !slices.Contains(hooks[0].Env, "MINT_RELEASABLE=.") {
+		t.Errorf("hooks = %+v, want build.sh alone, run in %q with MINT_RELEASABLE=.", hooks, root)
 	}
 }
 
-// A part's preview is its own: a dry run in one part clears that part's last preview
-// alone, leaving the repo's, every other part's and a sibling repo's named for the
-// part standing.
-func TestRelease_DryRunInAPart_ClearsThatPartsPreviewAlone(t *testing.T) {
+// A releasable's preview is its own: a dry run in one releasable clears that releasable's
+// last preview alone, leaving the repo's, every other releasable's and a sibling repo's
+// named for the releasable standing.
+func TestRelease_DryRunInAReleasable_ClearsThatReleasablesPreviewAlone(t *testing.T) {
 	t.Parallel()
 
-	root := partRepo(t, map[string]string{"apps/v1": partCommitConfig, "pipeline": ""})
+	root := releasableRepo(t, map[string]string{"apps/v1": releasableCommitConfig, "pipeline": ""})
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
-	owners := map[string]gitrepo.Part{
+	owners := map[string]gitrepo.Releasable{
 		"the repo's":         {Root: root},
 		"apps/v1's":          {Root: root, Dir: "apps/v1"},
 		"pipeline's":         {Root: root, Dir: "pipeline"},
@@ -752,13 +754,13 @@ func TestRelease_DryRunInAPart_ClearsThatPartsPreviewAlone(t *testing.T) {
 		}
 	}
 	f := runner.NewFakeRunner()
-	seedPartReads(f, root, "apps/v1/", "apps/v1/.mint.toml", "pipeline/.mint.toml")
+	seedReleasableReads(f, root, "apps/v1/", "apps/v1/.mint.toml", "pipeline/.mint.toml")
 	deps := newDeps(&presentertest.RecordingPresenter{}, f)
 	deps.NoteCache = store
 	opts := patchOptions()
 	opts.DryRun = true
 
-	// The part's [commit] table fails the run as config, once the preview is cleared.
+	// The releasable's [commit] table fails the run as config, once the preview is cleared.
 	assertAbortNonZero(t, engine.Release(t.Context(), deps, opts))
 
 	for name, owner := range owners {

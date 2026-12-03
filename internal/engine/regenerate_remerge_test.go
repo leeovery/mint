@@ -81,10 +81,10 @@ func (mt *mergeTransport) Generate(_ context.Context, prompt string) (string, er
 // production does: the regenerator is handed whatever merge inputs the body's run kept.
 func freshRunOf(req *engine.RegenerateRunRequest, notesGit *runner.FakeRunner, tr notes.Transport, cfg config.Config, res version.Resolution) {
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{}, cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Part{}, cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Releasable{}, cfg, res, run)
 	}
 }
 
@@ -246,10 +246,10 @@ func TestRegenerateAll_RegenOnAChunkedVersion_ReMergesOnlyThatVersionsPartNotes(
 	cfg := chunkingCfg()
 	req := batchReq(engine.RegenerateSourceFresh, versions, false)
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, res version.Resolution, _ string, sinks engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGits[res.Tag], transports[res.Tag], gitrepo.Part{}, cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGits[res.Tag], transports[res.Tag], gitrepo.Releasable{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGits[res.Tag], transports[res.Tag], gitrepo.Part{}, cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGits[res.Tag], transports[res.Tag], gitrepo.Releasable{}, cfg, res, run)
 	}
 
 	if _, err := engine.RegenerateAll(t.Context(), regenWriteDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {

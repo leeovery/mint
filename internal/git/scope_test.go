@@ -17,8 +17,8 @@ func TestScope_Pathspec(t *testing.T) {
 	}{
 		{name: "the whole repo adds no arguments", scope: git.Scope{}, want: nil},
 		{name: "the whole repo less the notes file is the exclusion alone", scope: git.Scope{KeepOut: "notes.md"}, want: []string{"--", ":(top,literal,exclude)notes.md"}},
-		{name: "a part is its folder", scope: git.Scope{Dir: "apps/v1"}, want: []string{"--", ":(top,literal)apps/v1"}},
-		{name: "a part less the notes file", scope: git.Scope{Dir: "apps/v1", KeepOut: "apps/v1/notes.md"}, want: []string{"--", ":(top,literal)apps/v1", ":(top,literal,exclude)apps/v1/notes.md"}},
+		{name: "a releasable is its folder", scope: git.Scope{Dir: "apps/v1"}, want: []string{"--", ":(top,literal)apps/v1"}},
+		{name: "a releasable less the notes file", scope: git.Scope{Dir: "apps/v1", KeepOut: "apps/v1/notes.md"}, want: []string{"--", ":(top,literal)apps/v1", ":(top,literal,exclude)apps/v1/notes.md"}},
 		{name: "a folder with glob characters is matched literally", scope: git.Scope{Dir: "apps/v[1]*"}, want: []string{"--", ":(top,literal)apps/v[1]*"}},
 	}
 

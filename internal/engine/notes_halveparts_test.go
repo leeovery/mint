@@ -142,7 +142,7 @@ func produceCoreOverflow(ctx context.Context, tr notes.Transport, root string, r
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCap(halvableFileBytes)
 	notesGit := seedFreshGit(twoFileDiff(halvableFileBytes), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	body, err := engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{Root: root}, cfg, res, engine.NotesSinks{})
+	body, err := engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{Root: root}, cfg, res, engine.NotesSinks{})
 	return body, notesGit, err
 }
 

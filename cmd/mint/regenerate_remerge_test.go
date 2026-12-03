@@ -71,7 +71,7 @@ func TestNewRegenerateRegeneratorProducer_ChunkedNotes_RegenReMergesOnceThroughT
 
 	f := remergeRunner()
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	regen := newRegenerateRegeneratorProducer(f, remergeCfg(), gitrepo.Part{Root: t.TempDir()}, res)(engine.RegenerateSourceFresh, engine.RegenRun{Merged: func() *notes.MergeInputs { return &notes.MergeInputs{} }})
+	regen := newRegenerateRegeneratorProducer(f, remergeCfg(), gitrepo.Releasable{Root: t.TempDir()}, res)(engine.RegenerateSourceFresh, engine.RegenRun{Merged: func() *notes.MergeInputs { return &notes.MergeInputs{} }})
 
 	assertOneReleaseRemerge(t, f, regen)
 }
@@ -81,7 +81,7 @@ func TestNewBatchRegeneratorProducer_ChunkedNotes_RegenReMergesOnceThroughTheRel
 
 	f := remergeRunner()
 	res := version.Resolution{Tag: "v1.3.0", PreviousTag: "v1.2.0"}
-	regen := newBatchRegeneratorProducer(f, remergeCfg(), gitrepo.Part{Root: t.TempDir()})(engine.RegenerateSourceFresh, res, engine.RegenRun{Merged: func() *notes.MergeInputs { return &notes.MergeInputs{} }})
+	regen := newBatchRegeneratorProducer(f, remergeCfg(), gitrepo.Releasable{Root: t.TempDir()})(engine.RegenerateSourceFresh, res, engine.RegenRun{Merged: func() *notes.MergeInputs { return &notes.MergeInputs{} }})
 
 	assertOneReleaseRemerge(t, f, regen)
 }

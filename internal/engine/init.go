@@ -2,13 +2,13 @@
 // in a project by dropping in the two scaffolding files — `.mint.toml` and the
 // `release` shim — in the folder it runs in, inside a git repo, idempotently and
 // non-clobbering, with `--force` to regenerate. At the repo root that sets up the
-// repo released whole, or, in a repo with parts, the root's .mint.toml alone, which
-// mint commit reads; below it, a part.
+// repo released whole, or, in a repo with releasables, the root's .mint.toml alone, which
+// mint commit reads; below it, a releasable.
 //
 // Init owns ONLY the orchestration: it resolves the folder via the CommandRunner
 // (gitrepo.ResolveFolder → `git rev-parse --show-toplevel --show-prefix`), lists the
-// repo's parts (gitrepo.ListParts), refuses a folder below the root that can't be a
-// part (gitrepo.Parts.Check), reads the static
+// repo's releasables (gitrepo.ListReleasables), refuses a folder below the root that
+// can't be a releasable (gitrepo.Releasables.Check), reads the static
 // content from the pure initgen generators, and emits one InitResult per target through the
 // presenter seam. The CONTENT lives in initgen (a pure string generator with no IO);
 // the RENDERING lives in the presenter (which owns the created/skipped line shapes).
@@ -58,7 +58,7 @@ type InitDeps struct {
 	// between the run's opening and its close, and no Prompt.
 	Presenter presenter.Presenter
 	// Runner is the read-only external-command seam used solely to resolve the folder
-	// init runs in, and below the root to list the repo's parts. Init writes files
+	// init runs in, and below the root to list the repo's releasables. Init writes files
 	// directly (no git mutation), so no lock-resilient Mutator is needed.
 	Runner runner.CommandRunner
 	// MintVersion is mint's own bare version for the run's header, empty for a dev
@@ -117,76 +117,76 @@ const configFileMode os.FileMode = 0o644
 //
 // The two targets are INDEPENDENT — one existing does not block the other. Files
 // land in the folder init runs in: at the root, the repo's own, the shim skipped where
-// the repo has parts, as the root never releases there; below it, a part's, once
-// checkNewPart finds it can be one: no part above it short of the root, no tracked
-// part below it, and no other part sharing its tag prefix (its current file's, or with
-// --force the template's default). Making the repo's first part warns that the root no
-// longer releases on its own, and a part whose tag prefix can't form a tag name warns
-// to set one, as its release would refuse it. Init scaffolds
-// NOTHING else (no hook scripts, prompt-override file, or auto-detected content) and
-// never calls Prompt — the created/skipped lines are the terminal output.
+// the repo has releasables, as the root never releases there; below it, a releasable's,
+// once checkNewReleasable finds it can be one: no releasable above it short of the root,
+// no tracked releasable below it, and no other releasable sharing its tag prefix (its
+// current file's, or with --force the template's default). Making the repo's first
+// releasable warns that the root no longer releases on its own, and a releasable whose
+// tag prefix can't form a tag name warns to set one, as its release would refuse it. Init
+// scaffolds NOTHING else (no hook scripts, prompt-override file, or auto-detected
+// content) and never calls Prompt — the created/skipped lines are the terminal output.
 //
-// A resolution failure (not a git work tree) or a folder that can't be a part aborts
+// A resolution failure (not a git work tree) or a folder that can't be a releasable aborts
 // BEFORE any target is considered and before the run opens, so it writes nothing and
 // emits no outcome. That failure, like a failed write, is surfaced as an "init"
 // StageFailed before the abort returns, so the user is told why init stopped.
 func Init(ctx context.Context, deps InitDeps, opts InitOptions) error {
-	part, err := gitrepo.ResolveFolder(ctx, deps.Runner)
+	releasable, err := gitrepo.ResolveFolder(ctx, deps.Runner)
 	if err != nil {
 		return surface(deps.Presenter, initStage, fmt.Errorf("resolving repo root for init: %w", err))
 	}
-	parts, err := gitrepo.ListParts(ctx, deps.Runner, part.Root)
+	releasables, err := gitrepo.ListReleasables(ctx, deps.Runner, releasable.Root)
 	if err != nil {
 		return surface(deps.Presenter, initStage, err)
 	}
-	if err := checkNewPart(parts, part, opts.Force); err != nil {
+	if err := checkNewReleasable(releasables, releasable, opts.Force); err != nil {
 		return surface(deps.Presenter, initStage, err)
 	}
 
 	run := runclose.Begin(deps.Presenter, time.Now)
-	project := ProjectName(part)
+	project := ProjectName(releasable)
 	run.Open(presenter.RunInfo{
 		Project: project,
-		Header:  runHeader(initCommand, part, deps.Home, deps.MintVersion),
+		Header:  runHeader(initCommand, releasable, deps.Home, deps.MintVersion),
 	})
-	err = scaffold(deps.Presenter, part.Abs(), initTargets(part, parts), opts.Force)
+	err = scaffold(deps.Presenter, releasable.Abs(), initTargets(releasable, releasables), opts.Force)
 	if err == nil {
-		warnNewPart(deps.Presenter, part, parts)
+		warnNewReleasable(deps.Presenter, releasable, releasables)
 		run.Land(presenter.RunResult{Project: project, Outcome: presenter.OutcomeInitialised})
 	}
 	run.Close(false)
 	return err
 }
 
-// checkNewPart refuses part, where it is a folder below the root, where it can't be a
-// part among parts. Under force the folder's .mint.toml is about to become the
-// template, which sets no tag prefix, so its own prefix is its folder's default
-// whatever its current file says.
-func checkNewPart(parts gitrepo.Parts, part gitrepo.Part, force bool) error {
+// checkNewReleasable refuses releasable, where it is a folder below the root, where it
+// can't be a releasable among releasables. Under force the folder's .mint.toml is about
+// to become the template, which sets no tag prefix, so its own prefix is its folder's
+// default whatever its current file says.
+func checkNewReleasable(releasables gitrepo.Releasables, releasable gitrepo.Releasable, force bool) error {
 	switch {
-	case part.IsRoot():
+	case releasable.IsRoot():
 		return nil
 	case force:
-		return parts.CheckFresh(part)
+		return releasables.CheckFresh(releasable)
 	}
-	return parts.Check(part)
+	return releasables.Check(releasable)
 }
 
-// warnNewPart warns, once part is set up, where the repo's first part leaves the root,
-// released whole until now, no longer releasing on its own, and where the part's tag
-// prefix can't form a tag name, which its release would refuse: the default of a
-// folder named as no tag can be, such as "my app".
-func warnNewPart(p presenter.Presenter, part gitrepo.Part, parts gitrepo.Parts) {
-	if part.IsRoot() {
+// warnNewReleasable warns, once releasable is set up, where the repo's first releasable
+// leaves the root, released whole until now, no longer releasing on its own, and where
+// the releasable's tag prefix can't form a tag name, which its release would refuse: the
+// default of a folder named as no tag can be, such as "my app".
+func warnNewReleasable(p presenter.Presenter, releasable gitrepo.Releasable, releasables gitrepo.Releasables) {
+	if releasable.IsRoot() {
 		return
 	}
-	if parts.None() {
-		p.Warn(presenter.Warning{Label: initStage, Message: part.Dir + " is now a part: the repo root no longer releases on its own"})
+	if releasables.None() {
+		p.Warn(presenter.Warning{Label: initStage, Message: releasable.Dir + " is now a releasable: the repo root no longer releases on its own"})
 	}
-	if prefix, read := config.PartTagPrefix(part.Root, part.Dir); read && !config.FormsTagName(prefix) {
+	if prefix, read := config.ReleasableTagPrefix(releasable.Root, releasable.Dir); read && !config.FormsTagName(prefix) {
 		p.Warn(presenter.Warning{Label: initStage, Message: fmt.Sprintf(
 			"the tag prefix %q can't form a git tag name: set [release].tag_prefix in %s",
-			prefix, path.Join(part.Dir, config.FileName),
+			prefix, path.Join(releasable.Dir, config.FileName),
 		)})
 	}
 }
@@ -194,15 +194,15 @@ func warnNewPart(p presenter.Presenter, part gitrepo.Part, parts gitrepo.Parts) 
 // initCommand is the command words of the rail's header for an init run.
 const initCommand = "init"
 
-// noShimReason is why init writes no release shim at the root of a repo with parts,
+// noShimReason is why init writes no release shim at the root of a repo with releasables,
 // which never releases there: a shim would only be refused.
-const noShimReason = "this repo releases in parts, each with its own release script"
+const noShimReason = "this repo has releasables, each with its own release script"
 
-// initTargets are the scaffolding files init sets up in part's folder: its .mint.toml
-// and its release shim, which at the root of a repo with parts it never writes.
-func initTargets(part gitrepo.Part, parts gitrepo.Parts) []initTarget {
+// initTargets are the scaffolding files init sets up in releasable's folder: its .mint.toml
+// and its release shim, which at the root of a repo with releasables it never writes.
+func initTargets(releasable gitrepo.Releasable, releasables gitrepo.Releasables) []initTarget {
 	shim := initTarget{Name: shimFileName, Content: initgen.ReleaseShim(), Mode: initgen.ShimMode}
-	if part.IsRoot() && !parts.None() {
+	if releasable.IsRoot() && !releasables.None() {
 		shim = initTarget{Name: shimFileName, never: noShimReason}
 	}
 	return []initTarget{{Name: config.FileName, Content: initgen.MintTOML(), Mode: configFileMode}, shim}

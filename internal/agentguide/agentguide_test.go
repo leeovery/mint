@@ -334,15 +334,15 @@ func TestCommit_ExampleStagesYourOwnFiles(t *testing.T) {
 	}
 }
 
-// In a repo released in parts the guide sends the agent to the part's own script or
-// --part, and shows the tag a part with no tag_prefix gets.
-func TestRelease_ReleasesAPartWithItsScriptOrPart(t *testing.T) {
+// In a repo with releasables the guide sends the agent to the releasable's own script or
+// --releasable, and shows the tag a releasable with no tag_prefix gets.
+func TestRelease_ReleasesAReleasableWithItsScriptOrTheFlag(t *testing.T) {
 	t.Parallel()
 
 	body := guide(t, agentguide.TopicRelease)
 	for _, want := range []string{
-		"release a part with its own script, `apps/web/release`, which works from anywhere in the repo, or with `mint release --part apps/web`.",
-		"A part's tags carry its folder: `" + config.DefaultTagPrefix("apps/web") + "1.4.0`.",
+		"release a releasable with its own script, `apps/web/release`, which works from anywhere in the repo, or with `mint release --releasable apps/web`.",
+		"A releasable's tags carry its folder: `" + config.DefaultTagPrefix("apps/web") + "1.4.0`.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("release guide does not say %q", want)
@@ -350,18 +350,18 @@ func TestRelease_ReleasesAPartWithItsScriptOrPart(t *testing.T) {
 	}
 }
 
-// What the guide quotes mint saying at the root of a repo released in parts.
-const rootWithParts = "run mint in one of them, or pass --part"
+// What the guide quotes mint saying at the root of a repo with releasables.
+const rootWithReleasables = "run mint in one of them, or pass --releasable"
 
 // The root's refusal says the words the guide quotes: a reworded refusal must reword
 // the guide.
-func TestRelease_QuotesTheRootWithPartsRefusal(t *testing.T) {
+func TestRelease_QuotesTheRootWithReleasablesRefusal(t *testing.T) {
 	t.Parallel()
 
-	if msg := (gitrepo.RootWithPartsError{Parts: []string{"apps/web"}}).Error(); !strings.Contains(msg, rootWithParts) {
-		t.Fatalf("RootWithPartsError = %q no longer says %q: reword the release guide", msg, rootWithParts)
+	if msg := (gitrepo.RootWithReleasablesError{Releasables: []string{"apps/web"}}).Error(); !strings.Contains(msg, rootWithReleasables) {
+		t.Fatalf("RootWithReleasablesError = %q no longer says %q: reword the release guide", msg, rootWithReleasables)
 	}
-	if want := `"` + rootWithParts + `"`; !strings.Contains(guide(t, agentguide.TopicRelease), want) {
+	if want := `"` + rootWithReleasables + `"`; !strings.Contains(guide(t, agentguide.TopicRelease), want) {
 		t.Errorf("release guide does not quote %s", want)
 	}
 }

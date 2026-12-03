@@ -66,7 +66,7 @@ func CurrentVersion(ctx context.Context, r runner.CommandRunner, prefix string) 
 // configured prefix — `v2.0.0` and `2.0.0` both parse under prefix "v" — mirroring
 // regenerate's <version> normalisation, so a user who habitually types the prefix
 // is not punished; the prefix mint writes back at tag time is owned by String. A
-// prefix ending in v, as a part's does (`apps/v1/v`), also takes the value with a
+// prefix ending in v, as a releasable's does (`apps/v1/v`), also takes the value with a
 // leading v alone (`v2.0.0`), the version as mint names it apart from its folder. Any
 // non-3-part shape (`2.0`, `2.0.0.1`), pre-release/build metadata (`2.0.0-rc.1`,
 // `2.0.0+b5`), or non-numeric segment (`abc`, `1.2.x`) is rejected, so explicit

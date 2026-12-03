@@ -1,9 +1,9 @@
 package main
 
-// --part on mint release and mint release regenerate: it parses wherever it stands,
+// --releasable on mint release and mint release regenerate: it parses wherever it stands,
 // first included, as the release shim passes it ahead of the person's own arguments,
-// whose own --part wins; a shim's invocation still routes regenerate to its
-// subcommand; and regenerate starts part resolution from the folder it names.
+// whose own --releasable wins; a shim's invocation still routes regenerate to its
+// subcommand; and regenerate starts releasable resolution from the folder it names.
 
 import (
 	"errors"
@@ -19,7 +19,7 @@ import (
 	"mint/internal/version"
 )
 
-func TestParseReleaseFlags_Part(t *testing.T) {
+func TestParseReleaseFlags_Releasable(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -27,9 +27,9 @@ func TestParseReleaseFlags_Part(t *testing.T) {
 		args []string
 		want releaseFlags
 	}{
-		{name: "last, as the shim passes it", args: []string{"--minor", "--part", "x"}, want: releaseFlags{Bump: version.BumpMinor, Part: "x"}},
-		{name: "first", args: []string{"--part", "apps/v1", "-y"}, want: releaseFlags{Part: "apps/v1", Yes: true}},
-		{name: "joined by =", args: []string{"--part=apps/v1", "-d"}, want: releaseFlags{Part: "apps/v1", DryRun: true}},
+		{name: "last, as the shim passes it", args: []string{"--minor", "--releasable", "x"}, want: releaseFlags{Bump: version.BumpMinor, Releasable: "x"}},
+		{name: "first", args: []string{"--releasable", "apps/v1", "-y"}, want: releaseFlags{Releasable: "apps/v1", Yes: true}},
+		{name: "joined by =", args: []string{"--releasable=apps/v1", "-d"}, want: releaseFlags{Releasable: "apps/v1", DryRun: true}},
 		{name: "absent", args: []string{"-m"}, want: releaseFlags{Bump: version.BumpMinor}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -42,14 +42,14 @@ func TestParseReleaseFlags_Part(t *testing.T) {
 			if got != tc.want {
 				t.Errorf("parseReleaseFlags(%q) = %+v, want %+v", tc.args, got, tc.want)
 			}
-			if opts := got.ReleaseOptions(); opts.Part != tc.want.Part {
-				t.Errorf("ReleaseOptions().Part = %q, want %q", opts.Part, tc.want.Part)
+			if opts := got.ReleaseOptions(); opts.Releasable != tc.want.Releasable {
+				t.Errorf("ReleaseOptions().Releasable = %q, want %q", opts.Releasable, tc.want.Releasable)
 			}
 		})
 	}
 }
 
-func TestParseRegenerateFlags_Part(t *testing.T) {
+func TestParseRegenerateFlags_Releasable(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -59,10 +59,10 @@ func TestParseRegenerateFlags_Part(t *testing.T) {
 		wantAll     bool
 		wantTarget  regenerateTarget
 	}{
-		{name: "after the version, as the shim passes it", args: []string{"0.3.1", "--part", "x"}, wantVersion: "0.3.1"},
-		{name: "before the version", args: []string{"--part", "x", "0.3.1"}, wantVersion: "0.3.1"},
-		{name: "after --all and a target", args: []string{"--all", "--target", "changelog", "--part", "x"}, wantAll: true, wantTarget: targetChangelog},
-		{name: "joined by =", args: []string{"0.3.1", "--part=x"}, wantVersion: "0.3.1"},
+		{name: "after the version, as the shim passes it", args: []string{"0.3.1", "--releasable", "x"}, wantVersion: "0.3.1"},
+		{name: "before the version", args: []string{"--releasable", "x", "0.3.1"}, wantVersion: "0.3.1"},
+		{name: "after --all and a target", args: []string{"--all", "--target", "changelog", "--releasable", "x"}, wantAll: true, wantTarget: targetChangelog},
+		{name: "joined by =", args: []string{"0.3.1", "--releasable=x"}, wantVersion: "0.3.1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -71,24 +71,24 @@ func TestParseRegenerateFlags_Part(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parseRegenerateFlags(%q) returned error: %v", tc.args, err)
 			}
-			if got.Part != "x" || got.Version != tc.wantVersion || got.All != tc.wantAll || got.Target != tc.wantTarget {
-				t.Errorf("parseRegenerateFlags(%q) = %+v, want Part x, Version %q, All %v, Target %v", tc.args, got, tc.wantVersion, tc.wantAll, tc.wantTarget)
+			if got.Releasable != "x" || got.Version != tc.wantVersion || got.All != tc.wantAll || got.Target != tc.wantTarget {
+				t.Errorf("parseRegenerateFlags(%q) = %+v, want Releasable x, Version %q, All %v, Target %v", tc.args, got, tc.wantVersion, tc.wantAll, tc.wantTarget)
 			}
-			if run := regenerateRunFlags(got); run.PartFlag != "x" {
-				t.Errorf("regenerateRunFlags(%q).PartFlag = %q, want x, as given, for the commands the run prints", tc.args, run.PartFlag)
+			if run := regenerateRunFlags(got); run.ReleasableFlag != "x" {
+				t.Errorf("regenerateRunFlags(%q).ReleasableFlag = %q, want x, as given, for the commands the run prints", tc.args, run.ReleasableFlag)
 			}
 		})
 	}
 }
 
 // shimArgs is mint's args as the release shim in folder d runs it, given args: its own
-// --part first, then the person's.
+// --releasable first, then the person's.
 func shimArgs(args ...string) []string {
-	return append([]string{"release", "--part", "d"}, args...)
+	return append([]string{"release", "--releasable", "d"}, args...)
 }
 
-// Every shape the person gives the shim routes to its verb, the shim's --part reaching
-// that verb's parser; a --part of the person's own, after it, wins.
+// Every shape the person gives the shim routes to its verb, the shim's --releasable
+// reaching that verb's parser; a --releasable of the person's own, after it, wins.
 func TestShimInvocations_RouteAndParse(t *testing.T) {
 	t.Parallel()
 
@@ -97,10 +97,10 @@ func TestShimInvocations_RouteAndParse(t *testing.T) {
 		args []string
 		want releaseFlags
 	}{
-		{name: "no args", args: shimArgs(), want: releaseFlags{Part: "d"}},
-		{name: "-m -y", args: shimArgs("-m", "-y"), want: releaseFlags{Bump: version.BumpMinor, Yes: true, Part: "d"}},
-		{name: "--dry-run", args: shimArgs("--dry-run"), want: releaseFlags{DryRun: true, Part: "d"}},
-		{name: "the person's --part", args: shimArgs("--part", "../v2", "-m", "-y"), want: releaseFlags{Bump: version.BumpMinor, Yes: true, Part: "../v2"}},
+		{name: "no args", args: shimArgs(), want: releaseFlags{Releasable: "d"}},
+		{name: "-m -y", args: shimArgs("-m", "-y"), want: releaseFlags{Bump: version.BumpMinor, Yes: true, Releasable: "d"}},
+		{name: "--dry-run", args: shimArgs("--dry-run"), want: releaseFlags{DryRun: true, Releasable: "d"}},
+		{name: "the person's --releasable", args: shimArgs("--releasable", "../v2", "-m", "-y"), want: releaseFlags{Bump: version.BumpMinor, Yes: true, Releasable: "../v2"}},
 	}
 	for _, tc := range releases {
 		kind, rest := classifyCommand(tc.args)
@@ -119,12 +119,12 @@ func TestShimInvocations_RouteAndParse(t *testing.T) {
 		args []string
 		want regenerateRequest
 	}{
-		{name: "regenerate <v>", args: shimArgs("regenerate", "0.3.1"), want: regenerateRequest{Version: "0.3.1", Part: "d"}},
-		{name: "regenerate --all", args: shimArgs("regenerate", "--all", "--target", "changelog"), want: regenerateRequest{All: true, Target: targetChangelog, Part: "d"}},
-		{name: "regenerate -- <v>", args: shimArgs("regenerate", "--", "1.4.0"), want: regenerateRequest{Version: "1.4.0", Part: "d"}},
-		{name: "--part=DIR", args: []string{"release", "--part=d", "regenerate", "--all"}, want: regenerateRequest{All: true, Part: "d"}},
-		{name: "the person's --part", args: shimArgs("regenerate", "0.3.1", "--part", "x"), want: regenerateRequest{Version: "0.3.1", Part: "x"}},
-		{name: "the person's --part ahead of regenerate", args: shimArgs("--part=x", "regenerate", "0.3.1"), want: regenerateRequest{Version: "0.3.1", Part: "x"}},
+		{name: "regenerate <v>", args: shimArgs("regenerate", "0.3.1"), want: regenerateRequest{Version: "0.3.1", Releasable: "d"}},
+		{name: "regenerate --all", args: shimArgs("regenerate", "--all", "--target", "changelog"), want: regenerateRequest{All: true, Target: targetChangelog, Releasable: "d"}},
+		{name: "regenerate -- <v>", args: shimArgs("regenerate", "--", "1.4.0"), want: regenerateRequest{Version: "1.4.0", Releasable: "d"}},
+		{name: "--releasable=DIR", args: []string{"release", "--releasable=d", "regenerate", "--all"}, want: regenerateRequest{All: true, Releasable: "d"}},
+		{name: "the person's --releasable", args: shimArgs("regenerate", "0.3.1", "--releasable", "x"), want: regenerateRequest{Version: "0.3.1", Releasable: "x"}},
+		{name: "the person's --releasable ahead of regenerate", args: shimArgs("--releasable=x", "regenerate", "0.3.1"), want: regenerateRequest{Version: "0.3.1", Releasable: "x"}},
 	}
 	for _, tc := range regenerates {
 		kind, rest := classifyCommand(tc.args)
@@ -140,7 +140,7 @@ func TestShimInvocations_RouteAndParse(t *testing.T) {
 }
 
 // A flag left without its value takes the next token's place, as the flag package
-// always has, and a value given ahead of the shim's --part can't swallow it: the
+// always has, and a value given ahead of the shim's --releasable can't swallow it: the
 // person's error is the flag package's own.
 func TestShimInvocations_AFlagWithNoValueIsTheParsersError(t *testing.T) {
 	t.Parallel()
@@ -158,8 +158,8 @@ func TestParseRegenerateFlags_ArgumentsAfterDoubleDashBeyondTheVersionAreRefused
 	t.Parallel()
 
 	for _, args := range [][]string{
-		{"--part", "d", "--", "1.4.0", "1.5.0"},
-		{"--part", "d", "--", "1.4.0", "--all"},
+		{"--releasable", "d", "--", "1.4.0", "1.5.0"},
+		{"--releasable", "d", "--", "1.4.0", "--all"},
 	} {
 		_, err := parseRegenerateFlags(args)
 		if want := "unexpected argument " + args[4] + " (regenerate takes at most one version)"; err == nil || err.Error() != want {
@@ -168,9 +168,9 @@ func TestParseRegenerateFlags_ArgumentsAfterDoubleDashBeyondTheVersionAreRefused
 	}
 }
 
-// `./release --help`, the shim's --part ahead of it, prints the usage and exits 0,
+// `./release --help`, the shim's --releasable ahead of it, prints the usage and exits 0,
 // running nothing. NOT t.Parallel(): it swaps the process-global os.Stdout.
-func TestRunVerb_HelpAfterTheShimsPart_PrintsUsageAndExitsZero(t *testing.T) {
+func TestRunVerb_HelpAfterTheShimsReleasable_PrintsUsageAndExitsZero(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		args  []string
@@ -191,43 +191,43 @@ func TestRunVerb_HelpAfterTheShimsPart_PrintsUsageAndExitsZero(t *testing.T) {
 	}
 }
 
-// regenerate starts part resolution at the --part folder: git reads that folder's root
-// and prefix, then checks it is in the repo mint runs in, then lists the parts, and
-// the part it finds is the one whose config loads. NOT t.Parallel(): it swaps the
-// process-global os.Stdout/os.Stderr.
-func TestRegenerate_PartFlag_ResolvesThePartItNames(t *testing.T) {
-	root := partRepo(t, map[string]string{"apps/v1": "[commit]\n"})
+// regenerate starts releasable resolution at the --releasable folder: git reads that
+// folder's root and prefix, then checks it is in the repo mint runs in, then lists the
+// releasables, and the releasable it finds is the one whose config loads. NOT
+// t.Parallel(): it swaps the process-global os.Stdout/os.Stderr.
+func TestRegenerate_ReleasableFlag_ResolvesTheReleasableItNames(t *testing.T) {
+	root := releasableRepo(t, map[string]string{"apps/v1": "[commit]\n"})
 	start := filepath.Join(root, "apps", "v1")
 	f := runner.NewFakeRunner()
 	f.SeedCall("git", []string{"-C", start, "rev-parse", "--show-toplevel", "--show-prefix"}, gitOut(root+"\napps/v1/\n"))
 	f.SeedCall("git", []string{"rev-parse", "--show-toplevel"}, gitOut(root+"\n"))
-	f.SeedCall("git", partsRead(root), gitOut("apps/v1/.mint.toml\x00"))
+	f.SeedCall("git", releasablesRead(root), gitOut("apps/v1/.mint.toml\x00"))
 	rec := &presentertest.RecordingPresenter{}
-	req := parseRegenArgs(t, "1.4.0", "--target", "release", "--part", start)
+	req := parseRegenArgs(t, "1.4.0", "--target", "release", "--releasable", start)
 	_, stderr := captureStdStreams(t)
 
 	if code := regenerate(t.Context(), rec, f, req, notescache.NewChunkNotes(t.TempDir())); code != 1 {
 		t.Fatalf("exit code = %d, want 1", code)
 	}
 
-	if got := stderr(); !strings.HasPrefix(got, "mint: invalid apps/v1/.mint.toml: [commit] is not valid in a part") {
-		t.Errorf("stderr = %q, want the part's config refused, proving apps/v1 resolved", got)
+	if got := stderr(); !strings.HasPrefix(got, "mint: invalid apps/v1/.mint.toml: [commit] is not valid in a releasable") {
+		t.Errorf("stderr = %q, want the releasable's config refused, proving apps/v1 resolved", got)
 	}
 	want := [][]string{
 		{"-C", start, "rev-parse", "--show-toplevel", "--show-prefix"},
 		{"rev-parse", "--show-toplevel"},
-		partsRead(root),
+		releasablesRead(root),
 	}
 	if got := f.Invocations(); !slices.EqualFunc(got, want, func(inv runner.Invocation, args []string) bool {
 		return inv.Name == "git" && slices.Equal(inv.Args, args)
 	}) {
-		t.Errorf("commands ran = %+v, want part resolution from --part %q", got, want)
+		t.Errorf("commands ran = %+v, want releasable resolution from --releasable %q", got, want)
 	}
 }
 
-// A regenerate of a part, of one version or of --all, names its project after the repo
-// and the part's folder, and its header the part's folder.
-func TestRegenerate_InAPart_NamesThePart(t *testing.T) {
+// A regenerate of a releasable, of one version or of --all, names its project after the
+// repo and the releasable's folder, and its header the releasable's folder.
+func TestRegenerate_InAReleasable_NamesTheReleasable(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -240,9 +240,9 @@ func TestRegenerate_InAPart_NamesThePart(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := partRepo(t, map[string]string{"apps/v1": ""})
+			root := releasableRepo(t, map[string]string{"apps/v1": ""})
 			f := runner.NewFakeRunner()
-			seedPartReads(f, root, "apps/v1/", "apps/v1/.mint.toml")
+			seedReleasableReads(f, root, "apps/v1/", "apps/v1/.mint.toml")
 			f.SeedSequence("git",
 				gitOut("origin/main\n"),                    // symbolic-ref --short refs/remotes/origin/HEAD
 				gitOut("apps/v1/v1.3.0\napps/v1/v1.4.0\n"), // tag --list

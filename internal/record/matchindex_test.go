@@ -167,7 +167,7 @@ func TestCommitPaths_AFailureToMatchTheIndex_IsAnIndexBehindErrorAndTheCommitSta
 			return record.CommitFile(t.Context(), mutator(r), "/repo/root", "CHANGELOG.md", "subject", "")
 		}, calls: []runner.ScriptedCall{{}}},
 		{name: "CommitBookkeeping", commit: func(r *runner.FakeRunner) error {
-			return record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Part{Root: "/repo/root"}, "🌿", "v0.0.1", "", true, false, "")
+			return record.CommitBookkeeping(t.Context(), mutator(r), gitrepo.Releasable{Root: "/repo/root"}, "🌿", "v0.0.1", "", true, false, "")
 		}, calls: []runner.ScriptedCall{{}}},
 		{name: "CommitDirtyTree", commit: func(r *runner.FakeRunner) error {
 			committed, err := record.CommitDirtyTree(t.Context(), mutator(r), "/repo/root", "subject", git.Scope{KeepOut: "NEXT_RELEASE.md"})

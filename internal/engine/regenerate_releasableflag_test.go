@@ -1,8 +1,8 @@
 package engine_test
 
-// A regenerate given --part prints its commands with the --part as given, so pasted
-// where it ran they regenerate the same part; with none given they carry none. A
-// part's regenerate sets out for the part's own tag.
+// A regenerate given --releasable prints its commands with the --releasable as given, so
+// pasted where it ran they regenerate the same releasable; with none given they carry
+// none. A releasable's regenerate sets out for the releasable's own tag.
 
 import (
 	"context"
@@ -18,7 +18,7 @@ import (
 )
 
 // assertCommandsCarry fails unless every mint command among commands carries arg, and
-// no other --part, and at least one is there.
+// no other --releasable, and at least one is there.
 func assertCommandsCarry(t *testing.T, commands []string, arg string) {
 	t.Helper()
 	commands = slices.DeleteFunc(commands, func(command string) bool { return !strings.HasPrefix(command, "mint ") })
@@ -26,22 +26,22 @@ func assertCommandsCarry(t *testing.T, commands []string, arg string) {
 		t.Fatal("no next move named a mint command")
 	}
 	for _, command := range commands {
-		if carries := strings.Contains(command, " --part "); carries != (arg != "") || !strings.Contains(command, arg) {
-			t.Errorf("next move command = %q, want it to carry %q and no other --part", command, arg)
+		if carries := strings.Contains(command, " --releasable "); carries != (arg != "") || !strings.Contains(command, arg) {
+			t.Errorf("next move command = %q, want it to carry %q and no other --releasable", command, arg)
 		}
 	}
 }
 
-func TestRegenerateRun_NotesFloorInAPart_NamesItsMovesWithThePartGiven(t *testing.T) {
+func TestRegenerateRun_NotesFloorInAReleasable_NamesItsMovesWithTheReleasableGiven(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct{ given, want string }{
-		{given: "apps/v1", want: " --part apps/v1"},
+		{given: "apps/v1", want: " --releasable apps/v1"},
 		{given: "", want: ""},
 	} {
-		run := newPartRun(t, regenFloorTag, "v1.1.0")
+		run := newReleasableRun(t, regenFloorTag, "v1.1.0")
 		folderAt(run.git(), folderEntry, regenFloorTag)
-		run.req.PartFlag = tc.given
+		run.req.ReleasableFlag = tc.given
 		run.req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
 			return singlePassFailsUnder("")(ctx, version.Resolution{Tag: regenFloorTag, PreviousTag: "v1.1.0"}, sinks)
 		}
@@ -51,11 +51,11 @@ func TestRegenerateRun_NotesFloorInAPart_NamesItsMovesWithThePartGiven(t *testin
 	}
 }
 
-func TestRegenerateAll_SkipInAPart_NamesItsMoveWithThePartGiven(t *testing.T) {
+func TestRegenerateAll_SkipInAReleasable_NamesItsMoveWithTheReleasableGiven(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct{ given, want string }{
-		{given: "apps/v1", want: " --part apps/v1"},
+		{given: "apps/v1", want: " --releasable apps/v1"},
 		{given: "", want: ""},
 	} {
 		f := runner.NewFakeRunner()
@@ -64,8 +64,8 @@ func TestRegenerateAll_SkipInAPart_NamesItsMoveWithThePartGiven(t *testing.T) {
 		f.Seed("gh", runner.Result{}, nil)
 		rec := &presentertest.RecordingPresenter{}
 		produced := 0
-		req := partBatch([]version.Resolution{{Tag: "apps/v1/v0.2.0", PreviousTag: "apps/v1/v0.1.0"}}, &produced)
-		req.PartFlag = tc.given
+		req := releasableBatch([]version.Resolution{{Tag: "apps/v1/v0.2.0", PreviousTag: "apps/v1/v0.1.0"}}, &produced)
+		req.ReleasableFlag = tc.given
 		req.ProduceBody = func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error) {
 			return "", errors.New("the AI failed")
 		}
@@ -77,12 +77,12 @@ func TestRegenerateAll_SkipInAPart_NamesItsMoveWithThePartGiven(t *testing.T) {
 	}
 }
 
-// A part's regenerate sets out for the version's tag under the part's folder, which
-// the rail's end station waits at.
-func TestRegenerateRun_InAPart_SetsOutForThePartsTag(t *testing.T) {
+// A releasable's regenerate sets out for the version's tag under the releasable's folder,
+// which the rail's end station waits at.
+func TestRegenerateRun_InAReleasable_SetsOutForTheReleasablesTag(t *testing.T) {
 	t.Parallel()
 
-	run := newPartRun(t, "apps/v1/v0.3.4", "apps/v1/v0.3.3")
+	run := newReleasableRun(t, "apps/v1/v0.3.4", "apps/v1/v0.3.3")
 	folderAt(run.git(), folderEntry, "apps/v1/v0.3.4")
 	if err := run.regenerate(t); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)

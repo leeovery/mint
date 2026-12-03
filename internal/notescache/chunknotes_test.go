@@ -12,7 +12,7 @@ import (
 )
 
 // appRepo is a repo released whole.
-var appRepo = gitrepo.Part{Root: "/Users/lee/Code/app"}
+var appRepo = gitrepo.Releasable{Root: "/Users/lee/Code/app"}
 
 func readFile(t *testing.T, path string) string {
 	t.Helper()
@@ -42,23 +42,23 @@ func TestChunkNotes_Save_WritesTheTagsFileUnderTheRepoPathWithSeparatorsAsDashes
 	}
 }
 
-// A part's chunk notes are filed under the part's own name, never its repo's nor a
-// sibling repo's named for it.
-func TestChunkNotes_Save_APartsFileIsUnderThePartsOwnName(t *testing.T) {
+// A releasable's chunk notes are filed under the releasable's own name, never its repo's
+// nor a sibling repo's named for it.
+func TestChunkNotes_Save_AReleasablesFileIsUnderTheReleasablesOwnName(t *testing.T) {
 	t.Parallel()
 
 	base := t.TempDir()
 	store := notescache.NewChunkNotes(base)
-	part := gitrepo.Part{Root: appRepo.Root, Dir: "pipeline"}
+	releasable := gitrepo.Releasable{Root: appRepo.Root, Dir: "pipeline"}
 
-	path, err := store.Save(part, "pipeline/v1.4.0", "- the part's notes")
+	path, err := store.Save(releasable, "pipeline/v1.4.0", "- the releasable's notes")
 	if err != nil {
 		t.Fatalf("Save returned unexpected error: %v", err)
 	}
-	if want := filepath.Join(base, part.Scope(), "pipeline", "v1.4.0.md"); path != want {
+	if want := filepath.Join(base, releasable.Scope(), "pipeline", "v1.4.0.md"); path != want {
 		t.Errorf("Save path = %q, want %q", path, want)
 	}
-	for _, other := range []gitrepo.Part{appRepo, {Root: "/Users/lee/Code/app-pipeline"}} {
+	for _, other := range []gitrepo.Releasable{appRepo, {Root: "/Users/lee/Code/app-pipeline"}} {
 		if _, err := os.Stat(filepath.Join(base, other.Scope())); !os.IsNotExist(err) {
 			t.Errorf("%+v's chunk notes folder: %v, want none", other, err)
 		}

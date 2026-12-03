@@ -167,7 +167,7 @@ func TestRelease_BadConfig_AbortsBeforePipelineWork(t *testing.T) {
 			// deliberately UNSEEDED: if the run reached any of them the FakeRunner would still
 			// record the invocation, which the assertions below catch.
 			f.Seed("git", runner.Result{Stdout: root}, nil)
-			seedNoParts(f, root)
+			seedNoReleasables(f, root)
 			rec := &presentertest.RecordingPresenter{}
 
 			err := engine.Release(t.Context(), newDeps(rec, f), patchOptions())

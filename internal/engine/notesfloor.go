@@ -81,28 +81,30 @@ func regenerateNotesFloorMoves(failure error, cfg config.Config, again rerun, sa
 
 // rerun is a verb run again, as a next move names it: command carries the run's own
 // flags, so pasting it with only the move's change applied runs what the run was
-// running, on the same part, the same version, branch, stash and dry run. part is the
-// run's partArg, which every other command the run prints carries too.
+// running, on the same releasable, the same version, branch, stash and dry run.
+// releasable is the run's releasableArg, which every other command the run prints carries
+// too.
 type rerun struct {
-	verb, command, part string
+	verb, command, releasable string
 }
 
-// partArg is the --part the commands a run prints carry, with its leading space: the
-// folder as given, relative to the caller's folder, where the reader pastes them, so
-// they find the run's part again. A run that found its part from the folder it ran in
-// needs none, pasted there, and neither does a run on the repo's root, a root shim's
-// --part ., which leaves a repo released whole printing what it always has.
-func partArg(given string, part gitrepo.Part) string {
-	if given == "" || part.IsRoot() {
+// releasableArg is the --releasable the commands a run prints carry, with its leading
+// space: the folder as given, relative to the caller's folder, where the reader pastes
+// them, so they find the run's releasable again. A run that found its releasable from the
+// folder it ran in needs none, pasted there, and neither does a run on the repo's root, a
+// root shim's --releasable ., which leaves a repo released whole printing what it always
+// has.
+func releasableArg(given string, releasable gitrepo.Releasable) string {
+	if given == "" || releasable.IsRoot() {
 		return ""
 	}
-	return " --part " + cmdline.Quote(given)
+	return " --releasable " + cmdline.Quote(given)
 }
 
-// releaseRerun is mint release run again on part with the run's own flags: those of
+// releaseRerun is mint release run again on releasable with the run's own flags: those of
 // opts that shape what it releases and from where. -y and --plain are how the run was
 // attended and printed, which the reader pasting the move decides afresh.
-func releaseRerun(opts ReleaseOptions, part gitrepo.Part) rerun {
+func releaseRerun(opts ReleaseOptions, releasable gitrepo.Releasable) rerun {
 	command := "mint release" + versionFlags(opts)
 	for _, flag := range []struct {
 		set  bool
@@ -116,15 +118,15 @@ func releaseRerun(opts ReleaseOptions, part gitrepo.Part) rerun {
 			command += flag.name
 		}
 	}
-	arg := partArg(opts.Part, part)
-	return rerun{verb: "release", command: command + arg, part: arg}
+	arg := releasableArg(opts.Releasable, releasable)
+	return rerun{verb: "release", command: command + arg, releasable: arg}
 }
 
 // regenerateRerun is the regenerate of tag to target run again for a --notes-file
 // move, which takes the place of the run's source: --notes-file stands in for
-// --source, and is refused beside it. part is the run's partArg.
-func regenerateRerun(tag string, target RegenerateTarget, part string) rerun {
-	return rerun{verb: "regenerate", command: "mint release regenerate " + tag + " --target " + string(targetChoice(target)) + part, part: part}
+// --source, and is refused beside it. releasable is the run's releasableArg.
+func regenerateRerun(tag string, target RegenerateTarget, releasable string) rerun {
+	return rerun{verb: "regenerate", command: "mint release regenerate " + tag + " --target " + string(targetChoice(target)) + releasable, releasable: releasable}
 }
 
 // versionFlags are the flags that pick opts' version, each with its leading space:
@@ -302,7 +304,7 @@ func releaseNotesFloor(ctx context.Context, deps ReleaseDeps, assembler *notes.A
 // commits the version's notes read.
 func regenerateNotesFloor(ctx context.Context, deps ReleaseDeps, req RegenerateRunRequest, savedNotes string) (string, error) {
 	subjects := func(ctx context.Context) (string, error) {
-		assembler := notes.NewAssembler(deps.Runner, req.Part, notesExcludeConfig(req.Config))
+		assembler := notes.NewAssembler(deps.Runner, req.Releasable, notesExcludeConfig(req.Config))
 		return notes.VersionNoAIBody(ctx, assembler, req.DiffRange, req.Tag)
 	}
 	body, err := notesFloor(ctx, deps, notesFloorGate("Regenerate without AI notes?"), subjects, savedNotes)

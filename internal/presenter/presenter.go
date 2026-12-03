@@ -748,8 +748,8 @@ func (m NextMove) Text() string {
 
 // ExclusionSuggestions carries the ExclusionSuggestions payload: stage's suggestions,
 // each rendered verbatim in order, their Lines set under Table of File. Plain names
-// File only where NameFile is set, as a part's run sets it, so its reader never takes
-// the part's file for the root's; a repo released whole's line has always left its
+// File only where NameFile is set, as a releasable's run sets it, so its reader never takes
+// the releasable's file for the root's; a repo released whole's line has always left its
 // .mint.toml unsaid.
 type ExclusionSuggestions struct {
 	Stage       string

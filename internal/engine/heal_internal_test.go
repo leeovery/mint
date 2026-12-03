@@ -20,7 +20,7 @@ import (
 // savingChunkNotes fails every save with err.
 type savingChunkNotes struct{ err error }
 
-func (s savingChunkNotes) Save(notescache.Part, string, string) (string, error) {
+func (s savingChunkNotes) Save(notescache.Releasable, string, string) (string, error) {
 	return "", s.err
 }
 
@@ -126,7 +126,7 @@ func TestRegenerateWrite_AHealWritesTheReleaseFromTheNotesJustPushed(t *testing.
 			deps := tc.deps
 			deps.Presenter, deps.Runner, deps.Mutator = rec, f, git.NewMutator(f)
 			deps.ChunkNotes = notescache.NewChunkNotes(cache)
-			req := RegenerateWriteRequest{Source: tc.source, Target: RegenerateTargetBoth, Tag: "v1.4.0", VersionKey: "1.4.0", Body: read, Part: gitrepo.Part{Root: root}}
+			req := RegenerateWriteRequest{Source: tc.source, Target: RegenerateTargetBoth, Tag: "v1.4.0", VersionKey: "1.4.0", Body: read, Releasable: gitrepo.Releasable{Root: root}}
 
 			if err := RegenerateWrite(t.Context(), deps, failingPublisher{err: errors.New("HTTP 502")}, req); err != nil {
 				t.Fatalf("RegenerateWrite = %v, want nil: a release write past the push only warns", err)
@@ -164,7 +164,7 @@ func TestHealMove_WithNowhereToSaveTheNotesTheLeadSaysHowToHeal(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got, with := healMove(ReleaseDeps{ChunkNotes: tc.notes}, gitrepo.Part{Root: "/repo"}, "v1.4.0", "Initial release.\n", "GitHub release", "")
+			got, with := healMove(ReleaseDeps{ChunkNotes: tc.notes}, gitrepo.Releasable{Root: "/repo"}, "v1.4.0", "Initial release.\n", "GitHub release", "")
 			if got != want {
 				t.Errorf("heal = %+v, want %+v", got, want)
 			}
@@ -210,11 +210,11 @@ func TestHealMove_TheNotesAreSavedBesideTheTagsPartNotesNeverOverThem(t *testing
 		body      = "Webhooks retry on their own now.\n"
 	)
 	store := notescache.NewChunkNotes(t.TempDir())
-	parts, err := store.Save(gitrepo.Part{Root: "/repo"}, "v1.4.0", partNotes)
+	parts, err := store.Save(gitrepo.Releasable{Root: "/repo"}, "v1.4.0", partNotes)
 	if err != nil {
 		t.Fatal(err)
 	}
-	move, _ := healMove(ReleaseDeps{ChunkNotes: store}, gitrepo.Part{Root: "/repo"}, "v1.4.0", body, "GitHub release", "")
+	move, _ := healMove(ReleaseDeps{ChunkNotes: store}, gitrepo.Releasable{Root: "/repo"}, "v1.4.0", body, "GitHub release", "")
 
 	healed := filepath.Join(filepath.Dir(parts), "v1.4.0.heal.md")
 	if want := "mint release regenerate v1.4.0 --target release --notes-file " + healed; move.Command != want {

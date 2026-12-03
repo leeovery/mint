@@ -14,44 +14,45 @@ import (
 	"mint/internal/version"
 )
 
-// A fresh regenerate of a part reads the part's folder over the version's range, so
-// a version whose tag holds no such folder, one cut before the part moved into it, is
-// refused rather than given the empty-diff floor: a single version on its notes stage
-// as its other source failures are, and --all up front, naming every such version,
-// before any is written. The run checks each version once, before producing its body;
-// a first release reads no range and is never checked. Only a path the tag's tree lacks
-// reads as missing: a folder read git fails is an error, and a cancelled one the cancel.
+// A fresh regenerate of a releasable reads the releasable's folder over the version's
+// range, so a version whose tag holds no such folder, one cut before the releasable moved
+// into it, is refused rather than given the empty-diff floor: a single version on its
+// notes stage as its other source failures are, and --all up front, naming every such
+// version, before any is written. The run checks each version once, before producing its
+// body; a first release reads no range and is never checked. Only a path the tag's tree
+// lacks reads as missing: a folder read git fails is an error, and a cancelled one the
+// cancel.
 
-const partRegenRoot = "/repo"
+const releasableRegenRoot = "/repo"
 
-var partRegen = gitrepo.Part{Root: partRegenRoot, Dir: "apps/v1"}
+var releasableRegen = gitrepo.Releasable{Root: releasableRegenRoot, Dir: "apps/v1"}
 
-// lsTreeArgs is the read of whether the part's folder is a folder at tag.
+// lsTreeArgs is the read of whether the releasable's folder is a folder at tag.
 func lsTreeArgs(tag string) []string {
 	return []string{"ls-tree", "-z", tag, "--", "apps/v1"}
 }
 
-// The entries ls-tree lists for the part's folder at a tag: none where the tag's tree
+// The entries ls-tree lists for the releasable's folder at a tag: none where the tag's tree
 // lacks the path.
 const (
 	folderEntry = "040000 tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904\tapps/v1\x00"
 	fileEntry   = "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapps/v1\x00"
 )
 
-// folderAt scripts f's read of the part's folder at each of tags as listing entry.
+// folderAt scripts f's read of the releasable's folder at each of tags as listing entry.
 func folderAt(f *runner.FakeRunner, entry string, tags ...string) {
 	for _, tag := range tags {
 		f.SeedCall("git", lsTreeArgs(tag), ScriptedOut(entry))
 	}
 }
 
-// folderReads is every read of the part's folder f ran, each at the repo root.
+// folderReads is every read of the releasable's folder f ran, each at the repo root.
 func folderReads(t *testing.T, f *runner.FakeRunner) [][]string {
 	t.Helper()
 	var reads [][]string
 	for _, inv := range f.Invocations() {
 		if len(inv.Args) > 0 && inv.Args[0] == "ls-tree" {
-			if inv.Dir != partRegenRoot {
+			if inv.Dir != releasableRegenRoot {
 				t.Errorf("folder read %q ran in %q, want the repo root", inv.Args, inv.Dir)
 			}
 			reads = append(reads, inv.Args)
@@ -60,21 +61,21 @@ func folderReads(t *testing.T, f *runner.FakeRunner) [][]string {
 	return reads
 }
 
-// partRun is a single fresh regenerate of tag in the part, over its range from
+// releasableRun is a single fresh regenerate of tag in the releasable, over its range from
 // previous ("" for a first release), producing its body by counting the calls.
-type partRun struct {
+type releasableRun struct {
 	*regenChunkNotes
 	req      engine.RegenerateRunRequest
 	produced int
 }
 
-func newPartRun(t *testing.T, tag, previous string) *partRun {
+func newReleasableRun(t *testing.T, tag, previous string) *releasableRun {
 	t.Helper()
-	run := &partRun{regenChunkNotes: newRegenChunkNotes(t)}
+	run := &releasableRun{regenChunkNotes: newRegenChunkNotes(t)}
 	run.req = runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
 	run.req.Tag = tag
 	run.req.DiffRange = version.Resolution{Tag: tag, PreviousTag: previous, FirstRelease: previous == ""}.DiffRange()
-	run.req.Part = partRegen
+	run.req.Releasable = releasableRegen
 	run.req.ProduceBody = func(context.Context, engine.RegenerateSource, engine.NotesSinks) (string, error) {
 		run.produced++
 		return regenRunFreshBody, nil
@@ -82,14 +83,14 @@ func newPartRun(t *testing.T, tag, previous string) *partRun {
 	return run
 }
 
-func (run *partRun) git() *runner.FakeRunner { return run.deps.Runner.(*runner.FakeRunner) }
+func (run *releasableRun) git() *runner.FakeRunner { return run.deps.Runner.(*runner.FakeRunner) }
 
-func (run *partRun) regenerate(t *testing.T) error {
+func (run *releasableRun) regenerate(t *testing.T) error {
 	t.Helper()
 	return engine.RegenerateRun(t.Context(), run.deps, run.pub, run.req)
 }
 
-func TestRegenerateRun_FreshInAPart_RefusesAVersionWhoseTagHoldsNoPartFolder(t *testing.T) {
+func TestRegenerateRun_FreshInAReleasable_RefusesAVersionWhoseTagHoldsNoReleasableFolder(t *testing.T) {
 	t.Parallel()
 
 	for _, tt := range []struct {
@@ -104,7 +105,7 @@ func TestRegenerateRun_FreshInAPart_RefusesAVersionWhoseTagHoldsNoPartFolder(t *
 
 			// Attended, so a notes failure would be offered the floor: the refusal is not
 			// one, as the commit subjects would read the same range.
-			run := newPartRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
+			run := newReleasableRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
 			run.deps.StdinInteractive = true
 			folderAt(run.git(), tt.entry, "apps/v1/v0.3.1")
 
@@ -129,10 +130,10 @@ func TestRegenerateRun_FreshInAPart_RefusesAVersionWhoseTagHoldsNoPartFolder(t *
 	}
 }
 
-func TestRegenerateRun_FreshInAPart_ProducesAVersionWhoseTagHoldsThePartFolder(t *testing.T) {
+func TestRegenerateRun_FreshInAReleasable_ProducesAVersionWhoseTagHoldsTheReleasableFolder(t *testing.T) {
 	t.Parallel()
 
-	run := newPartRun(t, "apps/v1/v0.3.4", "v0.3.3")
+	run := newReleasableRun(t, "apps/v1/v0.3.4", "v0.3.3")
 	folderAt(run.git(), folderEntry, "apps/v1/v0.3.4")
 
 	if err := run.regenerate(t); err != nil {
@@ -147,11 +148,11 @@ func TestRegenerateRun_FreshInAPart_ProducesAVersionWhoseTagHoldsThePartFolder(t
 	assertOnlyBodyWritten(t, run.regenChunkNotes, regenRunFreshBody)
 }
 
-func TestRegenerateRun_FreshInAPart_AFolderReadGitFailsIsAnErrorNotARefusal(t *testing.T) {
+func TestRegenerateRun_FreshInAReleasable_AFolderReadGitFailsIsAnErrorNotARefusal(t *testing.T) {
 	t.Parallel()
 
 	const stderr = "fatal: Not a valid object name apps/v1/v0.3.1\n"
-	run := newPartRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
+	run := newReleasableRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
 	run.git().SeedCall("git", lsTreeArgs("apps/v1/v0.3.1"), runner.ScriptedCall{
 		Result: runner.Result{ExitCode: 128, Stderr: stderr},
 		Err:    errors.New("exit status 128"),
@@ -169,11 +170,11 @@ func TestRegenerateRun_FreshInAPart_AFolderReadGitFailsIsAnErrorNotARefusal(t *t
 	assertNothingWritten(t, run.regenChunkNotes)
 }
 
-func TestRegenerateRun_FreshInAPart_ACancelledFolderReadIsTheCancel(t *testing.T) {
+func TestRegenerateRun_FreshInAReleasable_ACancelledFolderReadIsTheCancel(t *testing.T) {
 	t.Parallel()
 
 	// Attended, so a notes failure would be offered the floor: a cancel never is.
-	run := newPartRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
+	run := newReleasableRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
 	run.deps.StdinInteractive = true
 	run.git().SeedCall("git", lsTreeArgs("apps/v1/v0.3.1"), runner.ScriptedCall{Err: context.Canceled})
 
@@ -194,10 +195,10 @@ func TestRegenerateRun_FreshInAPart_ACancelledFolderReadIsTheCancel(t *testing.T
 	assertNothingWritten(t, run.regenChunkNotes)
 }
 
-func TestRegenerateRun_FreshInAPart_AFirstReleaseReadsNoFolder(t *testing.T) {
+func TestRegenerateRun_FreshInAReleasable_AFirstReleaseReadsNoFolder(t *testing.T) {
 	t.Parallel()
 
-	run := newPartRun(t, "apps/v1/v0.1.0", "")
+	run := newReleasableRun(t, "apps/v1/v0.1.0", "")
 
 	if err := run.regenerate(t); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
@@ -210,7 +211,7 @@ func TestRegenerateRun_FreshInAPart_AFirstReleaseReadsNoFolder(t *testing.T) {
 	}
 }
 
-func TestRegenerateFreshBody_InAPart_ReadsTheRangeWithoutCheckingTheFolder(t *testing.T) {
+func TestRegenerateFreshBody_InAReleasable_ReadsTheRangeWithoutCheckingTheFolder(t *testing.T) {
 	t.Parallel()
 
 	// The run checks the folder before producing the body; the producer, which --all
@@ -225,7 +226,7 @@ func TestRegenerateFreshBody_InAPart_ReadsTheRangeWithoutCheckingTheFolder(t *te
 	tr := &freshTransport{body: "## notes\n"}
 	res := version.Resolution{Tag: "apps/v1/v0.3.4", PreviousTag: "v0.3.3"}
 
-	body, err := engine.RegenerateFreshBody(t.Context(), f, tr, partRegen, freshCfg(), res, engine.NotesSinks{})
+	body, err := engine.RegenerateFreshBody(t.Context(), f, tr, releasableRegen, freshCfg(), res, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
@@ -240,7 +241,7 @@ func TestRegenerateFreshBody_InAPart_ReadsTheRangeWithoutCheckingTheFolder(t *te
 	}
 }
 
-func TestRegenerateRun_NotesFloorInAPart_ListsTheCommitsThePartsNotesRead(t *testing.T) {
+func TestRegenerateRun_NotesFloorInAReleasable_ListsTheCommitsTheReleasablesNotesRead(t *testing.T) {
 	t.Parallel()
 
 	run := newAttendedRegenFloor(t, &fakeEditor{})
@@ -252,7 +253,7 @@ func TestRegenerateRun_NotesFloorInAPart_ListsTheCommitsThePartsNotesRead(t *tes
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
 	req.Tag = regenFloorTag
 	req.DiffRange = regenFloorRange
-	req.Part = partRegen
+	req.Releasable = releasableRegen
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
 		return singlePassFailsUnder("")(ctx, version.Resolution{Tag: regenFloorTag, PreviousTag: "v1.1.0"}, sinks)
 	}
@@ -262,19 +263,19 @@ func TestRegenerateRun_NotesFloorInAPart_ListsTheCommitsThePartsNotesRead(t *tes
 	}
 
 	read := slices.ContainsFunc(f.Invocations(), func(inv runner.Invocation) bool {
-		return slices.Equal(inv.Args, []string{"log", "--format=%s", regenFloorRange, "--", ":(top,literal)apps/v1", ":(top,literal)Ferry/a.go"}) && inv.Dir == partRegenRoot
+		return slices.Equal(inv.Args, []string{"log", "--format=%s", regenFloorRange, "--", ":(top,literal)apps/v1", ":(top,literal)Ferry/a.go"}) && inv.Dir == releasableRegenRoot
 	})
 	if !read {
-		t.Errorf("no subjects read of the part's commits, its followed rename's included, at the repo root; got %v", commandLines(f.Invocations()))
+		t.Errorf("no subjects read of the releasable's commits, its followed rename's included, at the repo root; got %v", commandLines(f.Invocations()))
 	}
 	assertOnlyBodyWritten(t, run, regenFloorSubjects)
 }
 
-// partBatch is a fresh --all of the part's versions producing each body by counting
-// the calls.
-func partBatch(versions []version.Resolution, produced *int) engine.BatchRegenerateRequest {
+// releasableBatch is a fresh --all of the releasable's versions producing each body by
+// counting the calls.
+func releasableBatch(versions []version.Resolution, produced *int) engine.BatchRegenerateRequest {
 	req := batchReq(engine.RegenerateSourceFresh, versions, true)
-	req.Part = partRegen
+	req.Releasable = releasableRegen
 	req.Target = engine.RegenerateTargetRelease
 	req.ProduceBody = func(_ context.Context, _ engine.RegenerateSource, res version.Resolution, _ string, _ engine.NotesSinks) (string, error) {
 		*produced++
@@ -283,14 +284,14 @@ func partBatch(versions []version.Resolution, produced *int) engine.BatchRegener
 	return req
 }
 
-var partVersions = []version.Resolution{
+var releasableVersions = []version.Resolution{
 	{Tag: "apps/v1/v0.1.0", FirstRelease: true},
 	{Tag: "apps/v1/v0.2.0", PreviousTag: "apps/v1/v0.1.0"},
 	{Tag: "apps/v1/v0.3.0", PreviousTag: "apps/v1/v0.2.0"},
 	{Tag: "apps/v1/v0.3.4", PreviousTag: "apps/v1/v0.3.0"},
 }
 
-func TestRegenerateAll_FreshInAPart_RefusesTheRunNamingEveryVersionTheFolderMissed(t *testing.T) {
+func TestRegenerateAll_FreshInAReleasable_RefusesTheRunNamingEveryVersionTheFolderMissed(t *testing.T) {
 	t.Parallel()
 
 	f := runner.NewFakeRunner()
@@ -302,7 +303,7 @@ func TestRegenerateAll_FreshInAPart_RefusesTheRunNamingEveryVersionTheFolderMiss
 	rec := &presentertest.RecordingPresenter{}
 	produced := 0
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partBatch(partVersions, &produced), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, releasableBatch(releasableVersions, &produced), true)
 
 	assertExitsOne(t, err)
 	sf := onlyStageFailureEvent(t, rec)
@@ -323,7 +324,7 @@ func TestRegenerateAll_FreshInAPart_RefusesTheRunNamingEveryVersionTheFolderMiss
 	}
 }
 
-func TestRegenerateAll_FreshInAPart_ACancelledFolderReadIsTheCancel(t *testing.T) {
+func TestRegenerateAll_FreshInAReleasable_ACancelledFolderReadIsTheCancel(t *testing.T) {
 	t.Parallel()
 
 	f := runner.NewFakeRunner()
@@ -335,7 +336,7 @@ func TestRegenerateAll_FreshInAPart_ACancelledFolderReadIsTheCancel(t *testing.T
 	rec := &presentertest.RecordingPresenter{}
 	produced := 0
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partBatch(partVersions, &produced), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, releasableBatch(releasableVersions, &produced), true)
 
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("err = %v, want the cancel", err)
@@ -351,7 +352,7 @@ func TestRegenerateAll_FreshInAPart_ACancelledFolderReadIsTheCancel(t *testing.T
 	}
 }
 
-func TestRegenerateAll_FreshInAPart_ChecksEachVersionOnceUpFront(t *testing.T) {
+func TestRegenerateAll_FreshInAReleasable_ChecksEachVersionOnceUpFront(t *testing.T) {
 	t.Parallel()
 
 	f := runner.NewFakeRunner()
@@ -359,24 +360,24 @@ func TestRegenerateAll_FreshInAPart_ChecksEachVersionOnceUpFront(t *testing.T) {
 	f.Seed("git", runner.Result{}, nil)
 	f.Seed("gh", runner.Result{}, nil)
 	pub := newFakePublisher()
-	for _, res := range partVersions {
+	for _, res := range releasableVersions {
 		pub.seedExists(res.Tag, true, nil)
 	}
 	produced := 0
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, partBatch(partVersions, &produced), true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, releasableBatch(releasableVersions, &produced), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 	want := [][]string{lsTreeArgs("apps/v1/v0.2.0"), lsTreeArgs("apps/v1/v0.3.0"), lsTreeArgs("apps/v1/v0.3.4")}
 	if got := folderReads(t, f); !slices.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("folder reads = %q, want each ranged version's once", got)
 	}
-	if produced != len(partVersions) {
-		t.Errorf("bodies produced = %d, want %d", produced, len(partVersions))
+	if produced != len(releasableVersions) {
+		t.Errorf("bodies produced = %d, want %d", produced, len(releasableVersions))
 	}
 }
 
-func TestRegenerateAll_TagSourceInAPart_ReadsNoFolder(t *testing.T) {
+func TestRegenerateAll_TagSourceInAReleasable_ReadsNoFolder(t *testing.T) {
 	t.Parallel()
 
 	// The tag and release sources read no range, so no folder is checked.
@@ -386,7 +387,7 @@ func TestRegenerateAll_TagSourceInAPart_ReadsNoFolder(t *testing.T) {
 	pub := newFakePublisher()
 	pub.seedExists("apps/v1/v0.2.0", true, nil)
 	req := reuseBatchReq([]version.Resolution{{Tag: "apps/v1/v0.2.0", PreviousTag: "apps/v1/v0.1.0"}}, true)
-	req.Part = partRegen
+	req.Releasable = releasableRegen
 	req.Target = engine.RegenerateTargetRelease
 
 	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, req, true); err != nil {

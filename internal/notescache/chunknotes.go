@@ -12,9 +12,9 @@ import (
 // opens, tidies and releases.
 const chunkNotesPerm = 0o644
 
-// ChunkNotes keeps a failed chunked run's finished chunk notes, one file per part and
-// tag (a repo released whole being one part), under a base directory of its own so the
-// note cache's pruning never reaches them.
+// ChunkNotes keeps a failed chunked run's finished chunk notes, one file per releasable and
+// tag (a repo released whole being one releasable), under a base directory of its own so
+// the note cache's pruning never reaches them.
 type ChunkNotes struct {
 	base func() (string, error)
 }
@@ -37,14 +37,14 @@ func NewUserChunkNotes(userCacheDir func() (string, error)) *ChunkNotes {
 	}}
 }
 
-// Save writes notes to {base}/{the part's Scope}/{tag}.md, replacing any file an
+// Save writes notes to {base}/{the releasable's Scope}/{tag}.md, replacing any file an
 // earlier run saved for the tag, and returns the file's path.
-func (c *ChunkNotes) Save(part Part, tag, notes string) (string, error) {
+func (c *ChunkNotes) Save(releasable Releasable, tag, notes string) (string, error) {
 	base, err := c.base()
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(base, part.Scope(), tag+".md")
+	path := filepath.Join(base, releasable.Scope(), tag+".md")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", fmt.Errorf("creating chunk notes dir: %w", err)
 	}

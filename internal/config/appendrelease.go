@@ -29,7 +29,7 @@ const (
 )
 
 // EditReleaseGlobs edits the [release] lists of the .mint.toml in dir, the folder of
-// the part a release runs on (the repo root for a repo released whole), mint's one
+// the releasable a release runs on (the repo root for a repo released whole), mint's one
 // write to the file: it drops from each list every entry drop names for it
 // (dropReleaseGlobs), then appends add's globs after any entries the lists hold, adding
 // the key, the [release] table, or the file holding only that table, as needed. A

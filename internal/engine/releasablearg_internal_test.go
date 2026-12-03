@@ -1,8 +1,9 @@
 package engine
 
-// White-box proofs that every command mint prints for a run given --part carries the
-// folder as given, so pasted where the run started it finds the same part, and that a
-// run with no --part, or one on the repo's root, prints its commands as it always has.
+// White-box proofs that every command mint prints for a run given --releasable carries the
+// folder as given, so pasted where the run started it finds the same releasable, and that a
+// run with no --releasable, or one on the repo's root, prints its commands as it always
+// has.
 
 import (
 	"errors"
@@ -16,65 +17,65 @@ import (
 )
 
 var (
-	argPart = gitrepo.Part{Root: "/repo", Dir: "apps/v1"}
-	argRoot = gitrepo.Part{Root: "/repo"}
+	argReleasable = gitrepo.Releasable{Root: "/repo", Dir: "apps/v1"}
+	argRoot       = gitrepo.Releasable{Root: "/repo"}
 )
 
-func TestPartArg(t *testing.T) {
+func TestReleasableArg(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name  string
-		given string
-		part  gitrepo.Part
-		want  string
+		name       string
+		given      string
+		releasable gitrepo.Releasable
+		want       string
 	}{
-		{name: "a part given --part", given: "apps/v1", part: argPart, want: " --part apps/v1"},
-		{name: "as given, relative to the caller's folder", given: "../v1", part: argPart, want: " --part ../v1"},
-		{name: "shell-quoted", given: "my app", part: gitrepo.Part{Root: "/repo", Dir: "my app"}, want: " --part 'my app'"},
-		{name: "a part found from where it ran", given: "", part: argPart, want: ""},
-		{name: "the root, from the root shim", given: ".", part: argRoot, want: ""},
-		{name: "a repo released whole", given: "", part: argRoot, want: ""},
+		{name: "a releasable given --releasable", given: "apps/v1", releasable: argReleasable, want: " --releasable apps/v1"},
+		{name: "as given, relative to the caller's folder", given: "../v1", releasable: argReleasable, want: " --releasable ../v1"},
+		{name: "shell-quoted", given: "my app", releasable: gitrepo.Releasable{Root: "/repo", Dir: "my app"}, want: " --releasable 'my app'"},
+		{name: "a releasable found from where it ran", given: "", releasable: argReleasable, want: ""},
+		{name: "the root, from the root shim", given: ".", releasable: argRoot, want: ""},
+		{name: "a repo released whole", given: "", releasable: argRoot, want: ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := partArg(tc.given, tc.part); got != tc.want {
-				t.Errorf("partArg(%q, %+v) = %q, want %q", tc.given, tc.part, got, tc.want)
+			if got := releasableArg(tc.given, tc.releasable); got != tc.want {
+				t.Errorf("releasableArg(%q, %+v) = %q, want %q", tc.given, tc.releasable, got, tc.want)
 			}
 		})
 	}
 }
 
-func TestReleaseRerun_CarriesThePartItWasGiven(t *testing.T) {
+func TestReleaseRerun_CarriesTheReleasableItWasGiven(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name string
-		opts ReleaseOptions
-		part gitrepo.Part
-		want string
+		name       string
+		opts       ReleaseOptions
+		releasable gitrepo.Releasable
+		want       string
 	}{
-		{name: "a part given --part", opts: ReleaseOptions{Part: "apps/v1", DryRun: true}, part: argPart, want: "mint release --dry-run --part apps/v1"},
-		{name: "a part found from where it ran", opts: ReleaseOptions{DryRun: true}, part: argPart, want: "mint release --dry-run"},
-		{name: "the root shim's --part .", opts: ReleaseOptions{Part: ".", DryRun: true}, part: argRoot, want: "mint release --dry-run"},
+		{name: "a releasable given --releasable", opts: ReleaseOptions{Releasable: "apps/v1", DryRun: true}, releasable: argReleasable, want: "mint release --dry-run --releasable apps/v1"},
+		{name: "a releasable found from where it ran", opts: ReleaseOptions{DryRun: true}, releasable: argReleasable, want: "mint release --dry-run"},
+		{name: "the root shim's --releasable .", opts: ReleaseOptions{Releasable: ".", DryRun: true}, releasable: argRoot, want: "mint release --dry-run"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := releaseRerun(tc.opts, tc.part).command; got != tc.want {
+			if got := releaseRerun(tc.opts, tc.releasable).command; got != tc.want {
 				t.Errorf("releaseRerun command = %q, want %q", got, tc.want)
 			}
 		})
 	}
 }
 
-// A part's run given --part prints each command it names with the --part.
-func TestPrintedCommands_InAPartGivenPart_CarryThePart(t *testing.T) {
+// A releasable's run given --releasable prints each command it names with the --releasable.
+func TestPrintedCommands_InAReleasableGivenReleasable_CarryTheReleasable(t *testing.T) {
 	t.Parallel()
 
-	const arg = " --part apps/v1"
-	release := releaseRerun(ReleaseOptions{Part: "apps/v1"}, argPart)
+	const arg = " --releasable apps/v1"
+	release := releaseRerun(ReleaseOptions{Releasable: "apps/v1"}, argReleasable)
 	regenerate := regenerateRerun("0.3.6", RegenerateTargetBoth, arg)
 	saved := savedFailure(t)
 
@@ -98,21 +99,21 @@ func TestPrintedCommands_InAPartGivenPart_CarryThePart(t *testing.T) {
 	}
 }
 
-// A run found from where it ran, or on the root, prints its commands with no --part.
-func TestPrintedCommands_WithNoPartArg_CarryNone(t *testing.T) {
+// A run found from where it ran, or on the root, prints its commands with no --releasable.
+func TestPrintedCommands_WithNoReleasableArg_CarryNone(t *testing.T) {
 	t.Parallel()
 
-	for _, opts := range []ReleaseOptions{{}, {Part: "."}} {
+	for _, opts := range []ReleaseOptions{{}, {Releasable: "."}} {
 		release := releaseRerun(opts, argRoot)
 		saved := savedFailure(t)
 		for name, command := range map[string]string{
 			"the release again":         release.command,
-			"the publish heal":          publishHeal(t, partArg(opts.Part, argRoot)),
+			"the publish heal":          publishHeal(t, releasableArg(opts.Releasable, argRoot)),
 			"the fallback's regenerate": fallbackWarning(t, release, saved),
-			"a regenerate heal":         healCommand(partArg(opts.Part, argRoot)),
+			"a regenerate heal":         healCommand(releasableArg(opts.Releasable, argRoot)),
 		} {
-			if strings.Contains(command, "--part") {
-				t.Errorf("%s with --part %q: %q, want no --part", name, opts.Part, command)
+			if strings.Contains(command, "--releasable") {
+				t.Errorf("%s with --releasable %q: %q, want no --releasable", name, opts.Releasable, command)
 			}
 		}
 	}
@@ -144,7 +145,7 @@ func publishHeal(t *testing.T, arg string) string {
 
 // healCommand is the regenerate heal's command, its notes unsaved.
 func healCommand(arg string) string {
-	_, with := healMove(ReleaseDeps{}, argPart, "apps/v1/v0.3.6", "notes\n", "GitHub release", arg)
+	_, with := healMove(ReleaseDeps{}, argReleasable, "apps/v1/v0.3.6", "notes\n", "GitHub release", arg)
 	return with
 }
 

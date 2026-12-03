@@ -26,7 +26,7 @@ func (e Exclusion) exclude() string {
 }
 
 // Scope is what the clean-tree check, the autostash and the pre_tag artifacts commit
-// cover: the part's folder Dir, relative to the repo root and slash-separated, or the
+// cover: the releasable's folder Dir, relative to the repo root and slash-separated, or the
 // whole repo where Dir is empty, less KeepOut, the notes file.
 type Scope struct {
 	Dir     string
@@ -35,7 +35,7 @@ type Scope struct {
 
 // Pathspec returns the trailing `-- <pathspec>...` arguments that cover s, each
 // root-anchored and literal. For the whole repo they are KeepOut's alone, so the
-// command runs exactly as it does with no folder; for a part, the folder comes first,
+// command runs exactly as it does with no folder; for a releasable, the folder comes first,
 // then KeepOut's exclusion where there is one.
 func (s Scope) Pathspec() []string {
 	if s.Dir == "" {
@@ -45,8 +45,8 @@ func (s Scope) Pathspec() []string {
 }
 
 // Outside returns the trailing `-- <pathspec>...` arguments that cover the repo outside
-// a part's folder, less KeepOut: exclusions alone, which git applies to the whole repo.
-// The whole repo has no outside: nil.
+// a releasable's folder, less KeepOut: exclusions alone, which git applies to the whole
+// repo. The whole repo has no outside: nil.
 func (s Scope) Outside() []string {
 	if s.Dir == "" {
 		return nil

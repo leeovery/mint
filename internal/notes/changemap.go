@@ -47,48 +47,48 @@ func (a *Assembler) BuildChangeMap(ctx context.Context, lastTag string, maxPromp
 // ordering and exclusion exactly. BuildChangeMap is the forward wrapper that builds
 // `{lastTag}..HEAD` and delegates here.
 //
-// A part's map reads what its diff reads (selection), and groups by paths relative to
-// its folder, so its areas and new packages are the part's own; a rename's side outside
-// the part keeps its full path.
+// A releasable's map reads what its diff reads (selection), and groups by paths relative to
+// its folder, so its areas and new packages are the releasable's own; a rename's side
+// outside the releasable keeps its full path.
 func (a *Assembler) BuildChangeMapForRange(ctx context.Context, diffRange string, maxPromptBytes int) (string, error) {
 	read, err := a.selection().read(ctx, diffRange)
 	if err != nil {
 		return "", fmt.Errorf("building change map for %s: %w", diffRange, err)
 	}
-	nameStatusRes, err := a.runner.RunInDir(ctx, a.part.Root, nil, "git", append([]string{"diff", "--name-status"}, read...)...)
+	nameStatusRes, err := a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", append([]string{"diff", "--name-status"}, read...)...)
 	if err != nil {
 		return "", fmt.Errorf("building change map name-status for %s: %w", diffRange, err)
 	}
 
-	numstatRes, err := a.runner.RunInDir(ctx, a.part.Root, nil, "git", append([]string{"diff", "--numstat"}, read...)...)
+	numstatRes, err := a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", append([]string{"diff", "--numstat"}, read...)...)
 	if err != nil {
 		return "", fmt.Errorf("building change map numstat for %s: %w", diffRange, err)
 	}
 
-	changes := a.partChanges(parseNameStatus(nameStatusRes.Stdout))
-	churn := a.partChurn(parseNumstat(numstatRes.Stdout))
+	changes := a.releasableChanges(parseNameStatus(nameStatusRes.Stdout))
+	churn := a.releasableChurn(parseNumstat(numstatRes.Stdout))
 
 	return renderChangeMap(changes, churn, maxPromptBytes), nil
 }
 
-// partChanges is changes with each path relative to a's part folder where it lies inside
-// it, each rename's sides named as rename.shown names them; for a repo released whole
-// they are as they were.
-func (a *Assembler) partChanges(changes []pathChange) []pathChange {
+// releasableChanges is changes with each path relative to a's releasable folder where it
+// lies inside it, each rename's sides named as rename.shown names them; for a repo
+// released whole they are as they were.
+func (a *Assembler) releasableChanges(changes []pathChange) []pathChange {
 	for i, c := range changes {
 		if c.Status == statusRenamed {
-			changes[i].OldPath, changes[i].ShownPath = rename{from: c.OldPath, to: c.Path}.shown(a.part)
+			changes[i].OldPath, changes[i].ShownPath = rename{from: c.OldPath, to: c.Path}.shown(a.releasable)
 		}
-		changes[i].Path = partRelative(a.part, c.Path)
+		changes[i].Path = releasableRelative(a.releasable, c.Path)
 	}
 	return changes
 }
 
-// partChurn is churn with each path relative to a's part folder where it lies inside
-// it; for a repo released whole it is as it was.
-func (a *Assembler) partChurn(churn []fileChurn) []fileChurn {
+// releasableChurn is churn with each path relative to a's releasable folder where it lies
+// inside it; for a repo released whole it is as it was.
+func (a *Assembler) releasableChurn(churn []fileChurn) []fileChurn {
 	for i, fc := range churn {
-		churn[i].Path = partRelative(a.part, fc.Path)
+		churn[i].Path = releasableRelative(a.releasable, fc.Path)
 	}
 	return churn
 }
@@ -111,7 +111,7 @@ type pathChange struct {
 	Path    string
 	OldPath string // populated for renames only; "" otherwise.
 	// ShownPath is a rename's new path as its line names it where that isn't Path: in
-	// a part, from the repo root for a rename across the part's edge.
+	// a releasable, from the repo root for a rename across the releasable's edge.
 	ShownPath string
 	Status    changeStatus
 }
@@ -202,8 +202,8 @@ func parseCount(s string) int {
 
 // numstatPath resolves the path for a numstat row, its last field: for a rename the
 // NEW path, as name-status keys a rename. Without -z git prints a rename in one field,
-// as "old => new" or, where the two share a leading or trailing part, that part outside
-// braces around what differs: "{Ferry => apps/v1/Ferry}/f1.swift",
+// as "old => new" or, where the two share a leading or trailing releasable, that
+// releasable outside braces around what differs: "{Ferry => apps/v1/Ferry}/f1.swift",
 // "{ => apps/v1}/x", "src/{a => }/b.go". A name that itself holds " => ", "{" or "}"
 // can misparse and land in a wrong area; the map is a coverage hint, so that is
 // accepted.
@@ -220,7 +220,7 @@ func numstatPath(pathFields []string) string {
 	to, rest := after[:end], after[end+1:]
 	if to == "" {
 		// "src/{a => }/b.go" is src/a/b.go moved to src/b.go: one "/" goes with the
-		// emptied part.
+		// emptied releasable.
 		rest = strings.TrimPrefix(rest, "/")
 	}
 	return before[:open] + to + rest

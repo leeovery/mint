@@ -525,7 +525,7 @@ func TestResolveInstructions_NoContextNoPrompt_ReturnsDefaultVerbatim(t *testing
 
 	// With neither knob set, the instructions are exactly the default prompt — the
 	// baseline mint ships.
-	got, err := notes.ResolveInstructions(gitrepo.Part{Root: t.TempDir()}, config.Release{})
+	got, err := notes.ResolveInstructions(gitrepo.Releasable{Root: t.TempDir()}, config.Release{})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
@@ -542,7 +542,7 @@ func TestResolveInstructions_ContextString_InjectedNotReplacing(t *testing.T) {
 	// string, injected into (not replacing) the default prompt: the context text
 	// appears AND the default rules still survive.
 	ctx := "Project is a dev-workflow toolkit; emphasise user-facing changes."
-	got, err := notes.ResolveInstructions(gitrepo.Part{Root: t.TempDir()}, config.Release{Context: ctx})
+	got, err := notes.ResolveInstructions(gitrepo.Releasable{Root: t.TempDir()}, config.Release{Context: ctx})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
@@ -565,7 +565,7 @@ func TestResolveInstructions_ContextFile_FileContentsInjected(t *testing.T) {
 	contents := "Audience: open-source maintainers. Lead with breaking changes."
 	name := writeFile(t, dir, ".mint/context.md", contents)
 
-	got, err := notes.ResolveInstructions(gitrepo.Part{Root: dir}, config.Release{Context: name})
+	got, err := notes.ResolveInstructions(gitrepo.Releasable{Root: dir}, config.Release{Context: name})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
@@ -591,7 +591,7 @@ func TestResolveInstructions_PromptFile_FullyOverridesDefault(t *testing.T) {
 	override := "Write a haiku summarising the release. Nothing else."
 	name := writeFile(t, dir, ".mint/prompt.md", override)
 
-	got, err := notes.ResolveInstructions(gitrepo.Part{Root: dir}, config.Release{Prompt: name})
+	got, err := notes.ResolveInstructions(gitrepo.Releasable{Root: dir}, config.Release{Prompt: name})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
@@ -613,7 +613,7 @@ func TestResolveInstructions_PromptOverrideStillFlowsThroughComposeWithChangeMap
 	override := "OVERRIDE_INSTRUCTIONS"
 	name := writeFile(t, dir, "prompt.txt", override)
 
-	instructions, err := notes.ResolveInstructions(gitrepo.Part{Root: dir}, config.Release{Prompt: name})
+	instructions, err := notes.ResolveInstructions(gitrepo.Releasable{Root: dir}, config.Release{Prompt: name})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
@@ -637,7 +637,7 @@ func TestResolveInstructions_PromptTakesPrecedenceOverContext(t *testing.T) {
 	override := "FULL OVERRIDE BODY"
 	promptName := writeFile(t, dir, "prompt.txt", override)
 
-	got, err := notes.ResolveInstructions(gitrepo.Part{Root: dir}, config.Release{
+	got, err := notes.ResolveInstructions(gitrepo.Releasable{Root: dir}, config.Release{
 		Prompt:  promptName,
 		Context: "this context must be ignored",
 	})
@@ -658,7 +658,7 @@ func TestResolveInstructions_PromptFileMissing_ReturnsError(t *testing.T) {
 
 	// A configured [release].prompt is an explicit operator choice; a missing file
 	// is a real error, not a silent fall-back to the default prompt.
-	_, err := notes.ResolveInstructions(gitrepo.Part{Root: t.TempDir()}, config.Release{Prompt: "does/not/exist.md"})
+	_, err := notes.ResolveInstructions(gitrepo.Releasable{Root: t.TempDir()}, config.Release{Prompt: "does/not/exist.md"})
 	if err == nil {
 		t.Fatal("ResolveInstructions returned nil error for a missing prompt file, want non-nil")
 	}

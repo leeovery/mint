@@ -23,8 +23,8 @@ func (e *userChangeError) Error() string {
 }
 
 // recordPaths are the files the record stage writes, each as a path from the repo
-// root: changelog, the part's, where kept says the changelog is kept, then the version
-// file where one is set.
+// root: changelog, the releasable's, where kept says the changelog is kept, then the
+// version file where one is set.
 func recordPaths(changelog, versionFile string, kept bool) []string {
 	var paths []string
 	if kept {
@@ -36,14 +36,14 @@ func recordPaths(changelog, versionFile string, kept bool) []string {
 	return paths
 }
 
-// versionFilePath is file, a version_file set relative to part's folder, as a path
+// versionFilePath is file, a version_file set relative to releasable's folder, as a path
 // from the repo root, cleaned as git names it (record.RepoPath); "" where none is set,
-// as the part's folder itself is no version file.
-func versionFilePath(part gitrepo.Part, file string) string {
+// as the releasable's folder itself is no version file.
+func versionFilePath(releasable gitrepo.Releasable, file string) string {
 	if file == "" {
 		return ""
 	}
-	return record.RepoPath(part.Root, part.RepoPath(file))
+	return record.RepoPath(releasable.Root, releasable.RepoPath(file))
 }
 
 // refuseUserChanges stops the run before mint writes paths, files of its own in the

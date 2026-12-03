@@ -10,42 +10,42 @@ import (
 	"mint/internal/notes"
 )
 
-// A part's [release].prompt and the file form of its [release].context are read from
+// A releasable's [release].prompt and the file form of its [release].context are read from
 // its folder; a context whose path climbs out of the folder is read as the literal
 // string, as a context naming no file always is.
 
-func TestResolveInstructions_InAPart_ReadTheFilesInItsFolder(t *testing.T) {
+func TestResolveInstructions_InAReleasable_ReadTheFilesInItsFolder(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
 	writeFile(t, root, "prompt.md", "the root's prompt")
-	writeFile(t, root, "apps/v1/prompt.md", "the part's prompt")
+	writeFile(t, root, "apps/v1/prompt.md", "the releasable's prompt")
 	writeFile(t, root, "context.md", "the root's context")
-	writeFile(t, root, "apps/v1/context.md", "the part's context")
-	part := gitrepo.Part{Root: root, Dir: "apps/v1"}
+	writeFile(t, root, "apps/v1/context.md", "the releasable's context")
+	releasable := gitrepo.Releasable{Root: root, Dir: "apps/v1"}
 
-	prompt, err := notes.ResolveInstructions(part, config.Release{Prompt: "prompt.md"})
+	prompt, err := notes.ResolveInstructions(releasable, config.Release{Prompt: "prompt.md"})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
-	if prompt != "the part's prompt" {
-		t.Errorf("prompt = %q, want the part's prompt file", prompt)
+	if prompt != "the releasable's prompt" {
+		t.Errorf("prompt = %q, want the releasable's prompt file", prompt)
 	}
 
-	withContext, err := notes.ResolveInstructions(part, config.Release{Context: "context.md"})
+	withContext, err := notes.ResolveInstructions(releasable, config.Release{Context: "context.md"})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
-	if !strings.HasPrefix(withContext, notes.DefaultPrompt) || !strings.HasSuffix(withContext, "\n\nthe part's context") {
-		t.Errorf("instructions = %q, want the default prompt with the part's context file", withContext)
+	if !strings.HasPrefix(withContext, notes.DefaultPrompt) || !strings.HasSuffix(withContext, "\n\nthe releasable's context") {
+		t.Errorf("instructions = %q, want the default prompt with the releasable's context file", withContext)
 	}
 }
 
-func TestResolveInstructions_AContextClimbingOutOfThePart_IsTheLiteralString(t *testing.T) {
+func TestResolveInstructions_AContextClimbingOutOfTheReleasable_IsTheLiteralString(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	writeFile(t, root, "apps/shared.md", "a file the part doesn't own")
+	writeFile(t, root, "apps/shared.md", "a file the releasable doesn't own")
 	writeFile(t, root, "apps/v1/.keep", "")
 
 	tests := []struct {
@@ -59,11 +59,11 @@ func TestResolveInstructions_AContextClimbingOutOfThePart_IsTheLiteralString(t *
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := notes.ResolveInstructions(gitrepo.Part{Root: root, Dir: "apps/v1"}, config.Release{Context: tt.context})
+			got, err := notes.ResolveInstructions(gitrepo.Releasable{Root: root, Dir: "apps/v1"}, config.Release{Context: tt.context})
 			if err != nil {
 				t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 			}
-			if !strings.HasSuffix(got, "\n\n"+tt.context) || strings.Contains(got, "a file the part doesn't own") {
+			if !strings.HasSuffix(got, "\n\n"+tt.context) || strings.Contains(got, "a file the releasable doesn't own") {
 				t.Errorf("instructions = %q, want %q injected as a literal string", got, tt.context)
 			}
 		})
@@ -73,14 +73,14 @@ func TestResolveInstructions_AContextClimbingOutOfThePart_IsTheLiteralString(t *
 func TestResolveInstructions_ForARepoReleasedWhole_StillReadsAClimbingContextFile(t *testing.T) {
 	t.Parallel()
 
-	// The climb rule is a part's alone: a repo released whole reads the file a
+	// The climb rule is a releasable's alone: a repo released whole reads the file a
 	// climbing context names, as it always has.
 	parent := t.TempDir()
 	writeFile(t, parent, "shared.md", "the shared context")
 	root := filepath.Join(parent, "repo")
 	writeFile(t, root, ".keep", "")
 
-	got, err := notes.ResolveInstructions(gitrepo.Part{Root: root}, config.Release{Context: "../shared.md"})
+	got, err := notes.ResolveInstructions(gitrepo.Releasable{Root: root}, config.Release{Context: "../shared.md"})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}

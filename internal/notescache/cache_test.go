@@ -92,7 +92,7 @@ func TestStore_Write_PersistsBodyAndStamp(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repo := gitrepo.Part{Root: t.TempDir()}
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	diff, version, instructions := keyInputs()
@@ -121,8 +121,8 @@ func TestStore_Write_RepoScoped(t *testing.T) {
 	cacheRoot := t.TempDir()
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
-	repoA := gitrepo.Part{Root: t.TempDir()}
-	repoB := gitrepo.Part{Root: t.TempDir()}
+	repoA := gitrepo.Releasable{Root: t.TempDir()}
+	repoB := gitrepo.Releasable{Root: t.TempDir()}
 	diff, version, instructions := keyInputs()
 	key := notescache.Key(diff, version, instructions)
 
@@ -153,7 +153,7 @@ func TestStore_Lookup_ReturnsTheEntry(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repo := gitrepo.Part{Root: t.TempDir()}
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	diff, version, instructions := keyInputs()
@@ -186,7 +186,7 @@ func TestStore_Lookup_AbsentKeyNotFound(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repo := gitrepo.Part{Root: t.TempDir()}
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	_, found, err := store.Lookup(repo, notescache.Key("never", "written", "key"))
@@ -205,7 +205,7 @@ func TestStore_Lookup_AnEntryNeverExpires(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repo := gitrepo.Part{Root: t.TempDir()}
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	diff, version, instructions := keyInputs()
@@ -237,7 +237,7 @@ func TestStore_Lookup_CorruptEntry(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repo := gitrepo.Part{Root: t.TempDir()}
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	diff, version, instructions := keyInputs()
@@ -268,7 +268,7 @@ func TestStore_Lookup_CorruptEntry(t *testing.T) {
 
 // readEntry decodes the on-disk cache entry for (repo, key) under cacheRoot,
 // failing the test if it is missing or malformed.
-func readEntry(t *testing.T, cacheRoot string, repo gitrepo.Part, key string) notescache.Entry {
+func readEntry(t *testing.T, cacheRoot string, repo gitrepo.Releasable, key string) notescache.Entry {
 	t.Helper()
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 	data, err := os.ReadFile(store.EntryPath(repo, key))
@@ -288,7 +288,7 @@ func readEntry(t *testing.T, cacheRoot string, repo gitrepo.Part, key string) no
 func TestStore_Prune(t *testing.T) {
 	t.Parallel()
 
-	repo := gitrepo.Part{Root: t.TempDir()}
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 
 	// No-op on an untouched store (the cache dir does not exist yet).
@@ -326,33 +326,33 @@ func TestStore_Prune(t *testing.T) {
 	}
 }
 
-// A part's prune keeps to its own entries: a sibling repo named for it, or another
-// part whose folder reads the same with its slash a dash, keeps every entry it wrote.
-func TestStore_Prune_APartsPruneLeavesEveryOtherPartsEntries(t *testing.T) {
+// A releasable's prune keeps to its own entries: a sibling repo named for it, or another
+// releasable whose folder reads the same with its slash a dash, keeps every entry it wrote.
+func TestStore_Prune_AReleasablesPruneLeavesEveryOtherReleasablesEntries(t *testing.T) {
 	t.Parallel()
 
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 	root := filepath.FromSlash("/code/app")
-	pruned := gitrepo.Part{Root: root, Dir: "apps/v1"}
-	others := []gitrepo.Part{
+	pruned := gitrepo.Releasable{Root: root, Dir: "apps/v1"}
+	others := []gitrepo.Releasable{
 		{Root: root},
 		{Root: root, Dir: "apps-v1"},
 		{Root: filepath.FromSlash("/code/app-apps/v1")},
 	}
-	for _, part := range append([]gitrepo.Part{pruned}, others...) {
-		if err := store.Write(part, "stale", "body", nil); err != nil {
-			t.Fatalf("Write %+v: %v", part, err)
+	for _, releasable := range append([]gitrepo.Releasable{pruned}, others...) {
+		if err := store.Write(releasable, "stale", "body", nil); err != nil {
+			t.Fatalf("Write %+v: %v", releasable, err)
 		}
 	}
 
 	store.Prune(pruned, "current")
 
 	if _, found, _ := store.Lookup(pruned, "stale"); found {
-		t.Errorf("the pruned part's stale entry stayed, want it pruned")
+		t.Errorf("the pruned releasable's stale entry stayed, want it pruned")
 	}
 	for _, other := range others {
 		if _, found, err := store.Lookup(other, "stale"); err != nil || !found {
-			t.Errorf("%+v's entry after another part's prune: found %v, err %v; want it kept", other, found, err)
+			t.Errorf("%+v's entry after another releasable's prune: found %v, err %v; want it kept", other, found, err)
 		}
 	}
 }

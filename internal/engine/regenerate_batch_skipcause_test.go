@@ -68,7 +68,7 @@ func singlePassNotLoggedInUnder(onFailure string) freshProducer {
 			}
 			return "", &ai.GenerationError{Stdout: notLoggedIn, ExitCode: 1}
 		}
-		return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(notLoggedInCall), gitrepo.Part{}, cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(notLoggedInCall), gitrepo.Releasable{}, cfg, res, sinks)
 	}
 }
 
@@ -247,7 +247,7 @@ func TestRegenerateAll_WaveFailsForGoodAtPartThree_SkipNamesThePartWithItsOutput
 	produce := func(ctx context.Context, res version.Resolution, _ engine.NotesSinks) (string, error) {
 		cfg := freshCfg()
 		cfg.MaxPromptBytes = partCapBytes
-		return engine.RegenerateFreshBody(ctx, seedFreshGit(sixPartGit()), tr, gitrepo.Part{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
+		return engine.RegenerateFreshBody(ctx, seedFreshGit(sixPartGit()), tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
 	}
 
 	if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), failingV2Batch(produce))); err != nil {
