@@ -1,5 +1,6 @@
-// Package config loads mint's optional .mint.toml from the repo root, and appends globs
-// to and drops entries from its [release] lists (EditReleaseGlobs). Config is
+// Package config loads mint's optional .mint.toml from the repo root or a part's folder
+// (LoadPart), and appends globs to and drops entries from its [release] lists
+// (EditReleaseGlobs). Config is
 // fully optional: zero config yields sensible defaults everywhere, so Load never
 // requires a file to exist.
 //
@@ -40,7 +41,7 @@ import (
 	"mint/internal/cmdline"
 )
 
-// FileName is the fixed name mint looks for at the repo root.
+// FileName is the fixed name mint looks for at the repo root and in a part's folder.
 const FileName = ".mint.toml"
 
 // Default values for the Phase 1 [release] keys. ReleaseBranch's default is the
@@ -380,14 +381,23 @@ type hooksShape struct {
 // present file overrides only the keys it specifies; absent keys keep their
 // defaults. Malformed TOML surfaces as an error.
 func Load(root string) (Config, error) {
-	path := filepath.Join(root, FileName)
+	return LoadPart(root, "")
+}
 
-	data, err := os.ReadFile(path)
+// LoadPart reads the .mint.toml of the part at dir, a slash path relative to root ("" for
+// the root itself, where it is exactly Load). A part's file is decoded as strictly as the
+// root's and its errors name the part's file; validatePart then holds it to what a part
+// may say.
+func LoadPart(root, dir string) (Config, error) {
+	name := partFileName(dir)
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), FileName))
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return defaults(), nil
+			cfg := defaults()
+			cfg.Release.TagPrefix = DefaultTagPrefix(dir)
+			return cfg, nil
 		}
-		return Config{}, fmt.Errorf("reading %s: %w", FileName, err)
+		return Config{}, fmt.Errorf("reading %s: %w", name, err)
 	}
 
 	// Pre-seed the decode target with default strings so keys absent from the file
@@ -410,26 +420,34 @@ func Load(root string) (Config, error) {
 	if err := dec.Decode(&shape); err != nil {
 		var strict *toml.StrictMissingError
 		if errors.As(err, &strict) {
-			return Config{}, translateStrict(strict)
+			return Config{}, translateStrict(name, strict)
 		}
 		var decErr *toml.DecodeError
 		if errors.As(err, &decErr) {
-			return Config{}, translateTypeError(decErr, data)
+			return Config{}, translateTypeError(name, decErr, data)
 		}
-		return Config{}, fmt.Errorf("parsing %s: %w", FileName, err)
+		return Config{}, fmt.Errorf("parsing %s: %w", name, err)
 	}
 
-	if err := validateHooks(shape.Release.Hooks); err != nil {
+	if err := validateHooks(name, shape.Release.Hooks); err != nil {
 		return Config{}, err
 	}
-	if err := validateOnNotesFailure(shape.Release.OnNotesFailure); err != nil {
+	if err := validateOnNotesFailure(name, shape.Release.OnNotesFailure); err != nil {
 		return Config{}, err
 	}
-	if err := validateAICommands(shape); err != nil {
+	if err := validateAICommands(name, shape); err != nil {
 		return Config{}, err
 	}
-	if err := validateMaxPromptBytes(shape.MaxPromptBytes); err != nil {
+	if err := validateMaxPromptBytes(name, shape.MaxPromptBytes); err != nil {
 		return Config{}, err
+	}
+	if dir != "" {
+		if err := validatePart(name, data, shape); err != nil {
+			return Config{}, err
+		}
+		if prefix, err := explicitTagPrefix(data); err == nil && prefix == nil {
+			shape.Release.TagPrefix = DefaultTagPrefix(dir)
+		}
 	}
 
 	return Config{
@@ -449,17 +467,17 @@ func Load(root string) (Config, error) {
 // (the documented contradiction) with targeted guidance to nest under
 // [release.hooks], and the removed max_diff_lines and release.fallback with what
 // replaced them.
-func translateStrict(strict *toml.StrictMissingError) error {
+func translateStrict(name string, strict *toml.StrictMissingError) error {
 	for _, de := range strict.Errors {
 		key := de.Key()
 		if len(key) == 0 {
 			continue
 		}
-		return fmt.Errorf("invalid %s: %s", FileName, unknownKeyMessage(key))
+		return fmt.Errorf("invalid %s: %s", name, unknownKeyMessage(key))
 	}
 	// Defensive: a StrictMissingError with no usable key path. Fall back to the
 	// library's own multi-line description so nothing is silently swallowed.
-	return fmt.Errorf("invalid %s: %s", FileName, strict.String())
+	return fmt.Errorf("invalid %s: %s", name, strict.String())
 }
 
 // typeErrorMessages maps a schema struct-field path (as it appears in the decoder's
@@ -505,17 +523,17 @@ var topLevelIntegerKeys = map[string]string{
 // description so nothing is silently swallowed. The map iteration order is
 // non-deterministic but safe: a single DecodeError names exactly one offending field,
 // so at most one entry can match.
-func translateTypeError(decErr *toml.DecodeError, data []byte) error {
+func translateTypeError(name string, decErr *toml.DecodeError, data []byte) error {
 	text := decErr.Error()
 	for field, msg := range typeErrorMessages {
 		if strings.Contains(text, field+" ") {
-			return fmt.Errorf("invalid %s: %s", FileName, msg)
+			return fmt.Errorf("invalid %s: %s", name, msg)
 		}
 	}
 	if field, ok := nonIntegerKey(data); ok {
-		return fmt.Errorf("invalid %s: %s", FileName, typeErrorMessages[field])
+		return fmt.Errorf("invalid %s: %s", name, typeErrorMessages[field])
 	}
-	return fmt.Errorf("invalid %s: %s", FileName, decErr.String())
+	return fmt.Errorf("invalid %s: %s", name, decErr.String())
 }
 
 // nonIntegerKey reports the typeErrorMessages field of a topLevelIntegerKeys key that
@@ -771,7 +789,7 @@ func boolOrDefault(v *bool, def bool) bool {
 // interface, so the decoder surfaces any TOML value verbatim — config rejects the
 // shapes the hooks runner cannot consume (integer, boolean, table, or an array
 // carrying a non-string element) here, naming the offending hook key.
-func validateHooks(hooks hooksShape) error {
+func validateHooks(name string, hooks hooksShape) error {
 	entries := []struct {
 		key   string
 		value HookValue
@@ -784,7 +802,7 @@ func validateHooks(hooks hooksShape) error {
 		if !isHookShape(e.value) {
 			return fmt.Errorf(
 				"invalid %s: release.hooks.%s must be a string or an array of strings",
-				FileName, e.key,
+				name, e.key,
 			)
 		}
 	}
@@ -814,7 +832,7 @@ func isHookShape(v HookValue) bool {
 // the closed set abort | fallback. An empty value is the absent/default case (resolved
 // to abort) and is accepted; this is a closed-set check on an already-correctly-typed
 // string, so the message lists the valid values.
-func validateOnNotesFailure(value string) error {
+func validateOnNotesFailure(name, value string) error {
 	if value == "" {
 		return nil
 	}
@@ -825,15 +843,15 @@ func validateOnNotesFailure(value string) error {
 	}
 	return fmt.Errorf(
 		"invalid %s: on_notes_failure must be one of: %s",
-		FileName, strings.Join(onNotesFailureValues, ", "),
+		name, strings.Join(onNotesFailureValues, ", "),
 	)
 }
 
 // validateMaxPromptBytes rejects an explicit max_prompt_bytes of zero or less: zero is
 // never "no cap". An absent key (nil) passes and resolves to the default.
-func validateMaxPromptBytes(v *int) error {
+func validateMaxPromptBytes(name string, v *int) error {
 	if v != nil && *v <= 0 {
-		return fmt.Errorf("invalid %s: max_prompt_bytes must be a positive number of bytes", FileName)
+		return fmt.Errorf("invalid %s: max_prompt_bytes must be a positive number of bytes", name)
 	}
 	return nil
 }
@@ -841,7 +859,7 @@ func validateMaxPromptBytes(v *int) error {
 // validateAICommands checks every level whatever verb is running, so a bad
 // [commit].ai_command also stops `mint release`. A blank value is skipped, not
 // rejected: AICommandFor falls it through to the next level.
-func validateAICommands(shape fileShape) error {
+func validateAICommands(name string, shape fileShape) error {
 	levels := []struct {
 		key   string
 		value *string
@@ -855,7 +873,7 @@ func validateAICommands(shape fileShape) error {
 			continue
 		}
 		if cause := aiCommandDefect(*level.value); cause != "" {
-			return fmt.Errorf("invalid %s: %s %s", FileName, level.key, cause)
+			return fmt.Errorf("invalid %s: %s %s", name, level.key, cause)
 		}
 	}
 	return nil

@@ -1,0 +1,399 @@
+package gitrepo_test
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"mint/internal/gitrepo"
+	"mint/internal/runner"
+)
+
+// writeParts lays out a repo root holding a .mint.toml, with the given body, in each of
+// the given slash folders ("" for the root).
+func writeParts(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for dir, body := range files {
+		folder := filepath.Join(root, filepath.FromSlash(dir))
+		if err := os.MkdirAll(folder, 0o755); err != nil {
+			t.Fatalf("making %s: %v", dir, err)
+		}
+		if err := os.WriteFile(filepath.Join(folder, ".mint.toml"), []byte(body), 0o644); err != nil {
+			t.Fatalf("writing %s/.mint.toml: %v", dir, err)
+		}
+	}
+	return root
+}
+
+func revParseArgs(start string) []string {
+	args := []string{"rev-parse", "--show-toplevel", "--show-prefix"}
+	if start != "" {
+		return append([]string{"-C", start}, args...)
+	}
+	return args
+}
+
+func lsFilesArgs(root string) []string {
+	return []string{"-C", root, "ls-files", "-z", "--", ":(top,glob)**/.mint.toml"}
+}
+
+func TestResolvePart(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		files   map[string]string
+		start   func(root string) string
+		prefix  string
+		tracked []string
+		want    string
+		wantErr error
+		wantMsg string
+	}{
+		{
+			name:  "a repo with no parts and no config releases whole",
+			files: map[string]string{},
+			want:  "",
+		},
+		{
+			name:    "a repo with only a root config releases whole",
+			files:   map[string]string{"": ""},
+			tracked: []string{".mint.toml"},
+			want:    "",
+		},
+		{
+			name:    "a subfolder with no config of its own walks up to the root",
+			files:   map[string]string{"": ""},
+			prefix:  "internal/engine/",
+			tracked: []string{".mint.toml"},
+			want:    "",
+		},
+		{
+			name:    "a part is found from its own folder",
+			files:   map[string]string{"apps/v1": "", "pipeline": ""},
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			want:    "apps/v1",
+		},
+		{
+			name:    "a part is found from a folder inside it",
+			files:   map[string]string{"apps/v1": "", "pipeline": ""},
+			prefix:  "apps/v1/Sources/App/",
+			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			want:    "apps/v1",
+		},
+		{
+			name:    "a relative start is handed to git as given",
+			files:   map[string]string{"apps/v1": ""},
+			start:   func(string) string { return "." },
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml"},
+			want:    "apps/v1",
+		},
+		{
+			name:    "an absolute start is handed to git as given",
+			files:   map[string]string{"apps/v1": ""},
+			start:   func(root string) string { return filepath.Join(root, "apps", "v1") },
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml"},
+			want:    "apps/v1",
+		},
+		{
+			name:    "the root refuses where the repo has parts and no root config",
+			files:   map[string]string{"apps/v1": "", "pipeline": ""},
+			tracked: []string{"pipeline/.mint.toml", "apps/v1/.mint.toml"},
+			wantErr: gitrepo.RootWithPartsError{Parts: []string{"apps/v1", "pipeline"}},
+			wantMsg: "this repo releases in parts (apps/v1, pipeline): run mint in one of them, or pass --part",
+		},
+		{
+			name:    "the root refuses where the repo has parts beside a root config",
+			files:   map[string]string{"": "", "apps/v1": "", "pipeline": ""},
+			prefix:  "docs/",
+			tracked: []string{".mint.toml", "apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			wantErr: gitrepo.RootWithPartsError{Parts: []string{"apps/v1", "pipeline"}},
+			wantMsg: "this repo releases in parts (apps/v1, pipeline): run mint in one of them, or pass --part",
+		},
+		{
+			name:    "a part with a tracked part above it refuses",
+			files:   map[string]string{"apps": "", "apps/v1": ""},
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/.mint.toml", "apps/v1/.mint.toml"},
+			wantErr: gitrepo.NestedPartError{Outer: "apps", Inner: "apps/v1"},
+			wantMsg: "part apps/v1 sits inside part apps: a part can't hold another part",
+		},
+		{
+			name:    "a part with an untracked config above it refuses",
+			files:   map[string]string{"apps": "", "apps/v1": ""},
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml"},
+			wantErr: gitrepo.NestedPartError{Outer: "apps", Inner: "apps/v1"},
+			wantMsg: "part apps/v1 sits inside part apps: a part can't hold another part",
+		},
+		{
+			name:    "a part holding a tracked part below it refuses",
+			files:   map[string]string{"apps": "", "apps/v1": ""},
+			prefix:  "apps/",
+			tracked: []string{"apps/.mint.toml", "apps/v1/.mint.toml"},
+			wantErr: gitrepo.NestedPartError{Outer: "apps", Inner: "apps/v1"},
+			wantMsg: "part apps/v1 sits inside part apps: a part can't hold another part",
+		},
+		{
+			name:    "a folder sharing a part's name prefix is not inside it",
+			files:   map[string]string{"apps": "", "apps-legacy": ""},
+			prefix:  "apps/",
+			tracked: []string{"apps-legacy/.mint.toml", "apps/.mint.toml"},
+			want:    "apps",
+		},
+		{
+			name: "two explicit tag prefixes that match refuse",
+			files: map[string]string{
+				"apps/v1":  "[release]\ntag_prefix = \"ferry-v\"\n",
+				"pipeline": "[release]\ntag_prefix = \"ferry-v\"\n",
+			},
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			wantErr: gitrepo.DuplicateTagPrefixError{Part: "apps/v1", Other: "pipeline", Prefix: "ferry-v"},
+			wantMsg: `parts apps/v1 and pipeline share the tag prefix "ferry-v": give one its own [release].tag_prefix`,
+		},
+		{
+			name: "another part's explicit prefix matching this part's default refuses",
+			files: map[string]string{
+				"apps/v1":  "",
+				"pipeline": "[release]\ntag_prefix = \"apps/v1/v\"\n",
+			},
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			wantErr: gitrepo.DuplicateTagPrefixError{Part: "apps/v1", Other: "pipeline", Prefix: "apps/v1/v"},
+			wantMsg: `parts apps/v1 and pipeline share the tag prefix "apps/v1/v": give one its own [release].tag_prefix`,
+		},
+		{
+			name: "a prefix that extends another does not collide with it",
+			files: map[string]string{
+				"apps/v1":  "[release]\ntag_prefix = \"v\"\n",
+				"pipeline": "[release]\ntag_prefix = \"vv\"\n",
+			},
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			want:    "apps/v1",
+		},
+		{
+			name: "another part's unparseable config is skipped",
+			files: map[string]string{
+				"apps/v1":  "",
+				"pipeline": "[release\ntag_prefix = \"apps/v1/v\"\n",
+			},
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			want:    "apps/v1",
+		},
+		{
+			name: "only this part's prefix is compared, never another pair",
+			files: map[string]string{
+				"apps/v1":  "",
+				"design":   "[release]\ntag_prefix = \"shared-v\"\n",
+				"pipeline": "[release]\ntag_prefix = \"shared-v\"\n",
+			},
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml", "design/.mint.toml", "pipeline/.mint.toml"},
+			want:    "apps/v1",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := writeParts(t, tc.files)
+			start := ""
+			if tc.start != nil {
+				start = tc.start(root)
+			}
+			r := runner.NewFakeRunner()
+			r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n" + tc.prefix + "\n"}})
+			listing := ""
+			for _, file := range tc.tracked {
+				listing += file + "\x00"
+			}
+			r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: listing}})
+
+			part, err := gitrepo.ResolvePart(t.Context(), r, start)
+
+			if tc.wantErr != nil {
+				if !reflect.DeepEqual(err, tc.wantErr) {
+					t.Fatalf("error = %#v, want %#v", err, tc.wantErr)
+				}
+				if err.Error() != tc.wantMsg {
+					t.Errorf("message = %q, want %q", err.Error(), tc.wantMsg)
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("ResolvePart returned unexpected error: %v", err)
+				}
+				if want := (gitrepo.Part{Root: root, Dir: tc.want}); part != want {
+					t.Errorf("part = %+v, want %+v", part, want)
+				}
+			}
+			assertArgv(t, r, revParseArgs(start), lsFilesArgs(root))
+		})
+	}
+}
+
+func TestResolvePart_TheRefusalsMatchByType(t *testing.T) {
+	t.Parallel()
+
+	root := writeParts(t, map[string]string{"apps": "", "apps/v1": ""})
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\napps/v1/\n"}})
+	r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: "apps/.mint.toml\x00apps/v1/.mint.toml\x00"}})
+
+	_, err := gitrepo.ResolvePart(t.Context(), r, "")
+
+	var nested gitrepo.NestedPartError
+	if !errors.As(fmt.Errorf("resolving the part: %w", err), &nested) || nested.Outer != "apps" || nested.Inner != "apps/v1" {
+		t.Errorf("error = %v, want a NestedPartError naming apps and apps/v1 through a wrap", err)
+	}
+}
+
+func TestResolvePart_AStartThatIsNotADirectoryRefusesBeforeGitRuns(t *testing.T) {
+	t.Parallel()
+
+	root := writeParts(t, map[string]string{"": ""})
+	tests := []struct {
+		name  string
+		start string
+	}{
+		{"a folder that does not exist", filepath.Join(root, "apps", "v9")},
+		{"a file", filepath.Join(root, ".mint.toml")},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := runner.NewFakeRunner()
+
+			_, err := gitrepo.ResolvePart(t.Context(), r, tc.start)
+
+			if want := (gitrepo.StartNotDirectoryError{Start: tc.start}); !reflect.DeepEqual(err, want) {
+				t.Fatalf("error = %#v, want %#v", err, want)
+			}
+			if want := tc.start + " is not a directory"; err.Error() != want {
+				t.Errorf("message = %q, want %q", err.Error(), want)
+			}
+			if invs := r.Invocations(); len(invs) != 0 {
+				t.Errorf("invocations = %+v, want none", invs)
+			}
+		})
+	}
+}
+
+func TestResolvePart_OutsideARepositoryIsErrNotARepository(t *testing.T) {
+	t.Parallel()
+
+	start := t.TempDir()
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{
+		Result: runner.Result{ExitCode: 128, Stderr: "fatal: not a git repository (or any of the parent directories): .git\n"},
+		Err:    errors.New("exit status 128"),
+	})
+
+	part, err := gitrepo.ResolvePart(t.Context(), r, start)
+
+	if !errors.Is(err, gitrepo.ErrNotARepository) {
+		t.Errorf("error = %v, want it to match ErrNotARepository", err)
+	}
+	if part != (gitrepo.Part{}) {
+		t.Errorf("part = %+v, want the zero Part", part)
+	}
+	assertArgv(t, r, revParseArgs(start))
+}
+
+func TestResolvePart_AFailedPartsListingFailsTheResolve(t *testing.T) {
+	t.Parallel()
+
+	root := writeParts(t, map[string]string{})
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n\n"}})
+	listErr := errors.New("exit status 128")
+	r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{ExitCode: 128}, Err: listErr})
+
+	_, err := gitrepo.ResolvePart(t.Context(), r, "")
+
+	if !errors.Is(err, listErr) || !strings.HasPrefix(err.Error(), "listing the repo's parts: ") {
+		t.Errorf("error = %v, want the listing's failure wrapped", err)
+	}
+}
+
+func assertArgv(t *testing.T, r *runner.FakeRunner, want ...[]string) {
+	t.Helper()
+	invs := r.Invocations()
+	if len(invs) != len(want) {
+		t.Fatalf("invocations = %+v, want %d", invs, len(want))
+	}
+	for i, inv := range invs {
+		if inv.Name != "git" || !slices.Equal(inv.Args, want[i]) {
+			t.Errorf("invocation %d = %s %v, want git %v", i, inv.Name, inv.Args, want[i])
+		}
+	}
+}
+
+func TestPart_Paths(t *testing.T) {
+	t.Parallel()
+
+	root := gitrepo.Part{Root: "/repo"}
+	part := gitrepo.Part{Root: "/repo", Dir: "apps/v1"}
+
+	if !root.IsRoot() || part.IsRoot() {
+		t.Errorf("IsRoot = %v, %v; want true for the root, false for a part", root.IsRoot(), part.IsRoot())
+	}
+	if got, want := root.Abs(), filepath.FromSlash("/repo"); got != want {
+		t.Errorf("root Abs = %q, want %q", got, want)
+	}
+	if got, want := part.Abs(), filepath.FromSlash("/repo/apps/v1"); got != want {
+		t.Errorf("part Abs = %q, want %q", got, want)
+	}
+	repoPaths := []struct {
+		part gitrepo.Part
+		rel  string
+		want string
+	}{
+		{root, "CHANGELOG.md", "CHANGELOG.md"},
+		{root, "./VERSION", "./VERSION"},
+		{part, "CHANGELOG.md", "apps/v1/CHANGELOG.md"},
+		{part, "Sources/App.swift", "apps/v1/Sources/App.swift"},
+	}
+	for _, tc := range repoPaths {
+		if got := tc.part.RepoPath(tc.rel); got != tc.want {
+			t.Errorf("%+v RepoPath(%q) = %q, want %q", tc.part, tc.rel, got, tc.want)
+		}
+	}
+
+	inside := []struct {
+		part     gitrepo.Part
+		repoPath string
+		wantRel  string
+		wantIn   bool
+	}{
+		{root, "pipeline/main.go", "pipeline/main.go", true},
+		{part, "apps/v1", "", true},
+		{part, "apps/v1/CHANGELOG.md", "CHANGELOG.md", true},
+		{part, "apps/v1/Sources/App.swift", "Sources/App.swift", true},
+		{part, "apps/v10/CHANGELOG.md", "", false},
+		{part, "apps", "", false},
+		{part, "CHANGELOG.md", "", false},
+	}
+	for _, tc := range inside {
+		if got := tc.part.Contains(tc.repoPath); got != tc.wantIn {
+			t.Errorf("%+v Contains(%q) = %v, want %v", tc.part, tc.repoPath, got, tc.wantIn)
+		}
+		rel, ok := tc.part.PartPath(tc.repoPath)
+		if rel != tc.wantRel || ok != tc.wantIn {
+			t.Errorf("%+v PartPath(%q) = %q, %v; want %q, %v", tc.part, tc.repoPath, rel, ok, tc.wantRel, tc.wantIn)
+		}
+	}
+}

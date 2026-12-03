@@ -1,0 +1,262 @@
+package gitrepo
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"mint/internal/config"
+	"mint/internal/runner"
+)
+
+// Part is the folder a release reads and writes: the nearest folder holding a .mint.toml
+// at or above where mint starts, or the repo root where none below it does. Root is the
+// repo root as git reports it; Dir is the part's folder relative to it, a slash path, ""
+// for the root itself.
+type Part struct {
+	Root string
+	Dir  string
+}
+
+// IsRoot reports whether the part is the whole repo.
+func (p Part) IsRoot() bool {
+	return p.Dir == ""
+}
+
+// Abs is the part's folder as an absolute path.
+func (p Part) Abs() string {
+	return filepath.Join(p.Root, filepath.FromSlash(p.Dir))
+}
+
+// RepoPath is rel, a slash path relative to the part's folder, as a path relative to the
+// repo root. At the root it is rel unchanged.
+func (p Part) RepoPath(rel string) string {
+	if p.IsRoot() {
+		return rel
+	}
+	return path.Join(p.Dir, rel)
+}
+
+// Contains reports whether repoPath, a slash path relative to the repo root, is the
+// part's folder or lies inside it.
+func (p Part) Contains(repoPath string) bool {
+	return p.IsRoot() || repoPath == p.Dir || strings.HasPrefix(repoPath, p.Dir+"/")
+}
+
+// PartPath is repoPath made relative to the part's folder, "" for the folder itself. It
+// reports false for a path outside the part.
+func (p Part) PartPath(repoPath string) (string, bool) {
+	if !p.Contains(repoPath) {
+		return "", false
+	}
+	if p.IsRoot() {
+		return repoPath, true
+	}
+	return strings.TrimPrefix(strings.TrimPrefix(repoPath, p.Dir), "/"), true
+}
+
+// partsPathspec lists every tracked .mint.toml in the repo, the root's own included.
+const partsPathspec = ":(top,glob)**/.mint.toml"
+
+// StartNotDirectoryError is a start folder that is not an existing directory.
+type StartNotDirectoryError struct {
+	Start string
+}
+
+func (e StartNotDirectoryError) Error() string {
+	return fmt.Sprintf("%s is not a directory", e.Start)
+}
+
+// RootWithPartsError is a release started at the root of a repo that releases in parts.
+// Parts holds the parts' folders, sorted.
+type RootWithPartsError struct {
+	Parts []string
+}
+
+func (e RootWithPartsError) Error() string {
+	return fmt.Sprintf(
+		"this repo releases in parts (%s): run mint in one of them, or pass --part",
+		strings.Join(e.Parts, ", "),
+	)
+}
+
+// NestedPartError is a part inside another part, either of them the one being released.
+type NestedPartError struct {
+	Outer string
+	Inner string
+}
+
+func (e NestedPartError) Error() string {
+	return fmt.Sprintf("part %s sits inside part %s: a part can't hold another part", e.Inner, e.Outer)
+}
+
+// DuplicateTagPrefixError is a part whose tag prefix another part shares, so their tags
+// would read as one release history.
+type DuplicateTagPrefixError struct {
+	Part   string
+	Other  string
+	Prefix string
+}
+
+func (e DuplicateTagPrefixError) Error() string {
+	return fmt.Sprintf(
+		"parts %s and %s share the tag prefix %q: give one its own [release].tag_prefix",
+		e.Part, e.Other, e.Prefix,
+	)
+}
+
+// ResolvePart finds the part a release runs on. start is where to begin looking: "" for
+// the working directory, or a folder relative to it or absolute. One git read gives the
+// repo root and the start folder's prefix within it, so a symlinked or case-differing
+// start can't mislead it; from that prefix it walks up on disk to the nearest folder
+// holding a .mint.toml, and with none found the part is the root.
+//
+// The repo's parts are the folders of its tracked .mint.toml files below the root. Where
+// it has any, the root never releases, a part may neither sit in nor hold another part,
+// and no other part may share this part's tag prefix: the one thing parts share is the
+// tag namespace, so that is the one read of another part's file.
+func ResolvePart(ctx context.Context, r runner.CommandRunner, start string) (Part, error) {
+	if err := checkStart(start); err != nil {
+		return Part{}, err
+	}
+	root, prefix, err := locate(ctx, r, start)
+	if err != nil {
+		return Part{}, err
+	}
+	dir := nearestConfig(root, prefix)
+	parts, err := listParts(ctx, r, root)
+	if err != nil {
+		return Part{}, err
+	}
+	if err := checkPart(root, dir, parts); err != nil {
+		return Part{}, err
+	}
+	return Part{Root: root, Dir: dir}, nil
+}
+
+// checkStart refuses a start that is not an existing directory before git runs, so the
+// message names the folder rather than relaying git's.
+func checkStart(start string) error {
+	if start == "" {
+		return nil
+	}
+	info, err := os.Stat(start)
+	if err != nil || !info.IsDir() {
+		return StartNotDirectoryError{Start: start}
+	}
+	return nil
+}
+
+// locate reads the repo root and start's prefix within it, a slash path with no trailing
+// slash, "" at the root.
+func locate(ctx context.Context, r runner.CommandRunner, start string) (string, string, error) {
+	args := []string{"rev-parse", "--show-toplevel", "--show-prefix"}
+	if start != "" {
+		args = append([]string{"-C", start}, args...)
+	}
+	res, err := r.Run(ctx, "git", args...)
+	if err != nil {
+		return "", "", fmt.Errorf("%w: %v", ErrNotARepository, err)
+	}
+	root, prefix, _ := strings.Cut(strings.TrimSuffix(res.Stdout, "\n"), "\n")
+	return root, strings.TrimSuffix(prefix, "/"), nil
+}
+
+// nearestConfig walks up from dir to the nearest folder holding a .mint.toml, the root
+// included, and is "" where none does.
+func nearestConfig(root, dir string) string {
+	for ; dir != ""; dir = parentDir(dir) {
+		if hasConfig(root, dir) {
+			return dir
+		}
+	}
+	return ""
+}
+
+func hasConfig(root, dir string) bool {
+	info, err := os.Stat(filepath.Join(root, filepath.FromSlash(dir), config.FileName))
+	return err == nil && !info.IsDir()
+}
+
+// parentDir is dir's parent folder, "" at the top.
+func parentDir(dir string) string {
+	if parent := path.Dir(dir); parent != "." {
+		return parent
+	}
+	return ""
+}
+
+// listParts is the folders of the repo's tracked .mint.toml files, the root's own left
+// out, sorted.
+func listParts(ctx context.Context, r runner.CommandRunner, root string) ([]string, error) {
+	res, err := r.Run(ctx, "git", "-C", root, "ls-files", "-z", "--", partsPathspec)
+	if err != nil {
+		return nil, fmt.Errorf("listing the repo's parts: %w", err)
+	}
+	var parts []string
+	for _, file := range strings.Split(res.Stdout, "\x00") {
+		if dir := parentDir(file); dir != "" {
+			parts = append(parts, dir)
+		}
+	}
+	sort.Strings(parts)
+	return parts, nil
+}
+
+func checkPart(root, dir string, parts []string) error {
+	if dir == "" {
+		if len(parts) > 0 {
+			return RootWithPartsError{Parts: parts}
+		}
+		return nil
+	}
+	if err := checkNesting(root, dir, parts); err != nil {
+		return err
+	}
+	return checkTagPrefix(root, dir, parts)
+}
+
+// checkNesting refuses a part with a part above it, tracked or on disk, or a tracked
+// part below it. The root's own .mint.toml is never a part above: in a repo with parts
+// it is the file mint commit reads.
+func checkNesting(root, dir string, parts []string) error {
+	part := Part{Dir: dir}
+	for _, other := range parts {
+		if other == dir {
+			continue
+		}
+		switch {
+		case (Part{Dir: other}).Contains(dir):
+			return NestedPartError{Outer: other, Inner: dir}
+		case part.Contains(other):
+			return NestedPartError{Outer: dir, Inner: other}
+		}
+	}
+	if above := nearestConfig(root, parentDir(dir)); above != "" {
+		return NestedPartError{Outer: above, Inner: dir}
+	}
+	return nil
+}
+
+// checkTagPrefix refuses a part whose tag prefix another part shares. Tags match on an
+// anchored prefix, so only identical prefixes collide; a file that can't be read for its
+// prefix is skipped, its own release being the one to fail on it.
+func checkTagPrefix(root, dir string, parts []string) error {
+	prefix, ok := config.PartTagPrefix(root, dir)
+	if !ok {
+		return nil
+	}
+	for _, other := range parts {
+		if other == dir {
+			continue
+		}
+		if theirs, ok := config.PartTagPrefix(root, other); ok && theirs == prefix {
+			return DuplicateTagPrefixError{Part: dir, Other: other, Prefix: prefix}
+		}
+	}
+	return nil
+}
