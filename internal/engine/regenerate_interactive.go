@@ -34,6 +34,7 @@ import (
 	"context"
 	"slices"
 
+	"mint/internal/cmdline"
 	"mint/internal/config"
 	"mint/internal/git"
 	"mint/internal/gitrepo"
@@ -573,7 +574,7 @@ func targetLabel(target RegenerateTarget, release string) string {
 // printed, which the reader pasting the move decides afresh. releasable is the run's
 // releasableArg.
 func regenerateMoveCommand(tag string, source RegenerateSource, target RegenerateTarget, releasable string) string {
-	return "mint release regenerate " + tag + " --source " + sourceLabel(source) + " --target " + string(targetChoice(target)) + releasable
+	return "mint release regenerate " + cmdline.Quote(tag) + " --source " + sourceLabel(source) + " --target " + string(targetChoice(target)) + releasable
 }
 
 // targetChoice is the target prompt's key, and --target's value, for target.

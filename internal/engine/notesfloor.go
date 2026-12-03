@@ -43,8 +43,9 @@ func reachesNotesFloor(failure error) bool {
 // still go out, then the moves that clear failure's cause. The fallback move shows
 // only unattended: at a terminal without -y the real run offers the choice instead of
 // stopping. again is the release run again; savedNotes is the path the failed run
-// saved its chunk notes to, or "".
-func (d ReleaseDeps) notesFloorMoves(failure error, cfg config.Config, again rerun, savedNotes, configFile string) presenter.NextMoves {
+// saved its chunk notes to, or ""; releasable is what the run releases, whose
+// .mint.toml the fallback goes in.
+func (d ReleaseDeps) notesFloorMoves(failure error, cfg config.Config, again rerun, savedNotes string, releasable gitrepo.Releasable) presenter.NextMoves {
 	moves := []presenter.NextMove{
 		notesFileMove(again, savedNotes),
 		{
@@ -54,19 +55,26 @@ func (d ReleaseDeps) notesFloorMoves(failure error, cfg config.Config, again rer
 		},
 	}
 	if !d.attended() {
-		moves = append(moves, fallbackMove(configFile))
+		moves = append(moves, fallbackMove(releasable))
 	}
 	return presenter.NextMoves{Stage: "notes", Moves: append(moves, causeMoves(failure, cfg)...)}
 }
 
-// fallbackMove sets on_notes_failure in configFile, the release's .mint.toml, to ship
-// the commit-subject list, the move before it, rather than stop: its config line ends
-// the rail's lead, where plain's sentence has it mid-way.
-func fallbackMove(configFile string) presenter.NextMove {
+// fallbackMove sets on_notes_failure in releasable's .mint.toml to ship the
+// commit-subject list, the move before it, rather than stop: its config line ends the
+// rail's lead, where plain's sentence has it mid-way. Plain's sentence names the file
+// in a releasable below the root, which never reads the root's; a repo released whole
+// keeps the sentence it has always had.
+func fallbackMove(releasable gitrepo.Releasable) presenter.NextMove {
+	file := releasable.RepoPath(config.FileName)
+	where := releaseTable
+	if !releasable.IsRoot() {
+		where += " in " + file
+	}
 	return presenter.NextMove{
-		Lead:     "Ship that list whenever the AI fails, under " + releaseTable + " in " + configFile + ":",
+		Lead:     "Ship that list whenever the AI fails, under " + releaseTable + " in " + file + ":",
 		Command:  `on_notes_failure = "fallback"`,
-		Sentence: `set on_notes_failure = "fallback" under ` + releaseTable + ` to ship the commit-subject list rather than stop`,
+		Sentence: `set on_notes_failure = "fallback" under ` + where + ` to ship the commit-subject list rather than stop`,
 	}
 }
 
@@ -126,7 +134,7 @@ func releaseRerun(opts ReleaseOptions, releasable gitrepo.Releasable) rerun {
 // move, which takes the place of the run's source: --notes-file stands in for
 // --source, and is refused beside it. releasable is the run's releasableArg.
 func regenerateRerun(tag string, target RegenerateTarget, releasable string) rerun {
-	return rerun{verb: "regenerate", command: "mint release regenerate " + tag + " --target " + string(targetChoice(target)) + releasable, releasable: releasable}
+	return rerun{verb: "regenerate", command: "mint release regenerate " + cmdline.Quote(tag) + " --target " + string(targetChoice(target)) + releasable, releasable: releasable}
 }
 
 // versionFlags are the flags that pick opts' version, each with its leading space:

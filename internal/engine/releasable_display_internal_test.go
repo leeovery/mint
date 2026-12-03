@@ -44,18 +44,37 @@ func TestUnwind_InAReleasable_NamesTheReleasablesConfigForTheAnswersItKept(t *te
 func TestNotesFloorMoves_InAReleasable_SetOnNotesFailureInTheReleasablesConfig(t *testing.T) {
 	t.Parallel()
 
-	moves := ReleaseDeps{}.notesFloorMoves(errors.New("notes failed"), config.Config{}, releaseRerun(ReleaseOptions{}, gitrepo.Releasable{Root: "/repo", Dir: "apps/v1"}), "", releasableDisplayFile)
+	for _, tc := range []struct {
+		name               string
+		releasable         gitrepo.Releasable
+		file, wantSentence string
+	}{
+		{
+			name: "a releasable", releasable: gitrepo.Releasable{Root: "/repo", Dir: "apps/v1"}, file: releasableDisplayFile,
+			wantSentence: `set on_notes_failure = "fallback" under [release] in ` + releasableDisplayFile + ` to ship the commit-subject list rather than stop`,
+		},
+		{
+			name: "a repo released whole", releasable: gitrepo.Releasable{Root: "/repo"}, file: ".mint.toml",
+			wantSentence: `set on_notes_failure = "fallback" under [release] to ship the commit-subject list rather than stop`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	want := "Ship that list whenever the AI fails, under [release] in " + releasableDisplayFile + ":"
-	for _, move := range moves.Moves {
-		if move.Command == `on_notes_failure = "fallback"` {
-			if move.Lead != want {
-				t.Errorf("fallback move lead = %q, want %q", move.Lead, want)
+			moves := ReleaseDeps{}.notesFloorMoves(errors.New("notes failed"), config.Config{}, releaseRerun(ReleaseOptions{}, tc.releasable), "", tc.releasable)
+
+			want := "Ship that list whenever the AI fails, under [release] in " + tc.file + ":"
+			for _, move := range moves.Moves {
+				if move.Command == `on_notes_failure = "fallback"` {
+					if move.Lead != want || move.Sentence != tc.wantSentence {
+						t.Errorf("fallback move = %q / %q, want %q / %q", move.Lead, move.Sentence, want, tc.wantSentence)
+					}
+					return
+				}
 			}
-			return
-		}
+			t.Errorf("no fallback move among %+v", moves.Moves)
+		})
 	}
-	t.Errorf("no fallback move among %+v", moves.Moves)
 }
 
 func TestShowSuggestions_InAReleasable_NamesTheReleasablesConfig(t *testing.T) {

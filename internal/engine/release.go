@@ -817,7 +817,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		chunkNotes.warnUnsaved(p)
 		if !offersChoice {
 			if atFloor {
-				p.NextMoves(deps.notesFloorMoves(err, cfg, releaseRerun(opts, releasable), failure.SavedNotes, answers.file()))
+				p.NextMoves(deps.notesFloorMoves(err, cfg, releaseRerun(opts, releasable), failure.SavedNotes, releasable))
 				stage.showSuggestions(releasable, cfg.Release.DiffExclude)
 			}
 			return Unwind(ctx, deps, start, made, err)

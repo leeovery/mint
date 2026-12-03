@@ -81,8 +81,8 @@ func TestPrintedCommands_InAReleasableGivenReleasable_CarryTheReleasable(t *test
 	saved := savedFailure(t)
 
 	commands := map[string]string{
-		"the notes floor's --notes-file": ReleaseDeps{}.notesFloorMoves(errors.New("failed"), config.Config{}, release, "", "apps/v1/.mint.toml").Moves[0].Command,
-		"the notes floor's --no-ai":      ReleaseDeps{}.notesFloorMoves(errors.New("failed"), config.Config{}, release, "", "apps/v1/.mint.toml").Moves[1].Command,
+		"the notes floor's --notes-file": ReleaseDeps{}.notesFloorMoves(errors.New("failed"), config.Config{}, release, "", argReleasable).Moves[0].Command,
+		"the notes floor's --no-ai":      ReleaseDeps{}.notesFloorMoves(errors.New("failed"), config.Config{}, release, "", argReleasable).Moves[1].Command,
 		"the regenerate floor's":         regenerateNotesFloorMoves(errors.New("failed"), config.Config{}, regenerate, "").Moves[0].Command,
 		"the preview again":              previewAgainMoves(release).Moves[0].Command,
 		"the publish heal":               publishHeal(t, arg),
@@ -178,5 +178,23 @@ func TestResolveNextVersion_ALoneVOnlyInAReleasable(t *testing.T) {
 	}
 	if _, _, err := resolveNextVersion(version.SemVer{}, "release-v", false, opts); err == nil {
 		t.Error("at the root under release-v, v0.4.0 was taken, want a rejection")
+	}
+}
+
+// A printed regenerate quotes its tag where the shell would read it otherwise, beside
+// the quoted --releasable; a tag of plain characters prints as it always has.
+func TestPrintedRegenerates_QuoteTheTag(t *testing.T) {
+	t.Parallel()
+
+	arg := releasableArg("apps/a&b", gitrepo.Releasable{Root: "/repo", Dir: "apps/a&b"})
+	for _, tc := range []struct{ got, want string }{
+		{got: regenerateRerun("apps/a&b/v0.3.6", RegenerateTargetRelease, arg).command, want: "mint release regenerate 'apps/a&b/v0.3.6' --target release --releasable 'apps/a&b'"},
+		{got: regenerateMoveCommand("apps/a&b/v0.3.6", RegenerateSourceTag, RegenerateTargetRelease, arg), want: "mint release regenerate 'apps/a&b/v0.3.6' --source tag --target release --releasable 'apps/a&b'"},
+		{got: regenerateRerun("v1.2.3", RegenerateTargetRelease, "").command, want: "mint release regenerate v1.2.3 --target release"},
+		{got: regenerateMoveCommand("apps/v1/v1.2.3", RegenerateSourceTag, RegenerateTargetRelease, ""), want: "mint release regenerate apps/v1/v1.2.3 --source tag --target release"},
+	} {
+		if tc.got != tc.want {
+			t.Errorf("command = %q, want %q", tc.got, tc.want)
+		}
 	}
 }
