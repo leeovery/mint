@@ -556,7 +556,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// pre-mutation "version" abort — nothing is tagged yet, so it is a plain surface
 	// with nothing to unwind. The resolved bumpKind flows to every hook env so a pinned
 	// run renders MINT_BUMP=explicit.
-	next, bumpKind, err := resolveNextVersion(current, cfg.Release.TagPrefix, opts)
+	next, bumpKind, err := resolveNextVersion(current, cfg.Release.TagPrefix, !releasable.IsRoot(), opts)
 	if err != nil {
 		return surface(p, "version", err)
 	}
@@ -1121,8 +1121,9 @@ func versionPreview(current, next version.SemVer, prefix string, bumpKind versio
 // mutually-exclusive paths:
 //
 //   - --set-version (opts.SetVersion non-empty) PINS the version: the value is parsed
-//     as strict 3-part SemVer (version.ParseSemVer, reusing the tag-grammar parser and
-//     tolerating a leading prefix like regenerate's <version>) and then gated
+//     as strict 3-part SemVer (version.ParseGiven, reusing the tag-grammar parser and
+//     tolerating a leading prefix like regenerate's <version>, and in a releasable
+//     below the root a lone leading v) and then gated
 //     STRICTLY-GREATER than current. The strictly-greater gate sits ON TOP of the
 //     free-tag preflight check: a backwards or equal jump is rejected here even when
 //     the target tag does not exist, because a lower/equal version sorts at-or-below
@@ -1133,12 +1134,12 @@ func versionPreview(current, next version.SemVer, prefix string, bumpKind versio
 //     kind is opts.Bump (patch/minor/major) unchanged.
 //
 // A returned error is a pre-mutation "version" failure for the caller to surface.
-func resolveNextVersion(current version.SemVer, prefix string, opts ReleaseOptions) (version.SemVer, version.Bump, error) {
+func resolveNextVersion(current version.SemVer, prefix string, releasable bool, opts ReleaseOptions) (version.SemVer, version.Bump, error) {
 	if opts.SetVersion == "" {
 		return version.Next(current, opts.Bump), opts.Bump, nil
 	}
 
-	pinned, err := version.ParseSemVer(opts.SetVersion, prefix)
+	pinned, err := version.ParseGiven(opts.SetVersion, prefix, releasable)
 	if err != nil {
 		return version.SemVer{}, 0, err
 	}

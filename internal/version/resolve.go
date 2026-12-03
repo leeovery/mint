@@ -55,8 +55,8 @@ func (r Resolution) DiffRange() string {
 //
 // It performs NO version computation — regenerate targets an EXISTING version, so
 // there is no bump or next-version derivation.
-func ResolveRegenerateTarget(ctx context.Context, r runner.CommandRunner, prefix, rawVersion string) (Resolution, error) {
-	target, err := ParseSemVer(rawVersion, prefix)
+func ResolveRegenerateTarget(ctx context.Context, r runner.CommandRunner, prefix, rawVersion string, releasable bool) (Resolution, error) {
+	target, err := ParseGiven(rawVersion, prefix, releasable)
 	if err != nil {
 		return Resolution{}, err
 	}

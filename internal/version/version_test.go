@@ -311,12 +311,6 @@ func TestParseSemVer_Valid(t *testing.T) {
 			want:   version.SemVer{Major: 0, Minor: 4, Patch: 0},
 		},
 		{
-			name:   "a releasable's version takes its v alone",
-			value:  "v0.4.0",
-			prefix: "apps/v1/v",
-			want:   version.SemVer{Major: 0, Minor: 4, Patch: 0},
-		},
-		{
 			name:   "a releasable's bare version",
 			value:  "0.4.0",
 			prefix: "apps/v1/v",
@@ -362,19 +356,35 @@ func TestParseSemVer_Rejects(t *testing.T) {
 	}
 }
 
-// Only a prefix ending in v takes a lone leading v: under any other the v is a stray
-// byte, and a releasable's v is taken once, never twice.
-func TestParseSemVer_ALoneVOnlyWhereThePrefixEndsInV(t *testing.T) {
+// A version the person gives takes a lone leading v only in a releasable below the
+// root whose prefix ends in v, once and never twice; at the root every prefix reads it
+// as ParseSemVer does, so a v the prefix doesn't open with is refused.
+func TestParseGiven(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct{ value, prefix string }{
+	for _, tc := range []struct {
+		value, prefix string
+		releasable    bool
+		want          string
+	}{
+		{value: "v0.4.0", prefix: "apps/v1/v", releasable: true, want: "0.4.0"},
+		{value: "apps/v1/v0.4.0", prefix: "apps/v1/v", releasable: true, want: "0.4.0"},
+		{value: "0.4.0", prefix: "apps/v1/v", releasable: true, want: "0.4.0"},
+		{value: "vv0.4.0", prefix: "apps/v1/v", releasable: true},
+		{value: "apps/v1/vv0.4.0", prefix: "apps/v1/v", releasable: true},
+		{value: "v1.2.3", prefix: "release-", releasable: true},
+		{value: "v1.2.3", prefix: "v", want: "1.2.3"},
+		{value: "v1.2.3", prefix: "release-v"},
+		{value: "v1.2.3", prefix: "pkg-name/v"},
+		{value: "v1.2.3", prefix: "dev"},
 		{value: "v1.2.3", prefix: ""},
-		{value: "v1.2.3", prefix: "release-"},
-		{value: "vv0.4.0", prefix: "apps/v1/v"},
-		{value: "apps/v1/vv0.4.0", prefix: "apps/v1/v"},
 	} {
-		if _, err := version.ParseSemVer(tc.value, tc.prefix); err == nil {
-			t.Errorf("ParseSemVer(%q, %q) returned nil error, want a rejection", tc.value, tc.prefix)
+		got, err := version.ParseGiven(tc.value, tc.prefix, tc.releasable)
+		switch {
+		case tc.want == "" && err == nil:
+			t.Errorf("ParseGiven(%q, %q, %v) = %v, want a rejection", tc.value, tc.prefix, tc.releasable, got)
+		case tc.want != "" && (err != nil || got.String("") != tc.want):
+			t.Errorf("ParseGiven(%q, %q, %v) = %v, %v, want %s", tc.value, tc.prefix, tc.releasable, got, err, tc.want)
 		}
 	}
 }

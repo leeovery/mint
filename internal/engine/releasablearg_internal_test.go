@@ -14,6 +14,7 @@ import (
 	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter/presentertest"
+	"mint/internal/version"
 )
 
 var (
@@ -164,4 +165,18 @@ func fallbackWarning(t *testing.T, again rerun, cause error) string {
 	}
 	t.Fatal("no warning")
 	return ""
+}
+
+// --set-version takes a lone leading v in a releasable below the root, and at the root
+// only where the prefix is exactly that v.
+func TestResolveNextVersion_ALoneVOnlyInAReleasable(t *testing.T) {
+	t.Parallel()
+
+	opts := ReleaseOptions{SetVersion: "v0.4.0"}
+	if next, _, err := resolveNextVersion(version.SemVer{}, "apps/v1/v", true, opts); err != nil || next.String("") != "0.4.0" {
+		t.Errorf("in a releasable = %v, %v, want 0.4.0", next, err)
+	}
+	if _, _, err := resolveNextVersion(version.SemVer{}, "release-v", false, opts); err == nil {
+		t.Error("at the root under release-v, v0.4.0 was taken, want a rejection")
+	}
 }

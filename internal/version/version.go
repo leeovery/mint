@@ -65,9 +65,7 @@ func CurrentVersion(ctx context.Context, r runner.CommandRunner, prefix string) 
 // (^{prefix}(\d+)\.(\d+)\.(\d+)$). It accepts the value with OR without the
 // configured prefix — `v2.0.0` and `2.0.0` both parse under prefix "v" — mirroring
 // regenerate's <version> normalisation, so a user who habitually types the prefix
-// is not punished; the prefix mint writes back at tag time is owned by String. A
-// prefix ending in v, as a releasable's does (`apps/v1/v`), also takes the value with a
-// leading v alone (`v2.0.0`), the version as mint names it apart from its folder. Any
+// is not punished; the prefix mint writes back at tag time is owned by String. Any
 // non-3-part shape (`2.0`, `2.0.0.1`), pre-release/build metadata (`2.0.0-rc.1`,
 // `2.0.0+b5`), or non-numeric segment (`abc`, `1.2.x`) is rejected, so explicit
 // versions obey the exact same tag-as-truth grammar as discovered tags.
@@ -77,11 +75,26 @@ func ParseSemVer(value, prefix string) (SemVer, error) {
 	// against the bare strict grammar — the same `(\d+)\.(\d+)\.(\d+)` the tag scanner
 	// uses. A non-empty prefix that is NOT present is left untouched, so a stray suffix
 	// like `v2.0.0.1` still fails the strict match below.
-	bare := regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)$`)
+	return parseUnprefixed(value, strings.TrimPrefix(value, prefix))
+}
+
+// ParseGiven parses a version the person gave (--set-version, regenerate's <version>)
+// under prefix, as ParseSemVer does. In a releasable below the repo root, whose prefix
+// is its folder and a v (`apps/v1/v`), it also takes the value with a leading v alone
+// (`v2.0.0`), the version as mint names it apart from the folder. At the root every
+// prefix reads as ParseSemVer reads it, so `v1.2.3` stays refused under `release-v`.
+func ParseGiven(value, prefix string, releasable bool) (SemVer, error) {
 	unprefixed := strings.TrimPrefix(value, prefix)
-	if unprefixed == value && strings.HasSuffix(prefix, "v") {
+	if releasable && unprefixed == value && strings.HasSuffix(prefix, "v") {
 		unprefixed = strings.TrimPrefix(value, "v")
 	}
+	return parseUnprefixed(value, unprefixed)
+}
+
+// parseUnprefixed parses unprefixed, value with its prefix taken off, by the strict
+// bare grammar, naming value where it doesn't match.
+func parseUnprefixed(value, unprefixed string) (SemVer, error) {
+	bare := regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)$`)
 	if v, ok := parseTag(bare, unprefixed); ok {
 		return v, nil
 	}

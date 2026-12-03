@@ -211,7 +211,7 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 // until then). supplied is the --notes-file body read at startup, nil without the flag.
 // The version's notes read releasable.
 func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.CommandRunner, cfg config.Config, releasable gitrepo.Releasable, releaseBranch string, req regenerateRequest, supplied *string) int {
-	res, err := version.ResolveRegenerateTarget(ctx, r, cfg.Release.TagPrefix, req.Version)
+	res, err := version.ResolveRegenerateTarget(ctx, r, cfg.Release.TagPrefix, req.Version, !releasable.IsRoot())
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
 		return exitCode(err)
