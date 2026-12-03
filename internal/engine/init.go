@@ -185,7 +185,7 @@ func warnNewReleasable(p presenter.Presenter, releasable gitrepo.Releasable, rel
 	}
 	if prefix, read := config.ReleasableTagPrefix(releasable.Root, releasable.Dir); read && !config.FormsTagName(prefix) {
 		p.Warn(presenter.Warning{Label: initStage, Message: fmt.Sprintf(
-			"the tag prefix %q can't form a git tag name: set [release].tag_prefix in %s",
+			"the tag prefix %q can't form a git tag name: set a [release].tag_prefix git can tag with in %s",
 			prefix, path.Join(releasable.Dir, config.FileName),
 		)})
 	}

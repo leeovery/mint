@@ -369,8 +369,9 @@ func checkSameRepo(ctx context.Context, r runner.CommandRunner, start, root stri
 const notARepository = "not a git repository"
 
 // locate reads the repo root and start's prefix within it, a slash path with no trailing
-// slash, "" at the root. A start git says is notARepository lies in no repository; any other refusal (dubious ownership, permission denied) keeps git's
-// error, its stderr included.
+// slash, "" at the root. A start git says is notARepository lies in no repository;
+// any other refusal (dubious ownership, permission denied) keeps git's error, its
+// stderr included.
 func locate(ctx context.Context, r runner.CommandRunner, start string) (string, string, error) {
 	args := []string{"rev-parse", "--show-toplevel", "--show-prefix"}
 	if start != "" {

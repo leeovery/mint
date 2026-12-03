@@ -195,7 +195,7 @@ func TestInit_AReleasableWhosePrefixCantFormATag_WarnsToSetOne(t *testing.T) {
 	}{
 		{
 			name: "its folder's default", dir: "my app",
-			want: []presenter.Warning{{Label: "init", Message: `the tag prefix "my app/v" can't form a git tag name: set [release].tag_prefix in my app/.mint.toml`}},
+			want: []presenter.Warning{{Label: "init", Message: `the tag prefix "my app/v" can't form a git tag name: set a [release].tag_prefix git can tag with in my app/.mint.toml`}},
 		},
 		{name: "a prefix it sets", dir: "my app", config: "[release]\ntag_prefix = \"my-app/v\"\n"},
 		{name: "a folder a tag can carry", dir: "apps/v1"},

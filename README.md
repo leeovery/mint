@@ -460,7 +460,8 @@ With the clean-tree check scoped to the releasable, a hook may build from uncomm
 Each refusal comes before mint changes anything:
 
 - **The root of a repo with releasables.** Once the repo tracks a `.mint.toml` below the root, the root never releases. Any tracked `.mint.toml` below the root counts, a test fixture's or a vendored project's included. Mint says `the repo root doesn't release on its own here: its releasables are apps/web, pipeline; run mint in one of them, or pass --releasable`.
-- **A `--releasable` folder that is no releasable.** In a repo with releasables, a `--releasable` folder with no `.mint.toml` of its own, or above it, is refused with the releasables named. So is a `--releasable` folder outside any git repo.
+- **A `--releasable` folder that is no releasable.** In a repo with releasables, a `--releasable` folder with no `.mint.toml` of its own, or above it, is refused with the releasables named.
+- **A `--releasable` folder outside any git repo.** Refused, saying the folder is not inside a git repository.
 - **A releasable inside a releasable.** A folder below a releasable can't be one, nor can a folder above one.
 - **Two releasables with one tag prefix.** Their tags would read as one release history, so give one its own `[release].tag_prefix`.
 - **A `[commit]` table in a releasable.** A commit covers the whole repo, so `mint commit` reads only the `.mint.toml` at the root.

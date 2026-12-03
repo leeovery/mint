@@ -202,7 +202,11 @@ func (s *notesStage) showSuggestions(releasable gitrepo.Releasable, releaseExclu
 		shown[i].Line = diffExcludeLine(releaseExclude, shown[i].Glob)
 	}
 	s.p.ExclusionSuggestions(presenter.ExclusionSuggestions{
-		Stage: "notes", Table: releaseTable, File: releasable.RepoPath(config.FileName), NameFile: !releasable.IsRoot(), Suggestions: shown,
+		Stage:       "notes",
+		Table:       releaseTable,
+		File:        releasable.RepoPath(config.FileName),
+		NameFile:    !releasable.IsRoot(),
+		Suggestions: shown,
 	})
 }
 
@@ -216,7 +220,8 @@ func diffExcludeLine(entries []string, glob string) string {
 // will go out is not yet known. Call it only once the stage has ended.
 func (s *notesStage) warnFallback(again rerun, version string) {
 	s.warnFallbackReleasing(func(saved string) string {
-		return "once this release is out, put them on it with " + notesFileCommand("mint release regenerate "+version+again.releasable, saved) +
+		regenerate := notesFileCommand("mint release regenerate "+version+again.releasable, saved)
+		return "once this release is out, put them on it with " + regenerate +
 			", or if the run ends before the push, release them with " + notesFileCommand(again.command, saved)
 	})
 }
