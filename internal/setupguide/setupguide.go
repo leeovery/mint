@@ -362,8 +362,8 @@ does. A dry run runs no hooks.
 The release shim: ` + "`./release`" + ` is the small executable wrapper mint init drops
 beside the .mint.toml it writes; it invokes mint release so the project keeps a
 familiar ./release entry point, passing --part with its own folder ahead of the
-arguments it is given, so it releases that folder's part from wherever it is
-run, and a --part passed to it overrides its own. mint init creates it — you do not write
+arguments it is given, so it releases that folder's part from anywhere in its
+repo, and a --part passed to it overrides its own. mint init creates it — you do not write
 it by hand — and it is then the project's: mint never reads it again, and mint
 init leaves it alone unless run with --force. A step that must ask in the user's
 terminal before mint starts, such as unlocking the keychain a pre_tag signing
@@ -410,11 +410,15 @@ Set a repo up in parts like this:
   and one whose tag prefix another part already uses (its folder's default, or
   the tag_prefix its .mint.toml already sets). When it makes the repo's first
   part it warns that the repo root no longer releases on its own: tell the user
-  that before running it.
+  that before running it. It also warns where the folder's name can't form a
+  tag, such as one with a space in it: set that part's [release].tag_prefix.
+  At the root of a repo with parts, mint init writes the .mint.toml alone, as
+  the root never releases there.
 - Every path in a part's .mint.toml is relative to the part's folder:
   version_file, [release].prompt, [release].context when it names a file, and
-  the diff_exclude and diff_keep globs. An absolute path, or one with a ..
-  segment, fails at load. A part never reads the root's .mint.toml, so a part
+  the diff_exclude and diff_keep globs. An absolute path, one with a ..
+  segment, or one written from the repo root, starting with the part's own
+  folder, fails at load. A part never reads the root's .mint.toml, so a part
   sets every key it needs itself.
 - A part tags its releases with its folder, ` + "`" + config.DefaultTagPrefix("apps/web") + "1.4.0`" + ` for
   apps/web, unless its [release].tag_prefix says otherwise. Two parts must not
@@ -528,7 +532,14 @@ generator is strictly non-clobbering (mint init skips an existing file unless
   ./release shim (step 7) or the agent file's section (step 8). Check both.
 - In a repo released in parts, each part's .mint.toml is a config of its own:
   bring each one into context the same way, and the root's too where there is
-  one.`
+  one.
+- A shim an older mint init wrote passes no --part, so moved into a part's
+  folder it releases the part mint finds from where it is run: from the repo
+  root, where most runs start, it is refused. With the user's
+  yes, either delete it and run mint init in the part's folder, which writes
+  the shim alone where the .mint.toml is already there (never --force, which
+  also overwrites that .mint.toml), or change its last line to
+  ` + "`exec mint release --part \"$(dirname \"$0\")\" \"$@\"`" + `.`
 }
 
 // agentFileSection carries the section the agent writes in the repo's CLAUDE.md

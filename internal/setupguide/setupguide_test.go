@@ -1225,10 +1225,32 @@ func TestGuide_ShimPassesItsFolderFirst(t *testing.T) {
 	body := setupguide.Guide()
 	for _, want := range []string{
 		"passing --part with its own folder ahead of the\narguments it is given",
+		"so it releases that folder's part from anywhere in its\nrepo",
 		"a --part passed to it overrides its own",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("shim paragraph does not say %q", want)
+		}
+	}
+}
+
+// The upgrade section brings an older shim moved into a part up to date with the exec
+// line mint init now writes, or by running mint init there without --force.
+func TestGuide_ExistingConfigUpgradesAnOldShimInAPart(t *testing.T) {
+	t.Parallel()
+
+	const exec = `exec mint release --part "$(dirname "$0")" "$@"`
+	if !strings.Contains(initgen.ReleaseShim(), exec) {
+		t.Fatal("the release shim's exec line has changed: reword the guide's old-shim upgrade")
+	}
+	section := setupguide.Guide()
+	for _, want := range []string{
+		"A shim an older mint init wrote passes no --part",
+		"(never --force, which\n  also overwrites that .mint.toml)",
+		"change its last line to\n  `" + exec + "`",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("upgrade section does not say %q", want)
 		}
 	}
 }

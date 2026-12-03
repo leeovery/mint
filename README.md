@@ -89,7 +89,7 @@ Run it again after you upgrade mint: the agent checks what's already set up and 
 
 ### `init`
 
-Adds mint to a repo: a minimal `.mint.toml` (an empty body under a short header that points to this README and to `mint setup`) and a `release` shim, both in the folder you run it in. At the repo root that sets up the repo; in a folder below it, a [part](#releasing-part-of-a-monorepo) released on its own. `./release` runs `mint release` with `--part` naming its own folder, then whatever arguments you give it, and says how to install mint where it's missing. Run it inside a git repo. Existing files are left alone unless you pass `--force`.
+Adds mint to a repo: a minimal `.mint.toml` (an empty body under a short header that points to this README and to `mint setup`) and a `release` shim, both in the folder you run it in. At the repo root that sets up the repo, or, in a repo released in parts, only the `.mint.toml` that `mint commit` reads, as the root never releases there; in a folder below it, a [part](#releasing-part-of-a-monorepo) released on its own. `./release` runs `mint release` with `--part` naming its own folder, then whatever arguments you give it, and says how to install mint where it's missing. Run it inside a git repo. Existing files are left alone unless you pass `--force`.
 
 <img src="art/init.webp" alt="mint init creating .mint.toml and the release shim" width="840">
 
@@ -184,7 +184,7 @@ mint release regenerate --all [options]
 | `changelog` | rewrites the version's `CHANGELOG.md` entry, keeping its original release date, then commits (`docs(changelog): regenerate notes for v1.4.0`) and pushes it |
 | `both` | the changelog first, then the GitHub release; not atomic |
 
-The `tag` and `release` sources make a fast way to backfill a `CHANGELOG.md` from tags or releases you already have. A tag's annotation body is the message below its subject line, so a one-line tag message counts as no body. `--source release` needs a GitHub remote. The version can be given with or without the tag prefix (`1.4.0` or `v1.4.0`).
+The `tag` and `release` sources make a fast way to backfill a `CHANGELOG.md` from tags or releases you already have. A tag's annotation body is the message below its subject line, so a one-line tag message counts as no body. `--source release` needs a GitHub remote. The version can be given with or without the tag prefix (`1.4.0` or `v1.4.0`); in a part, whose prefix is its folder and `v`, `v1.4.0` works too, as does `apps/web/v1.4.0`.
 
 Without `--source` or `--target`, an attended run asks for them (`Source?`, then `Target?`): type the answer and press Enter, or press Enter alone for `fresh` and `release`. Under `-y` a `--target` is required, since mint never guesses which live surface to rewrite unattended. An attended run shows the notes at the review gate before writing: `y`, `n`, `e` and `r` for fresh notes, `y` and `n` for a tag or release body, `y`, `n` and `e` for a `--notes-file` body. An edit changes what's written, never the file itself.
 
@@ -382,9 +382,9 @@ P may sit in the repo, untracked or a tracked file with uncommitted edits. Mint 
 
 <img src="art/dry-run.webp" alt="mint release -m --dry-run: the hooks left hollow, the exclusion question and the notes review previewed without asking, the notes written in 5 parts, ending at v1.4.0 dry run, nothing changed" width="840">
 
-A dry run always has the AI write fresh notes, so running one again over the same code gives a new draw. The notes the AI writes are cached outside the repo, keyed on the diff, the version and the prompt, the latest replacing any before them. They never expire: they match only while none of the three has changed, and mint keeps one entry per repo. A real run after it reuses them where its diff, version and prompt match: it asks `Cached notes found for this diff — use them?` (`y` uses them, `r` writes new ones; `-y` uses them) instead of calling the AI for the notes again. A real run that stops before the push leaves its notes cached the same way. Since a dry run skips the hooks, a `pre_tag` that changes files, or an Exclude you answer in the real run, changes the diff, and the real run writes fresh notes.
+A dry run always has the AI write fresh notes, so running one again over the same code gives a new draw. The notes the AI writes are cached outside the repo, keyed on the diff, the version and the prompt, the latest replacing any before them. They never expire: they match only while none of the three has changed, and mint keeps one entry per part (a repo released whole is one part). A real run after it reuses them where its diff, version and prompt match: it asks `Cached notes found for this diff — use them?` (`y` uses them, `r` writes new ones; `-y` uses them) instead of calling the AI for the notes again. A real run that stops before the push leaves its notes cached the same way. Since a dry run skips the hooks, a `pre_tag` that changes files, or an Exclude you answer in the real run, changes the diff, and the real run writes fresh notes.
 
-`--from-preview` releases exactly the notes the last dry run showed, or refuses. Each dry run records the notes it shows as the repo's preview, whoever wrote them: the AI, the commit-subject list, `Initial release.` or the maintenance line. A dry run clears the last preview once it has found the repo, so where the clear succeeds one that shows a `--notes-file` body, or stops after that before showing notes, leaves none, and a real run never records one. Where mint has no cache directory, a dry run warns that it can't keep a preview, and `--from-preview` refuses saying so. Once the version is known, before mint asks anything or runs any hook, `--from-preview` checks the preview against the repo as it stands: the version, then what the notes came from, which is the diff, the notes prompt and context for the AI's notes, and the commit subjects for the list. A match ships the preview's notes with no AI call and no exclusion check, even where `pre_tag` goes on to change the diff, since the notes were approved for the code, not the build. Where there's no preview, or the version, the code or what the notes leave out of it (`diff_exclude`, the version file, an Exclude answer), the notes prompt or context, or the commits have changed since it, the run stops before changing anything, says which, and exits `1`: preview again with the same flags and `--dry-run`. An attended run still shows the notes at the review gate (`y`, `n`, `e`), and never asks about cached notes; `-y` accepts them.
+`--from-preview` releases exactly the notes the last dry run showed, or refuses. Each dry run records the notes it shows as the part's preview, whoever wrote them: the AI, the commit-subject list, `Initial release.` or the maintenance line. A dry run clears the last preview once the part is located, so where the clear succeeds one that shows a `--notes-file` body, or stops after that before showing notes, leaves none, and a real run never records one. Where mint has no cache directory, a dry run warns that it can't keep a preview, and `--from-preview` refuses saying so. Once the version is known, before mint asks anything or runs any hook, `--from-preview` checks the preview against the repo as it stands: the version, then what the notes came from, which is the diff, the notes prompt and context for the AI's notes, and the commit subjects for the list. A match ships the preview's notes with no AI call and no exclusion check, even where `pre_tag` goes on to change the diff, since the notes were approved for the code, not the build. Where there's no preview, or the version, the code or what the notes leave out of it (`diff_exclude`, the version file, an Exclude answer), the notes prompt or context, or the commits have changed since it, the run stops before changing anything, says which, and exits `1`: preview again with the same flags and `--dry-run`. An attended run still shows the notes at the review gate (`y`, `n`, `e`), and never asks about cached notes; `-y` accepts them.
 
 ### Regenerating every version
 
@@ -420,7 +420,7 @@ mint release -m --part apps/web
 
 Mint starts in the folder you run it from, or the one `--part DIR` names, relative to where you run it. From there it walks up to the nearest folder holding a `.mint.toml`, stopping below the repo root. That folder is the part. With no `.mint.toml` below the root, mint releases the whole repo.
 
-The `release` shim in a part passes `--part` with the folder it sits in, ahead of your arguments. So the shim releases that part from wherever you run it. A `--part` you give the shim comes after its own, and wins. A relative `--notes-file` still resolves against the folder you ran it from. `--part` works the same on `mint release regenerate`. A shim from an older `mint init` has no `--part`, so it releases the part you run it from.
+The `release` shim in a part passes `--part` with the folder it sits in, ahead of your arguments. So the shim releases that part from anywhere in its repo. A `--part` you give the shim comes after its own, and wins. A relative `--notes-file` still resolves against the folder you ran it from. `--part` works the same on `mint release regenerate`. A shim from an older `mint init` has no `--part`, so it releases the part you run it from (see [Upgrading](#upgrading)). The commands mint prints for a run given `--part`, such as a rerun or a regenerate, carry the same `--part`, so they work pasted where you ran it.
 
 A run on a part shows the folder in the header, such as `~/Code/repo/apps/web`.
 
@@ -434,13 +434,13 @@ Every path in a part's `.mint.toml` is relative to the part's folder:
 - `[release].prompt`, and `[release].context` when it names a file in the part;
 - the shared and `[release]` `diff_exclude` and `diff_keep` globs.
 
-An absolute path, or one with a `..` segment, fails at load. A part never reads the `.mint.toml` at the root. The exclusion check records its answers in the part's own file.
+An absolute path, one with a `..` segment, or one written from the repo root fails at load. A path from the root starts with the part's own folder, such as `apps/web/VERSION` in `apps/web`, and the error names the form to write, `VERSION`. A `[release].context` is checked only where it names a file: one that climbs out of the part, or names no file, is read as its literal text, not refused. A part never reads the `.mint.toml` at the root. The exclusion check records its answers in the part's own file.
 
 ### The notes read only the part
 
-The notes diff covers the part's folder and nothing else. It follows files moved into or out of the folder, so they read as moves. Say an app moved into `apps/web/` just before a release. The notes read the renames, not the whole app added. The commit-subject list holds only commits that touched the folder. The diff leaves out the `CHANGELOG.md` and `.mint.toml` in the folder, even if one was moved in from the root.
+The notes diff covers the part's folder and nothing else. It follows files moved into or out of the folder, so they read as moves. Say an app moved into `apps/web/` just before a release. The notes read the renames, not the whole app added. The commit-subject list holds the commits that touched the folder, and those that touched a file at its path outside the folder before it moved in, or after it moved out. The diff leaves out the `CHANGELOG.md` and `.mint.toml` in the folder, even if one was moved in from the root.
 
-A `fresh` regenerate refuses a version tagged before the folder existed, since a diff of the folder can't read it. It names each such version and says to use the `tag` or `release` source. Under `--all` it refuses the whole run before writing anything.
+A `fresh` regenerate refuses a version tagged before the folder existed, since a diff of the folder can't read it. It names each such version and says to use the `tag` or `release` source. Under `--all` it refuses the whole run before writing anything. The part's oldest version is never refused: as its first release it gets `Initial release.` and reads no diff.
 
 ### A part's release stays in its folder
 
@@ -459,7 +459,8 @@ With the clean-tree check scoped to the part, a hook may build from uncommitted 
 
 Each refusal comes before mint changes anything:
 
-- **The root of a repo with parts.** Once the repo tracks a `.mint.toml` below the root, the root never releases. Mint says `this repo releases in parts (apps/web, pipeline): run mint in one of them, or pass --part`.
+- **The root of a repo with parts.** Once the repo tracks a `.mint.toml` below the root, the root never releases. Any tracked `.mint.toml` below the root counts, a test fixture's or a vendored project's included. Mint says `this repo releases in parts (apps/web, pipeline): run mint in one of them, or pass --part`.
+- **A `--part` folder that is no part.** In a repo with parts, a `--part` folder with no `.mint.toml` of its own, or above it, is refused with the parts named. So is a `--part` folder outside any git repo.
 - **A part inside a part.** A folder below a part can't be one, nor can a folder above one.
 - **Two parts with one tag prefix.** Their tags would read as one release history, so give one its own `[release].tag_prefix`.
 - **A `[commit]` table in a part.** A commit covers the whole repo, so `mint commit` reads only the `.mint.toml` at the root.
@@ -470,7 +471,7 @@ Each refusal comes before mint changes anything:
 - sits inside a part, or holds one;
 - would tag with a prefix another part already uses: the folder's default, or the `tag_prefix` its `.mint.toml` already sets.
 
-With `--force` it writes the template, which sets no `tag_prefix`, so it checks the folder's default. When init makes the repo's first part, it warns `apps/web is now a part: the repo root no longer releases on its own`.
+With `--force` it writes the template, which sets no `tag_prefix`, so it checks the folder's default. When init makes the repo's first part, it warns `apps/web is now a part: the repo root no longer releases on its own`. It also warns where the part's tag prefix can't form a git tag, naming the `.mint.toml` to set `[release].tag_prefix` in. At the root of a repo with parts, init writes the `.mint.toml` alone and skips the `release` shim, which could only be refused.
 
 ## Configuration
 
@@ -560,6 +561,11 @@ Two keys have gone, and naming either fails at load with a message saying what r
 
 - `max_diff_lines` is replaced by `max_prompt_bytes`, a per-call size cap in bytes.
 - `[release].fallback` is gone: every non-AI body is now the commit-subject list. Hand-written notes go in with `--notes-file`.
+
+A `release` shim from an older `mint init` passes no `--part`. Moved into a [part](#releasing-part-of-a-monorepo)'s folder, it releases the part mint finds from where you run it, so from the repo root it's refused. Bring it up to date one of two ways:
+
+- Delete it and run `mint init` in the part's folder, which writes the shim and leaves the `.mint.toml` there alone. Don't pass `--force`: it overwrites that `.mint.toml` too.
+- Change its last line to `exec mint release --part "$(dirname "$0")" "$@"`.
 
 ## The AI Transport
 
