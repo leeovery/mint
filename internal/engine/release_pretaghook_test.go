@@ -27,6 +27,7 @@ func pretagArtifactSubject(tag string) string {
 // add/commit, tag, and push follow. The caller seeds `sh` (the hook) and `gh`.
 func seedPreTagDirty(f *runner.FakeRunner, root, releaseBranch, tag string) {
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD
@@ -59,6 +60,7 @@ func seedPreTagDirty(f *runner.FakeRunner, root, releaseBranch, tag string) {
 // the bookkeeping add/commit, tag, and push. The caller seeds `sh` and `gh`.
 func seedPreTagClean(f *runner.FakeRunner, root, releaseBranch, tag string) {
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD

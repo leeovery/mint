@@ -24,6 +24,7 @@ import (
 // rejection (malformed / equal / less) reaches before aborting, so nothing past the
 // tag list is seeded.
 func seedVersionReadGates(f *runner.FakeRunner, root, releaseBranch, tagList string) {
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD
@@ -150,6 +151,7 @@ func TestRelease_SetVersion_GreaterThanLatest_BecomesNext(t *testing.T) {
 	f := runner.NewFakeRunner()
 	// Read gates: a prior tag v1.2.3 exists; the explicit target v2.0.0 is free.
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -203,6 +205,7 @@ func TestRelease_SetVersion_FirstRelease_Accepted(t *testing.T) {
 	f := runner.NewFakeRunner()
 	// No tags: latest resolves to 0.0.0; the explicit target v1.0.0 is free.
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -252,6 +255,7 @@ func TestRelease_SetVersion_InjectsMintBumpExplicit(t *testing.T) {
 
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

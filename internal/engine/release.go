@@ -495,7 +495,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	p := deps.Presenter
 
 	// An unusable --notes-file is refused before any command runs, so ahead of the
-	// root, and of the preview's clear, which needs it: that dry run would have kept no
+	// part, and of the preview's clear, which needs it: that dry run would have kept no
 	// preview, and the one before it stands.
 	notesPath := notesFilePath(opts.WorkDir, opts.NotesFile)
 	supplied, err := ReadNotesFile(p, notesPath, opts.NotesFileSet)
@@ -503,13 +503,14 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		return err
 	}
 
-	// Stage 1 — resolve root, load config, resolve branch, compute the tag.
-	root, err := gitrepo.ResolveRoot(ctx, deps.Runner)
+	// Stage 1 — resolve the part, load its config, resolve branch, compute the tag. A
+	// part refused leaves the last preview standing, as no release runs from it either.
+	part, err := gitrepo.ResolvePart(ctx, deps.Runner, "")
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
-	part := gitrepo.Part{Root: root}
-	// A dry run clears the last preview as soon as it has the root, all the clear
+	root := part.Root
+	// A dry run clears the last preview as soon as the part resolves, all the clear
 	// needs, so where the clear succeeds one that fails at any later step leaves none.
 	keeper := startPreview(deps, root, opts.DryRun, supplied != nil)
 	deps.times.load(root)
@@ -519,7 +520,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		return surface(p, "preflight", err)
 	}
 
-	cfg, err := config.Load(root)
+	cfg, err := config.LoadPart(part.Root, part.Dir)
 	if err != nil {
 		return surface(p, "config", err)
 	}

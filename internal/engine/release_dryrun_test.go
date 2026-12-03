@@ -36,6 +36,7 @@ import (
 // mutation-free without the gate ever running). Every other caller passes false so the
 // probe is seeded in its normal slot, keeping ONE definition of the read-gate order.
 func seedDryRunFirstRelease(f *runner.FakeRunner, root, releaseBranch, tag string, skipCleanTree bool) {
+	seedNoParts(f, root)
 	seq := []runner.ScriptedCall{
 		ScriptedOut(root),                      // rev-parse --show-toplevel
 		ScriptedOut("origin/" + releaseBranch), // symbolic-ref --short origin/HEAD
@@ -222,6 +223,7 @@ func TestRelease_DryRun_PublishDisabled_NoPublishStep(t *testing.T) {
 	// publish=false skips provider detection entirely, so no `remote get-url origin`:
 	// seeded all the same, so it is assertNoProviderRead that catches one.
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -327,6 +329,7 @@ func TestRelease_DryRun_NonAutostash_DirtyTreeStillAborts(t *testing.T) {
 	f := runner.NewFakeRunner()
 	// Resolve + fetch succeed; the clean-tree gate runs (not bypassed without --autostash)
 	// and fails on the dirty porcelain.
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

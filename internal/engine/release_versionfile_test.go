@@ -19,6 +19,7 @@ import (
 // bookkeeping commit. The caller seeds `gh`.
 func seedVersionFileFold(f *runner.FakeRunner, root, releaseBranch, tag, versionFile string) {
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD
@@ -179,6 +180,7 @@ func TestRelease_VersionFile_NothingNetChanged_NoCommit(t *testing.T) {
 	// No staging and no bookkeeping commit: the spine jumps from the startingHEAD
 	// capture straight to the tag + push.
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

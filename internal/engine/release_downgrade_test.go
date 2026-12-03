@@ -29,6 +29,7 @@ const downgradeWarnLabel = "publish skipped"
 // because a downgrade must never reach gh.
 func seedDowngradeGit(f *runner.FakeRunner, root, releaseBranch, tag, remoteURL string) {
 	seedRemote(f, ScriptedOut(remoteURL))
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD
@@ -244,6 +245,7 @@ func TestRelease_Downgrade_NoRemote(t *testing.T) {
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
 	seedRemote(f, ScriptedNonZero()) // remote get-url origin: no origin remote, an empty URL
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -289,6 +291,7 @@ func TestRelease_PublishFalse_SilentTagPush(t *testing.T) {
 	writeConfig(t, root, "[release]\npublish = false\n")
 
 	f := runner.NewFakeRunner()
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

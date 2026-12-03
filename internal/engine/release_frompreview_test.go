@@ -148,6 +148,7 @@ func (repo previewRepo) recorded(t *testing.T) (notescache.Preview, bool) {
 func seedBinding(f *runner.FakeRunner, root, tags string, bind ...runner.ScriptedCall) {
 	seedTrees(f, priorTagTree...)
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -700,7 +701,10 @@ func TestRelease_FromPreview_ADryRunShowingNoNotesOfMintsClearsThePreview(t *tes
 			opts:   func(*testing.T) engine.ReleaseOptions { return priorTagNormalAIOptions() },
 			fails:  true,
 			seed: func(root string) func(*runner.FakeRunner) {
-				return func(f *runner.FakeRunner) { f.SeedSequence("git", ScriptedOut(root)) } // rev-parse --show-toplevel
+				return func(f *runner.FakeRunner) {
+					seedNoParts(f, root)
+					f.SeedSequence("git", ScriptedOut(root)) // rev-parse --show-toplevel
+				}
 			},
 		},
 		{
@@ -718,6 +722,7 @@ func TestRelease_FromPreview_ADryRunShowingNoNotesOfMintsClearsThePreview(t *tes
 			fails: true,
 			seed: func(root string) func(*runner.FakeRunner) {
 				return func(f *runner.FakeRunner) {
+					seedNoParts(f, root)
 					f.SeedSequence("git",
 						ScriptedOut(root),          // rev-parse --show-toplevel
 						ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

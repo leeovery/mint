@@ -339,8 +339,10 @@ func (r restoringRun) releaseTo(t *testing.T, p presenter.Presenter) (*runner.Fa
 	f := runner.NewFakeRunner()
 	seedProvider(f)
 	if r.repo.notes != "" {
+		seedNoParts(f, root)
 		f.SeedSequence("git", firstReleaseGates(root, "", r.stash...)...)
 	} else {
+		seedNoParts(f, root)
 		f.SeedSequence("git", bareFirstReleaseGates(root, r.stash...)...)
 	}
 	f.SeedSequence("git", scripted(r.tail())...)
@@ -658,6 +660,7 @@ func TestRelease_AFailureWithNothingWrittenOrStaged_IssuesNoResetAndNoUnwound(t 
 			}
 			f := runner.NewFakeRunner()
 			seedProvider(f)
+			seedNoParts(f, root)
 			f.SeedSequence("git", bareFirstReleaseGates(root)...)
 			f.SeedSequence("git", tt.git...)
 			f.SeedSequence("sh", tt.hook)

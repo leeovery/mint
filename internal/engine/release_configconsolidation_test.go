@@ -15,6 +15,7 @@ package engine_test
 // level in internal/config; it is deliberately NOT re-asserted here.
 
 import (
+	"slices"
 	"testing"
 
 	"mint/internal/engine"
@@ -166,6 +167,7 @@ func TestRelease_BadConfig_AbortsBeforePipelineWork(t *testing.T) {
 			// deliberately UNSEEDED: if the run reached any of them the FakeRunner would still
 			// record the invocation, which the assertions below catch.
 			f.Seed("git", runner.Result{Stdout: root}, nil)
+			seedNoParts(f, root)
 			rec := &presentertest.RecordingPresenter{}
 
 			err := engine.Release(t.Context(), newDeps(rec, f), patchOptions())
@@ -176,8 +178,8 @@ func TestRelease_BadConfig_AbortsBeforePipelineWork(t *testing.T) {
 			// The ONLY git call the run made was the pre-config root resolution. No pipeline
 			// stage (version / preflight / notes) was reached.
 			gitCmds := gitInvocations(f)
-			if len(gitCmds) != 1 || gitCmds[0] != "git rev-parse --show-toplevel" {
-				t.Fatalf("git timeline = %v, want only the pre-config `git rev-parse --show-toplevel` (config error must abort before pipeline work)", gitCmds)
+			if want := rootReadLines(root); !slices.Equal(gitCmds, want) {
+				t.Fatalf("git timeline = %v, want only the pre-config root reads %v (config error must abort before pipeline work)", gitCmds, want)
 			}
 
 			// Explicitly assert the version, preflight, and notes stages were NOT reached.

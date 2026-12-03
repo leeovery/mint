@@ -60,6 +60,7 @@ const startHead = "4f9c2e1a0b7d3c5e6f8091a2b3c4d5e6f7a8b9c0\nmain\n"
 // seedReadGates scripts git up to the pre-gate HEAD capture of a release from v1.2.3
 // on main, with release_branch unset so the branch is read from origin/HEAD.
 func (run *releaseSeamRun) seedReadGates() {
+	seedNoParts(run.f, run.root)
 	run.f.SeedSequence("git",
 		gitOut(run.root),      // rev-parse --show-toplevel
 		gitOut("origin/main"), // symbolic-ref --short refs/remotes/origin/HEAD

@@ -24,9 +24,22 @@ func gitOut(stdout string) runner.ScriptedCall {
 	return runner.ScriptedCall{Result: runner.Result{Stdout: stdout}}
 }
 
+// seedNoParts answers the read of root's tracked .mint.toml files that part resolution
+// makes after the root read, with none: the repo is released whole. It moves no
+// sequence along, so a sequence scripted from the root read on stays in step.
+func seedNoParts(f *runner.FakeRunner, root string) {
+	f.SeedCall("git", partsRead(root), gitOut(""))
+}
+
+// partsRead is the argv of part resolution's read of root's tracked .mint.toml files.
+func partsRead(root string) []string {
+	return []string{"-C", root, "ls-files", "-z", "--", ":(top,glob)**/.mint.toml"}
+}
+
 // seedRegenStartup expects root to hold no .mint.toml: with release_branch unset,
 // the release branch is read from origin/HEAD.
 func seedRegenStartup(f *runner.FakeRunner, root string, remote runner.ScriptedCall) {
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		gitOut(root+"\n"),          // rev-parse --show-toplevel
 		gitOut("origin/main\n"),    // symbolic-ref --short refs/remotes/origin/HEAD

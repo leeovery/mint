@@ -234,6 +234,7 @@ func runDryRunNormalAIWithSha(t *testing.T, root, cacheBase, diff, aiBody, headS
 	t.Helper()
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                     // rev-parse --show-toplevel
 		ScriptedOut("origin/main"),            // symbolic-ref --short origin/HEAD

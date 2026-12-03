@@ -78,6 +78,7 @@ func TestRelease_Autostash_StashesBeforeGate_DirtyTreePasses(t *testing.T) {
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -234,6 +235,7 @@ func TestRelease_Autostash_NoWIP_IsNoOp(t *testing.T) {
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -281,6 +283,7 @@ func TestRelease_NoAutostash_DirtyTreeStillAborts(t *testing.T) {
 
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -424,6 +427,7 @@ func TestRelease_Autostash_APanicMidRunStillPopsTheStash(t *testing.T) {
 	writeConfig(t, root, preTagHookConfig)
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -467,6 +471,7 @@ func TestRelease_Autostash_APanicMidRunStillPopsTheStash(t *testing.T) {
 // through the atomic push. The caller seeds the trailing stash pop and gh calls.
 func seedAutostashHappyGit(f *runner.FakeRunner, root, releaseBranch, tag string) {
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD
@@ -496,6 +501,7 @@ func seedAutostashHappyGit(f *runner.FakeRunner, root, releaseBranch, tag string
 // and whatever the unwind + pop need next.
 func seedAutostashThroughTag(f *runner.FakeRunner, root, releaseBranch, tag string) {
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD

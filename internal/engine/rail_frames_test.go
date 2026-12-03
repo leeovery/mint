@@ -158,6 +158,7 @@ func newRailWorldReading(t *testing.T, cols, rows int, config string, in io.Read
 // at v1.2.3 on main, every preflight gate passing, its work stashed first under
 // --autostash.
 func (w *railWorld) readGates(stash bool) {
+	seedNoParts(w.f, w.root)
 	w.f.SeedSequence("git",
 		ScriptedOut(w.root),        // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

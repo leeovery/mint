@@ -70,6 +70,7 @@ func seedTrees(f *runner.FakeRunner, paths ...string) {
 func seedPriorTagReadGates(f *runner.FakeRunner, root, releaseBranch string) {
 	seedTrees(f, priorTagTree...)
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD

@@ -95,7 +95,7 @@ func TestRelease_PreflightHook_RunsAfterGatesBeforeMutation(t *testing.T) {
 		t.Errorf("preflight hook ran at %d, before the last built-in gate at %d", hookAt, lastGateAt)
 	}
 	// The hook must run BEFORE any mutation (commit, tag, push).
-	assertHookBeforeMutation(t, f, hookAt)
+	assertHookBeforeMutation(t, f, root, hookAt)
 
 	// The run reached the successful end-of-run line.
 	fin, _ := rec.At(len(rec.Events) - 1)
@@ -235,6 +235,7 @@ func TestRelease_PreflightHook_NotRunWhenGateFails(t *testing.T) {
 
 	f := runner.NewFakeRunner()
 	// Resolve + fetch succeed; the clean-tree gate fails (porcelain non-empty).
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -260,13 +261,14 @@ func TestRelease_PreflightHook_NotRunWhenGateFails(t *testing.T) {
 
 // assertHookBeforeMutation fails the test if any mutation command (bookkeeping
 // commit, annotated tag, push, or provider release) precedes the hook at hookAt.
-func assertHookBeforeMutation(t *testing.T, f *runner.FakeRunner, hookAt int) {
+func assertHookBeforeMutation(t *testing.T, f *runner.FakeRunner, root string, hookAt int) {
 	t.Helper()
 	mutations := []string{
-		"git -C ",           // bookkeeping add/commit
-		"git tag -a",        // annotated tag
-		"git push",          // atomic push
-		"gh release create", // provider release
+		"git -C " + root + " add",    // bookkeeping add
+		"git -C " + root + " commit", // bookkeeping commit
+		"git tag -a",                 // annotated tag
+		"git push",                   // atomic push
+		"gh release create",          // provider release
 	}
 	for _, prefix := range mutations {
 		if at := firstIndexWithPrefix(f, prefix); at != -1 && at < hookAt {

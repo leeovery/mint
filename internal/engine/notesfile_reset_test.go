@@ -74,6 +74,7 @@ func TestRelease_NotesFileInRepo_GateAbortAfterArtifactCommit_ResetLeavesTheNote
 			path := writeNotesFile(t, root, tt.file, suppliedBody)
 			f := runner.NewFakeRunner()
 			seedProvider(f)
+			seedNoParts(f, root)
 			f.SeedSequence("git", firstReleaseGates(root, "")...)
 			f.SeedSequence("git",
 				ScriptedOut(" M bundle.js\n"), // -C root status --porcelain (post-hook: dirty)
@@ -103,6 +104,7 @@ func TestRelease_NotesFileInRepo_GateAbortAfterArtifactCommit_ResetLeavesTheNote
 // to and including its bookkeeping commit, with stash as for firstReleaseGates.
 func seedThroughBookkeepingCommit(f *runner.FakeRunner, root string, stash ...runner.ScriptedCall) {
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git", firstReleaseGates(root, "", stash...)...)
 	f.SeedSequence("git", unchangedFiles, ScriptedOut(""))                                    // the user-change read, -C root add CHANGELOG.md
 	f.SeedSequence("git", headBeforeCommit, ScriptedOut(""), headAfterCommit, committedPaths) // -C root commit of CHANGELOG.md, the read of the paths it changed

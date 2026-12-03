@@ -229,6 +229,7 @@ func TestRelease_Rail_ABranchWithNoCommitsYetStartsSayingSo(t *testing.T) {
 
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -459,6 +460,7 @@ func TestRelease_Rail_AFailureBeforeAnythingIsMadeClosesAtTheStartHavingChangedN
 
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
+	seedNoParts(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -715,6 +717,7 @@ func assertFloorMovesLeadTheRail(t *testing.T, moves []presenter.NextMove, comma
 // and no on-branch probe under --any-branch.
 func readGatesUnder(f *runner.FakeRunner, root string, opts engine.ReleaseOptions) {
 	seedProvider(f)
+	seedNoParts(f, root)
 	f.SeedSequence("git", ScriptedOut(root), ScriptedOut("origin/main"), ScriptedOut(priorTag+"\n"), ScriptedHead())
 	if opts.AutoStash && !opts.DryRun {
 		f.SeedSequence("git", stashSaved()) // stash push --include-untracked

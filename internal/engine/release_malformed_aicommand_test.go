@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -64,6 +65,7 @@ func TestRelease_InvalidConfig_AbortsAtConfigLoad(t *testing.T) {
 			// Only the root resolution precedes config.Load; every later call stays unseeded
 			// so reaching one would still be recorded and caught below.
 			f.Seed("git", runner.Result{Stdout: root}, nil)
+			seedNoParts(f, root)
 			rec := &presentertest.RecordingPresenter{}
 
 			err := engine.Release(t.Context(), newDeps(rec, f), patchOptions())
@@ -76,8 +78,8 @@ func TestRelease_InvalidConfig_AbortsAtConfigLoad(t *testing.T) {
 				t.Errorf("error = %q, want it to carry %q", err.Error(), tt.want)
 			}
 
-			if gitCmds := gitInvocations(f); len(gitCmds) != 1 || gitCmds[0] != "git rev-parse --show-toplevel" {
-				t.Errorf("git timeline = %v, want only the pre-config `git rev-parse --show-toplevel`", gitCmds)
+			if gitCmds, want := gitInvocations(f), rootReadLines(root); !slices.Equal(gitCmds, want) {
+				t.Errorf("git timeline = %v, want only the pre-config root reads %v", gitCmds, want)
 			}
 			for _, inv := range f.Invocations() {
 				if inv.Name != "git" {

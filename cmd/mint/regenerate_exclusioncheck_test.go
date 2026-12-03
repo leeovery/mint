@@ -105,6 +105,7 @@ func TestRegenerate_FreshAll_MakesNoCheckCallForAnyVersion(t *testing.T) {
 			root := t.TempDir()
 			writeKeepConfig(t, root)
 			f := runner.NewFakeRunner()
+			seedNoParts(f, root)
 			f.SeedSequence("git",
 				gitOut(root+"\n"),                  // rev-parse --show-toplevel
 				gitOut("origin/main\n"),            // symbolic-ref --short refs/remotes/origin/HEAD

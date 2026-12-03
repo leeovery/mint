@@ -140,15 +140,15 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 		return exitCode(err)
 	}
 
-	// The changelog-disabled axis check needs the loaded config; resolve the repo
-	// root and load it the same way the forward release pipeline does (read-only —
-	// no mutation, no network).
-	root, err := gitrepo.ResolveRoot(ctx, r)
+	// The changelog-disabled axis check needs the loaded config; resolve the part and
+	// load its config the same way the forward release pipeline does (read-only — no
+	// mutation, no network).
+	part, err := gitrepo.ResolvePart(ctx, r, "")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
 		return exitCode(err)
 	}
-	cfg, err := config.Load(root)
+	cfg, err := config.LoadPart(part.Root, part.Dir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
 		return exitCode(err)
@@ -189,7 +189,6 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 	// resolved release branch so the engine can preflight the RESOLVED target subset
 	// AFTER the interactive axis prompts (a bare invocation does not know its surface(s)
 	// until the source/target prompts resolve — the cmd layer cannot run that gate set).
-	part := gitrepo.Part{Root: root}
 	if validated.All {
 		return runRegenerateAll(ctx, deps, r, cfg, part, releaseBranch, validated)
 	}

@@ -19,7 +19,7 @@ type previewKeeper struct {
 	clearErr error
 }
 
-// startPreview clears root's preview as soon as a dry run has the root, before any
+// startPreview clears root's preview as soon as a dry run's part resolves, before any
 // later step can fail, so where the clear succeeds a dry run that fails, or shows a
 // --notes-file body, leaves none behind; supplied says it shows one. It returns nil for
 // a real run. What it couldn't do it warns of once the run has started (warnUnkept), as
