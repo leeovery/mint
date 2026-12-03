@@ -82,8 +82,8 @@ func condenseRuns(lines []foldLine, excess int, summarize summarizeRun) []foldLi
 }
 
 // rankRuns returns the runs of two or more lines whose collapse would shrink the text,
-// in collapse order: largest first, ties by kind then folder so the order never
-// depends on map iteration.
+// in collapse order: largest first, ties by kind, then folder, then the folder a move
+// went to, so the order never depends on map iteration.
 func rankRuns(lines []foldLine, summarize summarizeRun) []runSummary {
 	counts := make(map[runKey]int)
 	costs := make(map[runKey]int)
@@ -114,7 +114,10 @@ func rankRuns(lines []foldLine, summarize summarizeRun) []runSummary {
 		if runs[i].key.kind != runs[j].key.kind {
 			return runs[i].key.kind < runs[j].key.kind
 		}
-		return runs[i].key.folder < runs[j].key.folder
+		if runs[i].key.folder != runs[j].key.folder {
+			return runs[i].key.folder < runs[j].key.folder
+		}
+		return runs[i].key.to < runs[j].key.to
 	})
 	return runs
 }
