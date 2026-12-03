@@ -43,9 +43,9 @@ func (r Resolution) DiffRange() string {
 }
 
 // ResolveRegenerateTarget resolves a regenerate `<version>` argument into a
-// Resolution. It REUSES the Phase 1 machinery throughout: ParseSemVer normalises
-// the supplied value (stripping a leading prefix if present and parsing the strict
-// 3-part grammar), the same `git tag --list` read path lists the existing tags, and
+// Resolution. It REUSES the Phase 1 machinery throughout: ParseGiven normalises
+// the supplied value (stripping a leading prefix if present, in a releasable below
+// the root a lone v, and parsing the strict 3-part grammar), the same `git tag --list` read path lists the existing tags, and
 // the matching set is scanned with the shared prefixed grammar.
 //
 // The canonical target tag must exist in the matching set or resolution fails loud
