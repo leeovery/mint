@@ -422,7 +422,7 @@ func deleteTagIfMade(ctx context.Context, deps ReleaseDeps, start StartState, ma
 		return false, true
 	}
 	if res, err := deps.Mutator.Mutate(ctx, nil, "git", "tag", "-d", start.Tag); err != nil {
-		warnUnwindIncomplete(deps.Presenter, failedGitOutput(res.Stderr, err), manualStep{does: "delete the leftover tag " + start.Tag, commands: []string{"git tag -d " + start.Tag}})
+		warnUnwindIncomplete(deps.Presenter, failedGitOutput(res.Stderr, err), manualStep{does: "delete the leftover tag " + start.Tag, commands: []string{"git tag -d " + cmdline.Quote(start.Tag)}})
 		return true, false
 	}
 	return true, true

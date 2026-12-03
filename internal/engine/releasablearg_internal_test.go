@@ -7,13 +7,16 @@ package engine
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	"mint/internal/config"
+	"mint/internal/git"
 	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter/presentertest"
+	"mint/internal/runner"
 	"mint/internal/version"
 )
 
@@ -195,6 +198,36 @@ func TestPrintedRegenerates_QuoteTheTag(t *testing.T) {
 	} {
 		if tc.got != tc.want {
 			t.Errorf("command = %q, want %q", tc.got, tc.want)
+		}
+	}
+}
+
+// The unwind's manual step for a tag it could not delete quotes the tag where the shell
+// would read it otherwise; a tag of plain characters prints as it always has.
+func TestDeleteTagIfMade_ManualStepQuotesTheTag(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ tag, want string }{
+		{tag: "apps/a&b/v0.0.1", want: "git tag -d 'apps/a&b/v0.0.1'"},
+		{tag: "v0.0.1", want: "git tag -d v0.0.1"},
+	} {
+		f := runner.NewFakeRunner()
+		f.Seed("git", runner.Result{ExitCode: 1, Stderr: "error: cannot delete\n"}, errors.New("exit status 1"))
+		rec := &presentertest.RecordingPresenter{}
+		deps := ReleaseDeps{Presenter: rec, Runner: f, Mutator: git.NewMutator(f)}
+
+		deleteTagIfMade(t.Context(), deps, StartState{Tag: tc.tag}, MadeState{TagCreated: true})
+
+		var commands []string
+		for _, ev := range rec.Events {
+			if ev.Kind == presentertest.KindNextMoves {
+				for _, move := range ev.NextMoves.Moves {
+					commands = append(commands, move.Command)
+				}
+			}
+		}
+		if !slices.Equal(commands, []string{tc.want}) {
+			t.Errorf("manual step commands = %q, want %q", commands, tc.want)
 		}
 	}
 }
