@@ -30,6 +30,7 @@ Release scripts accrete: bump the version file, regenerate the changelog, rememb
 - **Notes about the product, not how it was made.** Before writing, mint asks the AI which changed files don't belong in release notes: specs, design docs, test fixtures. You answer once per suggestion, and mint remembers the answer in `.mint.toml`.
 - **A failed AI call never strands a release.** At a terminal you choose: ship the commit subjects, write the notes yourself, or abort. Unattended, mint stops and says what to do next. Notes from the parts that finished are saved, ready to release with `--notes-file`.
 - **One point of no return.** Branch and tag go up in a single `git push --atomic`. Decline or fail before it, and mint unwinds the commits and tag it made and restores your stashed work. The one thing it keeps is your answers about which files to leave out of the notes.
+- **One part of a monorepo at a time.** Give a folder its own `.mint.toml`, and mint releases it alone, with its own tags (`apps/web/v1.4.0`), changelog and hooks. Its notes read only its folder, files moved in included. See [Releasing Part of a Monorepo](#releasing-part-of-a-monorepo).
 - **Lean AI calls.** The default command runs Claude Code with CLAUDE.md files, skills, plugins, hooks, MCP servers and tools switched off, so each call carries mint's prompt and nothing else. Any command that reads a prompt on stdin and writes on stdout works.
 - **Lock-safe git.** Every git write retries past a held `.git` lock and clears stale ones, so an editor or background agent holding the index can't break a release.
 - **Unattended means unattended.** `-y` runs end to end or fails with one clear message. Mint never hangs on a hidden prompt, and never commits an empty message because nobody was there.
@@ -77,7 +78,7 @@ Run it again after you upgrade mint: the agent checks what's already set up and 
 
 | Command | What it does |
 |---|---|
-| [`mint init`](#init) | Adds `.mint.toml` and a `release` shim to the repo |
+| [`mint init`](#init) | Adds `.mint.toml` and a `release` shim to the folder it runs in |
 | [`mint release`](#release) | Cuts a release: version, AI notes, changelog, tag, atomic push, GitHub release |
 | [`mint release regenerate`](#release-regenerate) | Rewrites the notes of a release that's already out, on GitHub, in `CHANGELOG.md`, or both |
 | [`mint commit`](#commit) | Writes a commit message from your diff and commits when you accept it |
@@ -88,7 +89,7 @@ Run it again after you upgrade mint: the agent checks what's already set up and 
 
 ### `init`
 
-Adds mint to a repo: a minimal `.mint.toml` (an empty body under a short header that points to this README and to `mint setup`) and a `release` shim, both at the repo root. `./release` runs `mint release` with whatever arguments you give it, and says how to install mint where it's missing. Existing files are left alone unless you pass `--force`.
+Adds mint to a repo: a minimal `.mint.toml` (an empty body under a short header that points to this README and to `mint setup`) and a `release` shim, both in the folder you run it in. At the repo root that sets up the repo; in a folder below it, a [part](#releasing-part-of-a-monorepo) released on its own. `./release` runs `mint release` with whatever arguments you give it, plus `--part` naming its own folder, and says how to install mint where it's missing. Run it inside a git repo. Existing files are left alone unless you pass `--force`.
 
 <img src="art/init.webp" alt="mint init creating .mint.toml and the release shim" width="840">
 
@@ -131,6 +132,7 @@ mint release [-p | -m | -M | --set-version X.Y.Z] [options]
 | `--notes-file P` | release with the finished notes in file P (no AI; can't be combined with `--no-ai`) |
 | `--autostash` | stash unrelated work before the run and restore it after |
 | `--any-branch` | release from the current branch, whatever `release_branch` says |
+| `--part DIR` | release the [part](#releasing-part-of-a-monorepo) in DIR: the nearest folder at or above it holding a `.mint.toml` (default: where mint runs) |
 | `--plain` | force plain (un-styled) output |
 
 At the notes review gate: **`y`** accept (Enter also accepts), **`n`** abort, **`e`** edit in your editor, **`r`** regenerate, with an optional line of extra context for the AI. At a terminal each is a single keypress; with `--plain` or piped output, type the key and press Enter. Ctrl-C aborts. Notes the AI didn't write on this run (`--notes-file`, `--no-ai`, the commit-subject list, a preview's under `--from-preview`) get `y`, `n` and `e`, since there's no AI output of the run's for `r` to redo.
@@ -165,6 +167,7 @@ mint release regenerate --all [options]
 | `--notes-file P` | take the notes from file P instead (one version only; can't be combined with `--source`) |
 | `--target SURFACE` | what to write: `release`, `changelog` or `both` |
 | `--all` | regenerate every version, oldest to newest |
+| `--part DIR` | regenerate the [part](#releasing-part-of-a-monorepo) in DIR: the nearest folder at or above it holding a `.mint.toml` (default: where mint runs) |
 | `-y, --yes` | skip the questions and the review gate (needs `--target`) |
 | `--plain` | force plain (un-styled) output |
 
@@ -355,7 +358,7 @@ When a release written in parts fails, through a part that fails for good or a m
 {user cache dir}/mint/chunk-notes/{repo path, separators as dashes}/{tag}.md
 ```
 
-The user cache dir is `~/Library/Caches` on macOS, and `$XDG_CACHE_HOME` (else `~/.cache`) on Linux. The file sits beside the dry-run cache but outside its pruning, so it outlives the run. It holds each finished part's notes exactly as the AI wrote them, in part order, a blank line between one part's notes and the next. When any part has no notes, the file opens with a marker line listing every file without notes, files in parts that never started included, and marking `(partly)` a file cut into pieces of which only some have notes:
+The user cache dir is `~/Library/Caches` on macOS, and `$XDG_CACHE_HOME` (else `~/.cache`) on Linux. A monorepo part (see [Releasing Part of a Monorepo](#releasing-part-of-a-monorepo)) keeps a folder of its own there, named from the repo path and the part's folder. The file sits beside the dry-run cache but outside its pruning, so it outlives the run. It holds each finished part's notes exactly as the AI wrote them, in part order, a blank line between one part's notes and the next. When any part has no notes, the file opens with a marker line listing every file without notes, files in parts that never started included, and marking `(partly)` a file cut into pieces of which only some have notes:
 
 ```markdown
 **Notes missing:** no notes were written for `api/a.go` (partly), `api/b.go` — add them before releasing.
@@ -389,9 +392,84 @@ A dry run always has the AI write fresh notes, so running one again over the sam
 
 With a `changelog` or `both` target, `--all` rebuilds `CHANGELOG.md` whole, then commits (`docs(changelog): regenerate release notes`) and pushes it once, at the end: the standard Keep a Changelog preamble, then one entry per version, newest first, each with its original release date. A custom preamble, and entries for anything that isn't a release tag (such as `## [Unreleased]`), are dropped; a skipped version keeps the entry it had. With `both`, each version's GitHub release is written as the batch goes, and the changelog last.
 
+## Releasing Part of a Monorepo
+
+A repo can hold several things you release on their own, such as an app and the service behind it. Put a `.mint.toml` in each one's folder, and that folder becomes a **part**. Mint releases a part by itself, with its own tags, notes, changelog and hooks.
+
+```text
+repo/
+├── .mint.toml      (read by mint commit)
+├── apps/web/
+│   ├── .mint.toml
+│   └── release
+└── pipeline/
+    ├── .mint.toml
+    └── release
+```
+
+```bash
+# Set up a part: run init in its folder
+cd apps/web && mint init
+# Release it with its shim, from anywhere
+apps/web/release -m
+# Or name the part's folder
+mint release -m --part apps/web
+```
+
+### How mint finds the part
+
+Mint starts in the folder you run it from, or the one `--part DIR` names, relative to where you run it. From there it walks up to the nearest folder holding a `.mint.toml`, stopping below the repo root. That folder is the part. With no `.mint.toml` below the root, mint releases the whole repo.
+
+The `release` shim in a part passes `--part` with the folder it sits in. So the shim releases that part from wherever you run it. A relative `--notes-file` still resolves against the folder you ran it from. `--part` works the same on `mint release regenerate`. A shim from an older `mint init` has no `--part`, so it releases the part you run it from.
+
+A run on a part shows the folder in the header, such as `~/Code/repo/apps/web`.
+
+### Tags and the part's config
+
+A part tags each release `<folder>/vX.Y.Z`, such as `apps/web/v1.4.0`, and reads its version only from those tags. To tag it another way, set `[release].tag_prefix` in the `.mint.toml` there. The repo root keeps `v`. A folder whose name can't form a git tag, such as one with a space in it, needs a `tag_prefix` of its own.
+
+Every path in a part's `.mint.toml` is relative to the part's folder:
+
+- `version_file`;
+- `[release].prompt`, and `[release].context` when it names a file in the part;
+- the shared and `[release]` `diff_exclude` and `diff_keep` globs.
+
+An absolute path, or one with a `..` segment, fails at load. A part never reads the `.mint.toml` at the root. The exclusion check records its answers in the part's own file.
+
+### The notes read only the part
+
+The notes diff covers the part's folder and nothing else. It follows files moved into or out of the folder, so they read as moves. Say an app moved into `apps/web/` just before a release. The notes read the renames, not the whole app added. The commit-subject list holds only commits that touched the folder. The diff leaves out the `CHANGELOG.md` and `.mint.toml` in the folder, even if one was moved in from the root.
+
+A `fresh` regenerate refuses a version tagged before the folder existed, since a diff of the folder can't read it. It names each such version and says to use the `tag` or `release` source. Under `--all` it refuses the whole run before writing anything.
+
+### A part's release stays in its folder
+
+Releasing a part changes only that part:
+
+- Mint writes the `CHANGELOG.md` and the version file in the folder.
+- The clean-tree check, `--autostash` and the `pre_tag` artifact commit cover only the folder. Work in progress elsewhere never blocks the release, and is never stashed or committed.
+- Hooks run in the folder, with `MINT_PART` set to it, such as `apps/web`.
+- Each part keeps its own cached notes, dry-run preview for `--from-preview`, stage timings, and the notes saved when a release written in parts fails.
+
+The checks on the branch, the remote and the tag still cover the whole repo. So does the atomic push.
+
+With the clean-tree check scoped to the part, a hook may build from uncommitted work outside it. Mint warns about files outside the part that change while the `pre_tag` hook runs. The warning names each file, and mint leaves them as they are: it never commits or unwinds them.
+
+### What mint refuses in a monorepo
+
+Each refusal comes before mint changes anything:
+
+- **The root of a repo with parts.** Once the repo tracks a `.mint.toml` below the root, the root never releases. Mint says `this repo releases in parts (apps/web, pipeline): run mint in one of them, or pass --part`.
+- **A part inside a part.** A folder below a part can't be one, nor can a folder above one.
+- **Two parts with one tag prefix.** Their tags would read as one release history, so give one its own `[release].tag_prefix`.
+- **A `[commit]` table in a part.** A commit covers the whole repo, so `mint commit` reads only the `.mint.toml` at the root.
+- **A `--part` folder in another repo.** Run mint from inside that repo.
+
+`mint init` refuses a folder inside a part, or one that holds a part.
+
 ## Configuration
 
-`mint init` writes a **minimal** `.mint.toml` at the repo root: an empty body under a short header that points to this README and to `mint setup`. The file is optional: every key has a compiled default, so an empty file is valid and changes nothing. Add a key only to set a value that differs from its default.
+`mint init` writes a **minimal** `.mint.toml` in the folder it runs in, the repo root or a [part](#releasing-part-of-a-monorepo): an empty body under a short header that points to this README and to `mint setup`. The file is optional: every key has a compiled default, so an empty file is valid and changes nothing. Add a key only to set a value that differs from its default.
 
 ```toml
 # .mint.toml — mint configuration. This file is fully OPTIONAL: every default is
@@ -445,7 +523,7 @@ The release-notes diff always leaves out `CHANGELOG.md`, `.mint.toml`, and `vers
 | `pre_tag` | after preflight, before the notes, changelog and tag; whatever it leaves in the tree is committed as `chore(release): pre-tag artifacts for {tag}` |
 | `post_release` | after the push lands, whether or not a GitHub release was created; failure warns, with the hook's stderr, and keeps the release |
 
-Each hook takes a command or an array of commands, run in order from the repo root through `sh -c`, stopping at the first that fails. Every hook gets `MINT_NEW_VERSION` (`1.4.1`), `MINT_PREVIOUS_VERSION` (`1.4.0`, or `0.0.0` on a first release), `MINT_VERSION_TAG` (`v1.4.1`), `MINT_BUMP` (`patch`, `minor`, `major` or `explicit`) and `MINT_DRY_RUN` in its environment, and, with `--notes-file`, `MINT_NOTES_FILE`, the notes file's absolute path, so a hook that refuses untracked files can leave it out as mint's own clean-tree check does. A `--dry-run` runs no hooks and says which it skipped.
+Each hook takes a command or an array of commands, run in order through `sh -c` from the part's folder (the repo root for a repo released whole), stopping at the first that fails. Every hook gets `MINT_NEW_VERSION` (`1.4.1`), `MINT_PREVIOUS_VERSION` (`1.4.0`, or `0.0.0` on a first release), `MINT_VERSION_TAG` (`v1.4.1`), `MINT_BUMP` (`patch`, `minor`, `major` or `explicit`), `MINT_DRY_RUN` and `MINT_PART` (the part's folder from the repo root, such as `apps/web`, or `.` for a repo released whole) in its environment, and, with `--notes-file`, `MINT_NOTES_FILE`, the notes file's absolute path, so a hook that refuses untracked files can leave it out as mint's own clean-tree check does. A `--dry-run` runs no hooks and says which it skipped.
 
 A hook runs in mint's process group, on its terminal, so a Ctrl-C there reaches the hook as it reaches mint. When the run is stopped while a hook runs (Ctrl-C, `kill`, or the terminal closing or an SSH session dropping), mint sends the hook `SIGTERM`, says it is waiting for the hook to stop, and gives it a minute before killing it; after a Ctrl-C a hook still running gets both the `SIGINT` and the `SIGTERM`. A hook entry that is a single command gets the `SIGTERM` itself, as `sh` execs it; in a compound entry (`a && b`) `sh` gets it. The run then ends as any failure at that hook does.
 

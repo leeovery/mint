@@ -1,6 +1,9 @@
 package setupguide_test
 
 import (
+	"os"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -9,6 +12,8 @@ import (
 	"mint/internal/agentguide"
 	"mint/internal/config"
 	"mint/internal/configtest"
+	"mint/internal/hooks"
+	"mint/internal/initgen"
 	"mint/internal/setupguide"
 )
 
@@ -95,6 +100,7 @@ var sectionMarkers = []struct {
 }{
 	{"overview", setupguide.MarkerOverview},
 	{"pipeline", setupguide.MarkerPipeline},
+	{"parts", setupguide.MarkerParts},
 	{"etiquette", setupguide.MarkerEtiquette},
 	{"minimalism", setupguide.MarkerMinimalism},
 	{"existing-config", setupguide.MarkerExistingConfig},
@@ -1122,5 +1128,100 @@ func TestGuide_ProcedureChecksTheShimAndTheAgentFile(t *testing.T) {
 	}
 	if !strings.Contains(body, "Run again in a repo mint already serves") {
 		t.Error("guide must say a re-run brings a repo up to this mint's setup")
+	}
+}
+
+// partsSection returns the parts section of the guide: from its marker to the next
+// section's.
+func partsSection(t *testing.T) string {
+	t.Helper()
+
+	body := setupguide.Guide()
+	start := strings.Index(body, setupguide.MarkerParts)
+	end := strings.Index(body, setupguide.MarkerEtiquette)
+	if start < 0 || end < start {
+		t.Fatalf("parts section not found before the etiquette section (start %d, end %d)", start, end)
+	}
+	return body[start:end]
+}
+
+// An agent setting mint up in a monorepo puts each part's config and shim in the
+// part's folder, through mint init run there, with its paths relative to the part,
+// and keeps [commit] at the root.
+func TestGuide_PartsSectionPutsEachPartsConfigInItsFolder(t *testing.T) {
+	t.Parallel()
+
+	section := partsSection(t)
+	for _, want := range []string{
+		"Put each part's .mint.toml AND its release shim in the part's folder: run\n  mint init in that folder",
+		"Every path in a part's .mint.toml is relative to the part's folder",
+		"A part never reads the root's .mint.toml",
+		"[commit] never goes in a part's .mint.toml, which mint refuses",
+		"mint commit reads only the root's .mint.toml",
+		"once the repo tracks a part the root never\n  releases",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("parts section does not say %q", want)
+		}
+	}
+}
+
+// The tag the parts section shows is the one mint gives a part with no tag_prefix.
+func TestGuide_PartsSectionShowsThePartsDefaultTag(t *testing.T) {
+	t.Parallel()
+
+	if want := "`" + config.DefaultTagPrefix("apps/web") + "1.4.0`"; !strings.Contains(partsSection(t), want) {
+		t.Errorf("parts section does not show the default tag %s", want)
+	}
+}
+
+// The guide says mint refuses [commit] in a part: a part's file holding one must
+// fail to load, saying so.
+func TestGuide_PartsSectionCommitRefusalHolds(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	dir := filepath.Join(root, "apps", "web")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, config.FileName), []byte("[commit]\ncontext = \"x\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := config.LoadPart(root, "apps/web")
+	if err == nil || !strings.Contains(err.Error(), "[commit] is not valid in a part") {
+		t.Errorf("LoadPart of a part holding [commit] = %v, want the [commit] refusal the guide names", err)
+	}
+}
+
+// The hook paragraph names MINT_PART, "." for a repo released whole, as hooks get it,
+// and says hooks run from the part's folder.
+func TestGuide_HookParagraphNamesMintPart(t *testing.T) {
+	t.Parallel()
+
+	if !slices.Contains(hooks.HookEnv{}.Render(), "MINT_PART=.") {
+		t.Fatal("a repo released whole no longer gets MINT_PART=.: reword the guide's hook paragraph")
+	}
+	body := setupguide.Guide()
+	for _, want := range []string{
+		"sh -c from the part's folder (the repo root for a repo released whole)",
+		"MINT_PART (the part's folder from the repo root,\nsuch as apps/web, or . for a repo released whole)",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("hook paragraph does not say %q", want)
+		}
+	}
+}
+
+// The guide says the shim passes --part with its own folder, as the shim mint init
+// writes does.
+func TestGuide_ShimPassesItsFolder(t *testing.T) {
+	t.Parallel()
+
+	if !strings.Contains(initgen.ReleaseShim(), `--part "$(dirname "$0")"`) {
+		t.Fatal("the release shim no longer passes --part with its own folder: reword the guide's shim paragraph")
+	}
+	if want := "passing --part with its own folder"; !strings.Contains(setupguide.Guide(), want) {
+		t.Errorf("shim paragraph does not say %q", want)
 	}
 }

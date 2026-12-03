@@ -29,6 +29,12 @@ Read `./release` first. It is the project's script: it runs `mint release` with 
 
 Where `./release` does something before mint starts that needs a terminal, such as unlocking a keychain, you can't release: the person does. You can still preview, as a dry run runs no hooks: run `mint release <bump> --dry-run --plain` directly.
 
+### A repo released in parts
+
+Some repos release in parts: folders released on their own, each with its own `.mint.toml`, such as `apps/web`. There, release a part with its own script, `apps/web/release`, which works from anywhere in the repo, or with `mint release --part apps/web`. Everything this guide says of `./release` holds for a part's script: read it first. Where the person names no part, ask which. The root of such a repo never releases: mint refuses, saying "run mint in one of them, or pass --part".
+
+A part's tags carry its folder: `apps/web/v1.4.0`. Only the part's folder needs a clean tree, and mint commits nothing outside it.
+
 ### Choosing the version
 
 mint reads the version from the latest tag and bumps it:

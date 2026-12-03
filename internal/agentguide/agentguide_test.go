@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"mint/internal/agentguide"
+	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/preflight"
 	"mint/internal/presenter"
 	"mint/internal/record"
@@ -329,5 +331,37 @@ func TestCommit_ExampleStagesYourOwnFiles(t *testing.T) {
 		if strings.Contains(body, unwanted) {
 			t.Errorf("commit guide's example must not use %q", unwanted)
 		}
+	}
+}
+
+// In a repo released in parts the guide sends the agent to the part's own script or
+// --part, and shows the tag a part with no tag_prefix gets.
+func TestRelease_ReleasesAPartWithItsScriptOrPart(t *testing.T) {
+	t.Parallel()
+
+	body := guide(t, agentguide.TopicRelease)
+	for _, want := range []string{
+		"release a part with its own script, `apps/web/release`, which works from anywhere in the repo, or with `mint release --part apps/web`.",
+		"A part's tags carry its folder: `" + config.DefaultTagPrefix("apps/web") + "1.4.0`.",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("release guide does not say %q", want)
+		}
+	}
+}
+
+// What the guide quotes mint saying at the root of a repo released in parts.
+const rootWithParts = "run mint in one of them, or pass --part"
+
+// The root's refusal says the words the guide quotes: a reworded refusal must reword
+// the guide.
+func TestRelease_QuotesTheRootWithPartsRefusal(t *testing.T) {
+	t.Parallel()
+
+	if msg := (gitrepo.RootWithPartsError{Parts: []string{"apps/web"}}).Error(); !strings.Contains(msg, rootWithParts) {
+		t.Fatalf("RootWithPartsError = %q no longer says %q: reword the release guide", msg, rootWithParts)
+	}
+	if want := `"` + rootWithParts + `"`; !strings.Contains(guide(t, agentguide.TopicRelease), want) {
+		t.Errorf("release guide does not quote %s", want)
 	}
 }
