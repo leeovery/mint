@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -109,4 +110,53 @@ func seedReleasableReads(f *runner.FakeRunner, root, prefix string, tracked ...s
 	}
 	f.SeedCall("git", releasablesRead(root), gitOut(listed.String()))
 	f.SeedSequence("git", gitOut(root+"\n"+prefix+"\n")) // rev-parse --show-toplevel --show-prefix
+}
+
+// regenerate's <version> takes a lone leading v in a releasable below the root: v1.4.0
+// regenerates the releasable's apps/v1/v1.4.0. NOT t.Parallel(): regenerate may write
+// to the process-global os.Stderr.
+func TestRegenerate_InAReleasable_TakesALoneV(t *testing.T) {
+	root := releasableRepo(t, map[string]string{"apps/v1": ""})
+	f := runner.NewFakeRunner()
+	seedReleasableReads(f, root, "apps/v1/", "apps/v1/.mint.toml")
+	f.SeedSequence("git",
+		gitOut("origin/main\n"),                    // symbolic-ref --short refs/remotes/origin/HEAD
+		gitOut("apps/v1/v1.3.0\napps/v1/v1.4.0\n"), // tag --list
+		runner.ScriptedCall{Result: runner.Result{ExitCode: 1}, Err: errors.New("no origin remote")}, // remote get-url origin
+	)
+	rec := &presentertest.RecordingPresenter{}
+	_, stderr := captureStdStreams(t)
+
+	regenerate(t.Context(), rec, f, parseRegenArgs(t, "v1.4.0", "--source", "release", "--target", "release", "-y"), notescache.NewChunkNotes(t.TempDir()))
+
+	at := slices.IndexFunc(rec.Events, func(ev presentertest.Event) bool {
+		return ev.Kind == presentertest.KindRunStarted && ev.RunStarted.Tag != ""
+	})
+	if at < 0 {
+		t.Fatalf("kinds = %v, stderr = %q, want the run set out for its tag", rec.Kinds(), stderr())
+	}
+	if got := rec.Events[at].RunStarted.Tag; got != "apps/v1/v1.4.0" {
+		t.Errorf("RunStarted Tag = %q, want apps/v1/v1.4.0", got)
+	}
+}
+
+// A repo released whole takes no lone v under a prefix that is more than that v:
+// regenerate v1.2.3 under tag_prefix release-v is refused, as it always was. NOT
+// t.Parallel(): it swaps the process-global os.Stdout/os.Stderr.
+func TestRegenerate_AtTheRoot_RefusesALoneVUnderALongerPrefix(t *testing.T) {
+	root := releasableRepo(t, map[string]string{".": "[release]\ntag_prefix = \"release-v\"\n"})
+	f := runner.NewFakeRunner()
+	seedReleasableReads(f, root, "")
+	f.SeedSequence("git",
+		gitOut("origin/main\n"),    // symbolic-ref --short refs/remotes/origin/HEAD
+		gitOut("release-v1.2.3\n"), // tag --list
+	)
+	_, stderr := captureStdStreams(t)
+
+	if code := regenerate(t.Context(), &presentertest.RecordingPresenter{}, f, parseRegenArgs(t, "v1.2.3", "--target", "release"), notescache.NewChunkNotes(t.TempDir())); code != 1 {
+		t.Fatalf("exit code = %d, want 1", code)
+	}
+	if got, want := stderr(), "mint: invalid version \"v1.2.3\""; !strings.HasPrefix(got, want) {
+		t.Errorf("stderr = %q, want it to start %q", got, want)
+	}
 }

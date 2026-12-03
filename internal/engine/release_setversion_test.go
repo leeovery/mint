@@ -331,3 +331,55 @@ func TestVersionBumpExplicit_Distinct(t *testing.T) {
 	t.Parallel()
 	assertVersionBumpExplicitDistinct(t)
 }
+
+// In a releasable below the root, --set-version takes its lone leading v: v0.4.0 sets
+// out for the releasable's tag apps/v1/v0.4.0.
+func TestRelease_SetVersion_InAReleasable_TakesALoneV(t *testing.T) {
+	t.Parallel()
+
+	root := releasableRepo(t, map[string]string{"apps/v1": ""})
+	f := runner.NewFakeRunner()
+	seedReleasableReads(f, root, "apps/v1/", "apps/v1/.mint.toml")
+	f.SeedSequence("git",
+		ScriptedOut("origin/main"),      // symbolic-ref --short origin/HEAD
+		ScriptedOut("apps/v1/v0.3.3\n"), // tag --list
+		ScriptedHead(),                  // rev-parse HEAD --abbrev-ref HEAD (the start station)
+	)
+	rec := &presentertest.RecordingPresenter{}
+	opts := setVersionOptions("v0.4.0")
+
+	_ = engine.Release(t.Context(), newDeps(rec, f), opts)
+
+	for _, ev := range rec.Events {
+		switch {
+		case ev.Kind == presentertest.KindStageFailed && ev.StageFailed.Name == "version":
+			t.Fatalf("--set-version v0.4.0 refused in a releasable: %s", ev.StageFailed.Message)
+		case ev.Kind == presentertest.KindRunStarted && ev.RunStarted.Tag != "":
+			if ev.RunStarted.Tag != "apps/v1/v0.4.0" {
+				t.Errorf("RunStarted Tag = %q, want apps/v1/v0.4.0", ev.RunStarted.Tag)
+			}
+			return
+		}
+	}
+	t.Fatalf("kinds = %v, want the run set out for its tag", rec.Kinds())
+}
+
+// A repo released whole takes no lone v under a prefix that is more than that v:
+// --set-version v1.2.3 under tag_prefix release-v is refused, as it always was.
+func TestRelease_SetVersion_AtTheRoot_RefusesALoneVUnderALongerPrefix(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writeConfig(t, root, "[release]\ntag_prefix = \"release-v\"\n")
+	f := runner.NewFakeRunner()
+	seedVersionReadGates(f, root, "main", "release-v1.2.2\n")
+	rec := &presentertest.RecordingPresenter{}
+
+	err := engine.Release(t.Context(), newDeps(rec, f), setVersionOptions("v1.2.3"))
+
+	assertAbortNonZero(t, err)
+	if name := stageFailedName(t, rec); name != "version" {
+		t.Errorf("StageFailed.Name = %q, want %q", name, "version")
+	}
+	assertNoMutation(t, f)
+}
