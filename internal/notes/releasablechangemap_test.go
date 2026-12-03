@@ -1,6 +1,7 @@
 package notes_test
 
 import (
+	"fmt"
 	"testing"
 
 	"mint/internal/config"
@@ -87,6 +88,50 @@ func TestBuildChangeMap_InAReleasable_NamesARenameAcrossItsEdgeFromTheRoot(t *te
 		"  Renamed: Ferry/f1.swift -> apps/v1/Ferry/f1.swift\n" +
 		"  Renamed: apps/v1/Notes/n.md -> Notes/n.md\n" +
 		"  Renamed: a.swift -> b.swift"
+	if got != want {
+		t.Errorf("change map =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestBuildChangeMap_InAReleasable_CondensesAMoveAcrossItsEdgeByBothFolders(t *testing.T) {
+	t.Parallel()
+
+	// Ferry's move condensed: 40 files from the root's Ferry/ into apps/v1/Ferry/, and 3
+	// out of apps/v1/Docs/ to the root's Docs/, each summed up between the two folders
+	// named from the root, apart from the 3 renames within apps/v1/Ferry/, which keep
+	// their own run under Ferry/.
+	var nameStatus string
+	var pass []string
+	add := func(from, to string) {
+		nameStatus += "R100\t" + from + "\t" + to + "\n"
+		pass = append(pass, "R100", from, to)
+	}
+	for i := range 40 {
+		add(fmt.Sprintf("Ferry/f%02d.swift", i), fmt.Sprintf("apps/v1/Ferry/f%02d.swift", i))
+	}
+	for i := range 3 {
+		add(fmt.Sprintf("apps/v1/Docs/d%d.md", i), fmt.Sprintf("Docs/d%d.md", i))
+	}
+	for i := range 3 {
+		add(fmt.Sprintf("apps/v1/Ferry/old%d.swift", i), fmt.Sprintf("apps/v1/Ferry/new%d.swift", i))
+	}
+	r := runner.NewFakeRunner()
+	r.SeedSequence("git",
+		runner.ScriptedCall{Result: runner.Result{Stdout: nulFields(pass...)}},
+		runner.ScriptedCall{Result: runner.Result{Stdout: nameStatus}},
+		runner.ScriptedCall{Result: runner.Result{Stdout: ""}},
+	)
+	releasable := gitrepo.Releasable{Root: releasableRoot, Dir: "apps/v1"}
+
+	got, err := notes.NewAssembler(r, releasable, notes.ExcludeConfig{}).BuildChangeMap(t.Context(), "apps/v1/v0.3.3", 600)
+	if err != nil {
+		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
+	}
+
+	want := "Structural novelty:\n" +
+		"  Moved in: 40 files from Ferry/ to apps/v1/Ferry/\n" +
+		"  Moved out: 3 files from apps/v1/Docs/ to Docs/\n" +
+		"  Renamed: 3 files under Ferry/"
 	if got != want {
 		t.Errorf("change map =\n%s\nwant\n%s", got, want)
 	}

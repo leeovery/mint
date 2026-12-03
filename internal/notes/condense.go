@@ -20,10 +20,12 @@ type foldLine struct {
 	bytes int
 }
 
-// runKey names a condensable run: one kind of entry under one leading directory.
+// runKey names a condensable run: one kind of entry under one leading directory, or,
+// for a move across a releasable's edge, from folder to the folder named by to.
 type runKey struct {
 	kind   string
 	folder string
+	to     string
 }
 
 // runOf keys path's line into its leading-directory run of kind; a top-level path has
