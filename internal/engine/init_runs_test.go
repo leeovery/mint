@@ -57,8 +57,8 @@ func initialise(t *testing.T, p presenter.Presenter, r initRun) error {
 		f.SeedSequence("git", ScriptedOut(root+"\n")) // rev-parse --show-toplevel --show-prefix
 	} else {
 		seedFolder(f, root, r.dir)
-		seedNoParts(f, root)
 	}
+	seedNoParts(f, root)
 	deps := engine.InitDeps{Presenter: p, Runner: f, MintVersion: "0.1.2", Home: home}
 	return engine.Init(t.Context(), deps, engine.InitOptions{})
 }

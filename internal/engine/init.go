@@ -2,11 +2,13 @@
 // in a project by dropping in the two scaffolding files — `.mint.toml` and the
 // `release` shim — in the folder it runs in, inside a git repo, idempotently and
 // non-clobbering, with `--force` to regenerate. At the repo root that sets up the
-// repo released whole; below it, a part.
+// repo released whole, or, in a repo with parts, the root's .mint.toml alone, which
+// mint commit reads; below it, a part.
 //
 // Init owns ONLY the orchestration: it resolves the folder via the CommandRunner
-// (gitrepo.ResolveFolder → `git rev-parse --show-toplevel --show-prefix`), refuses
-// a folder below the root that can't be a part (gitrepo.CheckPart), reads the static
+// (gitrepo.ResolveFolder → `git rev-parse --show-toplevel --show-prefix`), lists the
+// repo's parts (gitrepo.ListParts), refuses a folder below the root that can't be a
+// part (gitrepo.Parts.Check), reads the static
 // content from the pure initgen generators, and emits one InitResult per target through the
 // presenter seam. The CONTENT lives in initgen (a pure string generator with no IO);
 // the RENDERING lives in the presenter (which owns the created/skipped line shapes).
@@ -27,6 +29,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"time"
 
@@ -88,6 +91,9 @@ type initTarget struct {
 	// Mode is the file mode the target is written with — executable (ShimMode) for
 	// the shim so `./release` runs straight after init, ordinary for the config.
 	Mode os.FileMode
+	// never is why init never writes the target in this folder, rendered as its
+	// skip reason, "" for a target it writes.
+	never string
 }
 
 const shimFileName = "release"
@@ -110,11 +116,13 @@ const configFileMode os.FileMode = 0o644
 //   - --force IS set → write/overwrite regardless → InitResult(InitCreated).
 //
 // The two targets are INDEPENDENT — one existing does not block the other. Files
-// land in the folder init runs in: at the root, the repo's own; below it, a part's,
-// once checkNewPart finds it can be one: no part above it short of the root, no tracked
+// land in the folder init runs in: at the root, the repo's own, the shim skipped where
+// the repo has parts, as the root never releases there; below it, a part's, once
+// checkNewPart finds it can be one: no part above it short of the root, no tracked
 // part below it, and no other part sharing its tag prefix (its current file's, or with
 // --force the template's default). Making the repo's first part warns that the root no
-// longer releases on its own. Init scaffolds
+// longer releases on its own, and a part whose tag prefix can't form a tag name warns
+// to set one, as its release would refuse it. Init scaffolds
 // NOTHING else (no hook scripts, prompt-override file, or auto-detected content) and
 // never calls Prompt — the created/skipped lines are the terminal output.
 //
@@ -127,11 +135,12 @@ func Init(ctx context.Context, deps InitDeps, opts InitOptions) error {
 	if err != nil {
 		return surface(deps.Presenter, initStage, fmt.Errorf("resolving repo root for init: %w", err))
 	}
-	firstPart := false
-	if !part.IsRoot() {
-		if firstPart, err = checkNewPart(ctx, deps.Runner, part, opts.Force); err != nil {
-			return surface(deps.Presenter, initStage, err)
-		}
+	parts, err := gitrepo.ListParts(ctx, deps.Runner, part.Root)
+	if err != nil {
+		return surface(deps.Presenter, initStage, err)
+	}
+	if err := checkNewPart(parts, part, opts.Force); err != nil {
+		return surface(deps.Presenter, initStage, err)
 	}
 
 	run := runclose.Begin(deps.Presenter, time.Now)
@@ -140,44 +149,67 @@ func Init(ctx context.Context, deps InitDeps, opts InitOptions) error {
 		Project: project,
 		Header:  runHeader(initCommand, part, deps.Home, deps.MintVersion),
 	})
-	err = scaffold(deps.Presenter, part.Abs(), opts.Force)
+	err = scaffold(deps.Presenter, part.Abs(), initTargets(part, parts), opts.Force)
 	if err == nil {
-		if firstPart {
-			deps.Presenter.Warn(presenter.Warning{Label: initStage, Message: part.Dir + " is now a part: the repo root no longer releases on its own"})
-		}
+		warnNewPart(deps.Presenter, part, parts)
 		run.Land(presenter.RunResult{Project: project, Outcome: presenter.OutcomeInitialised})
 	}
 	run.Close(false)
 	return err
 }
 
-// checkNewPart refuses part, a folder below the root, where it can't be a part, and
-// reports whether it is the repo's first, so the root, released whole until now, stops
-// releasing on its own. Under force the folder's .mint.toml is about to become the
+// checkNewPart refuses part, where it is a folder below the root, where it can't be a
+// part among parts. Under force the folder's .mint.toml is about to become the
 // template, which sets no tag prefix, so its own prefix is its folder's default
 // whatever its current file says.
-func checkNewPart(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, force bool) (bool, error) {
-	parts, err := gitrepo.ListParts(ctx, r, part.Root)
-	if err != nil {
-		return false, err
+func checkNewPart(parts gitrepo.Parts, part gitrepo.Part, force bool) error {
+	switch {
+	case part.IsRoot():
+		return nil
+	case force:
+		return parts.CheckFresh(part)
 	}
-	check := parts.Check
-	if force {
-		check = parts.CheckFresh
+	return parts.Check(part)
+}
+
+// warnNewPart warns, once part is set up, where the repo's first part leaves the root,
+// released whole until now, no longer releasing on its own, and where the part's tag
+// prefix can't form a tag name, which its release would refuse: the default of a
+// folder named as no tag can be, such as "my app".
+func warnNewPart(p presenter.Presenter, part gitrepo.Part, parts gitrepo.Parts) {
+	if part.IsRoot() {
+		return
 	}
-	return parts.None(), check(part)
+	if parts.None() {
+		p.Warn(presenter.Warning{Label: initStage, Message: part.Dir + " is now a part: the repo root no longer releases on its own"})
+	}
+	if prefix, read := config.PartTagPrefix(part.Root, part.Dir); read && !config.FormsTagName(prefix) {
+		p.Warn(presenter.Warning{Label: initStage, Message: fmt.Sprintf(
+			"the tag prefix %q can't form a git tag name: set [release].tag_prefix in %s",
+			prefix, path.Join(part.Dir, config.FileName),
+		)})
+	}
 }
 
 // initCommand is the command words of the rail's header for an init run.
 const initCommand = "init"
 
-// scaffold writes the two scaffolding files in dir, surfacing the first that can't be
-// written.
-func scaffold(p presenter.Presenter, dir string, force bool) error {
-	targets := []initTarget{
-		{Name: config.FileName, Content: initgen.MintTOML(), Mode: configFileMode},
-		{Name: shimFileName, Content: initgen.ReleaseShim(), Mode: initgen.ShimMode},
+// noShimReason is why init writes no release shim at the root of a repo with parts,
+// which never releases there: a shim would only be refused.
+const noShimReason = "this repo releases in parts, each with its own release script"
+
+// initTargets are the scaffolding files init sets up in part's folder: its .mint.toml
+// and its release shim, which at the root of a repo with parts it never writes.
+func initTargets(part gitrepo.Part, parts gitrepo.Parts) []initTarget {
+	shim := initTarget{Name: shimFileName, Content: initgen.ReleaseShim(), Mode: initgen.ShimMode}
+	if part.IsRoot() && !parts.None() {
+		shim = initTarget{Name: shimFileName, never: noShimReason}
 	}
+	return []initTarget{{Name: config.FileName, Content: initgen.MintTOML(), Mode: configFileMode}, shim}
+}
+
+// scaffold writes targets in dir, surfacing the first that can't be written.
+func scaffold(p presenter.Presenter, dir string, targets []initTarget, force bool) error {
 	for _, t := range targets {
 		if err := scaffoldTarget(p, dir, t, force); err != nil {
 			return surface(p, initStage, err)
@@ -186,11 +218,12 @@ func scaffold(p presenter.Presenter, dir string, force bool) error {
 	return nil
 }
 
-// scaffoldTarget resolves and applies the disposition for ONE target: it skips an
-// existing file when force is off (narrating InitSkipped with the short reason and
-// leaving the file untouched), otherwise writes the content at the resolved mode and
-// narrates InitCreated. A --force overwrite arrives here as a plain write reported
-// InitCreated — the presenter never distinguishes it from a fresh write.
+// scaffoldTarget resolves and applies the disposition for ONE target: it skips a
+// target init never writes here, or an existing file when force is off (narrating
+// InitSkipped with the short reason and leaving the file untouched), otherwise writes
+// the content at the resolved mode and narrates InitCreated. A --force overwrite
+// arrives here as a plain write reported InitCreated — the presenter never
+// distinguishes it from a fresh write.
 //
 // The mode is enforced with an explicit os.Chmod AFTER the write: os.WriteFile only
 // applies its mode when CREATING a file, so a --force overwrite of an existing file
@@ -198,6 +231,10 @@ func scaffold(p presenter.Presenter, dir string, force bool) error {
 // had been chmod'd off. Chmod makes the executable-shim guarantee hold on both the
 // create and the overwrite path.
 func scaffoldTarget(p presenter.Presenter, dir string, t initTarget, force bool) error {
+	if t.never != "" {
+		p.InitResult(presenter.InitOutcome{Action: presenter.InitSkipped, Target: t.Name, Reason: t.never})
+		return nil
+	}
 	path := filepath.Join(dir, t.Name)
 
 	if !force && fileExists(path) {

@@ -128,12 +128,12 @@ func namesFileFromRoot(root, value string) bool {
 // where set, else the part default, whose fix is to set one.
 func validateTagPrefix(name, dir string, explicit *string) error {
 	if explicit != nil {
-		if !formsTagName(*explicit) {
+		if !FormsTagName(*explicit) {
 			return fmt.Errorf("invalid %s: release.tag_prefix %q can't form a git tag name", name, *explicit)
 		}
 		return nil
 	}
-	if prefix := DefaultTagPrefix(dir); !formsTagName(prefix) {
+	if prefix := DefaultTagPrefix(dir); !FormsTagName(prefix) {
 		return fmt.Errorf(
 			"invalid %s: the part's default tag prefix %q can't form a git tag name — set [release].tag_prefix",
 			name, prefix,
@@ -146,9 +146,9 @@ func validateTagPrefix(name, dir string, explicit *string) error {
 // control characters.
 const tagNameForbidden = ` ~^:?*[\`
 
-// formsTagName reports whether prefix followed by a version makes a valid tag name, by git
+// FormsTagName reports whether prefix followed by a version makes a valid tag name, by git
 // check-ref-format's rules applied to refs/tags/<prefix>0.0.0, with no subprocess.
-func formsTagName(prefix string) bool {
+func FormsTagName(prefix string) bool {
 	ref := "refs/tags/" + prefix + "0.0.0"
 	if strings.ContainsAny(ref, tagNameForbidden) || strings.ContainsFunc(ref, isControl) {
 		return false

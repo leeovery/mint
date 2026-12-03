@@ -150,27 +150,78 @@ func TestInit_InAFolderThatCantBeAPart_Refuses(t *testing.T) {
 	}
 }
 
-// At the root of a repo that releases in parts, init still sets up the root, as it
-// always has, never listing the parts: the root's .mint.toml is the one mint commit
-// reads.
-func TestInit_AtTheRoot_NeverChecksTheParts(t *testing.T) {
+// At the root of a repo that releases in parts, init sets up the root's .mint.toml,
+// the one mint commit reads, and writes no release shim, saying why: the root never
+// releases there, so its shim could only be refused.
+func TestInit_AtTheRootOfARepoWithParts_WritesTheConfigAlone(t *testing.T) {
 	t.Parallel()
 
 	root := partRepo(t, map[string]string{"apps/v1": ""})
-	f := runner.NewFakeRunner()
-	seedRoot(f, root)
-	rec := &presentertest.RecordingPresenter{}
-	if err := engine.Init(t.Context(), engine.InitDeps{Presenter: rec, Runner: f}, engine.InitOptions{}); err != nil {
+	rec, f, err := initIn(t, root, "", engine.InitOptions{Force: true}, "apps/v1/.mint.toml")
+	if err != nil {
 		t.Fatalf("Init returned unexpected error: %v", err)
 	}
 
-	if got := commandLines(f.Invocations()); !slices.Equal(got, []string{"git rev-parse --show-toplevel --show-prefix"}) {
-		t.Errorf("commands ran = %q, want the folder read alone", got)
+	want := []string{"git rev-parse --show-toplevel --show-prefix", "git -C " + root + " ls-files -z -- :(top,glob)**/.mint.toml"}
+	if got := commandLines(f.Invocations()); !slices.Equal(got, want) {
+		t.Errorf("commands ran = %q, want %q", got, want)
 	}
-	for _, path := range []string{configPath(root), shimPath(root)} {
-		if _, err := os.Stat(path); err != nil {
-			t.Errorf("%s: %v, want it written at the root", path, err)
-		}
+	if _, err := os.Stat(configPath(root)); err != nil {
+		t.Errorf("%s: %v, want it written at the root", configPath(root), err)
+	}
+	if _, err := os.Stat(shimPath(root)); !os.IsNotExist(err) {
+		t.Errorf("%s: %v, want no shim at the root", shimPath(root), err)
+	}
+	if got := initEvents(rec); !reflect.DeepEqual(got, []presenter.InitOutcome{
+		{Action: presenter.InitCreated, Target: ".mint.toml"},
+		{Action: presenter.InitSkipped, Target: "release", Reason: "this repo releases in parts, each with its own release script"},
+	}) {
+		t.Errorf("outcomes = %+v, want the config created and the shim skipped saying why", got)
+	}
+	if got := warnings(rec); len(got) != 0 {
+		t.Errorf("warnings = %+v, want none", got)
+	}
+}
+
+// Below the root, a folder whose tag prefix can't form a tag name, its default from a
+// folder named as no tag can be, is set up with a warning naming the fix; a prefix
+// that can stays quiet.
+func TestInit_APartWhosePrefixCantFormATag_WarnsToSetOne(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, dir, config string
+		want              []presenter.Warning
+	}{
+		{
+			name: "its folder's default", dir: "my app",
+			want: []presenter.Warning{{Label: "init", Message: `the tag prefix "my app/v" can't form a git tag name: set [release].tag_prefix in my app/.mint.toml`}},
+		},
+		{name: "a prefix it sets", dir: "my app", config: "[release]\ntag_prefix = \"my-app/v\"\n"},
+		{name: "a folder a tag can carry", dir: "apps/v1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := partRepo(t, map[string]string{"pipeline": ""})
+			folder := filepath.Join(root, filepath.FromSlash(tc.dir))
+			if err := os.MkdirAll(folder, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if tc.config != "" {
+				if err := os.WriteFile(configPath(folder), []byte(tc.config), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			rec, _, err := initIn(t, root, tc.dir, engine.InitOptions{}, "pipeline/.mint.toml")
+			if err != nil {
+				t.Fatalf("Init returned unexpected error: %v", err)
+			}
+			if got := warnings(rec); !slices.Equal(got, tc.want) {
+				t.Errorf("warnings = %+v, want %+v", got, tc.want)
+			}
+		})
 	}
 }
 
