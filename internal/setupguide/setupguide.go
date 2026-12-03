@@ -419,8 +419,10 @@ Set up a repo with releasables like this:
   version_file, [release].prompt, [release].context when it names a file, and
   the diff_exclude and diff_keep globs. An absolute path, one with a ..
   segment, or one written from the repo root, starting with the releasable's own
-  folder, fails at load. A releasable never reads the root's .mint.toml, so a
-  releasable sets every key it needs itself.
+  folder, fails at load; where the folder holds one of its own name, as an Xcode
+  project's Ferry/Ferry/ does, Ferry/… means that folder and loads.
+  A releasable never reads the root's .mint.toml, so a releasable sets every key
+  it needs itself.
 - A releasable tags its releases with its folder, ` + "`" + config.DefaultTagPrefix("apps/web") + "1.4.0`" + ` for
   apps/web, unless its [release].tag_prefix says otherwise. Two releasables must not
   share a prefix: mint refuses to release either.

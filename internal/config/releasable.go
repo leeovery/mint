@@ -70,12 +70,11 @@ func absentConfig(name, dir string) (Config, error) {
 // cover the whole repo, so a [commit] table belongs to the root's file alone; every path
 // a releasable names is relative to its folder, so one that is absolute or climbs out
 // with a .. segment is refused rather than read from somewhere the releasable does not
-// own, and one that opens with the releasable's own folder, written from the repo root,
-// is refused rather than read from a folder of that name inside the releasable, which the
-// release would find missing only once the pre_tag hook had run; and its tag prefix must
-// form a tag name, so a folder git can't name a tag after fails here, not at git tag
-// after the hooks have run. root is the repo's root, which [release].context's file form
-// is looked for from.
+// own, and one written from the repo root is refused (refuseRootSpelling) rather than
+// read from a folder inside the releasable that isn't there, which the release would find
+// missing only once the pre_tag hook had run; and its tag prefix must form a tag name, so
+// a folder git can't name a tag after fails here, not at git tag after the hooks have
+// run. root is the repo's root.
 func validateReleasable(name, root, dir string, shape fileShape) error {
 	if shape.Commit != nil {
 		return fmt.Errorf(
@@ -90,28 +89,63 @@ func validateReleasable(name, root, dir string, shape fileShape) error {
 				name, p.key, p.value,
 			)
 		}
-		if err := refuseRootSpelling(name, dir, p); err != nil {
+		if err := refuseRootSpelling(name, root, dir, p); err != nil {
 			return err
 		}
 	}
 	if context := shape.Release.Context; namesFileFromRoot(root, context) {
-		if err := refuseRootSpelling(name, dir, keyedPath{"release.context", context}); err != nil {
+		if err := refuseRootSpelling(name, root, dir, keyedPath{"release.context", context}); err != nil {
 			return err
 		}
 	}
 	return validateTagPrefix(name, dir, shape.Release.TagPrefix)
 }
 
-// refuseRootSpelling refuses p where it opens with dir, the releasable's folder, naming the
-// spelling relative to the folder it means.
-func refuseRootSpelling(name, dir string, p keyedPath) error {
-	if rel, found := strings.CutPrefix(p.value, dir+"/"); found {
+// refuseRootSpelling refuses p, a path or glob relative to the releasable at dir, where it
+// reads as written from the repo root: cleaned, it is dir or opens with dir and a slash,
+// and the releasable's folder holds no entry named dir's first segment, so read relative
+// to the folder it names nothing. A folder holding one of its own name, Xcode's
+// Ferry/Ferry/ or Python's pkg/pkg/, means Ferry/… inside it, so its paths, and the globs
+// the exclusion check writes from its listing, load as written. The error names the
+// spelling relative to the folder, or, where p names the folder itself, says so.
+func refuseRootSpelling(name, root, dir string, p keyedPath) error {
+	cleaned := cleanRelative(p.value)
+	rel, inside := strings.CutPrefix(cleaned, dir+"/")
+	folder := cleaned == dir
+	if !folder && !inside || holdsOwnName(root, dir) {
+		return nil
+	}
+	if folder || rel == "" {
 		return fmt.Errorf(
-			"invalid %s: %s %q starts with the releasable's own folder; paths here are relative to %s (did you mean %q?)",
-			name, p.key, p.value, dir, rel,
+			"invalid %s: %s %q names the releasable's own folder from the repo root; paths here are relative to %s, so name what lies inside it",
+			name, p.key, p.value, dir,
 		)
 	}
-	return nil
+	return fmt.Errorf(
+		"invalid %s: %s %q starts with the releasable's own folder; paths here are relative to %s (did you mean %q?)",
+		name, p.key, p.value, dir, rel,
+	)
+}
+
+// cleanRelative is p cleaned as a slash path, a leading ./ dropped, its trailing slash
+// kept, as a glob ending in one covers a folder; "" stays "".
+func cleanRelative(p string) string {
+	if p == "" {
+		return ""
+	}
+	cleaned := strings.TrimPrefix(path.Clean(p), "./")
+	if strings.HasSuffix(p, "/") && cleaned != "." {
+		cleaned += "/"
+	}
+	return cleaned
+}
+
+// holdsOwnName reports whether the releasable's folder at dir holds an entry named dir's
+// first segment, as Ferry/ holding Ferry/ does.
+func holdsOwnName(root, dir string) bool {
+	first, _, _ := strings.Cut(dir, "/")
+	_, err := os.Lstat(filepath.Join(root, filepath.FromSlash(dir), first))
+	return err == nil
 }
 
 // namesFileFromRoot reports whether value, read as a path from root, names a file: a

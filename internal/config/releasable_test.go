@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -172,6 +173,18 @@ func TestLoadReleasable_Refusals(t *testing.T) {
 		{
 			"a release diff_keep entry written from the repo root", "[release]\ndiff_keep = [\"apps/v1/docs/api/\"]\n",
 			`invalid apps/v1/.mint.toml: release.diff_keep "apps/v1/docs/api/" starts with the releasable's own folder; paths here are relative to apps/v1 (did you mean "docs/api/"?)`,
+		},
+		{
+			"a version file written from the repo root behind ./", "[release]\nversion_file = \"./apps/v1/VERSION\"\n",
+			`invalid apps/v1/.mint.toml: release.version_file "./apps/v1/VERSION" starts with the releasable's own folder; paths here are relative to apps/v1 (did you mean "VERSION"?)`,
+		},
+		{
+			"a diff_keep entry naming the releasable's folder", "[release]\ndiff_keep = [\"apps/v1\"]\n",
+			`invalid apps/v1/.mint.toml: release.diff_keep "apps/v1" names the releasable's own folder from the repo root; paths here are relative to apps/v1, so name what lies inside it`,
+		},
+		{
+			"a diff_exclude folder glob naming the releasable's folder", "[release]\ndiff_exclude = [\"apps/v1/\"]\n",
+			`invalid apps/v1/.mint.toml: release.diff_exclude "apps/v1/" names the releasable's own folder from the repo root; paths here are relative to apps/v1, so name what lies inside it`,
 		},
 		{
 			"a strict error names the releasable's file", "[release]\nnope = 1\n",
@@ -373,6 +386,50 @@ func TestLoadReleasable_AFolderNamedLikeTheReleasablesLoads(t *testing.T) {
 
 	if _, err := config.LoadReleasable(root, "apps/v1"); err != nil {
 		t.Errorf("LoadReleasable returned unexpected error: %v", err)
+	}
+}
+
+// A releasable holding a folder of its own name, Xcode's Ferry/Ferry/ or Python's
+// pkg/pkg/, means that folder by Ferry/…: its paths and globs load as written.
+func TestLoadReleasable_AFolderHoldingOneOfItsOwnNameLoads(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "Ferry", "Ferry"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeReleasableConfig(t, root, "Ferry", "diff_exclude = [\"Ferry/Generated/**\"]\n[release]\nversion_file = \"Ferry/Info.plist\"\ndiff_keep = [\"Ferry\"]\n")
+
+	cfg, err := config.LoadReleasable(root, "Ferry")
+	if err != nil {
+		t.Fatalf("LoadReleasable returned unexpected error: %v", err)
+	}
+	if cfg.Release.VersionFile != "Ferry/Info.plist" {
+		t.Errorf("VersionFile = %q, want Ferry/Info.plist, the file inside Ferry/Ferry/", cfg.Release.VersionFile)
+	}
+}
+
+// The exclusion check lists a releasable's paths relative to its folder, so in the Xcode
+// layout an Exclude answer writes a glob opening with the folder's name, which loads again.
+func TestLoadReleasable_AGlobTheExclusionCheckWroteLoadsAgain(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	folder := filepath.Join(root, "Ferry")
+	if err := os.MkdirAll(filepath.Join(folder, "Ferry"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeReleasableConfig(t, root, "Ferry", "")
+	if err := config.EditReleaseGlobs(folder, config.ReleaseGlobs{DiffExclude: []string{"Ferry/Generated/**"}}, config.ReleaseGlobs{}); err != nil {
+		t.Fatalf("EditReleaseGlobs returned unexpected error: %v", err)
+	}
+
+	cfg, err := config.LoadReleasable(root, "Ferry")
+	if err != nil {
+		t.Fatalf("LoadReleasable returned unexpected error: %v", err)
+	}
+	if want := []string{"Ferry/Generated/**"}; !slices.Equal(cfg.Release.DiffExclude, want) {
+		t.Errorf("release diff_exclude = %q, want %q", cfg.Release.DiffExclude, want)
 	}
 }
 

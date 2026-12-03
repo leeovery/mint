@@ -434,7 +434,7 @@ Every path in a releasable's `.mint.toml` is relative to the releasable's folder
 - `[release].prompt`, and `[release].context` when it names a file in the releasable;
 - the shared and `[release]` `diff_exclude` and `diff_keep` globs.
 
-An absolute path, one with a `..` segment, or one written from the repo root fails at load. A path from the root starts with the releasable's own folder, such as `apps/web/VERSION` in `apps/web`, and the error names the form to write, `VERSION`. A `[release].context` is checked only where it names a file: one that climbs out of the releasable, or names no file, is read as its literal text, not refused. A releasable never reads the `.mint.toml` at the root. The exclusion check records its answers in the releasable's own file.
+An absolute path, one with a `..` segment, or one written from the repo root fails at load. A path from the root starts with the releasable's own folder, such as `apps/web/VERSION` in `apps/web`, and the error names the form to write, `VERSION`. Where the folder holds one of its own name, as an Xcode project's `Ferry/Ferry/` does, `Ferry/Info.plist` means the file in that folder and loads. A `[release].context` is checked only where it names a file: one that climbs out of the releasable, or names no file, is read as its literal text, not refused. A releasable never reads the `.mint.toml` at the root. The exclusion check records its answers in the releasable's own file.
 
 ### The notes read only the releasable
 
