@@ -364,8 +364,13 @@ func checkSameRepo(ctx context.Context, r runner.CommandRunner, start, root stri
 	return nil
 }
 
+// notARepository is what git's stderr says of a folder in no repository. Git translates
+// it under a non-English locale, where a start outside any repo keeps git's own error.
+const notARepository = "not a git repository"
+
 // locate reads the repo root and start's prefix within it, a slash path with no trailing
-// slash, "" at the root. A start git ran in and refused lies in no repository.
+// slash, "" at the root. A start git says is notARepository lies in no repository; any other refusal (dubious ownership, permission denied) keeps git's
+// error, its stderr included.
 func locate(ctx context.Context, r runner.CommandRunner, start string) (string, string, error) {
 	args := []string{"rev-parse", "--show-toplevel", "--show-prefix"}
 	if start != "" {
@@ -373,10 +378,14 @@ func locate(ctx context.Context, r runner.CommandRunner, start string) (string, 
 	}
 	res, err := r.Run(ctx, "git", args...)
 	if err != nil {
-		if start != "" && res.ExitCode > 0 && !errors.Is(err, context.Canceled) {
+		stderr := strings.TrimSpace(res.Stderr)
+		switch {
+		case start == "" || stderr == "":
+			return "", "", fmt.Errorf("%w: %w", ErrNotARepository, err)
+		case strings.Contains(stderr, notARepository):
 			return "", "", StartOutsideRepoError{Start: start}
 		}
-		return "", "", fmt.Errorf("%w: %w", ErrNotARepository, err)
+		return "", "", fmt.Errorf("%w: %w: %s", ErrNotARepository, err, stderr)
 	}
 	root, prefix, _ := strings.Cut(strings.TrimSuffix(res.Stdout, "\n"), "\n")
 	return root, strings.TrimSuffix(prefix, "/"), nil

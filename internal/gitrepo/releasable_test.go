@@ -505,6 +505,30 @@ func TestResolveReleasable_AStartInNoRepoSaysSo(t *testing.T) {
 	}
 }
 
+// Any other refusal of git's at the start, such as dubious ownership, keeps git's own
+// error, its stderr included, rather than claiming the folder is in no repository.
+func TestResolveReleasable_AStartGitRefusesOtherwiseKeepsGitsError(t *testing.T) {
+	t.Parallel()
+
+	start := t.TempDir()
+	stderr := "fatal: detected dubious ownership in repository at '" + start + "'"
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{
+		Result: runner.Result{ExitCode: 128, Stderr: stderr + "\n"},
+		Err:    errors.New("exit status 128"),
+	})
+
+	_, err := gitrepo.ResolveReleasable(t.Context(), r, start)
+
+	var outside gitrepo.StartOutsideRepoError
+	if errors.As(err, &outside) {
+		t.Fatalf("error = %v, want git's own error, not a claim of no repository", err)
+	}
+	if !errors.Is(err, gitrepo.ErrNotARepository) || !strings.Contains(err.Error(), stderr) {
+		t.Errorf("error = %v, want ErrNotARepository carrying git's %q", err, stderr)
+	}
+}
+
 // A start below the root that names no releasable, its walk reaching the root, says so
 // where the repo has releasables, naming them; in a repo released whole it walks to the
 // root, as any folder of the repo does.
