@@ -481,6 +481,76 @@ func TestResolvePart_AStartFromOutsideAnyRepoIsErrNotARepository(t *testing.T) {
 	}
 }
 
+// A start in no repository at all says so in the folder's name, not git's words.
+func TestResolvePart_AStartInNoRepoSaysSo(t *testing.T) {
+	t.Parallel()
+
+	start := t.TempDir()
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{
+		Result: runner.Result{ExitCode: 128, Stderr: "fatal: not a git repository (or any of the parent directories): .git\n"},
+		Err:    errors.New("exit status 128"),
+	})
+
+	_, err := gitrepo.ResolvePart(t.Context(), r, start)
+
+	if want := (gitrepo.StartOutsideRepoError{Start: start}); !reflect.DeepEqual(err, want) {
+		t.Fatalf("error = %#v, want %#v", err, want)
+	}
+	if want := "--part " + start + " is not inside a git repository"; err.Error() != want {
+		t.Errorf("message = %q, want %q", err.Error(), want)
+	}
+	if !errors.Is(err, gitrepo.ErrNotARepository) {
+		t.Errorf("error = %v, want it to match ErrNotARepository", err)
+	}
+}
+
+// A start below the root that names no part, its walk reaching the root, says so where
+// the repo has parts, naming them; in a repo released whole it walks to the root, as
+// any folder of the repo does.
+func TestResolvePart_AStartThatNamesNoPart(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		tracked string
+		refused bool
+	}{
+		{name: "in a repo with parts", tracked: "apps/v1/.mint.toml\x00", refused: true},
+		{name: "in a repo released whole", tracked: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := writeParts(t, map[string]string{"apps/v1": ""})
+			start := filepath.Join(root, "pipeline")
+			if err := os.MkdirAll(start, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			r := runner.NewFakeRunner()
+			r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\npipeline/\n"}})
+			r.SeedCall("git", callerRootArgs, runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n"}})
+			r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: tc.tracked}})
+
+			part, err := gitrepo.ResolvePart(t.Context(), r, start)
+
+			if !tc.refused {
+				if err != nil || part != (gitrepo.Part{Root: root}) {
+					t.Errorf("ResolvePart = %+v, %v, want the root", part, err)
+				}
+				return
+			}
+			want := gitrepo.NoPartError{Start: start, Parts: []string{"apps/v1"}}
+			if !reflect.DeepEqual(err, want) {
+				t.Fatalf("error = %#v, want %#v", err, want)
+			}
+			if msg := "--part " + start + " holds no .mint.toml: this repo releases in parts (apps/v1), so pass one of them"; err.Error() != msg {
+				t.Errorf("message = %q, want %q", err.Error(), msg)
+			}
+		})
+	}
+}
+
 func TestResolvePart_ACancelledReadStaysACancel(t *testing.T) {
 	t.Parallel()
 

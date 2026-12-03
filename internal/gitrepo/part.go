@@ -133,6 +133,17 @@ func (e OtherRepoError) Error() string {
 	return fmt.Sprintf("--part %s is in another repo (%s): run mint from inside it", e.Start, e.Root)
 }
 
+// StartOutsideRepoError is a start folder git finds no repository at or above.
+type StartOutsideRepoError struct {
+	Start string
+}
+
+func (e StartOutsideRepoError) Error() string {
+	return fmt.Sprintf("--part %s is not inside a git repository", e.Start)
+}
+
+func (e StartOutsideRepoError) Unwrap() error { return ErrNotARepository }
+
 // RootWithPartsError is a release started at the root of a repo that releases in parts.
 // Parts holds the parts' folders, sorted.
 type RootWithPartsError struct {
@@ -143,6 +154,21 @@ func (e RootWithPartsError) Error() string {
 	return fmt.Sprintf(
 		"this repo releases in parts (%s): run mint in one of them, or pass --part",
 		strings.Join(e.Parts, ", "),
+	)
+}
+
+// NoPartError is a start folder below the root of a repo that releases in parts that
+// holds no .mint.toml, nor does any folder above it short of the root, so it names no
+// part. Parts holds the parts' folders, sorted.
+type NoPartError struct {
+	Start string
+	Parts []string
+}
+
+func (e NoPartError) Error() string {
+	return fmt.Sprintf(
+		"--part %s holds no .mint.toml: this repo releases in parts (%s), so pass one of them",
+		e.Start, strings.Join(e.Parts, ", "),
 	)
 }
 
@@ -177,7 +203,9 @@ func (e DuplicateTagPrefixError) Error() string {
 // read gives the repo root and the start folder's prefix within it, so a symlinked or
 // case-differing start can't mislead it; from that prefix it walks up on disk to the
 // nearest folder holding a .mint.toml below the root, and with none found the part is
-// the root.
+// the root. A start below the root whose walk finds none is refused in a repo with
+// parts, which never releases its root: the folder the person named is no part, which
+// the root's own refusal wouldn't say. Only that walk lists the repo's parts here.
 func ResolvePart(ctx context.Context, r runner.CommandRunner, start string) (Part, error) {
 	if err := checkStart(start); err != nil {
 		return Part{}, err
@@ -189,7 +217,26 @@ func ResolvePart(ctx context.Context, r runner.CommandRunner, start string) (Par
 	if err := checkSameRepo(ctx, r, start, root); err != nil {
 		return Part{}, err
 	}
-	return Part{Root: root, Dir: nearestConfig(root, prefix)}, nil
+	dir := nearestConfig(root, prefix)
+	if start != "" && prefix != "" && dir == "" {
+		if err := refuseNoPart(ctx, r, start, root); err != nil {
+			return Part{}, err
+		}
+	}
+	return Part{Root: root, Dir: dir}, nil
+}
+
+// refuseNoPart refuses start, a folder below root that names no part, where the repo
+// has parts.
+func refuseNoPart(ctx context.Context, r runner.CommandRunner, start, root string) error {
+	parts, err := listParts(ctx, r, root)
+	if err != nil {
+		return err
+	}
+	if len(parts) > 0 {
+		return NoPartError{Start: start, Parts: parts}
+	}
+	return nil
 }
 
 // ResolveFolder is the folder mint runs in as a part of its repo, whether or not it
@@ -314,7 +361,7 @@ func checkSameRepo(ctx context.Context, r runner.CommandRunner, start, root stri
 }
 
 // locate reads the repo root and start's prefix within it, a slash path with no trailing
-// slash, "" at the root.
+// slash, "" at the root. A start git ran in and refused lies in no repository.
 func locate(ctx context.Context, r runner.CommandRunner, start string) (string, string, error) {
 	args := []string{"rev-parse", "--show-toplevel", "--show-prefix"}
 	if start != "" {
@@ -322,6 +369,9 @@ func locate(ctx context.Context, r runner.CommandRunner, start string) (string, 
 	}
 	res, err := r.Run(ctx, "git", args...)
 	if err != nil {
+		if start != "" && res.ExitCode > 0 && !errors.Is(err, context.Canceled) {
+			return "", "", StartOutsideRepoError{Start: start}
+		}
 		return "", "", fmt.Errorf("%w: %w", ErrNotARepository, err)
 	}
 	root, prefix, _ := strings.Cut(strings.TrimSuffix(res.Stdout, "\n"), "\n")

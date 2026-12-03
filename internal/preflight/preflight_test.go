@@ -179,6 +179,33 @@ func TestCheckCleanTree_InAPart_ProbesThePartsFolderAlone(t *testing.T) {
 	}
 }
 
+// The refusal names the tree the gate read: the working tree for a repo released
+// whole, the part's folder in a part, whose dirt is all the gate saw.
+func TestCheckCleanTree_TheRefusalNamesTheTreeItRead(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name  string
+		scope git.Scope
+		want  string
+	}{
+		{name: "the whole repo", scope: git.Scope{}, want: "working tree is not clean; commit or stash your changes, then re-run"},
+		{name: "a part", scope: git.Scope{Dir: "apps/v1"}, want: "working tree in apps/v1 is not clean; commit or stash your changes, then re-run"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := runner.NewFakeRunner()
+			r.Seed("git", runner.Result{Stdout: " M a.go\n"}, nil)
+
+			var gateErr *preflight.GateError
+			if err := preflight.CheckCleanTree(t.Context(), r, tt.scope); !errors.As(err, &gateErr) || gateErr.Message() != tt.want {
+				t.Errorf("err = %v, want the gate's %q", err, tt.want)
+			}
+		})
+	}
+}
+
 func TestCheckOnBranch_Matches_Passes(t *testing.T) {
 	t.Parallel()
 

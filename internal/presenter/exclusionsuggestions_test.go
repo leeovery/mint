@@ -47,6 +47,35 @@ func TestPlainPresenterExclusionSuggestions_PrintsEachSuggestionWithItsLineOnOne
 	assertBytePureASCIIStreams(t, "plain exclusion suggestions", out, errBuf)
 }
 
+// Plain names a part's file, as its suggestions go there and not in the root's; the
+// root's line, File set or not, ends on the table as it always has.
+func TestPlainPresenterExclusionSuggestions_NamesTheFileWhereAsked(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, file string
+		named      bool
+		want       string
+	}{
+		{name: "a part's", file: "apps/v1/.mint.toml", named: true, want: ` under [release] in apps/v1/.mint.toml` + "\n"},
+		{name: "the root's", file: ".mint.toml", want: ` under [release]` + "\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			s := twoExclusionSuggestions()
+			s.Suggestions = s.Suggestions[1:]
+			s.File, s.NameFile = tc.file, tc.named
+			out, _ := drive(func(p *presenter.PlainPresenter) { p.ExclusionSuggestions(s) })
+
+			want := `notes: SUGGEST - exclude tmp/ (scratch files; 1 file, 176 B) with diff_exclude = ["specs/", "tmp/"]` + tc.want
+			if got := out.String(); got != want {
+				t.Errorf("ExclusionSuggestions out\n got: %q\nwant: %q", got, want)
+			}
+		})
+	}
+}
+
 func TestExclusionSuggestions_NoSuggestionsPrintNothing(t *testing.T) {
 	t.Parallel()
 

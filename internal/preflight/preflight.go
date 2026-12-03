@@ -101,7 +101,8 @@ func RunLocalGates(ctx context.Context, r runner.CommandRunner, releaseBranch, t
 // porcelain omits them by default and --ignored is deliberately not passed, so
 // build outputs never trip the gate. The probe covers scope alone: a part's folder,
 // so work in progress elsewhere in the repo never blocks its release, or the whole
-// repo; either way less the notes file, whose changes never count.
+// repo; either way less the notes file, whose changes never count. A part's refusal
+// names its folder, the tree the gate read.
 func CheckCleanTree(ctx context.Context, r runner.CommandRunner, scope git.Scope) error {
 	args := append([]string{"status", "--porcelain"}, scope.Pathspec()...)
 	res, err := r.Run(ctx, "git", args...)
@@ -110,9 +111,17 @@ func CheckCleanTree(ctx context.Context, r runner.CommandRunner, scope git.Scope
 	}
 
 	if strings.TrimSpace(res.Stdout) != "" {
-		return newGateError("working tree is not clean; commit or stash your changes, then re-run")
+		return newGateError("%s is not clean; commit or stash your changes, then re-run", treeName(scope))
 	}
 	return nil
+}
+
+// treeName is the tree scope covers as the clean-tree refusal names it.
+func treeName(scope git.Scope) string {
+	if scope.Dir == "" {
+		return "working tree"
+	}
+	return "working tree in " + scope.Dir
 }
 
 // CheckOnBranch enforces that HEAD is on the release branch. The current branch

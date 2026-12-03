@@ -234,7 +234,7 @@ func Unwind(ctx context.Context, deps ReleaseDeps, start StartState, made MadeSt
 
 	if tagDeleted || restored || reset {
 		clean := tagOK && editOK && restoreOK && resetOK && keptOK && restagedOK
-		event := unwindEvent(start.Tag, made, unwindOutcome{
+		event := unwindEvent(start, made, unwindOutcome{
 			reset:       resetOK && reset,
 			put:         made.putBackOf(left),
 			deleted:     tagDeleted && tagOK,
@@ -865,13 +865,14 @@ type unwindOutcome struct {
 }
 
 // unwindEvent builds the Unwound payload: what the unwind undid, the exclusion
-// answers it kept, and where it left the repo. Only a clean outcome
-// reads "repo clean", so the narration never calls the repo clean after a failed step.
+// answers it kept, and where it left start's part. Only a clean outcome reads "repo
+// clean" (or its part's folder clean), so the narration never calls the repo clean
+// after a failed step.
 // Each part is ASCII, so the plain presenter's joined line stays byte-pure, and none
 // leads with a "Reverted:"-style prefix — the presenter prefixes the line with
 // "unwound", so a prefix here would double-label.
-func unwindEvent(tag string, made MadeState, outcome unwindOutcome) presenter.Unwind {
-	event := presenter.Unwind{Undone: undone(tag, made, outcome), Repo: repoState(outcome.clean), Key: stageUnwind}
+func unwindEvent(start StartState, made MadeState, outcome unwindOutcome) presenter.Unwind {
+	event := presenter.Unwind{Undone: undone(start.Tag, made, outcome), Repo: repoState(outcome.clean, start.Part), Key: stageUnwind}
 	if outcome.answersKept {
 		event.Kept = answersKept(made.answersFile)
 	}
@@ -924,12 +925,17 @@ func joinAnd(parts []string) string {
 
 // repoState is where the unwind left the repo: "repo clean" when all recovery
 // succeeded, or "manual cleanup required" when a recovery step failed (the failure
-// was already warned with the exact manual step).
-func repoState(clean bool) string {
-	if clean {
+// was already warned with the exact manual step). In a part it is the part's folder
+// that is clean ("apps/v1 clean"): another part's work in progress was never mint's to
+// touch, so the repo as a whole may well not be.
+func repoState(clean bool, part gitrepo.Part) string {
+	switch {
+	case !clean:
+		return manualCleanup
+	case part.IsRoot():
 		return "repo clean"
 	}
-	return manualCleanup
+	return part.Dir + " clean"
 }
 
 // commitsPhrase renders the reset-commit count with correct singular/plural grammar:

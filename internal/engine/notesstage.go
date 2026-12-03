@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 )
@@ -189,9 +190,10 @@ func (s *notesStage) suggested(suggestion notes.Suggestion, m notes.Matches) {
 }
 
 // showSuggestions prints the suggestions an unattended run's check reported, each with the
-// [release].diff_exclude line that would exclude it in configFile, the release's
-// .mint.toml: releaseExclude, the key as loaded, with its glob appended.
-func (s *notesStage) showSuggestions(configFile string, releaseExclude []string) {
+// [release].diff_exclude line that would exclude it in part's .mint.toml:
+// releaseExclude, the key as loaded, with its glob appended. A part's file is named
+// in plain's line too, so it is never taken for the root's.
+func (s *notesStage) showSuggestions(part gitrepo.Part, releaseExclude []string) {
 	if len(s.suggestions) == 0 {
 		return
 	}
@@ -199,7 +201,9 @@ func (s *notesStage) showSuggestions(configFile string, releaseExclude []string)
 	for i := range shown {
 		shown[i].Line = diffExcludeLine(releaseExclude, shown[i].Glob)
 	}
-	s.p.ExclusionSuggestions(presenter.ExclusionSuggestions{Stage: "notes", Table: releaseTable, File: configFile, Suggestions: shown})
+	s.p.ExclusionSuggestions(presenter.ExclusionSuggestions{
+		Stage: "notes", Table: releaseTable, File: part.RepoPath(config.FileName), NameFile: !part.IsRoot(), Suggestions: shown,
+	})
 }
 
 // diffExcludeLine is the diff_exclude key holding entries with glob appended.

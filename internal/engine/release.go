@@ -817,7 +817,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		if !offersChoice {
 			if atFloor {
 				p.NextMoves(deps.notesFloorMoves(err, cfg, releaseRerun(opts, part), failure.SavedNotes, answers.file()))
-				stage.showSuggestions(answers.file(), cfg.Release.DiffExclude)
+				stage.showSuggestions(part, cfg.Release.DiffExclude)
 			}
 			return Unwind(ctx, deps, start, made, err)
 		}
@@ -840,7 +840,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	p.ShowPlan(buildPlan(tag, cfg.Release.Publish))
 	p.ShowNotes(presenter.Notes{Version: versionKey, Body: body})
 	hintLowerCap(p, stage.lowerCap())
-	stage.showSuggestions(answers.file(), cfg.Release.DiffExclude)
+	stage.showSuggestions(part, cfg.Release.DiffExclude)
 
 	// DRY-RUN BOUNDARY: a dry run takes no action, so it asks for nothing — it stops
 	// HERE, before the review gate, having shown the full preview (version, plan, notes),

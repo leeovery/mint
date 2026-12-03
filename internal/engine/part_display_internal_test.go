@@ -21,9 +21,12 @@ func TestUnwind_InAPart_NamesThePartsConfigForTheAnswersItKept(t *testing.T) {
 	t.Parallel()
 
 	made := MadeState{answersFile: partDisplayFile}
-	event := unwindEvent("apps/v1/v0.3.4", made, unwindOutcome{answersKept: true, clean: true})
+	event := unwindEvent(StartState{Tag: "apps/v1/v0.3.4", Part: gitrepo.Part{Root: "/repo", Dir: "apps/v1"}}, made, unwindOutcome{answersKept: true, clean: true})
 	if want := "kept your exclusion answers in " + partDisplayFile; event.Kept != want || event.KeptRow != want {
 		t.Errorf("Kept, KeptRow = %q, %q, want both %q", event.Kept, event.KeptRow, want)
+	}
+	if want := "apps/v1 clean"; event.Repo != want {
+		t.Errorf("Repo = %q, want %q: another part's work was never the unwind's to clean", event.Repo, want)
 	}
 	if got, want := unwoundTo(event, made.answersFile, true, true), "+ 1 commit (the "+partDisplayFile+" answers) · nothing pushed"; got != want {
 		t.Errorf("close = %q, want %q", got, want)
@@ -33,7 +36,7 @@ func TestUnwind_InAPart_NamesThePartsConfigForTheAnswersItKept(t *testing.T) {
 	if got, want := leftBehind(true, left), "your exclusion answers kept in "+partDisplayFile+" · nothing pushed"; got != want {
 		t.Errorf("close with nothing to unwind = %q, want %q", got, want)
 	}
-	if got, want := unwindEvent("apps/v1/v0.3.4", left, unwindOutcome{}).KeptRow, "kept your exclusion answers in "+partDisplayFile; got != want {
+	if got, want := unwindEvent(StartState{Tag: "apps/v1/v0.3.4", Part: gitrepo.Part{Root: "/repo", Dir: "apps/v1"}}, left, unwindOutcome{}).KeptRow, "kept your exclusion answers in "+partDisplayFile; got != want {
 		t.Errorf("KeptRow of answers an ignored file holds = %q, want %q", got, want)
 	}
 }
@@ -62,12 +65,12 @@ func TestShowSuggestions_InAPart_NamesThePartsConfig(t *testing.T) {
 	stage := startNotesStage(rec, time.Now)
 	stage.suggested(notes.Suggestion{Glob: "docs/", Reason: "design notes"}, notes.Matches{})
 
-	stage.showSuggestions(partDisplayFile, nil)
+	stage.showSuggestions(gitrepo.Part{Root: "/repo", Dir: "apps/v1"}, nil)
 
 	for _, e := range rec.Events {
 		if e.Kind == presentertest.KindExclusionSuggestions {
-			if e.ExclusionSuggestions.File != partDisplayFile {
-				t.Errorf("suggestions File = %q, want %q", e.ExclusionSuggestions.File, partDisplayFile)
+			if e.ExclusionSuggestions.File != partDisplayFile || !e.ExclusionSuggestions.NameFile {
+				t.Errorf("suggestions File = %q, NameFile %v, want %q named", e.ExclusionSuggestions.File, e.ExclusionSuggestions.NameFile, partDisplayFile)
 			}
 			return
 		}
