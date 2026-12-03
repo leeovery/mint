@@ -365,11 +365,11 @@ beside the .mint.toml it writes; it invokes mint release so the project keeps a
 familiar ./release entry point, passing --releasable with its own folder ahead
 of the arguments it is given, so it releases that folder's releasable from
 anywhere in its repo, and a --releasable passed to it overrides its own. mint
-init creates it — you do not write it by hand — and it is then the project's: mint never reads it again, and mint
-init leaves it alone unless run with --force. A step that must ask in the user's
-terminal before mint starts, such as unlocking the keychain a pre_tag signing
-step needs, goes in the shim above its exec line, never in a hook: hooks run
-with no terminal to ask on.
+init creates it — you do not write it by hand — and it is then the project's:
+mint never reads it again, and mint init leaves it alone unless run with
+--force. A step that must ask in the user's terminal before mint starts, such
+as unlocking the keychain a pre_tag signing step needs, goes in the shim above
+its exec line, never in a hook: hooks run with no terminal to ask on.
 
 Mapping an existing release process onto these hooks is the centrepiece of
 setup:
@@ -399,38 +399,40 @@ Where one repo holds several things released on their own, such as an app and
 the service behind it, each one is a RELEASABLE: a folder holding its own
 .mint.toml. mint finds the releasable by walking up from where it runs, or from
 --releasable DIR, to the nearest folder holding a .mint.toml below the repo
-root; with none below the root, the repo is released whole. A releasable's release reads and writes only its
-folder: its notes, CHANGELOG.md, version file, clean-tree check and pre_tag
-artifacts, and its hooks run there.
+root; with none below the root, the repo is released whole. A releasable's
+release reads and writes only its folder: its notes, CHANGELOG.md, version
+file, clean-tree check and pre_tag artifacts, and its hooks run there.
 
 Set up a repo with releasables like this:
 
 - Put each releasable's .mint.toml AND its release shim in the releasable's
-  folder: run mint init in that folder, which writes both there. Never put a releasable's config
-  at the repo root. mint init refuses a folder inside a releasable or holding one,
-  and one whose tag prefix another releasable already uses (its folder's default, or
-  the tag_prefix its .mint.toml already sets). When it makes the repo's first
-  releasable it warns that the repo root no longer releases on its own: tell the user
-  that before running it. It also warns where the folder's name can't form a
-  tag, such as one with a space in it: set that releasable's [release].tag_prefix.
-  At the root of a repo with releasables, mint init writes the .mint.toml alone, as
-  the root never releases there.
-- Every path in a releasable's .mint.toml is relative to the releasable's folder:
-  version_file, [release].prompt, [release].context when it names a file, and
-  the diff_exclude and diff_keep globs. An absolute path, one with a ..
-  segment, or one written from the repo root, starting with the releasable's own
-  folder, fails at load; where the folder holds one of its own name, as an Xcode
-  project's Ferry/Ferry/ does, Ferry/… means that folder and loads.
-  A releasable never reads the root's .mint.toml, so a releasable sets every key
-  it needs itself.
-- A releasable tags its releases with its folder, ` + "`" + config.DefaultTagPrefix("apps/web") + "1.4.0`" + ` for
-  apps/web, unless its [release].tag_prefix says otherwise. Two releasables must not
-  share a prefix: mint refuses to release either.
-- [commit] never goes in a releasable's .mint.toml, which mint refuses: commits cover
-  the whole repo, and mint commit reads only the root's .mint.toml. Where the
-  project configures commits, that file holds [commit] and the shared keys
-  commit reads. It is optional, and once the repo tracks a releasable the root never
-  releases.
+  folder: run mint init in that folder, which writes both there. Never put a
+  releasable's config at the repo root. mint init refuses a folder inside a
+  releasable or holding one, and one whose tag prefix another releasable
+  already uses (its folder's default, or the tag_prefix its .mint.toml already
+  sets). When it makes the repo's first releasable it warns that the repo root
+  no longer releases on its own: tell the user that before running it. It also
+  warns where the releasable's tag prefix can't form a tag, such as a folder
+  name with a space in it: set that releasable's [release].tag_prefix to one
+  git can tag with. At the root of a repo with releasables, mint init writes
+  the .mint.toml alone, as the root never releases there.
+- Every path in a releasable's .mint.toml is relative to the releasable's
+  folder: version_file, [release].prompt, [release].context when it names a
+  file, and the diff_exclude and diff_keep globs. An absolute path, one with a
+  .. segment, or one written from the repo root, starting with the
+  releasable's own folder, fails at load; where the folder holds a folder of
+  its own name, as an Xcode project's Ferry/Ferry/ does, Ferry/… means that
+  folder and loads.
+  A releasable never reads the root's .mint.toml, so a releasable sets every
+  key it needs itself.
+- A releasable tags its releases with its folder, ` + "`" + config.DefaultTagPrefix("apps/web") + "1.4.0`" + `
+  for apps/web, unless its [release].tag_prefix says otherwise. Two
+  releasables must not share a prefix: mint refuses to release either.
+- [commit] never goes in a releasable's .mint.toml, which mint refuses: commits
+  cover the whole repo, and mint commit reads only the root's .mint.toml. Where
+  the project configures commits, that file holds [commit] and the shared keys
+  commit reads. It is optional, and once the repo tracks a releasable the root
+  never releases.
 - A releasable can't sit inside another releasable. Hooks that worked from the
   repo root now run in the releasable's folder: rewrite a relative path in them,
   or read the releasable's folder from MINT_RELEASABLE.
@@ -536,12 +538,12 @@ generator is strictly non-clobbering (mint init skips an existing file unless
 - In a repo with releasables, each releasable's .mint.toml is a config of its own:
   bring each one into context the same way, and the root's too where there is
   one.
-- A shim an older mint init wrote passes no --releasable, so moved into a releasable's
-  folder it releases the releasable mint finds from where it is run: from the repo
-  root, where most runs start, it is refused. With the user's
-  yes, either delete it and run mint init in the releasable's folder, which writes
-  the shim alone where the .mint.toml is already there (never --force, which
-  also overwrites that .mint.toml), or change its last line to
+- A shim an older mint init wrote passes no --releasable, so moved into a
+  releasable's folder it releases the releasable mint finds from where it is
+  run: from the repo root, where most runs start, it is refused. With the
+  user's yes, either delete it and run mint init in the releasable's folder,
+  which writes the shim alone where the .mint.toml is already there (never
+  --force, which also overwrites that .mint.toml), or change its last line to
   ` + "`exec mint release --releasable \"$(dirname \"$0\")\" \"$@\"`" + `.`
 }
 

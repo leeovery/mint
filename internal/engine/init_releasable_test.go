@@ -184,8 +184,8 @@ func TestInit_AtTheRootOfARepoWithReleasables_WritesTheConfigAlone(t *testing.T)
 }
 
 // Below the root, a folder whose tag prefix can't form a tag name, its default from a
-// folder named as no tag can be, is set up with a warning naming the fix; a prefix
-// that can stays quiet.
+// folder named as no tag can be or one its .mint.toml sets, is set up with a warning
+// naming the fix; a prefix that can stays quiet.
 func TestInit_AReleasableWhosePrefixCantFormATag_WarnsToSetOne(t *testing.T) {
 	t.Parallel()
 
@@ -195,7 +195,11 @@ func TestInit_AReleasableWhosePrefixCantFormATag_WarnsToSetOne(t *testing.T) {
 	}{
 		{
 			name: "its folder's default", dir: "my app",
-			want: []presenter.Warning{{Label: "init", Message: `the tag prefix "my app/v" can't form a git tag name: set a [release].tag_prefix git can tag with in my app/.mint.toml`}},
+			want: []presenter.Warning{{Label: "init", Message: `the tag prefix "my app/v" can't form a git tag name: set [release].tag_prefix in my app/.mint.toml to one git can tag with`}},
+		},
+		{
+			name: "an invalid prefix it sets", dir: "apps/v1", config: "[release]\ntag_prefix = \"apps v1/v\"\n",
+			want: []presenter.Warning{{Label: "init", Message: `the tag prefix "apps v1/v" can't form a git tag name: set [release].tag_prefix in apps/v1/.mint.toml to one git can tag with`}},
 		},
 		{name: "a prefix it sets", dir: "my app", config: "[release]\ntag_prefix = \"my-app/v\"\n"},
 		{name: "a folder a tag can carry", dir: "apps/v1"},

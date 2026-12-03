@@ -175,7 +175,8 @@ func checkNewReleasable(releasables gitrepo.Releasables, releasable gitrepo.Rele
 // warnNewReleasable warns, once releasable is set up, where the repo's first releasable
 // leaves the root, released whole until now, no longer releasing on its own, and where
 // the releasable's tag prefix can't form a tag name, which its release would refuse: the
-// default of a folder named as no tag can be, such as "my app".
+// default of a folder named as no tag can be, such as "my app", or one its .mint.toml
+// already sets.
 func warnNewReleasable(p presenter.Presenter, releasable gitrepo.Releasable, releasables gitrepo.Releasables) {
 	if releasable.IsRoot() {
 		return
@@ -185,7 +186,7 @@ func warnNewReleasable(p presenter.Presenter, releasable gitrepo.Releasable, rel
 	}
 	if prefix, read := config.ReleasableTagPrefix(releasable.Root, releasable.Dir); read && !config.FormsTagName(prefix) {
 		p.Warn(presenter.Warning{Label: initStage, Message: fmt.Sprintf(
-			"the tag prefix %q can't form a git tag name: set a [release].tag_prefix git can tag with in %s",
+			"the tag prefix %q can't form a git tag name: set [release].tag_prefix in %s to one git can tag with",
 			prefix, path.Join(releasable.Dir, config.FileName),
 		)})
 	}

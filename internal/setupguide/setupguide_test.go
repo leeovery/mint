@@ -234,7 +234,7 @@ func TestGuide_MentionsReleaseShimRole(t *testing.T) {
 	if !strings.Contains(body, "it is then the project's") {
 		t.Error("guide must say the release shim is the project's once mint init writes it")
 	}
-	if !strings.Contains(body, "hooks run\nwith no terminal to ask on") {
+	if !strings.Contains(body, "hooks run with no terminal to ask on") {
 		t.Error("guide must say a step that asks in the terminal goes in the shim, as hooks have no terminal")
 	}
 }
@@ -1154,11 +1154,11 @@ func TestGuide_ReleasablesSectionPutsEachReleasablesConfigInItsFolder(t *testing
 	section := releasablesSection(t)
 	for _, want := range []string{
 		"Put each releasable's .mint.toml AND its release shim in the releasable's\n  folder: run mint init in that folder",
-		"Every path in a releasable's .mint.toml is relative to the releasable's folder",
+		"Every path in a releasable's .mint.toml is relative to the releasable's\n  folder",
 		"A releasable never reads the root's .mint.toml",
 		"[commit] never goes in a releasable's .mint.toml, which mint refuses",
 		"mint commit reads only the root's .mint.toml",
-		"once the repo tracks a releasable the root never\n  releases",
+		"once the repo tracks a releasable the root\n  never releases",
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("releasables section does not say %q", want)
@@ -1253,7 +1253,7 @@ func TestGuide_ExistingConfigUpgradesAnOldShimInAReleasable(t *testing.T) {
 	section := body[start:end]
 	for _, want := range []string{
 		"A shim an older mint init wrote passes no --releasable",
-		"(never --force, which\n  also overwrites that .mint.toml)",
+		"(never\n  --force, which also overwrites that .mint.toml)",
 		"change its last line to\n  `" + exec + "`",
 	} {
 		if !strings.Contains(section, want) {
@@ -1269,9 +1269,9 @@ func TestGuide_ReleasablesSectionNamesInitsReleasableChecks(t *testing.T) {
 
 	section := releasablesSection(t)
 	for _, want := range []string{
-		"mint init refuses a folder inside a releasable or holding one",
-		"one whose tag prefix another releasable already uses",
-		"When it makes the repo's first\n  releasable it warns that the repo root no longer releases on its own",
+		"mint init refuses a folder inside a\n  releasable or holding one",
+		"one whose tag prefix another releasable\n  already uses",
+		"When it makes the repo's first releasable it warns that the repo root\n  no longer releases on its own",
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("releasables section does not say %q", want)
