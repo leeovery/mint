@@ -57,34 +57,38 @@ func (d ReleaseDeps) notesFloorMoves(failure error, cfg config.Config, again rer
 	if !d.attended() {
 		moves = append(moves, fallbackMove(releasable))
 	}
-	return presenter.NextMoves{Stage: "notes", Moves: append(moves, causeMoves(failure, cfg)...)}
+	return presenter.NextMoves{Stage: "notes", Moves: append(moves, causeMoves(failure, cfg, releasable)...)}
+}
+
+// inConfig is where a move setting a key names the file it goes in: in a releasable
+// below the root, " in" and the releasable's .mint.toml, as a repo with releasables also
+// has a root .mint.toml the releasable never reads; for a repo released whole, nothing,
+// leaving the wording it has always had.
+func inConfig(releasable gitrepo.Releasable) string {
+	if releasable.IsRoot() {
+		return ""
+	}
+	return " in " + releasable.RepoPath(config.FileName)
 }
 
 // fallbackMove sets on_notes_failure in releasable's .mint.toml to ship the
 // commit-subject list, the move before it, rather than stop: its config line ends the
-// rail's lead, where plain's sentence has it mid-way. Plain's sentence names the file
-// in a releasable below the root, which never reads the root's; a repo released whole
-// keeps the sentence it has always had.
+// rail's lead, where plain's sentence has it mid-way, naming the file only inConfig.
 func fallbackMove(releasable gitrepo.Releasable) presenter.NextMove {
-	file := releasable.RepoPath(config.FileName)
-	where := releaseTable
-	if !releasable.IsRoot() {
-		where += " in " + file
-	}
 	return presenter.NextMove{
-		Lead:     "Ship that list whenever the AI fails, under " + releaseTable + " in " + file + ":",
+		Lead:     "Ship that list whenever the AI fails, under " + releaseTable + " in " + releasable.RepoPath(config.FileName) + ":",
 		Command:  `on_notes_failure = "fallback"`,
-		Sentence: `set on_notes_failure = "fallback" under ` + where + ` to ship the commit-subject list rather than stop`,
+		Sentence: `set on_notes_failure = "fallback" under ` + releaseTable + inConfig(releasable) + ` to ship the commit-subject list rather than stop`,
 	}
 }
 
 // regenerateNotesFloorMoves are the ways to put notes on a version already out after
 // an unattended regenerate stopped at the floor on failure, again being its regenerate
 // run again, then the moves that clear failure's cause. Neither --no-ai nor
-// on_notes_failure exists for a regenerate.
-func regenerateNotesFloorMoves(failure error, cfg config.Config, again rerun, savedNotes string) presenter.NextMoves {
+// on_notes_failure exists for a regenerate. releasable is what it regenerates.
+func regenerateNotesFloorMoves(failure error, cfg config.Config, again rerun, savedNotes string, releasable gitrepo.Releasable) presenter.NextMoves {
 	moves := []presenter.NextMove{notesFileMove(again, savedNotes)}
-	return presenter.NextMoves{Stage: "notes", Moves: append(moves, causeMoves(failure, cfg)...)}
+	return presenter.NextMoves{Stage: "notes", Moves: append(moves, causeMoves(failure, cfg, releasable)...)}
 }
 
 // rerun is a verb run again, as a next move names it: command carries the run's own
@@ -186,8 +190,10 @@ const leanCommandMove = `if ai_command carries a large overhead of its own, use 
 // An OTHER failure leaves the AI's own output to name its cause, adding the lean
 // command only where the release runs a command of the repo's own, whose overhead
 // alone can overflow the window.
-func causeMoves(failure error, cfg config.Config) []presenter.NextMove {
-	leads := causeLeads(failure, cfg)
+//
+// Each move setting a key names releasable's .mint.toml where inConfig does.
+func causeMoves(failure error, cfg config.Config, releasable gitrepo.Releasable) []presenter.NextMove {
+	leads := causeLeads(failure, cfg, inConfig(releasable))
 	moves := make([]presenter.NextMove, len(leads))
 	for i, lead := range leads {
 		moves[i] = presenter.NextMove{Lead: strings.ToUpper(lead[:1]) + lead[1:], Sentence: lead}
@@ -195,26 +201,27 @@ func causeMoves(failure error, cfg config.Config) []presenter.NextMove {
 	return moves
 }
 
-func causeLeads(failure error, cfg config.Config) []string {
+// causeLeads are causeMoves' sentences, in naming the file a key is set in, or "".
+func causeLeads(failure error, cfg config.Config, in string) []string {
 	cause, known := notes.ClassifyFailure(failure)
 	if !known {
 		return nil
 	}
 	switch cause {
 	case notes.CauseNoRoomForDiff:
-		return []string{noRoomMove(cfg.Release)}
+		return []string{noRoomMove(cfg.Release, in)}
 	case notes.CauseMergeTooLarge:
 		return nil
 	case notes.CauseTooLargeForModel:
 		return []string{
-			"lower max_prompt_bytes, since the model accepts less than the cap",
+			"lower max_prompt_bytes" + in + ", since the model accepts less than the cap",
 			leanCommandMove,
-			"exclude generated paths with [release].diff_exclude",
+			"exclude generated paths with [release].diff_exclude" + in,
 		}
 	case notes.CauseTimeout:
-		return []string{"raise [release].timeout"}
+		return []string{"raise [release].timeout" + in}
 	case notes.CauseCommandMissing:
-		return []string{"install the AI tool, or set ai_command"}
+		return []string{"install the AI tool, or set ai_command" + in}
 	case notes.CauseGenerationFailed:
 		if cfg.AICommandFor(config.VerbRelease) != config.DefaultAICommand {
 			return []string{leanCommandMove}
@@ -225,16 +232,16 @@ func causeLeads(failure error, cfg config.Config) []string {
 
 // noRoomMove names the operator text that leaves a call no room for diff, prompt over
 // context since a set prompt replaces context, or with neither set a cap too small for
-// mint's own instructions.
-func noRoomMove(rel config.Release) string {
+// mint's own instructions; in names the file each is set in, or is "".
+func noRoomMove(rel config.Release, in string) string {
 	const leaveRoom = ", which every call carries in full, to leave room for the diff under max_prompt_bytes"
 	switch {
 	case rel.Prompt != "":
-		return "shorten [release].prompt" + leaveRoom
+		return "shorten [release].prompt" + in + leaveRoom
 	case rel.Context != "":
-		return "shorten [release].context" + leaveRoom
+		return "shorten [release].context" + in + leaveRoom
 	}
-	return "raise max_prompt_bytes, since it is below the fixed part of mint's own instructions"
+	return "raise max_prompt_bytes" + in + ", since it is below the fixed part of mint's own instructions"
 }
 
 // notesFloorGate is the choice a failed notes generation leaves an attended run.

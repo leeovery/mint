@@ -6,12 +6,17 @@ package engine
 
 import (
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"mint/internal/ai"
 	"mint/internal/config"
 	"mint/internal/gitrepo"
 	"mint/internal/notes"
+	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 )
 
@@ -73,6 +78,65 @@ func TestNotesFloorMoves_InAReleasable_SetOnNotesFailureInTheReleasablesConfig(t
 				}
 			}
 			t.Errorf("no fallback move among %+v", moves.Moves)
+		})
+	}
+}
+
+// Each notes-floor move that sets a key names the releasable's .mint.toml in a releasable
+// below the root, for a release and a regenerate alike; a repo released whole keeps the
+// wording it has always had.
+func TestCauseMoves_InAReleasable_NameTheReleasablesConfig(t *testing.T) {
+	t.Parallel()
+
+	const in = " in " + releasableDisplayFile
+	withPrompt := config.Config{Release: config.Release{Prompt: "Write the notes."}}
+	for _, tc := range []struct {
+		name    string
+		failure error
+		cfg     config.Config
+		want    []string
+	}{
+		{name: "a timeout", failure: ai.ErrTimeout, want: []string{"raise [release].timeout%s"}},
+		{name: "no AI tool", failure: ai.ErrCommandMissing, want: []string{"install the AI tool, or set ai_command%s"}},
+		{
+			name: "too large for the model", failure: notes.ErrTooLargeForModel,
+			want: []string{"lower max_prompt_bytes%s, since the model accepts less than the cap", leanCommandMove, "exclude generated paths with [release].diff_exclude%s"},
+		},
+		{name: "no room, from the cap", failure: notes.ErrNoRoomForDiff, want: []string{"raise max_prompt_bytes%s, since it is below the fixed part of mint's own instructions"}},
+		{
+			name: "no room, from the prompt", failure: notes.ErrNoRoomForDiff, cfg: withPrompt,
+			want: []string{"shorten [release].prompt%s, which every call carries in full, to leave room for the diff under max_prompt_bytes"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, where := range []struct {
+				releasable gitrepo.Releasable
+				in         string
+			}{
+				{releasable: gitrepo.Releasable{Root: "/repo", Dir: "apps/v1"}, in: in},
+				{releasable: gitrepo.Releasable{Root: "/repo"}},
+			} {
+				want := make([]string, len(tc.want))
+				for i, sentence := range tc.want {
+					if strings.Contains(sentence, "%s") {
+						sentence = fmt.Sprintf(sentence, where.in)
+					}
+					want[i] = sentence
+				}
+				release := ReleaseDeps{Yes: true}.notesFloorMoves(tc.failure, tc.cfg, releaseRerun(ReleaseOptions{}, where.releasable), "", where.releasable).Moves[3:]
+				regenerate := regenerateNotesFloorMoves(tc.failure, tc.cfg, regenerateRerun("0.3.6", RegenerateTargetRelease, ""), "", where.releasable).Moves[1:]
+				for verb, moves := range map[string][]presenter.NextMove{"release": release, "regenerate": regenerate} {
+					var got []string
+					for _, move := range moves {
+						got = append(got, move.Sentence)
+					}
+					if !slices.Equal(got, want) {
+						t.Errorf("%s in %q: cause moves = %q, want %q", verb, where.releasable.Dir, got, want)
+					}
+				}
+			}
 		})
 	}
 }

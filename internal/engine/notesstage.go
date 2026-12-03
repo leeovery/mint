@@ -392,14 +392,14 @@ func (b *batchLowerCap) lowerCap() int {
 }
 
 // hintLowerCap writes bytes exact, never rounded: a rounded value can sit above the
-// largest call the model accepted.
-func hintLowerCap(p presenter.Presenter, bytes int) {
+// largest call the model accepted. It names releasable's .mint.toml where inConfig does.
+func hintLowerCap(p presenter.Presenter, bytes int, releasable gitrepo.Releasable) {
 	if bytes == 0 {
 		return
 	}
 	p.Warn(presenter.Warning{
 		Label:   "max_prompt_bytes",
-		Message: "set higher than this model accepts; set max_prompt_bytes = " + strconv.Itoa(bytes) + ", the largest call that succeeded",
+		Message: "set higher than this model accepts; set max_prompt_bytes = " + strconv.Itoa(bytes) + inConfig(releasable) + ", the largest call that succeeded",
 	})
 }
 

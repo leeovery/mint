@@ -86,7 +86,7 @@ func TestPrintedCommands_InAReleasableGivenReleasable_CarryTheReleasable(t *test
 	commands := map[string]string{
 		"the notes floor's --notes-file": ReleaseDeps{}.notesFloorMoves(errors.New("failed"), config.Config{}, release, "", argReleasable).Moves[0].Command,
 		"the notes floor's --no-ai":      ReleaseDeps{}.notesFloorMoves(errors.New("failed"), config.Config{}, release, "", argReleasable).Moves[1].Command,
-		"the regenerate floor's":         regenerateNotesFloorMoves(errors.New("failed"), config.Config{}, regenerate, "").Moves[0].Command,
+		"the regenerate floor's":         regenerateNotesFloorMoves(errors.New("failed"), config.Config{}, regenerate, "", argReleasable).Moves[0].Command,
 		"the preview again":              previewAgainMoves(release).Moves[0].Command,
 		"the publish heal":               publishHeal(t, arg),
 		"a skip's saved notes":           skippedVersion{Tag: "apps/v1/v0.3.6", saved: "/cache/n.md"}.move(RegenerateSourceFresh, RegenerateTargetBoth, arg).Command,

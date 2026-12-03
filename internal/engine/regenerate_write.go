@@ -258,7 +258,7 @@ func gateRegenerate(ctx context.Context, deps ReleaseDeps, req RegenerateWriteRe
 	// prompt over an empty preview. Both the single-version (RegenerateWrite) and batch
 	// (gatePerVersion) fresh/reuse paths route through here, so one render covers both.
 	p.ShowNotes(presenter.Notes{Version: req.VersionKey, Body: req.Body})
-	hintLowerCap(p, req.LowerCap)
+	hintLowerCap(p, req.LowerCap, req.Releasable)
 	switch req.Source {
 	case RegenerateSourceFresh:
 		// Fresh: the notes-review gate. A decline returns errGateAborted (a clean user

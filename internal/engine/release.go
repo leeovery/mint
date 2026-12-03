@@ -840,7 +840,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 
 	p.ShowPlan(buildPlan(tag, cfg.Release.Publish))
 	p.ShowNotes(presenter.Notes{Version: versionKey, Body: body})
-	hintLowerCap(p, stage.lowerCap())
+	hintLowerCap(p, stage.lowerCap(), releasable)
 	stage.showSuggestions(releasable, cfg.Release.DiffExclude)
 
 	// DRY-RUN BOUNDARY: a dry run takes no action, so it asks for nothing — it stops
@@ -859,7 +859,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// The review gate is the FINAL gate of a real release: accepting it proceeds straight
 	// through Record → tag → push → publish (there is no further confirmation), which is
 	// why ReleaseReviewGate's wording says "release", not "accept".
-	regens := stage.regens(func(lowerCap int) { hintLowerCap(p, lowerCap) })
+	regens := stage.regens(func(lowerCap int) { hintLowerCap(p, lowerCap, releasable) })
 	regen := regens.review(perRunRegenerator(deps, generator, chunkNotes, regens, current.String(cfg.Release.TagPrefix), cfg), chunkNotes)
 	body, err = chunkNotes.reviewGate(ctx, deps, regen, route.reviewGate(kind), body, versionKey, releaseRerun(opts, releasable))
 	if err != nil {

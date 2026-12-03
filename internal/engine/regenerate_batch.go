@@ -378,7 +378,7 @@ func RegenerateAll(ctx context.Context, deps ReleaseDeps, publisher publish.Publ
 	for _, res := range req.Versions {
 		processed, skip, err := processOneVersion(ctx, deps, publisher, req, res, &batch)
 		if err != nil {
-			hintLowerCap(deps.Presenter, batch.hint.lowerCap())
+			hintLowerCap(deps.Presenter, batch.hint.lowerCap(), req.Releasable)
 			return nil, err
 		}
 		if skip != nil {
@@ -392,7 +392,7 @@ func RegenerateAll(ctx context.Context, deps ReleaseDeps, publisher publish.Publ
 	// skipped version with its reason, so the user can re-run the stragglers. The URL
 	// is omitted ENTIRELY (regenerate publishes no release); the presenter renders the
 	// Summary verbatim and never computes the version set.
-	hintLowerCap(deps.Presenter, batch.hint.lowerCap())
+	hintLowerCap(deps.Presenter, batch.hint.lowerCap(), req.Releasable)
 	deps.Presenter.RunFinished(presenter.RunResult{
 		Project: req.Project,
 		Outcome: presenter.OutcomeAllRegenerated,
