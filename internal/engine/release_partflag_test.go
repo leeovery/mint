@@ -127,6 +127,9 @@ func TestRelease_PartFlag_NamesThePartInTheHeaderAndProject(t *testing.T) {
 			if got, want := ev.RunStarted.Header.Where, "~/"+base+"/apps/v1"; got != want {
 				t.Errorf("RunStarted Where = %q, want %q", got, want)
 			}
+			if got := ev.RunStarted.Tag; got != partTag {
+				t.Errorf("RunStarted Tag = %q, want %q, the station the rail's end waits at", got, partTag)
+			}
 		case presentertest.KindRunFinished:
 			if got, want := ev.RunFinished.Project, base+"/apps/v1"; got != want {
 				t.Errorf("RunFinished Project = %q, want %q", got, want)

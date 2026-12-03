@@ -230,6 +230,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	info := presenter.RunInfo{
 		Project: req.Project,
 		Version: req.VersionKey,
+		Tag:     req.Tag,
 		Action:  regenerateAction,
 		Header:  header,
 		Start:   presenter.Station{Name: req.Tag, Detail: sourceLabel(source) + " → " + targetLabel(target, release)},

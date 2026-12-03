@@ -1,7 +1,8 @@
 package engine_test
 
 // A regenerate given --part prints its commands with the --part as given, so pasted
-// where it ran they regenerate the same part; with none given they carry none.
+// where it ran they regenerate the same part; with none given they carry none. A
+// part's regenerate sets out for the part's own tag.
 
 import (
 	"context"
@@ -73,5 +74,27 @@ func TestRegenerateAll_SkipInAPart_NamesItsMoveWithThePartGiven(t *testing.T) {
 			t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 		}
 		assertCommandsCarry(t, nextMoveCommands(rec), tc.want)
+	}
+}
+
+// A part's regenerate sets out for the version's tag under the part's folder, which
+// the rail's end station waits at.
+func TestRegenerateRun_InAPart_SetsOutForThePartsTag(t *testing.T) {
+	t.Parallel()
+
+	run := newPartRun(t, "apps/v1/v0.3.4", "apps/v1/v0.3.3")
+	folderAt(run.git(), folderEntry, "apps/v1/v0.3.4")
+	if err := run.regenerate(t); err != nil {
+		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
+	}
+
+	at := slices.IndexFunc(run.rec.Events, func(ev presentertest.Event) bool {
+		return ev.Kind == presentertest.KindRunStarted && ev.RunStarted.Start.Name != ""
+	})
+	if at < 0 {
+		t.Fatalf("kinds = %v, want the run's start station", run.rec.Kinds())
+	}
+	if got, want := run.rec.Events[at].RunStarted.Tag, "apps/v1/v0.3.4"; got != want {
+		t.Errorf("RunStarted Tag = %q, want %q", got, want)
 	}
 }

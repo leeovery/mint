@@ -479,7 +479,11 @@ type Version struct {
 type RunInfo struct {
 	Project string
 	Version string
-	Action  string
+	// Tag is the tag the run sets out for, Version under the release's tag prefix
+	// (v1.4.0, apps/web/v1.4.0), which the plan's end waits at; a run with a Version
+	// and no Tag waits at v{Version}. Plain ignores it.
+	Tag    string
+	Action string
 	// DryRun marks the run as a --dry-run preview. When set, the start-of-run line
 	// carries a "dry run" marker so the whole transcript is framed as a preview from
 	// the first line — a dry run takes no action and (for release) shows no gates, so
@@ -488,7 +492,7 @@ type RunInfo struct {
 	Header Header
 	Start  Station
 	// Toward is the name of the station the run sets out for, which the plan's end
-	// waits at, where that is neither v{Version} nor the start's name: a --all
+	// waits at, where that is neither the Tag nor the start's name: a --all
 	// backfill's "done". Plain ignores it.
 	Toward string
 	// Quiet marks a start that only opens the rail's drawing where plain's log, pinned

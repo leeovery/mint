@@ -580,6 +580,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	deps.run.Start(presenter.RunInfo{
 		Project: ProjectName(part),
 		Version: versionKey,
+		Tag:     tag,
 		Action:  releaseAction,
 		DryRun:  opts.DryRun,
 		Header:  deps.header(releaseCommand, part),
