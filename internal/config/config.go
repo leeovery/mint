@@ -1,8 +1,7 @@
 // Package config loads mint's optional .mint.toml from the repo root or a part's folder
 // (LoadPart), and appends globs to and drops entries from its [release] lists
-// (EditReleaseGlobs). Config is
-// fully optional: zero config yields sensible defaults everywhere, so Load never
-// requires a file to exist.
+// (EditReleaseGlobs). Config is fully optional: zero config yields sensible defaults
+// everywhere, so Load never requires a file to exist.
 //
 // Config is the single CANONICAL schema for the verb-namespaced .mint.toml: the
 // shared engine keys at the top level (ai_command, diff_exclude, max_prompt_bytes,
@@ -315,13 +314,13 @@ func defaults() Config {
 // reading as absent. Timeout is a *int (integer SECONDS) too — nil means "key absent"
 // (TimeoutFor applies the verb's shipped floor) while a non-nil value (even 0) is an
 // explicit operator choice; integer seconds makes a non-integer TOML value a strict
-// decode error at Load, exactly like max_prompt_bytes. The
-// string fields are decoded onto a struct pre-seeded with defaults, so the decoder only
-// overwrites keys actually present in the file — an explicit empty tag_prefix overwrites
-// "v" with "" (a valid prefix-less choice) while an absent key leaves the default intact.
+// decode error at Load, exactly like max_prompt_bytes. Commit is a pointer so a [commit]
+// table, empty or not and in any TOML spelling, is told apart from none: a part's file may
+// not hold one. The string fields are decoded onto a struct pre-seeded with defaults, so
+// the decoder only overwrites keys actually present in the file.
 type fileShape struct {
 	Release        releaseShape `toml:"release"`
-	Commit         commitShape  `toml:"commit"`
+	Commit         *commitShape `toml:"commit"`
 	AICommand      *string      `toml:"ai_command"`
 	MaxPromptBytes *int         `toml:"max_prompt_bytes"`
 	Timeout        *int         `toml:"timeout"`
@@ -347,8 +346,11 @@ type commitShape struct {
 	DiffExclude []string `toml:"diff_exclude"`
 }
 
+// releaseShape mirrors the on-disk [release] table. TagPrefix is a *string because its
+// default depends on where the file sits ("v" at the root, the part's folder plus "/v" in
+// a part), so nil means absent while an explicit "v" or "" stays as written.
 type releaseShape struct {
-	TagPrefix      string     `toml:"tag_prefix"`
+	TagPrefix      *string    `toml:"tag_prefix"`
 	CommitPrefix   string     `toml:"commit_prefix"`
 	ReleaseBranch  string     `toml:"release_branch"`
 	Publish        *bool      `toml:"publish"`
@@ -384,18 +386,16 @@ func Load(root string) (Config, error) {
 	return LoadPart(root, "")
 }
 
-// LoadPart reads the .mint.toml of the part at dir, a slash path relative to root ("" for
-// the root itself, where it is exactly Load). A part's file is decoded as strictly as the
-// root's and its errors name the part's file; validatePart then holds it to what a part
-// may say.
+// LoadPart reads the .mint.toml of the part at dir and is Load where dir is "". dir is
+// clean, slash-separated and relative to root, with no trailing slash. A part's file is
+// decoded as strictly as the root's and its errors name the part's file; validatePart
+// then holds it to what a part may say, before any other check.
 func LoadPart(root, dir string) (Config, error) {
-	name := partFileName(dir)
+	name := configDisplayName(dir)
 	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), FileName))
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			cfg := defaults()
-			cfg.Release.TagPrefix = DefaultTagPrefix(dir)
-			return cfg, nil
+			return absentConfig(name, dir)
 		}
 		return Config{}, fmt.Errorf("reading %s: %w", name, err)
 	}
@@ -404,7 +404,6 @@ func LoadPart(root, dir string) (Config, error) {
 	// retain their defaults; only keys present in the document get overwritten.
 	shape := fileShape{
 		Release: releaseShape{
-			TagPrefix:      defaultTagPrefix,
 			CommitPrefix:   defaultCommitPrefix,
 			ReleaseBranch:  "",
 			OnNotesFailure: defaultOnNotesFailure,
@@ -429,6 +428,11 @@ func LoadPart(root, dir string) (Config, error) {
 		return Config{}, fmt.Errorf("parsing %s: %w", name, err)
 	}
 
+	if dir != "" {
+		if err := validatePart(name, dir, shape); err != nil {
+			return Config{}, err
+		}
+	}
 	if err := validateHooks(name, shape.Release.Hooks); err != nil {
 		return Config{}, err
 	}
@@ -441,17 +445,9 @@ func LoadPart(root, dir string) (Config, error) {
 	if err := validateMaxPromptBytes(name, shape.MaxPromptBytes); err != nil {
 		return Config{}, err
 	}
-	if dir != "" {
-		if err := validatePart(name, data, shape); err != nil {
-			return Config{}, err
-		}
-		if prefix, err := explicitTagPrefix(data); err == nil && prefix == nil {
-			shape.Release.TagPrefix = DefaultTagPrefix(dir)
-		}
-	}
 
 	return Config{
-		Release:        resolveRelease(shape.Release),
+		Release:        resolveRelease(shape.Release, dir),
 		Commit:         resolveCommit(shape.Commit),
 		AICommand:      aiCommandOrDefault(shape.AICommand),
 		MaxPromptBytes: resolveMaxPromptBytes(shape.MaxPromptBytes),
@@ -723,11 +719,11 @@ func resolveTimeout(seconds *int) *time.Duration {
 	return &d
 }
 
-// resolveRelease applies the publish and changelog defaults when those keys were
-// absent (nil) and copies the already-defaulted string fields through.
-func resolveRelease(shape releaseShape) Release {
+// resolveRelease applies the tag prefix, publish and changelog defaults when those keys
+// were absent (nil) and copies the already-defaulted string fields through.
+func resolveRelease(shape releaseShape, dir string) Release {
 	return Release{
-		TagPrefix:      shape.TagPrefix,
+		TagPrefix:      stringOrDefault(shape.TagPrefix, DefaultTagPrefix(dir)),
 		CommitPrefix:   shape.CommitPrefix,
 		ReleaseBranch:  shape.ReleaseBranch,
 		Publish:        boolOrDefault(shape.Publish, defaultPublish),
@@ -764,7 +760,10 @@ func resolveRelease(shape releaseShape) Release {
 // field-by-field copy — the old direct Commit(shape) conversion no longer compiles (it
 // relied on commitShape and Commit being field-identical, which the timeout type boundary
 // breaks), mirroring resolveRelease.
-func resolveCommit(shape commitShape) Commit {
+func resolveCommit(shape *commitShape) Commit {
+	if shape == nil {
+		return Commit{}
+	}
 	return Commit{
 		Context:     shape.Context,
 		Prompt:      shape.Prompt,
@@ -772,6 +771,15 @@ func resolveCommit(shape commitShape) Commit {
 		Timeout:     resolveTimeout(shape.Timeout),
 		DiffExclude: shape.DiffExclude,
 	}
+}
+
+// stringOrDefault applies def when the key was absent (nil) and otherwise honours the
+// explicit value, empty included.
+func stringOrDefault(v *string, def string) string {
+	if v != nil {
+		return *v
+	}
+	return def
 }
 
 // boolOrDefault applies def when the key was absent (nil) and otherwise honours
@@ -860,13 +868,17 @@ func validateMaxPromptBytes(name string, v *int) error {
 // [commit].ai_command also stops `mint release`. A blank value is skipped, not
 // rejected: AICommandFor falls it through to the next level.
 func validateAICommands(name string, shape fileShape) error {
+	var commitAICommand *string
+	if shape.Commit != nil {
+		commitAICommand = shape.Commit.AICommand
+	}
 	levels := []struct {
 		key   string
 		value *string
 	}{
 		{"ai_command", shape.AICommand},
 		{"release.ai_command", shape.Release.AICommand},
-		{"commit.ai_command", shape.Commit.AICommand},
+		{"commit.ai_command", commitAICommand},
 	}
 	for _, level := range levels {
 		if level.value == nil || strings.TrimSpace(*level.value) == "" {

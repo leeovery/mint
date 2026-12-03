@@ -72,6 +72,11 @@ func schemaLeafKeys(t *testing.T) []leafKey {
 func schemaLeafKeysInto(t *testing.T, st reflect.Type, level MetadataLevel, out *[]leafKey) {
 	t.Helper()
 
+	// A pointer container ([commit], told apart from absent) walks as the struct it
+	// points at.
+	if st.Kind() == reflect.Pointer {
+		st = st.Elem()
+	}
 	for i := 0; i < st.NumField(); i++ {
 		field := st.Field(i)
 		tag, ok := tomlTag(field)
@@ -91,7 +96,8 @@ func schemaLeafKeysInto(t *testing.T, st reflect.Type, level MetadataLevel, out 
 
 		// A struct-kind field whose tag is not a known container would be an
 		// uncovered sub-table — fail loud so it cannot be silently counted as a leaf.
-		if field.Type.Kind() == reflect.Struct {
+		if kind := field.Type.Kind(); kind == reflect.Struct ||
+			(kind == reflect.Pointer && field.Type.Elem().Kind() == reflect.Struct) {
 			t.Fatalf("schemaLeafKeys: struct field %q (toml %q) is not a known container — add it to containerLevels", field.Name, tag)
 		}
 

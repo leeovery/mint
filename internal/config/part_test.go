@@ -1,9 +1,10 @@
 package config_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
+	"strings"
 	"testing"
 
 	"mint/internal/config"
@@ -19,39 +20,53 @@ func writePartConfig(t *testing.T, root, dir, body string) {
 	writeConfig(t, folder, body)
 }
 
-func TestLoadPart_AtTheRootIsLoad(t *testing.T) {
+func TestLoad_TheRootKeepsItsRules(t *testing.T) {
 	t.Parallel()
 
-	bodies := map[string]string{
-		"an absent file":                       "",
-		"a commit table":                       "[commit]\ncontext = \"x\"\n",
-		"paths that climb out":                 "diff_exclude = [\"../x\"]\n[release]\nversion_file = \"/etc/VERSION\"\nprompt = \"../p.md\"\n",
-		"an unset tag prefix":                  "[release]\npublish = false\n",
-		"a strict error":                       "[release]\nnope = 1\n",
-		"a type error":                         "max_prompt_bytes = \"big\"\n",
-		"a bad on_notes_failure":               "[release]\non_notes_failure = \"shrug\"\n",
-		"a hook of the wrong shape":            "[release.hooks]\npre_tag = 3\n",
-		"an ai_command naming no program":      "ai_command = \"''\"\n",
-		"a max_prompt_bytes of zero":           "max_prompt_bytes = 0\n",
-		"an explicit tag prefix and keep list": "[release]\ntag_prefix = \"x/v\"\ndiff_keep = [\"a\"]\n",
+	tests := []struct {
+		name       string
+		body       *string
+		wantErr    string
+		wantPrefix string
+	}{
+		{name: "an absent file takes v", wantPrefix: "v"},
+		{name: "a commit table loads", body: ptr("[commit]\ncontext = \"x\"\n"), wantPrefix: "v"},
+		{
+			name:       "paths that climb out load",
+			body:       ptr("diff_exclude = [\"../x\"]\n[release]\nversion_file = \"/etc/VERSION\"\nprompt = \"../p.md\"\ndiff_keep = [\"../y\"]\n"),
+			wantPrefix: "v",
+		},
+		{name: "a prefix no tag can carry loads", body: ptr("[release]\ntag_prefix = \"my app/v\"\n"), wantPrefix: "my app/v"},
+		{name: "a strict error", body: ptr("[release]\nnope = 1\n"), wantErr: `invalid .mint.toml: unknown key "nope" in [release]`},
+		{name: "a type error", body: ptr("max_prompt_bytes = \"big\"\n"), wantErr: "invalid .mint.toml: max_prompt_bytes must be an integer (bytes)"},
+		{name: "a commit type error", body: ptr("[commit]\ncontext = 3\n"), wantErr: "invalid .mint.toml: commit.context must be a string"},
+		{name: "a bad on_notes_failure", body: ptr("[release]\non_notes_failure = \"shrug\"\n"), wantErr: "invalid .mint.toml: on_notes_failure must be one of: abort, fallback"},
+		{name: "a hook of the wrong shape", body: ptr("[release.hooks]\npre_tag = 3\n"), wantErr: "invalid .mint.toml: release.hooks.pre_tag must be a string or an array of strings"},
+		{name: "a commit ai_command naming no program", body: ptr("[commit]\nai_command = \"''\"\n"), wantErr: "invalid .mint.toml: commit.ai_command names no program"},
+		{name: "a max_prompt_bytes of zero", body: ptr("max_prompt_bytes = 0\n"), wantErr: "invalid .mint.toml: max_prompt_bytes must be a positive number of bytes"},
 	}
-	for name, body := range bodies {
-		t.Run(name, func(t *testing.T) {
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			root := t.TempDir()
-			if name != "an absent file" {
-				writeConfig(t, root, body)
+			if tc.body != nil {
+				writeConfig(t, root, *tc.body)
 			}
 
-			want, wantErr := config.Load(root)
-			got, gotErr := config.LoadPart(root, "")
+			cfg, err := config.Load(root)
 
-			if !reflect.DeepEqual(got, want) {
-				t.Errorf("LoadPart = %+v, want Load's %+v", got, want)
+			if tc.wantErr != "" {
+				if err == nil || err.Error() != tc.wantErr {
+					t.Fatalf("error = %v, want %q", err, tc.wantErr)
+				}
+				return
 			}
-			if (gotErr == nil) != (wantErr == nil) || (gotErr != nil && gotErr.Error() != wantErr.Error()) {
-				t.Errorf("LoadPart error = %v, want Load's %v", gotErr, wantErr)
+			if err != nil {
+				t.Fatalf("Load returned unexpected error: %v", err)
+			}
+			if cfg.Release.TagPrefix != tc.wantPrefix {
+				t.Errorf("TagPrefix = %q, want %q", cfg.Release.TagPrefix, tc.wantPrefix)
 			}
 		})
 	}
@@ -104,6 +119,16 @@ func TestLoadPart_Refusals(t *testing.T) {
 		{"a commit table", "[commit]\ncontext = \"x\"\n", commitMsg},
 		{"an empty commit table", "[commit]\n", commitMsg},
 		{"a dotted commit key", "commit.prompt = \"p.md\"\n", commitMsg},
+		{"an inline commit table", "commit = {}\n", commitMsg},
+		{"a commit table is refused before its bad ai_command", "[commit]\nai_command = \"'\"\n", commitMsg},
+		{
+			"a backslashed path that climbs out", "[release]\nversion_file = \"..\\\\VERSION\"\n",
+			`invalid apps/v1/.mint.toml: release.version_file "..\\VERSION" must be relative to the part's folder and stay inside it`,
+		},
+		{
+			"an explicit prefix no tag can carry", "[release]\ntag_prefix = \"ios app/v\"\n",
+			`invalid apps/v1/.mint.toml: release.tag_prefix "ios app/v" can't form a git tag name`,
+		},
 		{
 			"a version file that climbs out", "[release]\nversion_file = \"../VERSION\"\n",
 			`invalid apps/v1/.mint.toml: release.version_file "../VERSION" must be relative to the part's folder and stay inside it`,
@@ -153,6 +178,102 @@ func TestLoadPart_Refusals(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLoadPart_TheDefaultPrefixMustFormATagName(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		dir  string
+		body *string
+		want string
+	}{
+		{"my app", ptr(""), `invalid my app/.mint.toml: the part's default tag prefix "my app/v" can't form a git tag name — set [release].tag_prefix`},
+		{".github/actions", ptr("[release]\npublish = false\n"), `invalid .github/actions/.mint.toml: the part's default tag prefix ".github/actions/v" can't form a git tag name — set [release].tag_prefix`},
+		{"my app", nil, `invalid my app/.mint.toml: the part's default tag prefix "my app/v" can't form a git tag name — set [release].tag_prefix`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.dir, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			if tc.body != nil {
+				writePartConfig(t, root, tc.dir, *tc.body)
+			}
+
+			_, err := config.LoadPart(root, tc.dir)
+			if err == nil || err.Error() != tc.want {
+				t.Errorf("error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+
+	root := t.TempDir()
+	writePartConfig(t, root, "my app", "[release]\ntag_prefix = \"my-app-v\"\n")
+	if cfg, err := config.LoadPart(root, "my app"); err != nil || cfg.Release.TagPrefix != "my-app-v" {
+		t.Errorf("LoadPart = %q, %v; want an explicit prefix to stand in for the default", cfg.Release.TagPrefix, err)
+	}
+}
+
+func TestLoadPart_TagNameRules(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		prefix string
+		valid  bool
+	}{
+		{"apps/v1/v", true},
+		{"ferry-ios-v", true},
+		{"", true},
+		{"release-", true},
+		{"a b/v", false},
+		{"a~v", false},
+		{"a^v", false},
+		{"a:v", false},
+		{"a?v", false},
+		{"a*v", false},
+		{"a[v", false},
+		{`a\v`, false},
+		{"a\tv", false},
+		{"a\x7fv", false},
+		{"a..v", false},
+		{"a@{v", false},
+		{".hidden/v", false},
+		{"apps/.v", false},
+		{"x.lock/v", false},
+		{"a//v", false},
+		{"/v", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.prefix, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			writePartConfig(t, root, "apps/v1", "[release]\ntag_prefix = \""+escapeTOML(tc.prefix)+"\"\n")
+
+			_, err := config.LoadPart(root, "apps/v1")
+			if valid := err == nil; valid != tc.valid {
+				t.Errorf("tag_prefix %q: err = %v, want valid %v", tc.prefix, err, tc.valid)
+			}
+		})
+	}
+}
+
+// escapeTOML escapes s for the inside of a TOML basic string.
+func escapeTOML(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r == '\\' || r == '"':
+			b.WriteRune('\\')
+			b.WriteRune(r)
+		case r < 0x20 || r == 0x7f:
+			fmt.Fprintf(&b, `\u%04X`, r)
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 func TestLoadPart_PathsInsideThePartLoad(t *testing.T) {

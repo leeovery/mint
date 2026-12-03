@@ -2,11 +2,13 @@ package gitrepo
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"mint/internal/config"
@@ -15,8 +17,8 @@ import (
 
 // Part is the folder a release reads and writes: the nearest folder holding a .mint.toml
 // at or above where mint starts, or the repo root where none below it does. Root is the
-// repo root as git reports it; Dir is the part's folder relative to it, a slash path, ""
-// for the root itself.
+// repo root as git reports it; Dir is the part's folder relative to it: clean,
+// slash-separated, with no trailing slash, "" for the root itself.
 type Part struct {
 	Root string
 	Dir  string
@@ -62,13 +64,24 @@ func (p Part) PartPath(repoPath string) (string, bool) {
 // partsPathspec lists every tracked .mint.toml in the repo, the root's own included.
 const partsPathspec = ":(top,glob)**/.mint.toml"
 
-// StartNotDirectoryError is a start folder that is not an existing directory.
+// StartNotDirectoryError is a start folder that does not exist or is not a directory.
 type StartNotDirectoryError struct {
 	Start string
 }
 
 func (e StartNotDirectoryError) Error() string {
 	return fmt.Sprintf("%s is not a directory", e.Start)
+}
+
+// OtherRepoError is a start folder in a repo other than the one mint runs in, whose
+// later reads would land on the wrong repo. Root is the start's repo.
+type OtherRepoError struct {
+	Start string
+	Root  string
+}
+
+func (e OtherRepoError) Error() string {
+	return fmt.Sprintf("--part %s is in another repo (%s): run mint from inside it", e.Start, e.Root)
 }
 
 // RootWithPartsError is a release started at the root of a repo that releases in parts.
@@ -110,21 +123,27 @@ func (e DuplicateTagPrefixError) Error() string {
 }
 
 // ResolvePart finds the part a release runs on. start is where to begin looking: "" for
-// the working directory, or a folder relative to it or absolute. One git read gives the
-// repo root and the start folder's prefix within it, so a symlinked or case-differing
-// start can't mislead it; from that prefix it walks up on disk to the nearest folder
-// holding a .mint.toml, and with none found the part is the root.
+// the working directory, or a folder relative to it or absolute, which must lie in the
+// working directory's repo. One git read gives the repo root and the start folder's
+// prefix within it, so a symlinked or case-differing start can't mislead it; from that
+// prefix it walks up on disk to the nearest folder holding a .mint.toml below the root,
+// and with none found the part is the root.
 //
 // The repo's parts are the folders of its tracked .mint.toml files below the root. Where
-// it has any, the root never releases, a part may neither sit in nor hold another part,
-// and no other part may share this part's tag prefix: the one thing parts share is the
-// tag namespace, so that is the one read of another part's file.
+// it has any, the root never releases. A part found below the root is refused where a
+// tracked part sits inside it, or where a tracked part or any .mint.toml on disk sits
+// above it short of the root; and where another tracked part shares its tag prefix: the
+// one thing parts share is the tag namespace, so that is the one read of another part's
+// file.
 func ResolvePart(ctx context.Context, r runner.CommandRunner, start string) (Part, error) {
 	if err := checkStart(start); err != nil {
 		return Part{}, err
 	}
 	root, prefix, err := locate(ctx, r, start)
 	if err != nil {
+		return Part{}, err
+	}
+	if err := checkSameRepo(ctx, r, start, root); err != nil {
 		return Part{}, err
 	}
 	dir := nearestConfig(root, prefix)
@@ -145,8 +164,30 @@ func checkStart(start string) error {
 		return nil
 	}
 	info, err := os.Stat(start)
-	if err != nil || !info.IsDir() {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		return StartNotDirectoryError{Start: start}
+	case err != nil:
+		return fmt.Errorf("reading %s: %w", start, err)
+	case !info.IsDir():
+		return StartNotDirectoryError{Start: start}
+	}
+	return nil
+}
+
+// checkSameRepo refuses a start in a repo other than the working directory's, which every
+// read and write after this one runs in. With no start the two are one and git is not
+// asked again.
+func checkSameRepo(ctx context.Context, r runner.CommandRunner, start, root string) error {
+	if start == "" {
+		return nil
+	}
+	callerRoot, err := ResolveRoot(ctx, r)
+	if err != nil {
+		return err
+	}
+	if callerRoot != root {
+		return OtherRepoError{Start: start, Root: root}
 	}
 	return nil
 }
@@ -160,14 +201,15 @@ func locate(ctx context.Context, r runner.CommandRunner, start string) (string, 
 	}
 	res, err := r.Run(ctx, "git", args...)
 	if err != nil {
-		return "", "", fmt.Errorf("%w: %v", ErrNotARepository, err)
+		return "", "", fmt.Errorf("%w: %w", ErrNotARepository, err)
 	}
 	root, prefix, _ := strings.Cut(strings.TrimSuffix(res.Stdout, "\n"), "\n")
 	return root, strings.TrimSuffix(prefix, "/"), nil
 }
 
-// nearestConfig walks up from dir to the nearest folder holding a .mint.toml, the root
-// included, and is "" where none does.
+// nearestConfig walks up from dir to the nearest folder below the root holding a
+// .mint.toml, and is "" where none does. The root's own file is never looked at: with no
+// part below it, the root is the part whether it holds one or not.
 func nearestConfig(root, dir string) string {
 	for ; dir != ""; dir = parentDir(dir) {
 		if hasConfig(root, dir) {
@@ -191,7 +233,7 @@ func parentDir(dir string) string {
 }
 
 // listParts is the folders of the repo's tracked .mint.toml files, the root's own left
-// out, sorted.
+// out, sorted and each once: mid-merge, git lists an unmerged path once per stage.
 func listParts(ctx context.Context, r runner.CommandRunner, root string) ([]string, error) {
 	res, err := r.Run(ctx, "git", "-C", root, "ls-files", "-z", "--", partsPathspec)
 	if err != nil {
@@ -203,8 +245,8 @@ func listParts(ctx context.Context, r runner.CommandRunner, root string) ([]stri
 			parts = append(parts, dir)
 		}
 	}
-	sort.Strings(parts)
-	return parts, nil
+	slices.Sort(parts)
+	return slices.Compact(parts), nil
 }
 
 func checkPart(root, dir string, parts []string) error {

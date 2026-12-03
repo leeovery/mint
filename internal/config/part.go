@@ -14,6 +14,8 @@ import (
 // DefaultTagPrefix is the tag prefix a release takes when its .mint.toml sets no
 // [release].tag_prefix: "v" at the root, and the part's folder plus "/v" in a part
 // (apps/v1/v0.3.4), so parts beside each other never share a tag namespace by default.
+// dir is clean, slash-separated and relative to the repo root, with no trailing slash,
+// "" for the root.
 func DefaultTagPrefix(dir string) string {
 	if dir == "" {
 		return defaultTagPrefix
@@ -31,49 +33,47 @@ func PartTagPrefix(root, dir string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	prefix, err := explicitTagPrefix(data)
-	if err != nil {
+	var shape struct {
+		Release struct {
+			TagPrefix *string `toml:"tag_prefix"`
+		} `toml:"release"`
+	}
+	if err := toml.Unmarshal(data, &shape); err != nil {
 		return "", false
 	}
-	if prefix == nil {
-		return DefaultTagPrefix(dir), true
-	}
-	return *prefix, true
+	return stringOrDefault(shape.Release.TagPrefix, DefaultTagPrefix(dir)), true
 }
 
-// tagPrefixShape is the one key PartTagPrefix reads from a file, nil where it is unset.
-type tagPrefixShape struct {
-	Release struct {
-		TagPrefix *string `toml:"tag_prefix"`
-	} `toml:"release"`
-}
-
-// explicitTagPrefix is the [release].tag_prefix data sets, nil where it sets none. Unset
-// is read from the document, never by comparing with "v", so an explicit "v" in a part
-// stays "v".
-func explicitTagPrefix(data []byte) (*string, error) {
-	var shape tagPrefixShape
-	if err := toml.Unmarshal(data, &shape); err != nil {
-		return nil, err
-	}
-	return shape.Release.TagPrefix, nil
-}
-
-// partFileName is how errors name the part's file: .mint.toml at the root, and its path
-// from the root in a part, so a monorepo's error says which file to fix.
-func partFileName(dir string) string {
+// configDisplayName is how errors name the file: .mint.toml at the root, and its path from
+// the root in a part, so a monorepo's error says which file to fix.
+func configDisplayName(dir string) string {
 	if dir == "" {
 		return FileName
 	}
 	return path.Join(dir, FileName)
 }
 
+// absentConfig is the config where dir holds no .mint.toml: every default, with dir's own
+// tag prefix, which in a part must still form a tag name.
+func absentConfig(name, dir string) (Config, error) {
+	if dir != "" {
+		if err := validateTagPrefix(name, dir, nil); err != nil {
+			return Config{}, err
+		}
+	}
+	cfg := defaults()
+	cfg.Release.TagPrefix = DefaultTagPrefix(dir)
+	return cfg, nil
+}
+
 // validatePart holds a part's file to what a part may say. Commits cover the whole repo,
-// so a [commit] table belongs to the root's file alone; and every path a part names is
+// so a [commit] table belongs to the root's file alone; every path a part names is
 // relative to its folder, so one that is absolute or climbs out with a .. segment is
-// refused rather than read from somewhere the part does not own.
-func validatePart(name string, data []byte, shape fileShape) error {
-	if definesCommit(data) {
+// refused rather than read from somewhere the part does not own; and its tag prefix must
+// form a tag name, so a folder git can't name a tag after fails here, not at git tag after
+// the hooks have run.
+func validatePart(name, dir string, shape fileShape) error {
+	if shape.Commit != nil {
 		return fmt.Errorf(
 			"invalid %s: [commit] is not valid in a part — commits cover the whole repo and read only the root's %s",
 			name, FileName,
@@ -87,18 +87,52 @@ func validatePart(name string, data []byte, shape fileShape) error {
 			)
 		}
 	}
+	return validateTagPrefix(name, dir, shape.Release.TagPrefix)
+}
+
+// validateTagPrefix refuses a part's tag prefix that can't begin a tag name: explicit
+// where set, else the part default, whose fix is to set one.
+func validateTagPrefix(name, dir string, explicit *string) error {
+	if explicit != nil {
+		if !formsTagName(*explicit) {
+			return fmt.Errorf("invalid %s: release.tag_prefix %q can't form a git tag name", name, *explicit)
+		}
+		return nil
+	}
+	if prefix := DefaultTagPrefix(dir); !formsTagName(prefix) {
+		return fmt.Errorf(
+			"invalid %s: the part's default tag prefix %q can't form a git tag name — set [release].tag_prefix",
+			name, prefix,
+		)
+	}
 	return nil
 }
 
-// definesCommit reports whether data defines a [commit] table, empty or not, in any TOML
-// spelling. data has already decoded strictly, so it parses.
-func definesCommit(data []byte) bool {
-	var doc map[string]any
-	if err := toml.Unmarshal(data, &doc); err != nil {
+// tagNameForbidden is what git check-ref-format refuses anywhere in a ref name, beside
+// control characters.
+const tagNameForbidden = ` ~^:?*[\`
+
+// formsTagName reports whether prefix followed by a version makes a valid tag name, by git
+// check-ref-format's rules applied to refs/tags/<prefix>0.0.0, with no subprocess.
+func formsTagName(prefix string) bool {
+	ref := "refs/tags/" + prefix + "0.0.0"
+	if strings.ContainsAny(ref, tagNameForbidden) || strings.ContainsFunc(ref, isControl) {
 		return false
 	}
-	_, ok := doc["commit"]
-	return ok
+	if strings.Contains(ref, "..") || strings.Contains(ref, "@{") ||
+		strings.HasSuffix(ref, ".") || strings.HasSuffix(ref, "/") {
+		return false
+	}
+	for _, component := range strings.Split(ref, "/") {
+		if component == "" || strings.HasPrefix(component, ".") || strings.HasSuffix(component, ".lock") {
+			return false
+		}
+	}
+	return true
+}
+
+func isControl(r rune) bool {
+	return r < 0x20 || r == 0x7f
 }
 
 type keyedPath struct {
@@ -131,10 +165,12 @@ func partPaths(shape fileShape) []keyedPath {
 }
 
 // staysInPart reports whether p, a path or glob relative to a part's folder, names nothing
-// outside it. The empty path, an unset key, passes.
+// outside it. The empty path, an unset key, passes. Both separators split it, so a Windows
+// spelling can't climb out either.
 func staysInPart(p string) bool {
-	if path.IsAbs(p) || filepath.IsAbs(p) {
+	if path.IsAbs(p) || filepath.IsAbs(p) || filepath.VolumeName(p) != "" {
 		return false
 	}
-	return !slices.Contains(strings.Split(p, "/"), "..")
+	segments := strings.FieldsFunc(p, func(r rune) bool { return r == '/' || r == '\\' })
+	return !slices.Contains(segments, "..")
 }

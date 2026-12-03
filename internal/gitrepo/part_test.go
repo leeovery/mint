@@ -1,8 +1,10 @@
 package gitrepo_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -103,6 +105,27 @@ func TestResolvePart(t *testing.T) {
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/v1/.mint.toml"},
 			want:    "apps/v1",
+		},
+		{
+			name:    "Ferry's layout releases a part beside a root config",
+			files:   map[string]string{"": "", "apps/v1": "", "pipeline": ""},
+			prefix:  "apps/v1/",
+			tracked: []string{".mint.toml", "apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			want:    "apps/v1",
+		},
+		{
+			name:    "a single-level part beside a root config is not inside the root",
+			files:   map[string]string{"": "", "pipeline": ""},
+			prefix:  "pipeline/stages/",
+			tracked: []string{".mint.toml", "pipeline/.mint.toml"},
+			want:    "pipeline",
+		},
+		{
+			name:    "a part listed once per merge stage counts once",
+			files:   map[string]string{"apps/v1": "", "pipeline": ""},
+			tracked: []string{"apps/v1/.mint.toml", "apps/v1/.mint.toml", "apps/v1/.mint.toml", "pipeline/.mint.toml"},
+			wantErr: gitrepo.RootWithPartsError{Parts: []string{"apps/v1", "pipeline"}},
+			wantMsg: "this repo releases in parts (apps/v1, pipeline): run mint in one of them, or pass --part",
 		},
 		{
 			name:    "the root refuses where the repo has parts and no root config",
@@ -216,11 +239,17 @@ func TestResolvePart(t *testing.T) {
 			}
 			r := runner.NewFakeRunner()
 			r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n" + tc.prefix + "\n"}})
+			wantArgv := [][]string{revParseArgs(start)}
+			if start != "" {
+				r.SeedCall("git", callerRootArgs, runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n"}})
+				wantArgv = append(wantArgv, callerRootArgs)
+			}
 			listing := ""
 			for _, file := range tc.tracked {
 				listing += file + "\x00"
 			}
 			r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: listing}})
+			wantArgv = append(wantArgv, lsFilesArgs(root))
 
 			part, err := gitrepo.ResolvePart(t.Context(), r, start)
 
@@ -239,8 +268,64 @@ func TestResolvePart(t *testing.T) {
 					t.Errorf("part = %+v, want %+v", part, want)
 				}
 			}
-			assertArgv(t, r, revParseArgs(start), lsFilesArgs(root))
+			assertArgv(t, r, wantArgv...)
 		})
+	}
+}
+
+// callerRootArgs reads the working directory's repo root, asked only where a start is
+// given.
+var callerRootArgs = []string{"rev-parse", "--show-toplevel"}
+
+func TestResolvePart_AStartInAnotherRepoRefuses(t *testing.T) {
+	t.Parallel()
+
+	ferry := writeParts(t, map[string]string{"apps/v1": ""})
+	start := filepath.Join(ferry, "apps", "v1")
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{Result: runner.Result{Stdout: ferry + "\napps/v1/\n"}})
+	r.SeedCall("git", callerRootArgs, runner.ScriptedCall{Result: runner.Result{Stdout: "/Users/dev/Code/mint\n"}})
+
+	_, err := gitrepo.ResolvePart(t.Context(), r, start)
+
+	if want := (gitrepo.OtherRepoError{Start: start, Root: ferry}); !reflect.DeepEqual(err, want) {
+		t.Fatalf("error = %#v, want %#v", err, want)
+	}
+	if want := "--part " + start + " is in another repo (" + ferry + "): run mint from inside it"; err.Error() != want {
+		t.Errorf("message = %q, want %q", err.Error(), want)
+	}
+	assertArgv(t, r, revParseArgs(start), callerRootArgs)
+}
+
+func TestResolvePart_AStartFromOutsideAnyRepoIsErrNotARepository(t *testing.T) {
+	t.Parallel()
+
+	ferry := writeParts(t, map[string]string{"apps/v1": ""})
+	start := filepath.Join(ferry, "apps", "v1")
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{Result: runner.Result{Stdout: ferry + "\napps/v1/\n"}})
+	r.SeedCall("git", callerRootArgs, runner.ScriptedCall{
+		Result: runner.Result{ExitCode: 128, Stderr: "fatal: not a git repository (or any of the parent directories): .git\n"},
+		Err:    errors.New("exit status 128"),
+	})
+
+	_, err := gitrepo.ResolvePart(t.Context(), r, start)
+
+	if !errors.Is(err, gitrepo.ErrNotARepository) {
+		t.Errorf("error = %v, want it to match ErrNotARepository", err)
+	}
+}
+
+func TestResolvePart_ACancelledReadStaysACancel(t *testing.T) {
+	t.Parallel()
+
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Err: context.Canceled})
+
+	_, err := gitrepo.ResolvePart(t.Context(), r, "")
+
+	if !errors.Is(err, context.Canceled) || !errors.Is(err, gitrepo.ErrNotARepository) {
+		t.Errorf("error = %v, want it to match both context.Canceled and ErrNotARepository", err)
 	}
 }
 
@@ -289,6 +374,31 @@ func TestResolvePart_AStartThatIsNotADirectoryRefusesBeforeGitRuns(t *testing.T)
 				t.Errorf("invocations = %+v, want none", invs)
 			}
 		})
+	}
+}
+
+func TestResolvePart_AStartThatCannotBeReadIsWrappedNotCalledMissing(t *testing.T) {
+	t.Parallel()
+
+	locked := filepath.Join(t.TempDir(), "locked")
+	if err := os.Mkdir(locked, 0o000); err != nil {
+		t.Fatalf("making the locked folder: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+	start := filepath.Join(locked, "apps")
+	if _, err := os.Stat(start); !errors.Is(err, fs.ErrPermission) {
+		t.Skipf("stat through a locked folder gave %v, not a permission error (running as root?)", err)
+	}
+	r := runner.NewFakeRunner()
+
+	_, err := gitrepo.ResolvePart(t.Context(), r, start)
+
+	var notDir gitrepo.StartNotDirectoryError
+	if errors.As(err, &notDir) || !errors.Is(err, fs.ErrPermission) || !strings.HasPrefix(err.Error(), "reading "+start+": ") {
+		t.Errorf("error = %v, want the stat failure wrapped with the path", err)
+	}
+	if invs := r.Invocations(); len(invs) != 0 {
+		t.Errorf("invocations = %+v, want none", invs)
 	}
 }
 
