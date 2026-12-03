@@ -429,7 +429,7 @@ func LoadPart(root, dir string) (Config, error) {
 	}
 
 	if dir != "" {
-		if err := validatePart(name, dir, shape); err != nil {
+		if err := validatePart(name, root, dir, shape); err != nil {
 			return Config{}, err
 		}
 	}

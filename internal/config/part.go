@@ -69,10 +69,13 @@ func absentConfig(name, dir string) (Config, error) {
 // validatePart holds a part's file to what a part may say. Commits cover the whole repo,
 // so a [commit] table belongs to the root's file alone; every path a part names is
 // relative to its folder, so one that is absolute or climbs out with a .. segment is
-// refused rather than read from somewhere the part does not own; and its tag prefix must
-// form a tag name, so a folder git can't name a tag after fails here, not at git tag after
-// the hooks have run.
-func validatePart(name, dir string, shape fileShape) error {
+// refused rather than read from somewhere the part does not own, and one that opens with
+// the part's own folder, written from the repo root, is refused rather than read from a
+// folder of that name inside the part, which the release would find missing only once
+// the pre_tag hook had run; and its tag prefix must form a tag name, so a folder git
+// can't name a tag after fails here, not at git tag after the hooks have run. root is
+// the repo's root, which [release].context's file form is looked for from.
+func validatePart(name, root, dir string, shape fileShape) error {
 	if shape.Commit != nil {
 		return fmt.Errorf(
 			"invalid %s: [commit] is not valid in a part — commits cover the whole repo and read only the root's %s",
@@ -86,8 +89,39 @@ func validatePart(name, dir string, shape fileShape) error {
 				name, p.key, p.value,
 			)
 		}
+		if err := refuseRootSpelling(name, dir, p); err != nil {
+			return err
+		}
+	}
+	if context := shape.Release.Context; namesFileFromRoot(root, context) {
+		if err := refuseRootSpelling(name, dir, keyedPath{"release.context", context}); err != nil {
+			return err
+		}
 	}
 	return validateTagPrefix(name, dir, shape.Release.TagPrefix)
+}
+
+// refuseRootSpelling refuses p where it opens with dir, the part's folder, naming the
+// spelling relative to the folder it means.
+func refuseRootSpelling(name, dir string, p keyedPath) error {
+	if rel, found := strings.CutPrefix(p.value, dir+"/"); found {
+		return fmt.Errorf(
+			"invalid %s: %s %q starts with the part's own folder; paths here are relative to %s (did you mean %q?)",
+			name, p.key, p.value, dir, rel,
+		)
+	}
+	return nil
+}
+
+// namesFileFromRoot reports whether value, read as a path from root, names a file: a
+// [release].context that does is a path written from the repo root, where one that
+// doesn't is the literal text it has always been allowed to be.
+func namesFileFromRoot(root, value string) bool {
+	if value == "" {
+		return false
+	}
+	info, err := os.Stat(filepath.Join(root, filepath.FromSlash(value)))
+	return err == nil && !info.IsDir()
 }
 
 // validateTagPrefix refuses a part's tag prefix that can't begin a tag name: explicit

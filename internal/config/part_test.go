@@ -154,6 +154,26 @@ func TestLoadPart_Refusals(t *testing.T) {
 			`invalid apps/v1/.mint.toml: release.diff_keep ".." must be relative to the part's folder and stay inside it`,
 		},
 		{
+			"a version file written from the repo root", "[release]\nversion_file = \"apps/v1/Config/Ferry.xcconfig\"\n",
+			`invalid apps/v1/.mint.toml: release.version_file "apps/v1/Config/Ferry.xcconfig" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "Config/Ferry.xcconfig"?)`,
+		},
+		{
+			"a prompt written from the repo root", "[release]\nprompt = \"apps/v1/prompt.md\"\n",
+			`invalid apps/v1/.mint.toml: release.prompt "apps/v1/prompt.md" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "prompt.md"?)`,
+		},
+		{
+			"a shared diff_exclude entry written from the repo root", "diff_exclude = [\"*.lock\", \"apps/v1/docs/**\"]\n",
+			`invalid apps/v1/.mint.toml: diff_exclude "apps/v1/docs/**" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "docs/**"?)`,
+		},
+		{
+			"a release diff_exclude entry written from the repo root", "[release]\ndiff_exclude = [\"apps/v1/Generated/\"]\n",
+			`invalid apps/v1/.mint.toml: release.diff_exclude "apps/v1/Generated/" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "Generated/"?)`,
+		},
+		{
+			"a release diff_keep entry written from the repo root", "[release]\ndiff_keep = [\"apps/v1/docs/api/\"]\n",
+			`invalid apps/v1/.mint.toml: release.diff_keep "apps/v1/docs/api/" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "docs/api/"?)`,
+		},
+		{
 			"a strict error names the part's file", "[release]\nnope = 1\n",
 			`invalid apps/v1/.mint.toml: unknown key "nope" in [release]`,
 		},
@@ -298,6 +318,61 @@ diff_keep = ["Generated/Keep.swift"]
 	}
 	if cfg.Release.Context != "../README.md" {
 		t.Errorf("Context = %q, want the literal left alone", cfg.Release.Context)
+	}
+}
+
+// A [release].context written from the repo root is refused where it names a file
+// there, which it would otherwise miss, being read relative to the part, and ship as
+// its literal path; one that names no file is the literal text it always may be.
+func TestLoadPart_AContextWrittenFromTheRoot(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, context, want string
+	}{
+		{
+			name: "names a file", context: "apps/v1/notes-context.md",
+			want: `invalid apps/v1/.mint.toml: release.context "apps/v1/notes-context.md" starts with the part's own folder; paths here are relative to apps/v1 (did you mean "notes-context.md"?)`,
+		},
+		{name: "names a folder", context: "apps/v1/Sources"},
+		{name: "names nothing", context: "apps/v1/ is the iOS app"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			writePartConfig(t, root, "apps/v1", fmt.Sprintf("[release]\ncontext = %q\n", tc.context))
+			if err := os.WriteFile(filepath.Join(root, "apps", "v1", "notes-context.md"), []byte("Write for iOS users.\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.MkdirAll(filepath.Join(root, "apps", "v1", "Sources"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+
+			_, err := config.LoadPart(root, "apps/v1")
+			if tc.want == "" {
+				if err != nil {
+					t.Errorf("LoadPart returned unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil || err.Error() != tc.want {
+				t.Errorf("error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// Only the part's folder and a slash open a path written from the root: a folder that
+// merely starts with the same letters is the part's own.
+func TestLoadPart_AFolderNamedLikeThePartsLoads(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writePartConfig(t, root, "apps/v1", "[release]\nversion_file = \"apps/v10/VERSION\"\ndiff_exclude = [\"apps/v1*\"]\n")
+
+	if _, err := config.LoadPart(root, "apps/v1"); err != nil {
+		t.Errorf("LoadPart returned unexpected error: %v", err)
 	}
 }
 
