@@ -94,9 +94,18 @@ func TestResolvePart(t *testing.T) {
 			want:    "apps/v1",
 		},
 		{
-			name:    "a relative start is handed to git as given",
+			name:    "the working directory, \".\", is handed to git as given, with no same-repo read",
 			files:   map[string]string{"apps/v1": ""},
 			start:   func(string) string { return "." },
+			prefix:  "apps/v1/",
+			tracked: []string{"apps/v1/.mint.toml"},
+			want:    "apps/v1",
+		},
+		{
+			// Any folder but "." may lie in another repo, so the same-repo read follows.
+			name:    "another relative start is handed to git as given",
+			files:   map[string]string{"apps/v1": ""},
+			start:   func(string) string { return "../gitrepo" },
 			prefix:  "apps/v1/",
 			tracked: []string{"apps/v1/.mint.toml"},
 			want:    "apps/v1",
@@ -243,7 +252,8 @@ func TestResolvePart(t *testing.T) {
 			r := runner.NewFakeRunner()
 			r.SeedCall("git", revParseArgs(start), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n" + tc.prefix + "\n"}})
 			wantArgv := [][]string{revParseArgs(start)}
-			if start != "" {
+			// "." is the working directory itself, so its repo is the caller's by definition.
+			if start != "" && start != "." {
 				r.SeedCall("git", callerRootArgs, runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n"}})
 				wantArgv = append(wantArgv, callerRootArgs)
 			}
@@ -353,6 +363,78 @@ func TestResolveFolder_OutsideARepositoryIsErrNotARepository(t *testing.T) {
 
 	if _, err := gitrepo.ResolveFolder(t.Context(), r); !errors.Is(err, gitrepo.ErrNotARepository) {
 		t.Errorf("error = %v, want it to match ErrNotARepository", err)
+	}
+}
+
+// A folder's own tag prefix is its .mint.toml's, or its folder's default where it holds
+// none yet; CheckFresh takes the default whatever the file says, as for a folder about
+// to get the template. Another part's missing file is still skipped.
+func TestParts_TagPrefixOfAFolder(t *testing.T) {
+	t.Parallel()
+
+	const claimsV1 = "[release]\ntag_prefix = \"apps/v1/v\"\n"
+	const claimsV2 = "[release]\ntag_prefix = \"apps/v2/v\"\n"
+	clash := func(other string) error {
+		return gitrepo.DuplicateTagPrefixError{Part: "apps/v1", Other: other, Prefix: "apps/v1/v"}
+	}
+	for _, tc := range []struct {
+		name    string
+		files   map[string]string
+		tracked string
+		fresh   bool
+		want    error
+	}{
+		{name: "no file yet, its default another part claims", files: map[string]string{"pipeline": claimsV1}, tracked: "pipeline/.mint.toml\x00", want: clash("pipeline")},
+		{name: "no file yet, its default free", files: map[string]string{"pipeline": ""}, tracked: "pipeline/.mint.toml\x00"},
+		{name: "a tracked part whose file is gone is skipped", files: map[string]string{}, tracked: "pipeline/.mint.toml\x00"},
+		{name: "its file's prefix another part claims", files: map[string]string{"apps/v1": claimsV2, "apps/v2": ""}, tracked: "apps/v2/.mint.toml\x00", want: gitrepo.DuplicateTagPrefixError{Part: "apps/v1", Other: "apps/v2", Prefix: "apps/v2/v"}},
+		{name: "fresh, its file's clashing prefix set aside", files: map[string]string{"apps/v1": claimsV2, "apps/v2": ""}, tracked: "apps/v2/.mint.toml\x00", fresh: true},
+		{name: "fresh, its default another part claims", files: map[string]string{"apps/v1": claimsV2, "pipeline": claimsV1}, tracked: "pipeline/.mint.toml\x00", fresh: true, want: clash("pipeline")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := writeParts(t, tc.files)
+			r := runner.NewFakeRunner()
+			r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: tc.tracked}})
+			parts, err := gitrepo.ListParts(t.Context(), r, root)
+			if err != nil {
+				t.Fatalf("ListParts returned unexpected error: %v", err)
+			}
+
+			part := gitrepo.Part{Root: root, Dir: "apps/v1"}
+			check := parts.Check
+			if tc.fresh {
+				check = parts.CheckFresh
+			}
+			if err := check(part); !reflect.DeepEqual(err, tc.want) {
+				t.Errorf("error = %#v, want %#v", err, tc.want)
+			}
+		})
+	}
+}
+
+// ListParts says whether the repo has any parts.
+func TestListParts_None(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		tracked string
+		want    bool
+	}{
+		{tracked: "", want: true},
+		{tracked: ".mint.toml\x00", want: true},
+		{tracked: "pipeline/.mint.toml\x00", want: false},
+	} {
+		r := runner.NewFakeRunner()
+		r.SeedCall("git", lsFilesArgs("/repo"), runner.ScriptedCall{Result: runner.Result{Stdout: tc.tracked}})
+		parts, err := gitrepo.ListParts(t.Context(), r, "/repo")
+		if err != nil {
+			t.Fatalf("ListParts returned unexpected error: %v", err)
+		}
+		if got := parts.None(); got != tc.want {
+			t.Errorf("tracked %q: None() = %v, want %v", tc.tracked, got, tc.want)
+		}
 	}
 }
 

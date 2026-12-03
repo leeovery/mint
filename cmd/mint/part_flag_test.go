@@ -1,12 +1,11 @@
 package main
 
 // --part on mint release and mint release regenerate: it parses wherever it stands,
-// last included, as the release shim passes it after the person's own arguments; a
-// shim's invocation still routes regenerate to its subcommand; and regenerate starts
-// part resolution from the folder it names.
+// first included, as the release shim passes it ahead of the person's own arguments,
+// whose own --part wins; a shim's invocation still routes regenerate to its
+// subcommand; and regenerate starts part resolution from the folder it names.
 
 import (
-	"context"
 	"errors"
 	"path/filepath"
 	"slices"
@@ -79,44 +78,107 @@ func TestParseRegenerateFlags_Part(t *testing.T) {
 	}
 }
 
-// The shim runs `mint release "$@" --part <its folder>`: whatever the person passes,
-// regenerate still routes to its subcommand, the flag reaching its parser.
-func TestClassifyCommand_ShimInvocations(t *testing.T) {
+// shimArgs is mint's args as the release shim in folder d runs it, given args: its own
+// --part first, then the person's.
+func shimArgs(args ...string) []string {
+	return append([]string{"release", "--part", "d"}, args...)
+}
+
+// Every shape the person gives the shim routes to its verb, the shim's --part reaching
+// that verb's parser; a --part of the person's own, after it, wins.
+func TestShimInvocations_RouteAndParse(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
-		args     []string
-		wantKind commandKind
-		wantRest []string
+	releases := []struct {
+		name string
+		args []string
+		want releaseFlags
 	}{
-		{[]string{"release", "--minor", "--part", "x"}, commandRelease, []string{"--minor", "--part", "x"}},
-		{[]string{"release", "regenerate", "0.3.1", "--part", "x"}, commandRegenerate, []string{"0.3.1", "--part", "x"}},
-		{[]string{"release", "regenerate", "--all", "--target", "changelog", "--part", "x"}, commandRegenerate, []string{"--all", "--target", "changelog", "--part", "x"}},
-		{[]string{"release", "--part", "x"}, commandRelease, []string{"--part", "x"}},
-	} {
+		{name: "no args", args: shimArgs(), want: releaseFlags{Part: "d"}},
+		{name: "-m -y", args: shimArgs("-m", "-y"), want: releaseFlags{Bump: version.BumpMinor, Yes: true, Part: "d"}},
+		{name: "--dry-run", args: shimArgs("--dry-run"), want: releaseFlags{DryRun: true, Part: "d"}},
+		{name: "the person's --part", args: shimArgs("--part", "../v2", "-m", "-y"), want: releaseFlags{Bump: version.BumpMinor, Yes: true, Part: "../v2"}},
+	}
+	for _, tc := range releases {
 		kind, rest := classifyCommand(tc.args)
-		if kind != tc.wantKind || !slices.Equal(rest, tc.wantRest) {
-			t.Errorf("classifyCommand(%q) = %v %q, want %v %q", tc.args, kind, rest, tc.wantKind, tc.wantRest)
+		if kind != commandRelease {
+			t.Errorf("%s: classifyCommand(%q) = %v, want release", tc.name, tc.args, kind)
+			continue
+		}
+		got, err := parseReleaseFlags(rest)
+		if err != nil || got != tc.want {
+			t.Errorf("%s: parseReleaseFlags(%q) = %+v, %v, want %+v", tc.name, rest, got, err, tc.want)
+		}
+	}
+
+	regenerates := []struct {
+		name string
+		args []string
+		want regenerateRequest
+	}{
+		{name: "regenerate <v>", args: shimArgs("regenerate", "0.3.1"), want: regenerateRequest{Version: "0.3.1", Part: "d"}},
+		{name: "regenerate --all", args: shimArgs("regenerate", "--all", "--target", "changelog"), want: regenerateRequest{All: true, Target: targetChangelog, Part: "d"}},
+		{name: "regenerate -- <v>", args: shimArgs("regenerate", "--", "1.4.0"), want: regenerateRequest{Version: "1.4.0", Part: "d"}},
+		{name: "--part=DIR", args: []string{"release", "--part=d", "regenerate", "--all"}, want: regenerateRequest{All: true, Part: "d"}},
+		{name: "the person's --part", args: shimArgs("regenerate", "0.3.1", "--part", "x"), want: regenerateRequest{Version: "0.3.1", Part: "x"}},
+		{name: "the person's --part ahead of regenerate", args: shimArgs("--part=x", "regenerate", "0.3.1"), want: regenerateRequest{Version: "0.3.1", Part: "x"}},
+	}
+	for _, tc := range regenerates {
+		kind, rest := classifyCommand(tc.args)
+		if kind != commandRegenerate {
+			t.Errorf("%s: classifyCommand(%q) = %v, want regenerate", tc.name, tc.args, kind)
+			continue
+		}
+		got, err := parseRegenerateFlags(rest)
+		if err != nil || got != tc.want {
+			t.Errorf("%s: parseRegenerateFlags(%q) = %+v, %v, want %+v", tc.name, rest, got, err, tc.want)
 		}
 	}
 }
 
-// --help before a trailing --part, as `./release --help` runs, prints the usage and
-// exits 0, running nothing. NOT t.Parallel(): it swaps the process-global os.Stdout.
-func TestRunVerb_HelpBeforePart_PrintsUsageAndExitsZero(t *testing.T) {
+// A flag left without its value takes the next token's place, as the flag package
+// always has, and a value given ahead of the shim's --part can't swallow it: the
+// person's error is the flag package's own.
+func TestShimInvocations_AFlagWithNoValueIsTheParsersError(t *testing.T) {
+	t.Parallel()
+
+	_, rest := classifyCommand(shimArgs("--set-version"))
+	_, err := parseReleaseFlags(rest)
+	if err == nil || err.Error() != "flag needs an argument: -set-version" {
+		t.Errorf("err = %v, want the flag package's own %q", err, "flag needs an argument: -set-version")
+	}
+}
+
+// Everything after `--` is a positional, so anything beyond the one version is refused,
+// never dropped.
+func TestParseRegenerateFlags_ArgumentsAfterDoubleDashBeyondTheVersionAreRefused(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range [][]string{
+		{"--part", "d", "--", "1.4.0", "1.5.0"},
+		{"--part", "d", "--", "1.4.0", "--all"},
+	} {
+		_, err := parseRegenerateFlags(args)
+		if want := "unexpected argument " + args[4] + " (regenerate takes at most one version)"; err == nil || err.Error() != want {
+			t.Errorf("parseRegenerateFlags(%q) err = %v, want %q", args, err, want)
+		}
+	}
+}
+
+// `./release --help`, the shim's --part ahead of it, prints the usage and exits 0,
+// running nothing. NOT t.Parallel(): it swaps the process-global os.Stdout.
+func TestRunVerb_HelpAfterTheShimsPart_PrintsUsageAndExitsZero(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
-		run   func() int
+		args  []string
 		usage string
 	}{
-		{"release", func() int {
-			return runRelease(context.Background(), runner.NewFakeRunner(), []string{"--help", "--part", "x"})
-		}, releaseUsage},
-		{"regenerate", func() int { return runRegenerate(context.Background(), []string{"--help", "--part", "x"}) }, regenerateUsage},
+		{"release", shimArgs("--help"), releaseUsage},
+		{"regenerate", shimArgs("regenerate", "--help"), regenerateUsage},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stdout, _ := captureStdStreams(t)
-			if code := tc.run(); code != 0 {
+			if code := run(tc.args); code != 0 {
 				t.Errorf("exit code = %d, want 0", code)
 			}
 			if got := stdout(); got != tc.usage {

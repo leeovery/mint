@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/initgen"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -23,9 +24,9 @@ func seedFolder(f *runner.FakeRunner, root, dir string) {
 	f.SeedCall("git", []string{"rev-parse", "--show-toplevel", "--show-prefix"}, ScriptedOut(root+"\n"+dir+"/\n"))
 }
 
-// initIn runs init in dir below root, the repo's tracked .mint.toml files tracked, under
-// a home that holds root.
-func initIn(t *testing.T, root, dir string, tracked ...string) (*presentertest.RecordingPresenter, *runner.FakeRunner, error) {
+// initIn runs init with opts in dir below root, the repo's tracked .mint.toml files
+// tracked, under a home that holds root.
+func initIn(t *testing.T, root, dir string, opts engine.InitOptions, tracked ...string) (*presentertest.RecordingPresenter, *runner.FakeRunner, error) {
 	t.Helper()
 	f := runner.NewFakeRunner()
 	seedFolder(f, root, dir)
@@ -36,7 +37,7 @@ func initIn(t *testing.T, root, dir string, tracked ...string) (*presentertest.R
 	f.SeedCall("git", partsRead(root), ScriptedOut(listed))
 	rec := &presentertest.RecordingPresenter{}
 	deps := engine.InitDeps{Presenter: rec, Runner: f, MintVersion: "0.1.2", Home: filepath.Dir(root)}
-	return rec, f, engine.Init(t.Context(), deps, engine.InitOptions{})
+	return rec, f, engine.Init(t.Context(), deps, opts)
 }
 
 // Below the root, init writes both files in the folder it runs in, never at the root,
@@ -49,7 +50,7 @@ func TestInit_InASubfolder_SetsUpAPartThere(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rec, f, err := initIn(t, root, "apps/v1", "pipeline/.mint.toml")
+	rec, f, err := initIn(t, root, "apps/v1", engine.InitOptions{}, "pipeline/.mint.toml")
 	if err != nil {
 		t.Fatalf("Init returned unexpected error: %v", err)
 	}
@@ -129,7 +130,7 @@ func TestInit_InAFolderThatCantBeAPart_Refuses(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			rec, _, err := initIn(t, root, tc.dir, tc.tracked...)
+			rec, _, err := initIn(t, root, tc.dir, engine.InitOptions{}, tc.tracked...)
 			assertAbortNonZero(t, err)
 
 			if got := initFailures(rec); len(got) != 1 || got[0].Name != "init" || got[0].Message != tc.want {
@@ -170,5 +171,95 @@ func TestInit_AtTheRoot_NeverChecksTheParts(t *testing.T) {
 		if _, err := os.Stat(path); err != nil {
 			t.Errorf("%s: %v, want it written at the root", path, err)
 		}
+	}
+}
+
+// The repo's first part ends the root releasing on its own, which init warns of once;
+// a part beside others changes nothing for the root, and init says nothing.
+func TestInit_TheReposFirstPart_WarnsTheRootNoLongerReleasesAlone(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		tracked []string
+		want    []presenter.Warning
+	}{
+		{name: "the first part", want: []presenter.Warning{{Label: "init", Message: "apps/v1 is now a part: the repo root no longer releases on its own"}}},
+		{name: "a second part", tracked: []string{"pipeline/.mint.toml"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := partRepo(t, map[string]string{"pipeline": ""})
+			if err := os.MkdirAll(filepath.Join(root, "apps", "v1"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+
+			rec, _, err := initIn(t, root, "apps/v1", engine.InitOptions{}, tc.tracked...)
+			if err != nil {
+				t.Fatalf("Init returned unexpected error: %v", err)
+			}
+			if got := warnings(rec); !slices.Equal(got, tc.want) {
+				t.Errorf("warnings = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+// A folder's tag prefix must be free among the repo's parts. With no .mint.toml yet it
+// is the folder's default; one already there keeps its own, so init refuses where that
+// clashes; under --force the file is about to become the template, which sets none, so
+// the folder's default is checked in its place.
+func TestInit_TheFoldersTagPrefixMustBeFree(t *testing.T) {
+	t.Parallel()
+
+	const claimsV1 = "[release]\ntag_prefix = \"apps/v1/v\"\n"
+	const claimsV2 = "[release]\ntag_prefix = \"apps/v2/v\"\n"
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		force bool
+		want  string
+	}{
+		{
+			name:  "no file yet, its default taken",
+			files: map[string]string{"apps/v2": claimsV1},
+			want:  `parts apps/v1 and apps/v2 share the tag prefix "apps/v1/v": give one its own [release].tag_prefix`,
+		},
+		{
+			name:  "its file's prefix taken",
+			files: map[string]string{"apps/v1": claimsV2, "apps/v2": ""},
+			want:  `parts apps/v1 and apps/v2 share the tag prefix "apps/v2/v": give one its own [release].tag_prefix`,
+		},
+		{
+			name:  "its file's prefix taken, under --force",
+			files: map[string]string{"apps/v1": claimsV2, "apps/v2": ""},
+			force: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := partRepo(t, tc.files)
+			if err := os.MkdirAll(filepath.Join(root, "apps", "v1"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+
+			rec, _, err := initIn(t, root, "apps/v1", engine.InitOptions{Force: tc.force}, "apps/v2/.mint.toml")
+
+			if tc.want == "" {
+				if err != nil {
+					t.Fatalf("Init returned unexpected error: %v", err)
+				}
+				if got := readFile(t, filepath.Join(root, "apps", "v1"), ".mint.toml"); got != initgen.MintTOML() {
+					t.Errorf(".mint.toml = %q, want the template", got)
+				}
+				return
+			}
+			assertAbortNonZero(t, err)
+			if got := initFailures(rec); len(got) != 1 || got[0].Message != tc.want {
+				t.Errorf("StageFailed = %+v, want one init failure %q", got, tc.want)
+			}
+		})
 	}
 }

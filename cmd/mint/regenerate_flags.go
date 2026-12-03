@@ -172,14 +172,20 @@ func checkNotesFileScope(notesFileSet, all, sourceSet bool) error {
 // before a flag (`<version> --source tag`) would otherwise swallow the flags.
 //
 // It walks the tokens, passing flag tokens (and the VALUE of a value-taking flag —
-// --source, --notes-file, --target or --part — when written as a separate token) straight through, and
-// treats any bare non-flag token as the positional. More than one bare positional is
-// a usage error (regenerate takes at most one <version>).
+// --source, --notes-file, --target or --part — when written as a separate token)
+// straight through, and treats any bare non-flag token as the positional, as it does
+// every token after a `--`. More than one positional is a usage error (regenerate takes
+// at most one <version>), so nothing after a `--` is silently dropped.
 func splitRegeneratePositional(args []string) (version string, flagArgs []string, err error) {
 	found := false
+	positionalOnly := false
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
-		if isFlagToken(arg) {
+		if arg == "--" && !positionalOnly {
+			positionalOnly = true
+			continue
+		}
+		if isFlagToken(arg) && !positionalOnly {
 			flagArgs = append(flagArgs, arg)
 			// A value-taking flag written as two tokens (`--source tag`, `--target release`)
 			// carries its value in the next token; pass it through so it is not mistaken for

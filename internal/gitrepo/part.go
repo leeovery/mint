@@ -211,11 +211,70 @@ func ResolveFolder(ctx context.Context, r runner.CommandRunner) (Part, error) {
 // shares its tag prefix: the one thing parts share is the tag namespace, so that is the
 // one read of another part's file.
 func CheckPart(ctx context.Context, r runner.CommandRunner, part Part) error {
-	parts, err := listParts(ctx, r, part.Root)
+	parts, err := ListParts(ctx, r, part.Root)
 	if err != nil {
 		return err
 	}
-	return checkPart(part.Root, part.Dir, parts)
+	return parts.Check(part)
+}
+
+// Parts is a repo's parts as one git read lists them: the folders of its tracked
+// .mint.toml files below the root.
+type Parts struct {
+	root string
+	dirs []string
+}
+
+// ListParts lists the parts of the repo at root.
+func ListParts(ctx context.Context, r runner.CommandRunner, root string) (Parts, error) {
+	dirs, err := listParts(ctx, r, root)
+	if err != nil {
+		return Parts{}, err
+	}
+	return Parts{root: root, dirs: dirs}, nil
+}
+
+// None reports that the repo has no parts: it is released whole.
+func (ps Parts) None() bool {
+	return len(ps.dirs) == 0
+}
+
+// Check refuses part where it can't release among ps, as CheckPart does. Its own tag
+// prefix is its .mint.toml's, or, where its folder holds none yet, its folder's default.
+func (ps Parts) Check(part Part) error {
+	return ps.check(part, ownTagPrefix)
+}
+
+// CheckFresh is Check for a folder about to be given the template .mint.toml, which
+// sets no tag prefix: its own is its folder's default, whatever its current file says.
+func (ps Parts) CheckFresh(part Part) error {
+	return ps.check(part, func(_, dir string) (string, bool) { return config.DefaultTagPrefix(dir), true })
+}
+
+func (ps Parts) check(part Part, prefixOf tagPrefixOf) error {
+	if part.IsRoot() {
+		if !ps.None() {
+			return RootWithPartsError{Parts: ps.dirs}
+		}
+		return nil
+	}
+	if err := checkNesting(ps.root, part.Dir, ps.dirs); err != nil {
+		return err
+	}
+	return checkTagPrefix(ps.root, part.Dir, ps.dirs, prefixOf)
+}
+
+// tagPrefixOf reads the tag prefix of the part in dir below root, reporting false where
+// it can't be read.
+type tagPrefixOf func(root, dir string) (string, bool)
+
+// ownTagPrefix is the tag prefix of the part being checked: its .mint.toml's, or its
+// folder's default where the folder holds none yet, as before mint init writes one.
+func ownTagPrefix(root, dir string) (string, bool) {
+	if !hasConfig(root, dir) {
+		return config.DefaultTagPrefix(dir), true
+	}
+	return config.PartTagPrefix(root, dir)
 }
 
 // checkStart refuses a start that is not an existing directory before git runs, so the
@@ -237,10 +296,11 @@ func checkStart(start string) error {
 }
 
 // checkSameRepo refuses a start in a repo other than the working directory's, which every
-// read and write after this one runs in. With no start the two are one and git is not
-// asked again.
+// read and write after this one runs in. With no start, or a start of ".", the working
+// directory itself, as a shim run from its own folder passes, the two are one and git is
+// not asked again.
 func checkSameRepo(ctx context.Context, r runner.CommandRunner, start, root string) error {
-	if start == "" {
+	if start == "" || start == "." {
 		return nil
 	}
 	callerRoot, err := ResolveRoot(ctx, r)
@@ -310,19 +370,6 @@ func listParts(ctx context.Context, r runner.CommandRunner, root string) ([]stri
 	return slices.Compact(parts), nil
 }
 
-func checkPart(root, dir string, parts []string) error {
-	if dir == "" {
-		if len(parts) > 0 {
-			return RootWithPartsError{Parts: parts}
-		}
-		return nil
-	}
-	if err := checkNesting(root, dir, parts); err != nil {
-		return err
-	}
-	return checkTagPrefix(root, dir, parts)
-}
-
 // checkNesting refuses a part with a part above it, tracked or on disk, or a tracked
 // part below it. The root's own .mint.toml is never a part above: in a repo with parts
 // it is the file mint commit reads.
@@ -345,11 +392,12 @@ func checkNesting(root, dir string, parts []string) error {
 	return nil
 }
 
-// checkTagPrefix refuses a part whose tag prefix another part shares. Tags match on an
-// anchored prefix, so only identical prefixes collide; a file that can't be read for its
-// prefix is skipped, its own release being the one to fail on it.
-func checkTagPrefix(root, dir string, parts []string) error {
-	prefix, ok := config.PartTagPrefix(root, dir)
+// checkTagPrefix refuses a part whose tag prefix, as prefixOf reads it, another part
+// shares. Tags match on an anchored prefix, so only identical prefixes collide; a file
+// that can't be read for its prefix is skipped, its own release being the one to fail
+// on it.
+func checkTagPrefix(root, dir string, parts []string, prefixOf tagPrefixOf) error {
+	prefix, ok := prefixOf(root, dir)
 	if !ok {
 		return nil
 	}

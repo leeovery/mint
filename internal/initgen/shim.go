@@ -18,20 +18,21 @@ const ShimMode os.FileMode = 0o755
 //   - When mint is ABSENT it prints the exact install hint to STDERR and exits
 //     non-zero, so a fresh clone gets an actionable message rather than a cryptic
 //     "command not found".
-//   - When mint is PRESENT it `exec`s `mint release "$@" --part "$(dirname "$0")"`:
+//   - When mint is PRESENT it `exec`s `mint release --part "$(dirname "$0")" "$@"`:
 //     `exec` REPLACES the shim process so signals and the exit code propagate
 //     cleanly, and `"$@"` forwards every argument verbatim (`./release -m` becomes
-//     `mint release -m --part .`).
+//     `mint release --part . -m`).
 //   - `--part` names the shim's own folder, so a part's shim releases that part from
-//     wherever it is run. It passes --part rather than cd-ing there, so a relative
-//     --notes-file still resolves against the caller's directory. It comes last, so a
-//     leading `regenerate` still reads as the subcommand.
+//     anywhere in its repo. It passes --part rather than cd-ing there, so a relative
+//     --notes-file still resolves against the caller's directory. It comes first, a
+//     default: a --part the person passes comes after it, and the last one given wins;
+//     mint looks past it for a `regenerate` subcommand.
 func ReleaseShim() string {
 	return `#!/usr/bin/env sh
 if ! command -v mint >/dev/null 2>&1; then
   echo "mint is not installed. Install it with: brew install leeovery/tools/mint" >&2
   exit 1
 fi
-exec mint release "$@" --part "$(dirname "$0")"
+exec mint release --part "$(dirname "$0")" "$@"
 `
 }

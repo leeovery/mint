@@ -125,8 +125,9 @@ func Init(ctx context.Context, deps InitDeps, opts InitOptions) error {
 	if err != nil {
 		return surface(deps.Presenter, initStage, fmt.Errorf("resolving repo root for init: %w", err))
 	}
+	firstPart := false
 	if !part.IsRoot() {
-		if err := gitrepo.CheckPart(ctx, deps.Runner, part); err != nil {
+		if firstPart, err = checkNewPart(ctx, deps.Runner, part, opts.Force); err != nil {
 			return surface(deps.Presenter, initStage, err)
 		}
 	}
@@ -139,10 +140,30 @@ func Init(ctx context.Context, deps InitDeps, opts InitOptions) error {
 	})
 	err = scaffold(deps.Presenter, part.Abs(), opts.Force)
 	if err == nil {
+		if firstPart {
+			deps.Presenter.Warn(presenter.Warning{Label: initStage, Message: part.Dir + " is now a part: the repo root no longer releases on its own"})
+		}
 		run.Land(presenter.RunResult{Project: project, Outcome: presenter.OutcomeInitialised})
 	}
 	run.Close(false)
 	return err
+}
+
+// checkNewPart refuses part, a folder below the root, where it can't be a part, and
+// reports whether it is the repo's first, so the root, released whole until now, stops
+// releasing on its own. Under force the folder's .mint.toml is about to become the
+// template, which sets no tag prefix, so its own prefix is its folder's default
+// whatever its current file says.
+func checkNewPart(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, force bool) (bool, error) {
+	parts, err := gitrepo.ListParts(ctx, r, part.Root)
+	if err != nil {
+		return false, err
+	}
+	check := parts.Check
+	if force {
+		check = parts.CheckFresh
+	}
+	return parts.None(), check(part)
 }
 
 // initCommand is the command words of the rail's header for an init run.

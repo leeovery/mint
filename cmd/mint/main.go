@@ -14,6 +14,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"mint/internal/buildinfo"
@@ -452,10 +454,44 @@ func classifyCommand(args []string) (commandKind, []string) {
 		return commandUnknown, nil
 	}
 	rest := args[1:]
-	if len(rest) > 0 && rest[0] == "regenerate" {
-		return commandRegenerate, rest[1:]
+	part := leadingPart(rest)
+	if len(rest) > len(part) && rest[len(part)] == "regenerate" {
+		return commandRegenerate, append(slices.Clone(part), rest[len(part)+1:]...)
 	}
 	return commandRelease, rest
+}
+
+// leadingPart is the --part flags args open with, `--part DIR` or `--part=DIR`, as the
+// release shim passes its own ahead of the person's arguments, which may open with one
+// too. classifyCommand looks past them for regenerate and hands them on to the verb's
+// parser, where the last one wins.
+func leadingPart(args []string) []string {
+	n := 0
+	for {
+		width := partFlagWidth(args[n:])
+		if width == 0 {
+			return args[:n]
+		}
+		n += width
+	}
+}
+
+// partFlagWidth is how many tokens a --part flag opening args takes: 1 joined to its
+// value, 2 beside it, and 0 where args open with no --part and its value.
+func partFlagWidth(args []string) int {
+	if len(args) == 0 {
+		return 0
+	}
+	switch name, _, joined := strings.Cut(args[0], "="); {
+	case name != "--part" && name != "-part":
+		return 0
+	case joined:
+		return 1
+	case len(args) > 1:
+		return 2
+	default:
+		return 0
+	}
 }
 
 // newNoteCache builds the user-level note cache, or nil to disable caching. The cache
