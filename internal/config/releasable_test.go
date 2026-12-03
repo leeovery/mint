@@ -409,9 +409,72 @@ func TestLoadReleasable_AFolderHoldingOneOfItsOwnNameLoads(t *testing.T) {
 	}
 }
 
-// The exclusion check lists a releasable's paths relative to its folder, so in the Xcode
-// layout an Exclude answer writes a glob opening with the folder's name, which loads again.
-func TestLoadReleasable_AGlobTheExclusionCheckWroteLoadsAgain(t *testing.T) {
+// A folder's own-name entry counts toward a path inside it only where it is a folder: a
+// Go releasable server/ whose build left a server binary in it holds no server/VERSION,
+// so that spelling is refused, while server naming the binary itself loads. A nested
+// releasable opens its root spelling with its first segment, so apps/v1 holding apps/
+// reads apps/v1/VERSION as its own.
+func TestLoadReleasable_AnOwnNameEntryCountsForAPathInsideItOnlyAsAFolder(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, dir, entry string
+		folder           bool
+		config, refusal  string
+	}{
+		{
+			name: "a binary of the folder's name", dir: "server", entry: "server",
+			config:  "[release]\nversion_file = \"server/VERSION\"\n",
+			refusal: `version_file "server/VERSION" starts with the releasable's own folder`,
+		},
+		{
+			name: "a binary named by the folder's name", dir: "server", entry: "server",
+			config: "[release]\ndiff_keep = [\"server\"]\n",
+		},
+		{
+			name: "a nested releasable holding its first segment", dir: "apps/v1", entry: "apps", folder: true,
+			config: "[release]\nversion_file = \"apps/v1/VERSION\"\n",
+		},
+		{
+			name: "a nested releasable holding its last segment", dir: "apps/v1", entry: "v1", folder: true,
+			config:  "[release]\nversion_file = \"apps/v1/VERSION\"\n",
+			refusal: `version_file "apps/v1/VERSION" starts with the releasable's own folder`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			entry := filepath.Join(root, filepath.FromSlash(tc.dir), tc.entry)
+			if err := os.MkdirAll(filepath.Dir(entry), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			var err error
+			if tc.folder {
+				err = os.Mkdir(entry, 0o755)
+			} else {
+				err = os.WriteFile(entry, []byte("binary\n"), 0o755)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			writeReleasableConfig(t, root, tc.dir, tc.config)
+
+			_, err = config.LoadReleasable(root, tc.dir)
+			switch {
+			case tc.refusal == "" && err != nil:
+				t.Errorf("LoadReleasable returned unexpected error: %v", err)
+			case tc.refusal != "" && (err == nil || !strings.Contains(err.Error(), tc.refusal)):
+				t.Errorf("LoadReleasable error = %v, want one saying %q", err, tc.refusal)
+			}
+		})
+	}
+}
+
+// EditReleaseGlobs writes the glob the exclusion check's Exclude answer gives, relative to
+// the releasable's folder, so in the Xcode layout it opens with the folder's name, and
+// what it writes loads again.
+func TestLoadReleasable_AGlobEditReleaseGlobsWroteLoadsAgain(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()

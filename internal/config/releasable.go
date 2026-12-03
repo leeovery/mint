@@ -103,19 +103,21 @@ func validateReleasable(name, root, dir string, shape fileShape) error {
 
 // refuseRootSpelling refuses p, a path or glob relative to the releasable at dir, where it
 // reads as written from the repo root: cleaned, it is dir or opens with dir and a slash,
-// and the releasable's folder holds no entry named dir's first segment, so read relative
-// to the folder it names nothing. A folder holding one of its own name, Xcode's
-// Ferry/Ferry/ or Python's pkg/pkg/, means Ferry/… inside it, so its paths, and the globs
-// the exclusion check writes from its listing, load as written. The error names the
-// spelling relative to the folder, or, where p names the folder itself, says so.
+// and read relative to the folder it names nothing there. A folder holding a folder of
+// its own name, Xcode's Ferry/Ferry/ or Python's pkg/pkg/, means Ferry/… inside it, so
+// its paths, and the globs the exclusion check writes from its listing, load as written;
+// an entry that is no folder, such as the server binary a Go build writes in server/,
+// holds no server/VERSION, so that spelling is still refused. p naming dir itself names
+// any entry of that name inside it, a file included. The error names the spelling
+// relative to the folder, or, where p names the folder itself, says so.
 func refuseRootSpelling(name, root, dir string, p keyedPath) error {
 	cleaned := cleanRelative(p.value)
 	rel, inside := strings.CutPrefix(cleaned, dir+"/")
-	folder := cleaned == dir
-	if !folder && !inside || holdsOwnName(root, dir) {
+	folder := cleaned == dir || inside && rel == ""
+	if !folder && !inside || holdsOwnName(root, dir, !folder) {
 		return nil
 	}
-	if folder || rel == "" {
+	if folder {
 		return fmt.Errorf(
 			"invalid %s: %s %q names the releasable's own folder from the repo root; paths here are relative to %s, so name what lies inside it",
 			name, p.key, p.value, dir,
@@ -141,11 +143,18 @@ func cleanRelative(p string) string {
 }
 
 // holdsOwnName reports whether the releasable's folder at dir holds an entry named dir's
-// first segment, as Ferry/ holding Ferry/ does.
-func holdsOwnName(root, dir string) bool {
+// first segment, as Ferry/ holding Ferry/ does: a folder, where folderOnly is set, else
+// any entry. It is dir's first segment, not its last, because a path spelled from the
+// root opens with that: apps/v1 holding apps/ reads apps/v1/VERSION as its own.
+func holdsOwnName(root, dir string, folderOnly bool) bool {
 	first, _, _ := strings.Cut(dir, "/")
-	_, err := os.Lstat(filepath.Join(root, filepath.FromSlash(dir), first))
-	return err == nil
+	entry := filepath.Join(root, filepath.FromSlash(dir), first)
+	if !folderOnly {
+		_, err := os.Lstat(entry)
+		return err == nil
+	}
+	info, err := os.Stat(entry)
+	return err == nil && info.IsDir()
 }
 
 // namesFileFromRoot reports whether value, read as a path from root, names a file: a
