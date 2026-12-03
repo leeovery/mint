@@ -94,17 +94,17 @@ func (a *Assembler) releasableChanges(changes []pathChange) []pathChange {
 // renameRun is the run r's Renamed line condenses in for releasable. A rename across
 // the releasable's edge runs with the others moving between the same two folders, each
 // named from the repo root (the inside one by the releasable's folder and its first
-// folder in it), as "Moved in" or "Moved out": condensed, Ferry's move reads as from
-// Ferry/ to apps/v1/Ferry/, never as the root's Ferry/, and stays apart from the renames
-// inside apps/v1/Ferry/. A move whose outside side sits at the top of the repo has no
-// folder there, and so no run. Any other rename runs under the folder it moved into,
-// relative to the releasable.
+// folder in it, the outside one by outsideFolder), as "Moved in" or "Moved out":
+// condensed, Ferry's move reads as from Ferry/ to apps/v1/Ferry/, never as the root's
+// Ferry/, and stays apart from the renames inside apps/v1/Ferry/. A move whose outside
+// side sits at the top of the repo has no folder there, and so no run. Any other rename
+// runs under the folder it moved into, relative to the releasable.
 func renameRun(releasable gitrepo.Releasable, r rename) runKey {
 	inside, outside, crosses := r.across(releasable)
 	if !crosses {
 		return runOf("Renamed", releasableRelative(releasable, r.to))
 	}
-	outer, ok := leadingDir(outside)
+	outer, ok := outsideFolder(releasable, outside)
 	if !ok {
 		return runKey{}
 	}
@@ -116,6 +116,26 @@ func renameRun(releasable gitrepo.Releasable, r rename) runKey {
 		return runKey{kind: "Moved in", folder: outer, to: inner}
 	}
 	return runKey{kind: "Moved out", folder: inner, to: outer}
+}
+
+// outsideFolder is the folder a move across releasable's edge names for its side
+// outside, at repo path outside: down to its first folder off the releasable's path, so
+// a move from a sibling, apps/v2/Shared/ into apps/v1/, reads as from apps/v2/, never as
+// from the apps/ the two share; a file beside the releasable's folder is named by the
+// folder holding it. A file at the top of the repo has none.
+func outsideFolder(releasable gitrepo.Releasable, outside string) (string, bool) {
+	folder := path.Dir(outside)
+	if folder == "." {
+		return "", false
+	}
+	segments := strings.Split(folder, "/")
+	shared := strings.Split(releasable.Dir, "/")
+	for i, segment := range segments {
+		if i >= len(shared) || segment != shared[i] {
+			return strings.Join(segments[:i+1], "/"), true
+		}
+	}
+	return folder, true
 }
 
 // releasableChurn is churn with each path relative to a's releasable folder where it lies
