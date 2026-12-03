@@ -44,6 +44,8 @@ changelog, commit, tag, push atomically, and publish the provider release.
       --notes-file P   release with the finished notes in file P (no AI)
       --autostash      stash/restore unrelated WIP around the run
       --any-branch     bypass the release-branch gate
+      --part DIR       release the part in DIR, the nearest folder at or above it
+                       holding a .mint.toml (default: where mint runs)
       --plain          force plain (un-styled) output
 `
 
@@ -61,6 +63,8 @@ Source and target are independent: any source can write any surface.
       --notes-file P     notes source: the finished notes in file P (one version only)
       --target SURFACE   surface(s) to write: release, changelog, or both
       --all              regenerate every version, oldest → newest
+      --part DIR         regenerate the part in DIR, the nearest folder at or above
+                         it holding a .mint.toml (default: where mint runs)
   -y, --yes              skip the confirmation / per-version review gate
       --plain            force plain (un-styled) output
 `
@@ -82,8 +86,9 @@ diff, review it at the Continue? gate, and create the commit.
 // initUsage documents the `mint init` flag surface (init.go).
 const initUsage = `usage: mint init [--force] [--plain]
 
-Scaffold mint into the current repo: drop the .mint.toml template and the
-release shim at the git-resolved repo root.
+Scaffold mint into the folder it runs in, inside a git repo: drop the .mint.toml
+template and the release shim there. Below the repo root it sets up a part: a
+folder released on its own.
 
       --force    regenerate (overwrite) existing files
       --plain    force plain (un-styled) output

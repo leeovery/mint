@@ -164,7 +164,7 @@ func RegenerateAllRun(ctx context.Context, deps ReleaseDeps, req RegenerateAllRu
 
 // regenerateAllRun is RegenerateAllRun's run; RegenerateAllRun closes it.
 func regenerateAllRun(ctx context.Context, deps ReleaseDeps, req RegenerateAllRunRequest) error {
-	deps.run.Open(presenter.RunInfo{Project: req.Project, Header: deps.header(regenerateAllCommand, req.Part.Root)})
+	deps.run.Open(presenter.RunInfo{Project: req.Project, Header: deps.header(regenerateAllCommand, req.Part)})
 	source, target, err := ResolveRegenerateAxes(deps.Presenter, req.Source, req.Target, req.ChangelogEnabled)
 	if err != nil {
 		return err
@@ -184,7 +184,7 @@ func regenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 	release := releaseName(publisher)
 	deps.run.Start(presenter.RunInfo{
 		Project: req.Project,
-		Header:  deps.header(regenerateAllCommand, req.Part.Root),
+		Header:  deps.header(regenerateAllCommand, req.Part),
 		Start:   batchStart(req, release),
 		Toward:  batchDone,
 		Quiet:   true,
@@ -482,7 +482,7 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 		Project: req.Project,
 		Version: versionKey,
 		Action:  regenerateAction,
-		Header:  deps.header(regenerateAllCommand, req.Part.Root),
+		Header:  deps.header(regenerateAllCommand, req.Part),
 	})
 	p.ShowPlan(presenter.Plan{Steps: regenerateSteps(req.Source, req.Target, res.Tag)})
 	node := startQuietStep(p, deps.clock(), stepOf{name: res.Tag, key: res.Tag}, readingText(req.Source, batch.release))

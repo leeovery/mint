@@ -1,11 +1,13 @@
 // This file is the engine's `mint init` orchestrator (task 6-7): it activates mint
 // in a project by dropping in the two scaffolding files — `.mint.toml` and the
-// `release` shim — at the git-resolved repo root, idempotently and non-clobbering,
-// with `--force` to regenerate.
+// `release` shim — in the folder it runs in, inside a git repo, idempotently and
+// non-clobbering, with `--force` to regenerate. At the repo root that sets up the
+// repo released whole; below it, a part.
 //
-// Init owns ONLY the orchestration: it resolves the root via the CommandRunner
-// (gitrepo.ResolveRoot → `git rev-parse --show-toplevel`), reads the static content
-// from the pure initgen generators, and emits one InitResult per target through the
+// Init owns ONLY the orchestration: it resolves the folder via the CommandRunner
+// (gitrepo.ResolveFolder → `git rev-parse --show-toplevel --show-prefix`), refuses
+// a folder below the root that can't be a part (gitrepo.CheckPart), reads the static
+// content from the pure initgen generators, and emits one InitResult per target through the
 // presenter seam. The CONTENT lives in initgen (a pure string generator with no IO);
 // the RENDERING lives in the presenter (which owns the created/skipped line shapes).
 // The engine's job here is the disposition: for each target it resolves
@@ -14,9 +16,10 @@
 //
 // init has NO interactive gate (its safety is structural — non-clobber + --force, not
 // a prompt) and NO release-style end-of-run footer: the per-file created/skipped
-// InitResult lines ARE the terminal output, so Init never calls Prompt. Once the root
-// resolves, its run opens with the rail's header alone, Quiet, as plain has no line
-// for it, and no station, and closes with a RunFinished that has no line either.
+// InitResult lines ARE the terminal output, so Init never calls Prompt. Once the
+// folder resolves and passes, its run opens with the rail's header alone, Quiet, as
+// plain has no line for it, and no station, and closes with a RunFinished that has no
+// line either.
 
 package engine
 
@@ -28,7 +31,6 @@ import (
 	"time"
 
 	"mint/internal/config"
-	"mint/internal/fsutil"
 	"mint/internal/gitrepo"
 	"mint/internal/initgen"
 	"mint/internal/presenter"
@@ -43,7 +45,7 @@ import (
 const skipReason = "exists, use --force"
 
 // InitDeps is the minimal seam set the init orchestrator needs: the Presenter it
-// narrates each outcome through and the read-only Runner it resolves the repo root
+// narrates each outcome through and the read-only Runner it resolves its folder
 // with. It is deliberately NARROWER than ReleaseDeps — init writes two static files
 // and runs no git mutations, AI, or publisher — so it depends only on what it uses
 // (interface segregation), keeping init decoupled from the release pipeline's heavy
@@ -52,13 +54,12 @@ type InitDeps struct {
 	// Presenter is mint's single output seam. Init emits one InitResult per target
 	// between the run's opening and its close, and no Prompt.
 	Presenter presenter.Presenter
-	// Runner is the read-only external-command seam used solely to resolve the repo
-	// root via `git rev-parse --show-toplevel`. Init writes files directly (no git
-	// mutation), so no lock-resilient Mutator is needed.
+	// Runner is the read-only external-command seam used solely to resolve the folder
+	// init runs in, and below the root to list the repo's parts. Init writes files
+	// directly (no git mutation), so no lock-resilient Mutator is needed.
 	Runner runner.CommandRunner
 	// MintVersion is mint's own bare version for the run's header, empty for a dev
-	// build, and Home the user's home directory the header shortens the repo root
-	// under.
+	// build, and Home the user's home directory the header shortens the folder under.
 	MintVersion string
 	Home        string
 }
@@ -74,12 +75,12 @@ type InitOptions struct {
 	Force bool
 }
 
-// initTarget is one scaffolding file Init drops at the repo root: the relative Name
+// initTarget is one scaffolding file Init drops in its folder: the relative Name
 // rendered verbatim in the InitResult (e.g. ".mint.toml"), the static Content from
 // the pure generator, and the file Mode it is written with (executable for the
 // shim, ordinary for the config).
 type initTarget struct {
-	// Name is the target's path relative to the repo root, used both to build the
+	// Name is the target's path relative to the folder, used both to build the
 	// absolute write path and as the InitResult Target rendered to the user.
 	Name string
 	// Content is the static file body from the initgen generator.
@@ -98,9 +99,9 @@ const initStage = "init"
 // written with; the shim uses initgen.ShimMode instead.
 const configFileMode os.FileMode = 0o644
 
-// Init activates mint in a project: it resolves the repo root via the CommandRunner
-// and writes the two scaffolding files there — `.mint.toml` (the commented config
-// template) and `release` (the executable shim) — idempotently. For each target it
+// Init activates mint in a project: it resolves the folder it runs in via the
+// CommandRunner and writes the two scaffolding files there — `.mint.toml` (the
+// commented config template) and `release` (the executable shim) — idempotently. For each target it
 // resolves the disposition and narrates it through the presenter:
 //
 //   - The file does NOT exist → write it → InitResult(InitCreated).
@@ -109,27 +110,34 @@ const configFileMode os.FileMode = 0o644
 //   - --force IS set → write/overwrite regardless → InitResult(InitCreated).
 //
 // The two targets are INDEPENDENT — one existing does not block the other. Files
-// land at the git-resolved root, never the invocation directory. Init scaffolds
+// land in the folder init runs in: at the root, the repo's own; below it, a part's,
+// once gitrepo.CheckPart finds it can be one (no part above it short of the root, no
+// tracked part below it, no other part sharing its tag prefix). Init scaffolds
 // NOTHING else (no hook scripts, prompt-override file, or auto-detected content) and
 // never calls Prompt — the created/skipped lines are the terminal output.
 //
-// A root-resolution failure (not a git work tree) aborts BEFORE any target is
-// considered and before the run opens, so a non-repo invocation writes nothing and
+// A resolution failure (not a git work tree) or a folder that can't be a part aborts
+// BEFORE any target is considered and before the run opens, so it writes nothing and
 // emits no outcome. That failure, like a failed write, is surfaced as an "init"
 // StageFailed before the abort returns, so the user is told why init stopped.
 func Init(ctx context.Context, deps InitDeps, opts InitOptions) error {
-	root, err := gitrepo.ResolveRoot(ctx, deps.Runner)
+	part, err := gitrepo.ResolveFolder(ctx, deps.Runner)
 	if err != nil {
 		return surface(deps.Presenter, initStage, fmt.Errorf("resolving repo root for init: %w", err))
 	}
+	if !part.IsRoot() {
+		if err := gitrepo.CheckPart(ctx, deps.Runner, part); err != nil {
+			return surface(deps.Presenter, initStage, err)
+		}
+	}
 
 	run := runclose.Begin(deps.Presenter, time.Now)
-	project := filepath.Base(root)
+	project := ProjectName(part)
 	run.Open(presenter.RunInfo{
 		Project: project,
-		Header:  presenter.Header{Command: initCommand, Where: fsutil.HomeRelative(root, deps.Home), Version: deps.MintVersion},
+		Header:  runHeader(initCommand, part, deps.Home, deps.MintVersion),
 	})
-	err = scaffold(deps.Presenter, root, opts.Force)
+	err = scaffold(deps.Presenter, part.Abs(), opts.Force)
 	if err == nil {
 		run.Land(presenter.RunResult{Project: project, Outcome: presenter.OutcomeInitialised})
 	}
@@ -140,15 +148,15 @@ func Init(ctx context.Context, deps InitDeps, opts InitOptions) error {
 // initCommand is the command words of the rail's header for an init run.
 const initCommand = "init"
 
-// scaffold writes the two scaffolding files at root, surfacing the first that can't be
+// scaffold writes the two scaffolding files in dir, surfacing the first that can't be
 // written.
-func scaffold(p presenter.Presenter, root string, force bool) error {
+func scaffold(p presenter.Presenter, dir string, force bool) error {
 	targets := []initTarget{
 		{Name: config.FileName, Content: initgen.MintTOML(), Mode: configFileMode},
 		{Name: shimFileName, Content: initgen.ReleaseShim(), Mode: initgen.ShimMode},
 	}
 	for _, t := range targets {
-		if err := scaffoldTarget(p, root, t, force); err != nil {
+		if err := scaffoldTarget(p, dir, t, force); err != nil {
 			return surface(p, initStage, err)
 		}
 	}
@@ -166,8 +174,8 @@ func scaffold(p presenter.Presenter, root string, force bool) error {
 // would otherwise keep the old file's perms — leaving the shim non-executable if it
 // had been chmod'd off. Chmod makes the executable-shim guarantee hold on both the
 // create and the overwrite path.
-func scaffoldTarget(p presenter.Presenter, root string, t initTarget, force bool) error {
-	path := filepath.Join(root, t.Name)
+func scaffoldTarget(p presenter.Presenter, dir string, t initTarget, force bool) error {
+	path := filepath.Join(dir, t.Name)
 
 	if !force && fileExists(path) {
 		p.InitResult(presenter.InitOutcome{Action: presenter.InitSkipped, Target: t.Name, Reason: skipReason})

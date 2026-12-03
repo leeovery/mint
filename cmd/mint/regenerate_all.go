@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"mint/internal/config"
 	"mint/internal/engine"
@@ -53,7 +52,7 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 		return engine.BatchRegenerateRequest{
 			Source:    source,
 			Versions:  versions,
-			Project:   filepath.Base(part.Root),
+			Project:   engine.ProjectName(part),
 			TagPrefix: cfg.Release.TagPrefix,
 			Yes:       req.Yes,
 			Target:    target,
@@ -75,7 +74,7 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 		Source:           source,
 		Target:           target,
 		ChangelogEnabled: cfg.Release.Changelog,
-		Project:          filepath.Base(part.Root),
+		Project:          engine.ProjectName(part),
 		Part:             part,
 		Prepare:          prepare,
 	})

@@ -201,7 +201,7 @@ func RegenerateRunResolving(ctx context.Context, deps ReleaseDeps, req Regenerat
 func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResolver, req RegenerateRunRequest) error {
 	p := deps.Presenter
 	part := req.Part
-	header := deps.header(regenerateCommand, part.Root)
+	header := deps.header(regenerateCommand, part)
 	deps.run.Open(presenter.RunInfo{Project: req.Project, Header: header})
 	publisher, err := resolve(ctx)
 	if err != nil {

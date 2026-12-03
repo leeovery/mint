@@ -90,6 +90,7 @@ When the AI can't write the notes, the release either stops before the push and 
 - `--source fresh`, `tag` or `release`: where the notes come from. `fresh`, the default, has the AI write them again from that version's diff; `tag` takes the tag's message, and `release` the GitHub release's text.
 - `--notes-file <file>`: the notes, finished, from a file.
 - `--all`: every version, oldest first, in place of `<version>`.
+- `--part <dir>`: the part in `<dir>`, the nearest folder at or above it holding a `.mint.toml`, in place of where mint runs.
 - `-y`: accepts the notes, asking nothing.
 
 It has no dry run. A changelog rewrite commits `CHANGELOG.md` and pushes it.

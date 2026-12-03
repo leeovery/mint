@@ -1,0 +1,20 @@
+ mint ─ release                                                       ~/Code/pigeon/apps/v1 · v0.1.2
+
+ ◇  apps/v1/v1.2.3
+ │                main @ 4f9c2e1
+ │
+ ●  version       apps/v1/v1.3.0 (minor bump)
+ ●  preflight     tree clean, on main, apps/v1/v1.3.0 free, origin in sync, gh signed in
+ ●  check         nothing to leave out                                                          0.7s
+ ●  notes         generated · accepted                                                          0.7s
+ ●  record        CHANGELOG.md committed
+ │                committed as 🌿 Release apps/v1/v1.3.0
+ │
+ ┿━━ point of no return ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ │
+ ●  push          main + apps/v1/v1.3.0 pushed atomically                                       0.7s
+ ●  publish       release published
+ │
+ ◆  apps/v1/v1.3.0                                                                              7.0s
+                  released
+                  https://github.com/acme/pigeon/releases/tag/apps/v1/v1.3.0

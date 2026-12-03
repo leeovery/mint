@@ -192,6 +192,17 @@ func ResolvePart(ctx context.Context, r runner.CommandRunner, start string) (Par
 	return Part{Root: root, Dir: nearestConfig(root, prefix)}, nil
 }
 
+// ResolveFolder is the folder mint runs in as a part of its repo, whether or not it
+// holds a .mint.toml: where mint init sets a part up. It reads the root and prefix as
+// ResolvePart does, with no walk up.
+func ResolveFolder(ctx context.Context, r runner.CommandRunner) (Part, error) {
+	root, prefix, err := locate(ctx, r, "")
+	if err != nil {
+		return Part{}, err
+	}
+	return Part{Root: root, Dir: prefix}, nil
+}
+
 // CheckPart refuses part, as ResolvePart located it, where it can't release. The repo's
 // parts are the folders of its tracked .mint.toml files below the root, which one git
 // read lists. Where it has any, the root never releases. A part below the root is

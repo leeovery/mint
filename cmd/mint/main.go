@@ -143,7 +143,7 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 	// The changelog-disabled axis check needs the loaded config; locate and check the
 	// part and load its config the same way the forward release pipeline does
 	// (read-only — no mutation, no network).
-	part, err := gitrepo.ResolvePart(ctx, r, "")
+	part, err := gitrepo.ResolvePart(ctx, r, req.Part)
 	if err == nil {
 		err = gitrepo.CheckPart(ctx, r, part)
 	}
@@ -229,7 +229,7 @@ func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.
 	runReq.VersionKey = versionKey.String("")
 	runReq.DiffRange = res.DiffRange()
 	runReq.Part = part
-	runReq.Project = filepath.Base(part.Root)
+	runReq.Project = engine.ProjectName(part)
 	runReq.ReleaseBranch = releaseBranch
 	runReq.ChangelogEnabled = cfg.Release.Changelog
 	runReq.Config = cfg

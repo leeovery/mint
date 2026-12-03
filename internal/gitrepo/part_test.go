@@ -315,6 +315,47 @@ func TestResolvePart_LocatesWithoutChecking(t *testing.T) {
 	assertArgv(t, r, revParseArgs(""), lsFilesArgs(root))
 }
 
+// The folder mint runs in is the part, with no walk up to the .mint.toml above it: the
+// folder mint init sets up. At the root it is the root.
+func TestResolveFolder_IsTheFolderMintRunsIn(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, prefix, want string
+	}{
+		{name: "the root", prefix: "", want: ""},
+		{name: "a folder below a part", prefix: "apps/v1/src/", want: "apps/v1/src"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := writeParts(t, map[string]string{"apps/v1": ""})
+			r := runner.NewFakeRunner()
+			r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n" + tc.prefix + "\n"}})
+
+			part, err := gitrepo.ResolveFolder(t.Context(), r)
+			if err != nil {
+				t.Fatalf("ResolveFolder returned unexpected error: %v", err)
+			}
+			if want := (gitrepo.Part{Root: root, Dir: tc.want}); part != want {
+				t.Errorf("part = %+v, want %+v", part, want)
+			}
+			assertArgv(t, r, revParseArgs(""))
+		})
+	}
+}
+
+func TestResolveFolder_OutsideARepositoryIsErrNotARepository(t *testing.T) {
+	t.Parallel()
+
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Err: errors.New("exit status 128")})
+
+	if _, err := gitrepo.ResolveFolder(t.Context(), r); !errors.Is(err, gitrepo.ErrNotARepository) {
+		t.Errorf("error = %v, want it to match ErrNotARepository", err)
+	}
+}
+
 // callerRootArgs reads the working directory's repo root, asked only where a start is
 // given.
 var callerRootArgs = []string{"rev-parse", "--show-toplevel"}

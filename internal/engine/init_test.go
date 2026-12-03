@@ -17,9 +17,9 @@ import (
 	"mint/internal/runner"
 )
 
-// seedRoot scripts the FakeRunner so `git rev-parse --show-toplevel` resolves to
-// root — the single read mint init issues — so init writes the two files at that
-// root rather than the invocation directory.
+// seedRoot scripts the FakeRunner so `git rev-parse --show-toplevel --show-prefix`
+// resolves to root with no prefix — the single read mint init issues at the root — so
+// init writes the two files at that root.
 func seedRoot(r *runner.FakeRunner, root string) {
 	r.Seed("git", runner.Result{Stdout: root + "\n"}, nil)
 }
@@ -298,8 +298,8 @@ func TestInit_WritesAtRepoRoot(t *testing.T) {
 	if len(inv) != 1 {
 		t.Fatalf("runner invocations = %d, want exactly 1 (the root read); got %v", len(inv), inv)
 	}
-	if inv[0].Name != "git" || !reflect.DeepEqual(inv[0].Args, []string{"rev-parse", "--show-toplevel"}) {
-		t.Errorf("root read = %s %v, want git rev-parse --show-toplevel", inv[0].Name, inv[0].Args)
+	if inv[0].Name != "git" || !reflect.DeepEqual(inv[0].Args, []string{"rev-parse", "--show-toplevel", "--show-prefix"}) {
+		t.Errorf("root read = %s %v, want git rev-parse --show-toplevel --show-prefix", inv[0].Name, inv[0].Args)
 	}
 }
 

@@ -264,9 +264,9 @@ func (d ReleaseDeps) hookRunner() runner.CommandRunner {
 	return d.Runner
 }
 
-// header is the run's header line for command over root.
-func (d ReleaseDeps) header(command, root string) presenter.Header {
-	return presenter.Header{Command: command, Where: fsutil.HomeRelative(root, d.Home), Version: d.MintVersion}
+// header is the run's header line for command over part.
+func (d ReleaseDeps) header(command string, part gitrepo.Part) presenter.Header {
+	return runHeader(command, part, d.Home, d.MintVersion)
 }
 
 // ChunkNotesSaver saves a failed chunked run's finished chunk notes for part's tag and
@@ -377,8 +377,12 @@ type ReleaseOptions struct {
 	// NotesFileSet reports that --notes-file was given, so an empty NotesFile is
 	// refused as naming no file rather than read as the flag left off.
 	NotesFileSet bool
-	// WorkDir is the directory a relative NotesFile resolves against. Empty means the
-	// process working directory.
+	// Part is the --part folder: where part resolution starts looking for the part to
+	// release, empty for the directory mint was run from. A relative one resolves
+	// against that directory, as a relative NotesFile does, never against the part.
+	Part string
+	// WorkDir is the directory a relative NotesFile or Part resolves against. Empty
+	// means the process working directory.
 	WorkDir string
 	// AutoStash is the --autostash escape hatch: when set, mint runs `git stash push
 	// --include-untracked` BEFORE the clean-tree gate (so a dirty tree passes the gate)
@@ -497,7 +501,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// An unusable --notes-file is refused before any command runs, so ahead of the
 	// part, and of the preview's clear, which needs it: that dry run would have kept no
 	// preview, and the one before it stands.
-	notesPath := notesFilePath(opts.WorkDir, opts.NotesFile)
+	notesPath := fromWorkDir(opts.WorkDir, opts.NotesFile)
 	supplied, err := ReadNotesFile(p, notesPath, opts.NotesFileSet)
 	if err != nil {
 		return err
@@ -505,7 +509,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 
 	// Stage 1 — locate and check the part, load its config, resolve branch, compute the
 	// tag.
-	part, err := gitrepo.ResolvePart(ctx, deps.Runner, "")
+	part, err := gitrepo.ResolvePart(ctx, deps.Runner, fromWorkDir(opts.WorkDir, opts.Part))
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
@@ -574,11 +578,11 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// branch and commit HEAD stands at, read here in one call.
 	head := gitrepo.ResolveHead(ctx, deps.Runner)
 	deps.run.Start(presenter.RunInfo{
-		Project: projectName(root),
+		Project: ProjectName(part),
 		Version: versionKey,
 		Action:  releaseAction,
 		DryRun:  opts.DryRun,
-		Header:  deps.header(releaseCommand, root),
+		Header:  deps.header(releaseCommand, part),
 		Start:   releaseStart(current, cfg.Release.TagPrefix, head),
 	})
 
@@ -1051,7 +1055,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	}
 
 	deps.run.Land(presenter.RunResult{
-		Project: projectName(root),
+		Project: ProjectName(part),
 		Version: versionKey,
 		URL:     releaseURL,
 		Outcome: outcome,
@@ -1157,11 +1161,13 @@ func selectState(current version.SemVer, cfg config.Config, opts ReleaseOptions,
 	}
 }
 
-func notesFilePath(workDir, notesFile string) string {
-	if workDir == "" || notesFile == "" || filepath.IsAbs(notesFile) {
-		return notesFile
+// fromWorkDir is path, a flag's value, as read from workDir: unchanged where either is
+// empty or path is absolute.
+func fromWorkDir(workDir, path string) string {
+	if workDir == "" || path == "" || filepath.IsAbs(path) {
+		return path
 	}
-	return filepath.Join(workDir, notesFile)
+	return filepath.Join(workDir, path)
 }
 
 // notesExclusion is the zero Exclusion when no file was given, the file lies outside
@@ -2309,7 +2315,7 @@ func finishDryRun(ctx context.Context, deps ReleaseDeps, cfg config.Config, part
 	}
 
 	deps.run.Land(presenter.RunResult{
-		Project: projectName(part.Root),
+		Project: ProjectName(part),
 		Version: versionKey,
 		Outcome: presenter.OutcomeDryRun,
 		End:     presenter.Station{Name: env.VersionTag, Detail: "dry run · nothing changed"},
@@ -2685,9 +2691,19 @@ func failureMessage(cause error) string {
 	return cause.Error()
 }
 
-// projectName derives the project label from the repo root's final path segment.
-// Phase 1 has no configured project name, so the directory basename is the natural
-// stand-in for the brand/header lines.
-func projectName(root string) string {
-	return filepath.Base(root)
+// ProjectName is how a run over part names its project, in plain's lines and the
+// run's close: the repo root's final path segment, then, for a part below it, the
+// part's folder (ferry/apps/v1).
+func ProjectName(part gitrepo.Part) string {
+	name := filepath.Base(part.Root)
+	if part.IsRoot() {
+		return name
+	}
+	return name + "/" + part.Dir
+}
+
+// runHeader is the header line of a run of command over part, built by mint version:
+// its Where is the part's folder shortened under home.
+func runHeader(command string, part gitrepo.Part, home, version string) presenter.Header {
+	return presenter.Header{Command: command, Where: fsutil.HomeRelative(part.Abs(), home), Version: version}
 }
