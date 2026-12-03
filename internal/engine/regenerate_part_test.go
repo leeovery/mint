@@ -86,7 +86,7 @@ func (run *partRun) git() *runner.FakeRunner { return run.deps.Runner.(*runner.F
 
 func (run *partRun) regenerate(t *testing.T) error {
 	t.Helper()
-	return engine.RegenerateRun(t.Context(), run.deps, run.pub, run.root, run.req)
+	return engine.RegenerateRun(t.Context(), run.deps, run.pub, run.req)
 }
 
 func TestRegenerateRun_FreshInAPart_RefusesAVersionWhoseTagHoldsNoPartFolder(t *testing.T) {
@@ -257,7 +257,7 @@ func TestRegenerateRun_NotesFloorInAPart_ListsTheCommitsThePartsNotesRead(t *tes
 		return singlePassFailsUnder("")(ctx, version.Resolution{Tag: regenFloorTag, PreviousTag: "v1.1.0"}, sinks)
 	}
 
-	if err := engine.RegenerateRun(t.Context(), run.deps, run.pub, run.root, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), run.deps, run.pub, req); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -302,7 +302,7 @@ func TestRegenerateAll_FreshInAPart_RefusesTheRunNamingEveryVersionTheFolderMiss
 	rec := &presentertest.RecordingPresenter{}
 	produced := 0
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partRegenRoot, partBatch(partVersions, &produced), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partBatch(partVersions, &produced), true)
 
 	assertExitsOne(t, err)
 	sf := onlyStageFailureEvent(t, rec)
@@ -335,7 +335,7 @@ func TestRegenerateAll_FreshInAPart_ACancelledFolderReadIsTheCancel(t *testing.T
 	rec := &presentertest.RecordingPresenter{}
 	produced := 0
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partRegenRoot, partBatch(partVersions, &produced), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partBatch(partVersions, &produced), true)
 
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("err = %v, want the cancel", err)
@@ -364,7 +364,7 @@ func TestRegenerateAll_FreshInAPart_ChecksEachVersionOnceUpFront(t *testing.T) {
 	}
 	produced := 0
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, partRegenRoot, partBatch(partVersions, &produced), true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, partBatch(partVersions, &produced), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 	want := [][]string{lsTreeArgs("apps/v1/v0.2.0"), lsTreeArgs("apps/v1/v0.3.0"), lsTreeArgs("apps/v1/v0.3.4")}
@@ -389,7 +389,7 @@ func TestRegenerateAll_TagSourceInAPart_ReadsNoFolder(t *testing.T) {
 	req.Part = partRegen
 	req.Target = engine.RegenerateTargetRelease
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, partRegenRoot, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, req, true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 	if reads := folderReads(t, f); len(reads) != 0 {

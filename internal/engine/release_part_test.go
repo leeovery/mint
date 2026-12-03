@@ -9,6 +9,8 @@ package engine_test
 // released whole makes none of these reads.
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,6 +19,7 @@ import (
 	"time"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
@@ -42,10 +45,63 @@ const (
 const otherPartsWork = "M  pipeline/main.go\x00"
 
 // partRelease is a first release of the part apps/v1 of the repo at root, keeping out
-// notes, the notes file, as a path from the root ("" for none).
+// notes, the notes file, as a path from the root ("" for none), its pre_tag hook doing
+// what hook says.
 type partRelease struct {
 	root  string
 	notes string
+	hook  preTagHook
+}
+
+// preTagHook is what the part's pre_tag hook does as it runs: writes each file, a path
+// from the root, with its contents; then cancels the run, where cancels is set; then
+// fails with err, where it is set.
+type preTagHook struct {
+	writes  map[string]string
+	cancels bool
+	err     error
+}
+
+// hookRunner runs the part's hooks on the FakeRunner, recording each, the pre_tag hook
+// doing what hook says.
+type hookRunner struct {
+	*runner.FakeRunner
+	root   string
+	hook   preTagHook
+	cancel context.CancelFunc
+}
+
+func (h *hookRunner) RunInDir(ctx context.Context, dir string, env []string, name string, args ...string) (runner.Result, error) {
+	res, err := h.FakeRunner.RunInDir(ctx, dir, env, name, args...)
+	if name != "sh" || !slices.Contains(args, "build.sh") {
+		return res, err
+	}
+	for path, contents := range h.hook.writes {
+		file := filepath.Join(h.root, filepath.FromSlash(path))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			return runner.Result{}, err
+		}
+		if err := os.WriteFile(file, []byte(contents), 0o644); err != nil {
+			return runner.Result{}, err
+		}
+	}
+	if h.hook.cancels {
+		h.cancel()
+	}
+	if h.hook.err != nil {
+		return runner.Result{ExitCode: 1, Stdout: "build failed\n"}, h.hook.err
+	}
+	return res, err
+}
+
+// cancelAwareRunner fails a read on a cancelled context, as a real command does.
+type cancelAwareRunner struct{ *runner.FakeRunner }
+
+func (c cancelAwareRunner) Run(ctx context.Context, name string, args ...string) (runner.Result, error) {
+	if err := ctx.Err(); err != nil {
+		return runner.Result{}, err
+	}
+	return c.FakeRunner.Run(ctx, name, args...)
 }
 
 func (r partRelease) git(args string) string { return "git -C " + r.root + " " + args }
@@ -78,7 +134,66 @@ func (r partRelease) committed() gitStep {
 
 // outsideRead is the read of the status outside the part, git answering status.
 func (r partRelease) outsideRead(status string) gitStep {
-	return gitStep{r.git("--no-optional-locks status --porcelain -z --no-renames" + r.outside()), ScriptedOut(status)}
+	return r.outsideReadAnswered(ScriptedOut(status))
+}
+
+// outsideReadAnswered is the read of the status outside the part, git answering with
+// answer.
+func (r partRelease) outsideReadAnswered(answer runner.ScriptedCall) gitStep {
+	return gitStep{r.git("--no-optional-locks status --porcelain -z --no-renames --untracked-files=all" + r.outside()), answer}
+}
+
+// artifacts is the artifacts commit of what the hook left in the part, bundle.js,
+// naming that path alone, git answering the commit with outcome.
+func (r partRelease) artifacts(outcome runner.ScriptedCall) []gitStep {
+	steps := []gitStep{
+		{r.git("status --porcelain" + r.inPart()), ScriptedOut(" M apps/v1/bundle.js\n")},
+		{r.git("add -A" + r.inPart()), ScriptedOut("")},
+		{r.git("diff --cached --name-only -z --no-renames" + r.inPart()), ScriptedOut("apps/v1/bundle.js\x00")},
+		{headRead(r.root), headBeforeCommit},
+		{r.git("commit -m "+partArtifactsSubject+" --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/bundle.js"), outcome},
+	}
+	if outcome.Err != nil {
+		return steps
+	}
+	return append(steps, gitStep{headRead(r.root), headAfterCommit}, r.committed())
+}
+
+// tagAndPush is the tag, git answering with outcome, then the push where it succeeds.
+func (r partRelease) tagAndPush(outcome runner.ScriptedCall) []gitStep {
+	steps := []gitStep{{"git tag -a --cleanup=verbatim " + partTag + " -F -", outcome}}
+	if outcome.Err != nil {
+		return steps
+	}
+	return append(steps, gitStep{"git push --atomic origin HEAD " + partTag, ScriptedOut("")})
+}
+
+// stashPop is the autostash's pop as the run ends.
+var stashPop = gitStep{"git stash pop", ScriptedOut("")}
+
+// releasedSteps are the steps of a release of the part that ends tagged and pushed,
+// the outside reading before then after around its pre_tag hook.
+func (r partRelease) releasedSteps(before, after string) []gitStep {
+	return slices.Concat(
+		r.gates(),
+		r.preTag(before, after),
+		r.recordChecks(),
+		r.bookkeeping(ScriptedOut("")),
+		r.tagAndPush(ScriptedOut("")),
+		[]gitStep{stashPop},
+	)
+}
+
+// undoneCommits is the unwind's reset of mint's commits to the starting commit, git
+// first reading what the index stages, the other part's pipeline/main.go, and after
+// the reset staging it again.
+func (r partRelease) undoneCommits() []gitStep {
+	return []gitStep{
+		{indexRead(r.root), indexHolds("M.", "pipeline/main.go")},
+		{"git write-tree", ScriptedOut(stagedTree + "\n")},
+		{"git reset --keep " + startingSHA, ScriptedOut("")},
+		{"git restore --source=" + stagedTree + " --staged --pathspec-from-file=- --pathspec-file-nul" + piped("pipeline/main.go"), ScriptedOut("")},
+	}
 }
 
 // gates are the part's steps from the read of its notes file's ignore rule to the
@@ -106,20 +221,9 @@ func (r partRelease) gates() []gitStep {
 }
 
 // preTag is the pre_tag hook's steps: the read outside the part before and after it,
-// finding before then after, then the artifacts commit of what the hook left in the
-// part, bundle.js, naming that path alone.
+// finding before then after, then the artifacts commit.
 func (r partRelease) preTag(before, after string) []gitStep {
-	return []gitStep{
-		r.outsideRead(before),
-		r.outsideRead(after),
-		{r.git("status --porcelain" + r.inPart()), ScriptedOut(" M apps/v1/bundle.js\n")},
-		{r.git("add -A" + r.inPart()), ScriptedOut("")},
-		{r.git("diff --cached --name-only -z --no-renames" + r.inPart()), ScriptedOut("apps/v1/bundle.js\x00")},
-		{headRead(r.root), headBeforeCommit},
-		{r.git("commit -m "+partArtifactsSubject+" --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/bundle.js"), ScriptedOut("")},
-		{headRead(r.root), headAfterCommit},
-		r.committed(),
-	}
+	return append([]gitStep{r.outsideRead(before), r.outsideRead(after)}, r.artifacts(ScriptedOut(""))...)
 }
 
 // recordChecks are the record stage's reads ahead of its writes: how git spells the
@@ -147,6 +251,7 @@ func (r partRelease) bookkeeping(outcome runner.ScriptedCall) []gitStep {
 
 // newPartRelease is a repo whose part apps/v1 holds config and a VERSION, beside the
 // part pipeline, with notes, the notes file, written in the part where one is given.
+// Its pre_tag hook writes the part's bundle.js.
 func newPartRelease(t *testing.T, config, notes string) partRelease {
 	t.Helper()
 	root := partRepo(t, map[string]string{"apps/v1": config, "pipeline": ""})
@@ -154,7 +259,7 @@ func newPartRelease(t *testing.T, config, notes string) partRelease {
 	if notes != "" {
 		writeFile(t, root, notes, "## Part notes\n")
 	}
-	return partRelease{root: root, notes: notes}
+	return partRelease{root: root, notes: notes, hook: preTagHook{writes: map[string]string{"apps/v1/bundle.js": "built\n"}}}
 }
 
 // run releases the part, scripting steps after part resolution, the provider's read
@@ -172,7 +277,12 @@ func (r partRelease) run(t *testing.T, steps []gitStep) (*presentertest.Recordin
 		opts = inRepoNotesFileOptions(r.root, r.notes)
 	}
 	opts.AutoStash = true
-	err := engine.Release(t.Context(), newDeps(rec, f), opts)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	deps := newDeps(rec, f)
+	deps.Runner = cancelAwareRunner{f}
+	deps.Hooks = &hookRunner{FakeRunner: f, root: r.root, hook: r.hook, cancel: cancel}
+	err := engine.Release(ctx, deps, opts)
 	return rec, f, err
 }
 
@@ -203,6 +313,8 @@ func pathspecStepLines(f *runner.FakeRunner) []string {
 	return lines
 }
 
+// The hook writes the part's bundle.js alone, so the outside reads the same before and
+// after it: no warning.
 func TestRelease_InAPart_ScopesEveryTreeStepAndRecordsThePartsOwnFiles(t *testing.T) {
 	t.Parallel()
 
@@ -217,17 +329,7 @@ func TestRelease_InAPart_ScopesEveryTreeStepAndRecordsThePartsOwnFiles(t *testin
 			t.Parallel()
 
 			r := newPartRelease(t, partHooksConfig, tc.notes)
-			steps := slices.Concat(
-				r.gates(),
-				r.preTag(otherPartsWork, otherPartsWork),
-				r.recordChecks(),
-				r.bookkeeping(ScriptedOut("")),
-				[]gitStep{
-					{"git tag -a --cleanup=verbatim " + partTag + " -F -", ScriptedOut("")},
-					{"git push --atomic origin HEAD " + partTag, ScriptedOut("")},
-					{"git stash pop", ScriptedOut("")},
-				},
-			)
+			steps := r.releasedSteps(otherPartsWork, otherPartsWork)
 
 			rec, f, err := r.run(t, steps)
 			if err != nil {
@@ -256,19 +358,8 @@ func TestRelease_InAPart_RunsEveryHookInThePartsFolder(t *testing.T) {
 	t.Parallel()
 
 	r := newPartRelease(t, partHooksConfig, "")
-	steps := slices.Concat(
-		r.gates(),
-		r.preTag("", ""),
-		r.recordChecks(),
-		r.bookkeeping(ScriptedOut("")),
-		[]gitStep{
-			{"git tag -a --cleanup=verbatim " + partTag + " -F -", ScriptedOut("")},
-			{"git push --atomic origin HEAD " + partTag, ScriptedOut("")},
-			{"git stash pop", ScriptedOut("")},
-		},
-	)
 
-	_, f, err := r.run(t, steps)
+	_, f, err := r.run(t, r.releasedSteps("", ""))
 	if err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
@@ -289,26 +380,24 @@ func TestRelease_InAPart_RunsEveryHookInThePartsFolder(t *testing.T) {
 	}
 }
 
-// A pre_tag hook that writes outside the part is warned of once, naming each file
-// whose status it changed, new, changed or gone: mint commits none of them and the
-// artifacts commit names the part's paths alone.
-func TestRelease_InAPart_APreTagHookWritingOutsideIsWarnedOfAndLeftAlone(t *testing.T) {
+// What changes outside the part while the pre_tag hook runs is warned of once, naming
+// each file whose entry is new, gone, or changed on disk under the same status letters;
+// a file it leaves as it was goes unnamed. Mint commits none of them: the artifacts
+// commit names the part's paths alone.
+func TestRelease_InAPart_ChangesOutsideWhileThePreTagHookRunsAreWarnedOfAndLeftAlone(t *testing.T) {
 	t.Parallel()
 
 	r := newPartRelease(t, partHooksConfig, "")
-	before := otherPartsWork + " M shared/gone.go\x00"
-	after := "MM pipeline/main.go\x00?? dist/\x00 M shared/lib.go\x00"
-	steps := slices.Concat(
-		r.gates(),
-		r.preTag(before, after),
-		r.recordChecks(),
-		r.bookkeeping(ScriptedOut("")),
-		[]gitStep{
-			{"git tag -a --cleanup=verbatim " + partTag + " -F -", ScriptedOut("")},
-			{"git push --atomic origin HEAD " + partTag, ScriptedOut("")},
-			{"git stash pop", ScriptedOut("")},
-		},
-	)
+	if err := os.Mkdir(filepath.Join(r.root, "shared"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, r.root, "pipeline/main.go", "package main\n")
+	writeFile(t, r.root, "shared/lib.go", "package shared\n")
+	r.hook.writes["shared/lib.go"] = "package shared\n\nfunc Rebuilt() {}\n"
+	r.hook.writes["dist/two"] = "two\n"
+	before := otherPartsWork + " M shared/lib.go\x00 D shared/gone.go\x00?? dist/one\x00"
+	after := otherPartsWork + " M shared/lib.go\x00?? dist/one\x00?? dist/two\x00"
+	steps := r.releasedSteps(before, after)
 
 	rec, f, err := r.run(t, steps)
 	if err != nil {
@@ -317,7 +406,7 @@ func TestRelease_InAPart_APreTagHookWritingOutsideIsWarnedOfAndLeftAlone(t *test
 
 	want := []presenter.Warning{{
 		Label:   "pre_tag",
-		Message: "the pre_tag hook changed files outside apps/v1; mint left them as they are: dist/, pipeline/main.go, shared/gone.go, shared/lib.go",
+		Message: "files outside apps/v1 changed while the pre_tag hook ran; mint left them as they are: dist/two, shared/gone.go, shared/lib.go",
 	}}
 	if got := warnings(rec); !slices.Equal(got, want) {
 		t.Errorf("warnings = %+v, want %+v", got, want)
@@ -326,27 +415,150 @@ func TestRelease_InAPart_APreTagHookWritingOutsideIsWarnedOfAndLeftAlone(t *test
 	assertRunFinished(t, rec)
 }
 
+// The outside is read only to warn: a read that fails says it couldn't check, in git's
+// words, and the release goes on.
+func TestRelease_InAPart_AFailedOutsideReadWarnsAndTheReleaseGoesOn(t *testing.T) {
+	t.Parallel()
+
+	const stderr = "fatal: unable to read index\n"
+	for _, tc := range []struct {
+		name  string
+		reads func(r partRelease) []gitStep
+	}{
+		{
+			name:  "the read before the hook",
+			reads: func(r partRelease) []gitStep { return []gitStep{r.outsideReadAnswered(gitFailing(stderr))} },
+		},
+		{
+			name: "the read after it",
+			reads: func(r partRelease) []gitStep {
+				return []gitStep{r.outsideRead(otherPartsWork), r.outsideReadAnswered(gitFailing(stderr))}
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := newPartRelease(t, partHooksConfig, "")
+			steps := slices.Concat(
+				r.gates(),
+				tc.reads(r),
+				r.artifacts(ScriptedOut("")),
+				r.recordChecks(),
+				r.bookkeeping(ScriptedOut("")),
+				r.tagAndPush(ScriptedOut("")),
+				[]gitStep{stashPop},
+			)
+
+			rec, f, err := r.run(t, steps)
+			if err != nil {
+				t.Fatalf("Release returned unexpected error: %v", err)
+			}
+
+			want := []presenter.Warning{{Label: "pre_tag", Message: "couldn't check for changes outside apps/v1", Output: stderr}}
+			if got := warnings(rec); len(got) != 1 || got[0].Label != want[0].Label || got[0].Message != want[0].Message || !strings.Contains(got[0].Output, stderr) {
+				t.Errorf("warnings = %+v, want %+v", got, want)
+			}
+			assertGitSteps(t, f, r.root, commandLinesOf(steps))
+			assertRunFinished(t, rec)
+		})
+	}
+}
+
+// A pre_tag hook that fails, or is interrupted, still has what changed outside the
+// part while it ran warned of, read past the interrupt, before its stage fails; a read
+// that fails then says nothing, the hook's failure being the news.
+func TestRelease_InAPart_AFailedPreTagHookStillWarnsOfChangesOutside(t *testing.T) {
+	t.Parallel()
+
+	changed := []presenter.Warning{{
+		Label:   "pre_tag",
+		Message: "files outside apps/v1 changed while the pre_tag hook ran; mint left them as they are: dist/half",
+	}}
+	for _, tc := range []struct {
+		name    string
+		cancels bool
+		after   runner.ScriptedCall
+		want    []presenter.Warning
+	}{
+		{name: "a hook that fails", after: ScriptedOut(otherPartsWork + "?? dist/half\x00"), want: changed},
+		{name: "a hook interrupted", cancels: true, after: ScriptedOut(otherPartsWork + "?? dist/half\x00"), want: changed},
+		{name: "a hook that fails, the read after it failing too", after: gitFailing("fatal: unable to read index\n")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := newPartRelease(t, partHooksConfig, "")
+			r.hook.err = errors.New("exit status 1")
+			r.hook.cancels = tc.cancels
+			steps := slices.Concat(
+				r.gates(),
+				[]gitStep{r.outsideRead(otherPartsWork), r.outsideReadAnswered(tc.after), stashPop},
+			)
+
+			rec, f, err := r.run(t, steps)
+			assertAbortNonZero(t, err)
+
+			if got := warnings(rec); !slices.Equal(got, tc.want) {
+				t.Errorf("warnings = %+v, want %+v", got, tc.want)
+			}
+			if sf := stageFailedName(t, rec); sf != "pre_tag" {
+				t.Errorf("StageFailed = %q, want pre_tag", sf)
+			}
+			assertGitSteps(t, f, r.root, commandLinesOf(steps))
+		})
+	}
+}
+
+// An artifacts commit that fails leaves what it staged in the part staged, and the
+// unwind puts back exactly that, read from the part's folder alone: the other part's
+// staged pipeline/main.go is named by no step, so it stays staged. The autostash pops
+// after.
+func TestRelease_InAPart_AFailedArtifactsCommitPutsBackThePartsStagedPathsAlone(t *testing.T) {
+	t.Parallel()
+
+	r := newPartRelease(t, partHooksConfig, "")
+	steps := slices.Concat(
+		r.gates(),
+		[]gitStep{r.outsideRead(otherPartsWork), r.outsideRead(otherPartsWork)},
+		r.artifacts(gitFailing(commitStderr)),
+		[]gitStep{
+			{r.git("diff --cached --name-only -z --no-renames -- :(top,literal)apps/v1"), ScriptedOut("apps/v1/bundle.js\x00")},
+			{r.git("restore --source=HEAD --staged --worktree --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/bundle.js"), ScriptedOut("")},
+			stashPop,
+		},
+	)
+
+	rec, f, err := r.run(t, steps)
+	assertAbortNonZero(t, err)
+
+	assertGitSteps(t, f, r.root, commandLinesOf(steps))
+	for _, inv := range f.Invocations() {
+		if strings.Contains(inv.Stdin, "pipeline/main.go") || slices.ContainsFunc(inv.Args, func(arg string) bool { return strings.Contains(arg, "pipeline") }) {
+			t.Errorf("git step %q names the other part's staged file", stepLine(inv))
+		}
+	}
+	if sf := stageFailedName(t, rec); sf != "pre_tag" {
+		t.Errorf("StageFailed = %q, want pre_tag", sf)
+	}
+}
+
 // A failure once the record stage has written puts back the part's changelog and
 // version file alone, and resets the artifacts commit, keeping the user's work: the
-// other part's staged change is named by no step of the unwind.
+// other part's staged change is staged again after the reset, and named by no other
+// step of the unwind.
 func TestRelease_InAPart_AnUnwindPutsBackThePartsFilesAlone(t *testing.T) {
 	t.Parallel()
 
 	r := newPartRelease(t, partHooksConfig, "")
-	unwind := []gitStep{
-		{r.git("restore --source=HEAD --staged --worktree --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/VERSION", "apps/v1/CHANGELOG.md"), ScriptedOut("")},
-		{indexRead(r.root), indexHolds("M.", "pipeline/main.go")},
-		{"git write-tree", ScriptedOut(stagedTree + "\n")},
-		{"git reset --keep " + startingSHA, ScriptedOut("")},
-		{"git restore --source=" + stagedTree + " --staged --pathspec-from-file=- --pathspec-file-nul" + piped("pipeline/main.go"), ScriptedOut("")},
-		{"git stash pop", ScriptedOut("")},
-	}
 	steps := slices.Concat(
 		r.gates(),
 		r.preTag(otherPartsWork, otherPartsWork),
 		r.recordChecks(),
 		r.bookkeeping(gitFailing(commitStderr)),
-		unwind,
+		[]gitStep{{r.git("restore --source=HEAD --staged --worktree --pathspec-from-file=- --pathspec-file-nul") + piped("apps/v1/VERSION", "apps/v1/CHANGELOG.md"), ScriptedOut("")}},
+		r.undoneCommits(),
+		[]gitStep{stashPop},
 	)
 
 	rec, f, err := r.run(t, steps)
@@ -354,6 +566,32 @@ func TestRelease_InAPart_AnUnwindPutsBackThePartsFilesAlone(t *testing.T) {
 
 	assertGitSteps(t, f, r.root, commandLinesOf(steps))
 	if want := "reset 1 commit, restored apps/v1/VERSION and removed apps/v1/CHANGELOG.md"; !strings.Contains(unwoundText(t, rec), want) {
+		t.Errorf("unwound = %q, want it to say %q", unwoundText(t, rec), want)
+	}
+}
+
+// A tag that fails unwinds both of mint's commits, the artifacts and the bookkeeping,
+// with one reset to the starting commit, the other part's staged change staged again
+// after it.
+func TestRelease_InAPart_AFailedTagResetsBothCommits(t *testing.T) {
+	t.Parallel()
+
+	r := newPartRelease(t, partHooksConfig, "")
+	steps := slices.Concat(
+		r.gates(),
+		r.preTag(otherPartsWork, otherPartsWork),
+		r.recordChecks(),
+		r.bookkeeping(ScriptedOut("")),
+		r.tagAndPush(gitFailing("fatal: tag '"+partTag+"' already exists\n")),
+		r.undoneCommits(),
+		[]gitStep{stashPop},
+	)
+
+	rec, f, err := r.run(t, steps)
+	assertAbortNonZero(t, err)
+
+	assertGitSteps(t, f, r.root, commandLinesOf(steps))
+	if want := "reset 2 commits"; !strings.Contains(unwoundText(t, rec), want) {
 		t.Errorf("unwound = %q, want it to say %q", unwoundText(t, rec), want)
 	}
 }
@@ -409,21 +647,23 @@ func TestRelease_Whole_PreTagMakesNoOutsideReadAndNamesTheRootPart(t *testing.T)
 	}
 }
 
-// A part's preview is its own, kept by its folder: a dry run in one part clears that
-// part's last preview alone, leaving the repo's and every other part's standing.
+// A part's preview is its own: a dry run in one part clears that part's last preview
+// alone, leaving the repo's, every other part's and a sibling repo's named for the
+// part standing.
 func TestRelease_DryRunInAPart_ClearsThatPartsPreviewAlone(t *testing.T) {
 	t.Parallel()
 
 	root := partRepo(t, map[string]string{"apps/v1": partCommitConfig, "pipeline": ""})
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
-	folders := map[string]string{
-		"the repo's": root,
-		"apps/v1's":  filepath.Join(root, "apps", "v1"),
-		"pipeline's": filepath.Join(root, "pipeline"),
+	owners := map[string]gitrepo.Part{
+		"the repo's":         {Root: root},
+		"apps/v1's":          {Root: root, Dir: "apps/v1"},
+		"pipeline's":         {Root: root, Dir: "pipeline"},
+		"the sibling repo's": {Root: root + "-apps-v1"},
 	}
-	for _, folder := range folders {
+	for _, owner := range owners {
 		last := notescache.Preview{Body: "## the last preview\n", Kind: notes.KindNoAI, Version: "0.3.5"}
-		if err := store.WritePreview(folder, last, "", ""); err != nil {
+		if err := store.WritePreview(owner, last, "", ""); err != nil {
 			t.Fatalf("writing the last preview: %v", err)
 		}
 	}
@@ -437,8 +677,8 @@ func TestRelease_DryRunInAPart_ClearsThatPartsPreviewAlone(t *testing.T) {
 	// The part's [commit] table fails the run as config, once the preview is cleared.
 	assertAbortNonZero(t, engine.Release(t.Context(), deps, opts))
 
-	for name, folder := range folders {
-		_, found, err := store.ReadPreview(folder)
+	for name, owner := range owners {
+		_, found, err := store.ReadPreview(owner)
 		if err != nil {
 			t.Fatalf("reading %s preview: %v", name, err)
 		}

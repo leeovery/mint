@@ -101,7 +101,7 @@ func TestRegenerateAll_SinglePassCallFails_SkipNamesTheCauseWithTheAIsOutputBene
 
 	rec, pub, deps := newBatchRun(t)
 
-	if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), failingV2Batch(singlePassNotLoggedInUnder(""))); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), failingV2Batch(singlePassNotLoggedInUnder("")))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -131,7 +131,7 @@ func TestRegenerateAll_NotesFailure_SkipsWhateverTheModeOrOnNotesFailure(t *test
 				req := failingV2Batch(singlePassNotLoggedInUnder(onFailure))
 				req.Yes = mode.yes
 
-				if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), req); err != nil {
+				if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), req)); err != nil {
 					t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 				}
 
@@ -172,7 +172,7 @@ func TestRegenerateAll_NotesFailure_EachCauseNamesItsPhrase(t *testing.T) {
 
 			rec, pub, deps := newBatchRun(t)
 
-			if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), failingV2Batch(singlePassFailsWith(tt.err))); err != nil {
+			if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), failingV2Batch(singlePassFailsWith(tt.err)))); err != nil {
 				t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 			}
 
@@ -250,7 +250,7 @@ func TestRegenerateAll_WaveFailsForGoodAtPartThree_SkipNamesThePartWithItsOutput
 		return engine.RegenerateFreshBody(ctx, seedFreshGit(sixPartGit()), tr, gitrepo.Part{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), failingV2Batch(produce)); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), failingV2Batch(produce))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

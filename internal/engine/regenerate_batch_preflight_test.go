@@ -60,7 +60,7 @@ func TestRegenerateAllValidated_InteractiveChangelog_RunsCommitPushGatesBeforeRe
 
 	req := freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)
 	req.ReleaseBranch = regenReleaseBranch
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -107,7 +107,7 @@ func TestRegenerateAllValidated_InteractiveRelease_RunsGhAuthBeforeFirstDispatch
 	req := batchReq(engine.RegenerateSourceTag, threeVersions(), true)
 	req.Target = engine.RegenerateTargetRelease
 	req.ReleaseBranch = regenReleaseBranch
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -149,7 +149,7 @@ func TestRegenerateAllValidated_DowngradedReuse_SkipsGhAuthGate(t *testing.T) {
 	req := batchReq(engine.RegenerateSourceTag, threeVersions(), true)
 	req.Target = engine.RegenerateTargetRelease
 	req.ReleaseBranch = regenReleaseBranch
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true); err != nil {
 		t.Fatalf("downgraded --source tag --all batch aborted: %v; the gh-auth gate must be skipped on a nil publisher", err)
 	}
 
@@ -179,7 +179,7 @@ func TestRegenerateAllValidated_ResolvedRelease_RunsGhAuthGate(t *testing.T) {
 	req := batchReq(engine.RegenerateSourceTag, threeVersions(), true)
 	req.Target = engine.RegenerateTargetRelease
 	req.ReleaseBranch = regenReleaseBranch
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -228,7 +228,7 @@ func TestRegenerateAllValidated_ChangelogOnly_GateSelectionUnaffectedByPublisher
 
 	req := freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)
 	req.ReleaseBranch = regenReleaseBranch
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -259,7 +259,7 @@ func TestRegenerateAllValidated_FailingGate_AbortsBeforeAnyWork(t *testing.T) {
 
 	req := freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)
 	req.ReleaseBranch = regenReleaseBranch
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true)
 
 	assertAbortNonZero(t, err)
 	if remoteSyncRan(f) {
@@ -298,7 +298,7 @@ func TestRegenerateAllValidated_NoVersions_LeavesTheChangelogAlone(t *testing.T)
 
 	req := freshChangelogBatchReq(nil, engine.RegenerateTargetChangelog)
 	req.ReleaseBranch = regenReleaseBranch
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), batchAt(dir, req), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strings"
 
 	"mint/internal/config"
+	"mint/internal/fsutil"
 	"mint/internal/runner"
 )
 
@@ -36,6 +38,21 @@ func (p Part) Abs() string {
 		return p.Root
 	}
 	return filepath.Join(p.Root, filepath.FromSlash(p.Dir))
+}
+
+// Scope is the name mint's per-user caches (the notes cache and its preview, chunk
+// notes, the stage times) file the part under, so no two parts and no two repos share
+// one. For the root it is fsutil.RepoScope(Root), byte for byte, the name a repo
+// released whole has always had. For a part it opens with "@", which no root's name
+// can, a root being absolute, then the root's name, then "@" and Dir query-escaped,
+// which holds no "@": so a part never shares a name with a repo (the part pipeline of
+// /code/app none with the repo /code/app-pipeline), nor with another part (apps/v1
+// none with apps-v1).
+func (p Part) Scope() string {
+	if p.IsRoot() {
+		return fsutil.RepoScope(p.Root)
+	}
+	return "@" + fsutil.RepoScope(p.Root) + "@" + url.QueryEscape(p.Dir)
 }
 
 // RepoPath is rel, a slash path relative to the part's folder, as a path relative to the
@@ -126,19 +143,13 @@ func (e DuplicateTagPrefixError) Error() string {
 	)
 }
 
-// ResolvePart finds the part a release runs on. start is where to begin looking: "" for
-// the working directory, or a folder relative to it or absolute, which must lie in the
-// working directory's repo. One git read gives the repo root and the start folder's
-// prefix within it, so a symlinked or case-differing start can't mislead it; from that
-// prefix it walks up on disk to the nearest folder holding a .mint.toml below the root,
-// and with none found the part is the root.
-//
-// The repo's parts are the folders of its tracked .mint.toml files below the root. Where
-// it has any, the root never releases. A part found below the root is refused where a
-// tracked part sits inside it, or where a tracked part or any .mint.toml on disk sits
-// above it short of the root; and where another tracked part shares its tag prefix: the
-// one thing parts share is the tag namespace, so that is the one read of another part's
-// file.
+// ResolvePart locates the part a release runs on, which CheckPart then checks can
+// release. start is where to begin looking: "" for the working directory, or a folder
+// relative to it or absolute, which must lie in the working directory's repo. One git
+// read gives the repo root and the start folder's prefix within it, so a symlinked or
+// case-differing start can't mislead it; from that prefix it walks up on disk to the
+// nearest folder holding a .mint.toml below the root, and with none found the part is
+// the root.
 func ResolvePart(ctx context.Context, r runner.CommandRunner, start string) (Part, error) {
 	if err := checkStart(start); err != nil {
 		return Part{}, err
@@ -150,15 +161,22 @@ func ResolvePart(ctx context.Context, r runner.CommandRunner, start string) (Par
 	if err := checkSameRepo(ctx, r, start, root); err != nil {
 		return Part{}, err
 	}
-	dir := nearestConfig(root, prefix)
-	parts, err := listParts(ctx, r, root)
+	return Part{Root: root, Dir: nearestConfig(root, prefix)}, nil
+}
+
+// CheckPart refuses part, as ResolvePart located it, where it can't release. The repo's
+// parts are the folders of its tracked .mint.toml files below the root, which one git
+// read lists. Where it has any, the root never releases. A part below the root is
+// refused where a tracked part sits inside it, or where a tracked part or any
+// .mint.toml on disk sits above it short of the root; and where another tracked part
+// shares its tag prefix: the one thing parts share is the tag namespace, so that is the
+// one read of another part's file.
+func CheckPart(ctx context.Context, r runner.CommandRunner, part Part) error {
+	parts, err := listParts(ctx, r, part.Root)
 	if err != nil {
-		return Part{}, err
+		return err
 	}
-	if err := checkPart(root, dir, parts); err != nil {
-		return Part{}, err
-	}
-	return Part{Root: root, Dir: dir}, nil
+	return checkPart(part.Root, part.Dir, parts)
 }
 
 // checkStart refuses a start that is not an existing directory before git runs, so the

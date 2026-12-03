@@ -140,10 +140,13 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 		return exitCode(err)
 	}
 
-	// The changelog-disabled axis check needs the loaded config; resolve the part and
-	// load its config the same way the forward release pipeline does (read-only — no
-	// mutation, no network).
+	// The changelog-disabled axis check needs the loaded config; locate and check the
+	// part and load its config the same way the forward release pipeline does
+	// (read-only — no mutation, no network).
 	part, err := gitrepo.ResolvePart(ctx, r, "")
+	if err == nil {
+		err = gitrepo.CheckPart(ctx, r, part)
+	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
 		return exitCode(err)
@@ -248,7 +251,7 @@ func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.
 	// per-run regenerator. Without it the rendered `r` would abort.
 	runReq.ProduceRegenerator = newRegenerateRegeneratorProducer(r, cfg, part, res)
 
-	if err := engine.RegenerateRunResolving(ctx, deps, part.Root, runReq, resolve); err != nil {
+	if err := engine.RegenerateRunResolving(ctx, deps, runReq, resolve); err != nil {
 		return exitCode(err)
 	}
 	return 0

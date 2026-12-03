@@ -11,6 +11,7 @@ import (
 
 	"mint/internal/engine"
 	"mint/internal/git"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -90,15 +91,15 @@ func (r clockedRunner) RunInDir(ctx context.Context, dir string, env []string, n
 type fakeTimings struct {
 	history  *timings.History
 	saves    int
-	savedFor string
+	savedFor gitrepo.Part
 	failSave error
 }
 
-func (s *fakeTimings) Load(string) *timings.History { return s.history }
+func (s *fakeTimings) Load(gitrepo.Part) *timings.History { return s.history }
 
-func (s *fakeTimings) Save(root string, h *timings.History) error {
+func (s *fakeTimings) Save(part gitrepo.Part, h *timings.History) error {
 	s.saves++
-	s.savedFor, s.history = root, h
+	s.savedFor, s.history = part, h
 	return s.failSave
 }
 
@@ -207,8 +208,8 @@ func (r *timedRelease) landed(t *testing.T) {
 // false for a series with none.
 func (r *timedRelease) recorded(t *testing.T) map[string]time.Duration {
 	t.Helper()
-	if r.store.saves != 1 || r.store.savedFor != r.root {
-		t.Fatalf("saves = %d for %q, want one for the repo %q", r.store.saves, r.store.savedFor, r.root)
+	if r.store.saves != 1 || r.store.savedFor != (gitrepo.Part{Root: r.root}) {
+		t.Fatalf("saves = %d for %+v, want one for the repo %q", r.store.saves, r.store.savedFor, r.root)
 	}
 	got := map[string]time.Duration{}
 	for _, series := range []string{"preflight", "pre_tag", "check", "notes", "push", "post_release", "rest", "rest-dry-run"} {

@@ -20,7 +20,7 @@ import (
 // savingChunkNotes fails every save with err.
 type savingChunkNotes struct{ err error }
 
-func (s savingChunkNotes) Save(string, string, string) (string, error) {
+func (s savingChunkNotes) Save(gitrepo.Part, string, string) (string, error) {
 	return "", s.err
 }
 
@@ -126,9 +126,9 @@ func TestRegenerateWrite_AHealWritesTheReleaseFromTheNotesJustPushed(t *testing.
 			deps := tc.deps
 			deps.Presenter, deps.Runner, deps.Mutator = rec, f, git.NewMutator(f)
 			deps.ChunkNotes = notescache.NewChunkNotes(cache)
-			req := RegenerateWriteRequest{Source: tc.source, Target: RegenerateTargetBoth, Tag: "v1.4.0", VersionKey: "1.4.0", Body: read}
+			req := RegenerateWriteRequest{Source: tc.source, Target: RegenerateTargetBoth, Tag: "v1.4.0", VersionKey: "1.4.0", Body: read, Part: gitrepo.Part{Root: root}}
 
-			if err := RegenerateWrite(t.Context(), deps, failingPublisher{err: errors.New("HTTP 502")}, root, req); err != nil {
+			if err := RegenerateWrite(t.Context(), deps, failingPublisher{err: errors.New("HTTP 502")}, req); err != nil {
 				t.Fatalf("RegenerateWrite = %v, want nil: a release write past the push only warns", err)
 			}
 
@@ -210,7 +210,7 @@ func TestHealMove_TheNotesAreSavedBesideTheTagsPartNotesNeverOverThem(t *testing
 		body      = "Webhooks retry on their own now.\n"
 	)
 	store := notescache.NewChunkNotes(t.TempDir())
-	parts, err := store.Save("/repo", "v1.4.0", partNotes)
+	parts, err := store.Save(gitrepo.Part{Root: "/repo"}, "v1.4.0", partNotes)
 	if err != nil {
 		t.Fatal(err)
 	}

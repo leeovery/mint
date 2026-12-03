@@ -104,7 +104,7 @@ func (repo chunkedCacheRepo) entry(t *testing.T, diff string) notescache.Entry {
 
 func (repo chunkedCacheRepo) cacheDir(diff string) string {
 	store := notescache.NewStore(repo.cacheBase, time.Now)
-	return filepath.Dir(store.EntryPath(repo.root, cachedKey(diff, "1.2.4")))
+	return filepath.Dir(store.EntryPath(gitrepo.Part{Root: repo.root}, cachedKey(diff, "1.2.4")))
 }
 
 func gateQuestions(rec *presentertest.RecordingPresenter) []string {
@@ -346,7 +346,7 @@ func TestRegenerateRun_FreshChunkedNotes_NeitherOfferNorWriteCachedNotes(t *test
 	deps := regenWriteDeps(rec, f)
 	deps.NoteCache = notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })
 
-	if err := engine.RegenerateRun(t.Context(), deps, pub, t.TempDir(), req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), deps, pub, runAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -391,7 +391,7 @@ func TestRegenerateAll_FreshChunkedNotes_NeitherOfferNorWriteCachedNotes(t *test
 	deps := regenWriteDeps(rec, f)
 	deps.NoteCache = notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })
 
-	if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

@@ -96,7 +96,7 @@ func TestRegenerateRun_FreshSinglePassNotesFailure_TheLineNamesTheCause(t *testi
 				return engine.RegenerateFreshBody(ctx, notesGit, &freshTransport{err: tc.failure}, gitrepo.Part{Root: dir}, freshCfg(), version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}, engine.NotesSinks{})
 			}
 
-			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), newFakePublisher(), dir, req); err == nil {
+			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), newFakePublisher(), runAt(dir, req)); err == nil {
 				t.Fatal("RegenerateRun returned nil error for a failed notes call, want an abort")
 			}
 

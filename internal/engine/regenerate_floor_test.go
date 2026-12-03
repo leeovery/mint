@@ -40,7 +40,7 @@ func (run *regenChunkNotes) regenerateAttended(ctx context.Context, produce fres
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
 		return produce(ctx, version.Resolution{Tag: regenFloorTag, PreviousTag: "v1.1.0"}, sinks)
 	}
-	return engine.RegenerateRun(ctx, run.deps, run.pub, run.root, req)
+	return engine.RegenerateRun(ctx, run.deps, run.pub, runAt(run.root, req))
 }
 
 // singlePassFailsUnder fails the one notes call of a fresh run whose
@@ -236,7 +236,7 @@ func TestRegenerateRun_NotesFloorEdit_UnsavedChunkNotesOpenEmptyOverAnEarlierFil
 	const earlier = "- an earlier failure's notes\n"
 	ed := &fakeEditor{}
 	run := newAttendedRegenFloor(t, ed)
-	path, err := notescache.NewChunkNotes(run.base()).Save(run.root, regenFloorTag, earlier)
+	path, err := notescache.NewChunkNotes(run.base()).Save(gitrepo.Part{Root: run.root}, regenFloorTag, earlier)
 	if err != nil {
 		t.Fatalf("pre-saving chunk notes: %v", err)
 	}

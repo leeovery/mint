@@ -141,9 +141,9 @@ type RegenerateWriteRequest struct {
 	Regenerator Regenerator
 	// LowerCap is the cap hinted after the notes, 0 for none.
 	LowerCap int
-	// Part is the part whose changelog the write rewrites, in its folder, and by whose
-	// folder a heal's notes are kept. The zero value is the repo at RegenerateWrite's
-	// root released whole.
+	// Part is the part released, required: its Root is the repo the write commits and
+	// pushes in, a repo released whole being the part at its root. The write rewrites
+	// the changelog in its folder, and a heal's notes are kept as its own.
 	Part gitrepo.Part
 	// KeepOut is the notes file, left out of the changelog commit's index match.
 	KeepOut git.Exclusion
@@ -170,15 +170,6 @@ func (req RegenerateWriteRequest) reviewing(gate presenter.Gate) presenter.Gate 
 	return gate
 }
 
-// regeneratePart is the part a regenerate request names, a zero one standing for the
-// repo at root released whole.
-func regeneratePart(part gitrepo.Part, root string) gitrepo.Part {
-	if part == (gitrepo.Part{}) {
-		return gitrepo.Part{Root: root}
-	}
-	return part
-}
-
 // RegenerateWrite runs the single-version regenerate write/push/recovery sequence for
 // one resolved request: gate/confirm by source, then (for a changelog/both target)
 // write the historical-dated CHANGELOG commit and push it plain (the point of no
@@ -189,10 +180,10 @@ func regeneratePart(part gitrepo.Part, root string) gitrepo.Part {
 //
 // publisher is the resolved provider driver behind the Publisher seam; it is consumed
 // only for a release/both target (a changelog-only run leaves it unused and may pass
-// nil). root is the repo root, and the changelog lives in req.Part's folder there.
-func RegenerateWrite(ctx context.Context, deps ReleaseDeps, publisher publish.Publisher, root string, req RegenerateWriteRequest) error {
+// nil). The changelog lives in req.Part's folder.
+func RegenerateWrite(ctx context.Context, deps ReleaseDeps, publisher publish.Publisher, req RegenerateWriteRequest) error {
 	p := deps.Presenter
-	part := regeneratePart(req.Part, root)
+	part := req.Part
 
 	// Gate/confirm by source BEFORE any mutation.
 	body, err := gateRegenerate(ctx, deps, req)
@@ -468,10 +459,9 @@ func resetAndAbort(ctx context.Context, deps ReleaseDeps, start resetTarget, com
 // putBackChangelog returns a CHANGELOG.md the regenerate rewrote and never committed,
 // left's path in the repo at root, to HEAD's content, in the index and the work tree,
 // or removes it where the rewrite created it, touching no other path and leaving HEAD
-// where it stands. Like the reset
-// it runs as recovery past a cancellation, and is narrated as the rail's unwind,
-// Quiet as plain has no line for it. A failure warns with the manual step, and the
-// close says the rewrite is still there.
+// where it stands. Like the reset it runs as recovery past a cancellation, and is
+// narrated as the rail's unwind, Quiet as plain has no line for it. A failure warns
+// with the manual step, and the close says the rewrite is still there.
 func putBackChangelog(ctx context.Context, deps ReleaseDeps, root string, left *uncommittedChangelog) {
 	ctx = context.WithoutCancel(ctx)
 	file := []string{left.path}
@@ -568,11 +558,11 @@ func warnRegenerateProviderSkipped(p presenter.Presenter, key string) {
 // their source: body saved beside the tag's chunk notes, never over them, and passed
 // with --notes-file, or, where it can't be saved, a lead telling the reader to. with
 // is what plain's warning re-heals the release with: the same command, the file
-// named, or, unsaved, the file the reader saves the notes to. The notes are kept by
-// part's folder, as its chunk notes are.
+// named, or, unsaved, the file the reader saves the notes to. The notes are kept as
+// part's own, as its chunk notes are.
 func healMove(deps ReleaseDeps, part gitrepo.Part, tag, body, release string) (move presenter.NextMove, with string) {
 	again := regenerateRerun(tag, RegenerateTargetRelease)
-	if saved := saveHealNotes(deps, part.Abs(), tag, body); saved != "" {
+	if saved := saveHealNotes(deps, part, tag, body); saved != "" {
 		command := notesFileCommand(again.command, saved)
 		return presenter.NextMove{Lead: "Re-heal the " + release + " from the notes just pushed, saved to " + saved + ":", Command: command}, command
 	}
@@ -585,14 +575,14 @@ func healMove(deps ReleaseDeps, part gitrepo.Part, tag, body, release string) (m
 // chunk notes, which an earlier failed run may have saved and a move pointed at.
 const healNotesSuffix = ".heal"
 
-// saveHealNotes saves body, tag's notes, beside the tag's chunk notes in folder's,
-// the part's, under a name of its own, returning the path, or "" where there is
-// nowhere to save it or the save failed.
-func saveHealNotes(deps ReleaseDeps, folder, tag, body string) string {
+// saveHealNotes saves body, tag's notes, beside part's chunk notes for the tag under a
+// name of its own, returning the path, or "" where there is nowhere to save it or the
+// save failed.
+func saveHealNotes(deps ReleaseDeps, part gitrepo.Part, tag, body string) string {
 	if deps.ChunkNotes == nil {
 		return ""
 	}
-	saved, err := deps.ChunkNotes.Save(folder, tag+healNotesSuffix, body)
+	saved, err := deps.ChunkNotes.Save(part, tag+healNotesSuffix, body)
 	if err != nil {
 		return ""
 	}

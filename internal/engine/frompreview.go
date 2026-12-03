@@ -54,16 +54,16 @@ func bindPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg c
 	return &preview, nil
 }
 
-// matchPreview reads the preview kept for part's folder, the part's own, and checks it
-// against the release of versionKey over the tree as it stands: the version, whether
-// this is still a first release, and then what the preview's kind came from in part
-// (checkInputs). A previewRefusal says why it doesn't match; any other error is a read
-// of the tree that failed, or no cache directory to read the preview from.
+// matchPreview reads part's own preview and checks it against the release of
+// versionKey over the tree as it stands: the version, whether this is still a first
+// release, and then what the preview's kind came from in part (checkInputs). A
+// previewRefusal says why it doesn't match; any other error is a read of the tree that
+// failed, or no cache directory to read the preview from.
 func matchPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, state notes.SelectState, versionKey string) (notescache.Preview, error) {
 	if deps.NoteCache == nil {
 		return notescache.Preview{}, errNoPreviewStore
 	}
-	preview, found, err := deps.NoteCache.ReadPreview(part.Abs())
+	preview, found, err := deps.NoteCache.ReadPreview(part)
 	switch {
 	case err != nil:
 		return notescache.Preview{}, previewRefusal("the preview can't be read: " + err.Error())

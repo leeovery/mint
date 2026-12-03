@@ -67,19 +67,15 @@ type StartState struct {
 	// normal path; it is captured to document the starting fact and to never delete a
 	// pre-existing tag mint did not create.
 	TagExisted bool
-	// KeepOut is the path the unwind never reads as a change of mint's.
-	KeepOut git.Exclusion
 	// Part is the part released: its Root is the repo's, under which the unwind puts
-	// back the files mint wrote, each named from there, and in its folder alone the
-	// unwind reads what pre_tag's changes mint staged. The zero value is the repo the
+	// back the files mint wrote, each named from there. The zero value is the repo the
 	// working directory is in, released whole.
 	Part gitrepo.Part
-}
-
-// scope is what the run's pre_tag artifacts commit covered: the part's folder, less
-// KeepOut.
-func (s StartState) scope() git.Scope {
-	return git.Scope{Dir: s.Part.Dir, KeepOut: s.KeepOut}
+	// Scope is what the run's tree steps covered, the pre_tag artifacts commit among
+	// them: Part's folder, less the notes file, Scope.KeepOut, which the unwind never
+	// reads as a change of mint's. In it alone the unwind reads what pre_tag's changes
+	// mint staged, so a change staged in another part stays staged.
+	Scope git.Scope
 }
 
 // MadeState is what mint actually created this run, tracked as the spine steps run
@@ -469,8 +465,8 @@ func restageIfReset(ctx context.Context, deps ReleaseDeps, index stagedIndex) bo
 // restoreWritesIfMade puts back what mint wrote or staged that no commit holds, and
 // touches no other path, returning whether it ran and what of it is left: the record
 // stage's files, and the paths of pre_tag's changes mint staged, which it reads from
-// the index in the part's folder alone, leaving start.KeepOut out. A file of the
-// record stage's git holds in neither HEAD nor the index, one mint wrote over that git
+// the index in start.Scope alone, the notes file left out. A file of the record
+// stage's git holds in neither HEAD nor the index, one mint wrote over that git
 // ignores, is left and warned, and never stops the rest being put back. HEAD stays
 // where it stands, so a commit the pre_tag hook made itself stays too.
 func restoreWritesIfMade(ctx context.Context, deps ReleaseDeps, start StartState, made MadeState) (issued bool, left MadeState) {
@@ -485,10 +481,10 @@ func restoreWritesIfMade(ctx context.Context, deps ReleaseDeps, start StartState
 
 // restorePreTag returns the paths of pre_tag's changes mint staged to HEAD, reporting
 // whether it did. It reads them from the index in what the artifacts commit covered
-// (start.scope): within a part, a change the user staged in another part is no change
+// (start.Scope): within a part, a change the user staged in another part is no change
 // of mint's, so it stays staged.
 func restorePreTag(ctx context.Context, deps ReleaseDeps, start StartState) bool {
-	staged, output, err := stagedPaths(ctx, deps.Mutator, start.Part.Root, start.scope())
+	staged, output, err := stagedPaths(ctx, deps.Mutator, start.Part.Root, start.Scope)
 	if err != nil {
 		warnUnwindIncomplete(deps.Presenter, output, manualStep{does: "unstage and remove the pre_tag changes mint staged"})
 		return false

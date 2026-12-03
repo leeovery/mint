@@ -231,7 +231,7 @@ func TestRegenerateRun_NotesFileInRepo_PushFails_ResetLeavesTheNotesFile(t *test
 			f.SeedSequence("git", keepingReset(tt)...)
 			rec := &presentertest.RecordingPresenter{}
 
-			err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), nil, root, notesFileRunReq(t, path, engine.RegenerateTargetChangelog))
+			err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), nil, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetChangelog)))
 			assertAbortNonZero(t, err)
 
 			assertResetKeptNotesFile(t, f, tt, root, "startHEAD")
@@ -260,7 +260,7 @@ func TestUnwind_Reset_KeepsEveryOtherChangeAndStagesAgainWhatWasStaged(t *testin
 	rec := &presentertest.RecordingPresenter{}
 
 	start := startState(startingSHA, "v0.0.1")
-	start.KeepOut = git.Exclusion("NEXT_RELEASE.md")
+	start.Scope.KeepOut = git.Exclusion("NEXT_RELEASE.md")
 	err := engine.Unwind(t.Context(), newDeps(rec, f), start, engine.MadeState{Commits: 2, TagCreated: true}, errUnwindReason)
 
 	assertAbortNonZero(t, err)
@@ -375,7 +375,7 @@ func TestUnwind_KeepOut_NoCommits_IssuesNoReset(t *testing.T) {
 	rec := &presentertest.RecordingPresenter{}
 
 	start := startState(startingSHA, "v0.0.1")
-	start.KeepOut = git.Exclusion("NEXT_RELEASE.md")
+	start.Scope.KeepOut = git.Exclusion("NEXT_RELEASE.md")
 	err := engine.Unwind(t.Context(), newDeps(rec, f), start, engine.MadeState{}, errUnwindReason)
 
 	assertAbortNonZero(t, err)

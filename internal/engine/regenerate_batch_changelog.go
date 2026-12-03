@@ -53,10 +53,10 @@ const batchRebuildSubject = "docs(changelog): regenerate release notes"
 // req carries the batch's real matching set OLDEST → NEWEST (req.Versions) and the tag
 // prefix used to derive each section's bare x.y.z key; collected is the per-version
 // bodies produced this batch (a subset — skipped versions are absent).
-func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, root string, req BatchRegenerateRequest, collected []RegeneratedVersion) error {
+func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRequest, collected []RegeneratedVersion) error {
 	p := deps.Presenter
 	node := startChangelogNode(deps, "rebuilding "+record.ChangelogFileName+"…")
-	part := regeneratePart(req.Part, root)
+	part := req.Part
 
 	// Capture the clean starting HEAD before any mutation so a pre-push failure resets
 	// to exactly here — the same clean-start capture the single-version 5-9 path uses.

@@ -53,7 +53,6 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 		return engine.BatchRegenerateRequest{
 			Source:    source,
 			Versions:  versions,
-			Part:      part,
 			Project:   filepath.Base(part.Root),
 			TagPrefix: cfg.Release.TagPrefix,
 			Yes:       req.Yes,
@@ -72,11 +71,12 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 		}, publisher, nil
 	}
 
-	err := engine.RegenerateAllRun(ctx, deps, part.Root, engine.RegenerateAllRunRequest{
+	err := engine.RegenerateAllRun(ctx, deps, engine.RegenerateAllRunRequest{
 		Source:           source,
 		Target:           target,
 		ChangelogEnabled: cfg.Release.Changelog,
 		Project:          filepath.Base(part.Root),
+		Part:             part,
 		Prepare:          prepare,
 	})
 	if unreadable != nil {

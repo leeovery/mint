@@ -299,7 +299,7 @@ func TestRegenerateRun_FreshHeadlineLedAIBody_PublishesByteIdenticalUnderTheBare
 			freshRunOf(&req, notesGit, tr, freshCfg(), version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"})
 			pub := provider.runner()
 
-			if err := engine.RegenerateRun(t.Context(), regenerateRunDeps(), publish.NewGitHubPublisher(pub), t.TempDir(), req); err != nil {
+			if err := engine.RegenerateRun(t.Context(), regenerateRunDeps(), publish.NewGitHubPublisher(pub), runAt(t.TempDir(), req)); err != nil {
 				t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 			}
 
@@ -326,7 +326,7 @@ func TestRegenerateRun_TagSourceHeadlineLedAnnotation_PublishesItByteIdenticalUn
 			}
 			pub := provider.runner()
 
-			if err := engine.RegenerateRun(t.Context(), regenerateRunDeps(), publish.NewGitHubPublisher(pub), t.TempDir(), req); err != nil {
+			if err := engine.RegenerateRun(t.Context(), regenerateRunDeps(), publish.NewGitHubPublisher(pub), runAt(t.TempDir(), req)); err != nil {
 				t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 			}
 
@@ -376,7 +376,7 @@ func regenerateAllToRelease(t *testing.T, deps engine.ReleaseDeps, pub *runner.F
 		Target:      engine.RegenerateTargetRelease,
 		ProduceBody: produce,
 	}
-	collected, err := engine.RegenerateAll(t.Context(), deps, publish.NewGitHubPublisher(pub), t.TempDir(), req)
+	collected, err := engine.RegenerateAll(t.Context(), deps, publish.NewGitHubPublisher(pub), batchAt(t.TempDir(), req))
 	if err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}

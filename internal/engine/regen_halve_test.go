@@ -528,7 +528,7 @@ func regenerateAllWithRegens(t *testing.T, tr notes.Transport, nudges ...string)
 		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Part{}, cfg, res, run)
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), regenWriteDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), regenWriteDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 	return rec, pub

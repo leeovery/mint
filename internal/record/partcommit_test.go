@@ -95,8 +95,8 @@ func TestCommitDirtyTree_InAPart_NothingStagedInIt_CommitsNothing(t *testing.T) 
 
 // A part's bookkeeping commit stages and commits the part's changelog and its version
 // file, each as a path from the repo root, in the repo at the root; a folder holding a
-// glob character is staged literally, matching that file alone.
-func TestCommitBookkeeping_InAPart_RecordsThePartsFiles(t *testing.T) {
+// glob character is staged literally, matching that file alone, in a part or not.
+func TestCommitBookkeeping_RecordsThePartsFilesEachExactly(t *testing.T) {
 	t.Parallel()
 
 	const root = "/repo/root"
@@ -120,6 +120,14 @@ func TestCommitBookkeeping_InAPart_RecordsThePartsFiles(t *testing.T) {
 			versionFile: "apps/v[1]/VERSION",
 			wantAdd:     []string{":(top,literal)apps/v[1]/CHANGELOG.md", ":(top,literal)apps/v[1]/VERSION"},
 			wantPaths:   []string{"apps/v[1]/CHANGELOG.md", "apps/v[1]/VERSION"},
+		},
+		{
+			// A repo released whole stages a version file named with a glob character as
+			// that file alone, not every path the glob matches; a plain name stays plain.
+			name:        "the whole repo, its version file holding a glob character",
+			versionFile: "pkg[1].json",
+			wantAdd:     []string{"CHANGELOG.md", ":(top,literal)pkg[1].json"},
+			wantPaths:   []string{"CHANGELOG.md", "pkg[1].json"},
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

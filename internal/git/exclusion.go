@@ -46,8 +46,11 @@ func (s Scope) Pathspec() []string {
 
 // Outside returns the trailing `-- <pathspec>...` arguments that cover the repo outside
 // a part's folder, less KeepOut: exclusions alone, which git applies to the whole repo.
-// The whole repo has no outside, so it is for a part alone.
+// The whole repo has no outside: nil.
 func (s Scope) Outside() []string {
+	if s.Dir == "" {
+		return nil
+	}
 	return s.with(Exclusion(s.Dir).exclude())
 }
 

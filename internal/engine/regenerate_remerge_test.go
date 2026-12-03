@@ -108,7 +108,7 @@ func regenerateV140(t *testing.T, notesGit *runner.FakeRunner, tr notes.Transpor
 	run.pub.seedExists(regenRunTag, true, nil)
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
 	freshRunOf(&req, notesGit, tr, cfg, version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"})
-	if err := engine.RegenerateRun(t.Context(), regenWriteDeps(run.rec, f), run.pub, t.TempDir(), req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), regenWriteDeps(run.rec, f), run.pub, runAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 	return run
@@ -252,7 +252,7 @@ func TestRegenerateAll_RegenOnAChunkedVersion_ReMergesOnlyThatVersionsPartNotes(
 		return engine.RegenerateFreshRegenerator(notesGits[res.Tag], transports[res.Tag], gitrepo.Part{}, cfg, res, run)
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), regenWriteDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), regenWriteDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

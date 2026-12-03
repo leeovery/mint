@@ -117,8 +117,7 @@ func TestRegenerateAllValidated_Changelog_RebuildsWholeFileNewestOnTop(t *testin
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true)
 	if err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
@@ -150,8 +149,7 @@ func TestRegenerateAllValidated_Changelog_DropsStraySection(t *testing.T) {
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -188,7 +186,7 @@ func TestRegenerateAllValidated_Changelog_PreservesSkippedSectionVerbatim(t *tes
 	req := freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)
 	req.ProduceBody = freshBodyOrNotesFailure(batchV2Tag) // v2 fails → skipped
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -224,7 +222,7 @@ func TestRegenerateAllValidated_Changelog_SkippedSectionAbsent_OmittedNotFatal(t
 	req := freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)
 	req.ProduceBody = freshBodyOrNotesFailure(batchV2Tag) // v2 fails → skipped, never recorded
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error (the skipped-but-absent section must be omitted, not fatal): %v", err)
 	}
 
@@ -256,8 +254,7 @@ func TestRegenerateAllValidated_Changelog_OneCommitAtEnd(t *testing.T) {
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -303,8 +300,7 @@ func TestRegenerateAllValidated_Changelog_PrePushFailure_ResetsCommit(t *testing
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true)
 
 	assertAbortNonZero(t, err)
 	if !invokedWith(f, "git", "reset", "--keep", "startHEAD") {
@@ -343,8 +339,7 @@ func TestRegenerateAllValidated_Changelog_StageFailure_AbortsNoCommit(t *testing
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true)
 
 	assertAbortNonZero(t, err)
 	if stageFailedName(t, rec) != "record" {
@@ -382,7 +377,7 @@ func TestRegenerateAllValidated_Release_NoChangelogCommit(t *testing.T) {
 	req.Target = engine.RegenerateTargetRelease
 	req.ReleaseBranch = regenReleaseBranch
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -423,8 +418,7 @@ func TestRegenerateAllValidated_Changelog_ByteIdenticalNoCommit(t *testing.T) {
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 
@@ -480,7 +474,7 @@ func TestRegenerateAllValidated_CancelSkipsChangelogRebuild(t *testing.T) {
 			produce, called := cancellingProducer(batchV2Tag, context.Canceled)
 			req.ProduceBody = produce
 
-			err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, dir, req, true)
+			err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(dir, req), true)
 
 			assertCancelEndedBatch(t, rec, err)
 			assertClosedFailed(t, rec, "a cancelled batch")
@@ -517,8 +511,7 @@ func TestRegenerateAllValidated_Changelog_PlanNamesTheChangelog(t *testing.T) {
 	seedRebuildGit(f, batchV1Date, batchV2Date, batchV3Date)
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true)
 	if err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}

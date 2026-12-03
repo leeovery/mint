@@ -84,7 +84,7 @@ func TestRegenerateRun_InAPart_CommitsThePartsChangelogAlone(t *testing.T) {
 	req.Tag = partRegenTag
 	req.Part = part
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(&presentertest.RecordingPresenter{}, f), newFakePublisher(), part.Root, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(&presentertest.RecordingPresenter{}, f), newFakePublisher(), req); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -152,7 +152,7 @@ func TestRegenerateWrite_InAPart_AStageOrCommitThatFails_PutsBackThePartsChangel
 			req.Tag = partRegenTag
 			req.Part = part
 
-			assertAbortNonZero(t, engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, part.Root, req))
+			assertAbortNonZero(t, engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, req))
 
 			want := append([]string{userChangesRead(part.Root, partChangelog), "git -C " + part.Root + " add " + partChangelog}, tc.want(part.Root)...)
 			assertGitTailFrom(t, f, want)
@@ -178,7 +178,7 @@ func TestRegenerateAllValidated_InAPart_RebuildsThePartsChangelogAlone(t *testin
 	req := freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)
 	req.Part = part
 
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), newFakePublisher(), part.Root, req, true); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), newFakePublisher(), req, true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
 

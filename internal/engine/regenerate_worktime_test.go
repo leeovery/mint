@@ -64,7 +64,7 @@ func TestRegenerateRun_TheRunsTimeLeavesOutEveryWaitOnAnAnswer(t *testing.T) {
 		return regenRunFreshBody, nil
 	}
 
-	if err := engine.RegenerateRun(t.Context(), deps, pub, t.TempDir(), req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), deps, pub, runAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateRun: %v", err)
 	}
 
@@ -85,7 +85,7 @@ func TestRegenerateAllRun_TheRunsTimeLeavesOutEveryWaitOnAnAnswer(t *testing.T) 
 	pub := newFakePublisher()
 	pub.seedExists(batchV2Tag, true, nil)
 
-	err := engine.RegenerateAllRun(t.Context(), deps, t.TempDir(), engine.RegenerateAllRunRequest{
+	err := engine.RegenerateAllRun(t.Context(), deps, allRunAt(t.TempDir(), engine.RegenerateAllRunRequest{
 		Source:  engine.SourceOf(engine.RegenerateSourceFresh),
 		Target:  engine.TargetOf(engine.RegenerateTargetRelease),
 		Project: batchProject,
@@ -98,7 +98,7 @@ func TestRegenerateAllRun_TheRunsTimeLeavesOutEveryWaitOnAnAnswer(t *testing.T) 
 			}
 			return req, pub, nil
 		},
-	})
+	}))
 	if err != nil {
 		t.Fatalf("RegenerateAllRun: %v", err)
 	}

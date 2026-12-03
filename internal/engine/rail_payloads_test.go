@@ -859,7 +859,7 @@ func TestRegenerateRun_Rail_ARegenerateStartsAtItsTagAndLandsRegenerated(t *test
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetBoth))
 	req.ReleaseBranch = regenRunReleaseBranch
 
-	if err := engine.RegenerateRun(t.Context(), railDeps(rec, f, dir), pub, dir, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), railDeps(rec, f, dir), pub, runAt(dir, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -924,7 +924,7 @@ func TestRegenerateRun_Rail_AFailedProviderWriteClosesClaimingNothing(t *testing
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
 	req.ReleaseBranch = regenRunReleaseBranch
 
-	err := engine.RegenerateRun(t.Context(), railDeps(rec, f, dir), pub, dir, req)
+	err := engine.RegenerateRun(t.Context(), railDeps(rec, f, dir), pub, runAt(dir, req))
 
 	assertAbortNonZero(t, err)
 	fin := closingEvent(t, rec)
@@ -966,7 +966,7 @@ func regenerateChangelogIn(t *testing.T, dir string, tail ...runner.ScriptedCall
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetChangelog))
 	req.ReleaseBranch = regenRunReleaseBranch
 
-	err := engine.RegenerateRun(t.Context(), railDeps(rec, f, dir), nil, dir, req)
+	err := engine.RegenerateRun(t.Context(), railDeps(rec, f, dir), nil, runAt(dir, req))
 	return rec, err
 }
 

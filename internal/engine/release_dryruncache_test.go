@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/notescache"
 	"mint/internal/presenter/presentertest"
@@ -83,7 +84,7 @@ func cachedKey(diff, version string) string {
 func readCacheEntry(t *testing.T, cacheBase, root, key string) notescache.Entry {
 	t.Helper()
 	store := notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })
-	data, err := os.ReadFile(store.EntryPath(root, key))
+	data, err := os.ReadFile(store.EntryPath(gitrepo.Part{Root: root}, key))
 	if err != nil {
 		t.Fatalf("reading cache entry for key %q: %v", key, err)
 	}
@@ -145,7 +146,7 @@ func TestRelease_DryRun_CacheKeyChangesWithDiff(t *testing.T) {
 	// Each run wrote under its own diff-derived key (and not the other's).
 	readCacheEntry(t, cacheA, rootA, keyA)
 	readCacheEntry(t, cacheB, rootB, keyB)
-	if _, err := os.Stat(notescache.NewStore(cacheA, func() time.Time { return cacheWriteClock }).EntryPath(rootA, keyB)); !os.IsNotExist(err) {
+	if _, err := os.Stat(notescache.NewStore(cacheA, func() time.Time { return cacheWriteClock }).EntryPath(gitrepo.Part{Root: rootA}, keyB)); !os.IsNotExist(err) {
 		t.Errorf("run A wrote under run B's diff key; the diff did not change the key")
 	}
 }
@@ -199,7 +200,7 @@ func TestRelease_DryRun_CacheKeyChangesWithPromptContext(t *testing.T) {
 
 	// The default-prompt key must NOT exist in run B's cache — the context changed it.
 	storeB := notescache.NewStore(cacheB, func() time.Time { return cacheWriteClock })
-	if _, err := os.Stat(storeB.EntryPath(rootB, keyDefault)); !os.IsNotExist(err) {
+	if _, err := os.Stat(storeB.EntryPath(gitrepo.Part{Root: rootB}, keyDefault)); !os.IsNotExist(err) {
 		t.Errorf("context-injected run wrote under the default-prompt key; the context did not change the key")
 	}
 	// Exactly one entry was written in run B, under a context-derived (non-default) key.
@@ -314,7 +315,7 @@ func assertExactlyOneCacheEntryWithKey(t *testing.T, store *notescache.Store, ro
 func cacheEntryKeys(t *testing.T, store *notescache.Store, root string) []string {
 	t.Helper()
 	// EntryPath for an empty key resolves the cache dir + "/.json"; trim to the dir.
-	probe := store.EntryPath(root, "")
+	probe := store.EntryPath(gitrepo.Part{Root: root}, "")
 	dir := probe[:len(probe)-len(".json")]
 	entries, err := os.ReadDir(dir)
 	if err != nil {

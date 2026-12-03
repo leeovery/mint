@@ -1,7 +1,7 @@
-// Package timings is mint's per-repo history of how long its work takes, which the
-// rail reads to show how long a stage usually runs. Each series is a plain string key
-// the caller chooses (a stage key, or the run's rest); the package knows nothing of
-// stages or hooks.
+// Package timings is mint's per-part history of how long its work takes (a repo
+// released whole being one part), which the rail reads to show how long a stage
+// usually runs. Each series is a plain string key the caller chooses (a stage key, or
+// the run's rest); the package knows nothing of stages or hooks.
 //
 // A series keeps its last maxSamples samples, in milliseconds, oldest dropped first,
 // with the fingerprint they were taken under (for a hook, its configured command): a
@@ -12,8 +12,8 @@
 // other-version file reads as empty history, which the next save overwrites. Timings
 // never fail a run, so Load returns no error and a caller ignores Save's.
 //
-// Files live under the user's cache directory, one per repo named by
-// fsutil.RepoScope, outside the notes cache's per-repo directories, whose pruning
+// Files live under the user's cache directory, one per part named by
+// gitrepo.Part.Scope, outside the notes cache's per-part directories, whose pruning
 // deletes every .json there but its own.
 package timings
 
@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"mint/internal/fsutil"
+	"mint/internal/gitrepo"
 )
 
 // maxSamples is how many samples a series keeps.
@@ -97,10 +98,10 @@ func NewStore(base string) *Store {
 	return &Store{base: base}
 }
 
-// Load reads repoRoot's history, never nil. A file that is missing, unreadable,
+// Load reads part's history, never nil. A file that is missing, unreadable,
 // corrupt or of another version is empty history.
-func (s *Store) Load(repoRoot string) *History {
-	data, err := os.ReadFile(s.path(repoRoot))
+func (s *Store) Load(part gitrepo.Part) *History {
+	data, err := os.ReadFile(s.path(part))
 	if err != nil {
 		return new(History)
 	}
@@ -127,9 +128,9 @@ func newest(samples []int64) []int64 {
 	return samples[max(0, len(samples)-maxSamples):]
 }
 
-// Save writes h as repoRoot's history atomically, creating the base directory as
+// Save writes h as part's history atomically, creating the base directory as
 // needed.
-func (s *Store) Save(repoRoot string, h *History) error {
+func (s *Store) Save(part gitrepo.Part, h *History) error {
 	if err := os.MkdirAll(s.base, 0o755); err != nil {
 		return fmt.Errorf("creating timings dir %q: %w", s.base, err)
 	}
@@ -137,12 +138,12 @@ func (s *Store) Save(repoRoot string, h *History) error {
 	if err != nil {
 		return fmt.Errorf("encoding timings: %w", err)
 	}
-	if err := fsutil.WriteFile(s.path(repoRoot), data, filePerm); err != nil {
+	if err := fsutil.WriteFile(s.path(part), data, filePerm); err != nil {
 		return fmt.Errorf("writing timings: %w", err)
 	}
 	return nil
 }
 
-func (s *Store) path(repoRoot string) string {
-	return filepath.Join(s.base, fsutil.RepoScope(repoRoot)+".json")
+func (s *Store) path(part gitrepo.Part) string {
+	return filepath.Join(s.base, part.Scope()+".json")
 }

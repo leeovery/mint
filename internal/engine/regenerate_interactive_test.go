@@ -116,8 +116,7 @@ func TestRegenerateRun_NoFlags_AsksSourceThenTargetThenPlanThenConfirm(t *testin
 		},
 	}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceUnset(), engine.TargetUnset()))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceUnset(), engine.TargetUnset())))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -150,8 +149,7 @@ func TestRegenerateRun_SourceFlag_SkipsSourceQuestion(t *testing.T) {
 		},
 	}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetUnset()))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetUnset())))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -181,8 +179,7 @@ func TestRegenerateRun_TargetFlag_SkipsTargetQuestion(t *testing.T) {
 		},
 	}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceUnset(), engine.TargetOf(engine.RegenerateTargetRelease)))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceUnset(), engine.TargetOf(engine.RegenerateTargetRelease))))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -205,8 +202,7 @@ func TestRegenerateRun_BothFlags_NoYes_StillConfirms(t *testing.T) {
 	pub.seedExists(regenRunTag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease)))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -237,8 +233,7 @@ func TestRegenerateRun_Yes_AlwaysCallsPrompt(t *testing.T) {
 	deps.Yes = true
 	deps.StdinInteractive = true
 
-	err := engine.RegenerateRun(t.Context(), deps, pub, dir,
-		runReq(engine.SourceUnset(), engine.TargetUnset()))
+	err := engine.RegenerateRun(t.Context(), deps, pub, runAt(dir, runReq(engine.SourceUnset(), engine.TargetUnset())))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -269,8 +264,7 @@ func TestRegenerateRun_Fresh_RunsNotesReviewGate(t *testing.T) {
 	pub.seedExists(regenRunTag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease)))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -297,8 +291,7 @@ func TestRegenerateRun_Reuse_SimpleConfirmOnly(t *testing.T) {
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
 	// Reuse source + release target both supplied: neither axis question is asked.
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceOf(engine.RegenerateSourceTag), engine.TargetOf(engine.RegenerateTargetRelease)))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceOf(engine.RegenerateSourceTag), engine.TargetOf(engine.RegenerateTargetRelease))))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -344,8 +337,7 @@ func TestRegenerateRun_TagChosenInteractively_AsksTarget(t *testing.T) {
 		},
 	}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceUnset(), engine.TargetUnset()))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceUnset(), engine.TargetUnset())))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -383,8 +375,7 @@ func TestRegenerateRun_ConfirmDecline_Aborts(t *testing.T) {
 		},
 	}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceUnset(), engine.TargetUnset()))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceUnset(), engine.TargetUnset())))
 
 	assertAbortNonZero(t, err)
 	if len(pub.dispatched) != 0 {
@@ -419,7 +410,7 @@ func TestRegenerateRun_BodyProducerError_Surfaces(t *testing.T) {
 		return "", errors.New("notes generation failed")
 	}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req)
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req))
 
 	if err == nil {
 		t.Fatalf("RegenerateRun returned nil, want a surfaced body-production error")
@@ -475,7 +466,7 @@ func TestRegenerateRun_InteractiveChangelog_RunsCommitPushGates(t *testing.T) {
 
 	req := runReq(engine.SourceUnset(), engine.TargetUnset())
 	req.ReleaseBranch = regenRunReleaseBranch
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -524,7 +515,7 @@ func TestRegenerateRun_InteractiveRelease_RunsGhAuthBeforeProviderWrite(t *testi
 
 	req := runReq(engine.SourceUnset(), engine.TargetUnset())
 	req.ReleaseBranch = regenRunReleaseBranch
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -566,7 +557,7 @@ func TestRegenerateRun_FailingGate_AbortsBeforeMutation(t *testing.T) {
 
 	req := runReq(engine.SourceUnset(), engine.TargetUnset())
 	req.ReleaseBranch = regenRunReleaseBranch
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req)
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req))
 
 	assertAbortNonZero(t, err)
 	if invokedWith(f, "git", "push", "origin", "HEAD") {
@@ -601,7 +592,7 @@ func TestRegenerateRun_DowngradedReuse_SkipsGhAuthGate(t *testing.T) {
 
 	req := runReq(engine.SourceOf(engine.RegenerateSourceTag), engine.TargetOf(engine.RegenerateTargetRelease))
 	req.ReleaseBranch = regenRunReleaseBranch
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err != nil {
 		t.Fatalf("downgraded --source tag run aborted: %v; the gh-auth gate must be skipped on a nil publisher", err)
 	}
 
@@ -626,7 +617,7 @@ func TestRegenerateRun_ResolvedRelease_RunsGhAuthGate(t *testing.T) {
 
 	req := runReq(engine.SourceOf(engine.RegenerateSourceTag), engine.TargetOf(engine.RegenerateTargetRelease))
 	req.ReleaseBranch = regenRunReleaseBranch
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 

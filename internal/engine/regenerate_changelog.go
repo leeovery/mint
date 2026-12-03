@@ -42,11 +42,11 @@ import (
 // returning whether a commit was made.
 //
 // part is the part released (the changelog lives in its folder, the repo root for a
-// repo released whole); versionKey is the
-// bare x.y.z section key used in the `## [x.y.z] - date` header; tag is the canonical
-// tag string used in the commit subject; date is the INJECTED section-header date
-// (matching the forward writer's injected-date semantics, so re-recording an unchanged
-// body+date is a true byte-for-byte no-op); body is the full regenerated notes body.
+// repo released whole); versionKey is the bare x.y.z section key used in the
+// `## [x.y.z] - date` header; tag is the canonical tag string used in the commit
+// subject; date is the INJECTED section-header date (matching the forward writer's
+// injected-date semantics, so re-recording an unchanged body+date is a true
+// byte-for-byte no-op); body is the full regenerated notes body.
 //
 // The changelog write always runs with the writer enabled (the caller only invokes this
 // for a changelog/both target, having already validated changelog != false up front).

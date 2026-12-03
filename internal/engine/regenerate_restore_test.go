@@ -106,7 +106,7 @@ func TestRegenerateWrite_AStageOrCommitThatFails_PutsBackExactlyTheRewrite(t *te
 			f.SeedSequence("git", tc.failingTail()...)
 			rec := &presentertest.RecordingPresenter{}
 
-			err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+			err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 			assertAbortNonZero(t, err)
 			assertGitTailFrom(t, f, tc.wantTail(dir))
@@ -134,7 +134,7 @@ func TestRegenerateWrite_ACommitThatFails_PutsBackTheRewriteLeavingTheNotesFile(
 	f.SeedSequence("git", headBeforeCommit, gitFailing(commitStderr), ScriptedOut("")) // the commit, the put-back
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 	assertAbortNonZero(t, err)
 	if got := stepLines(f); got[len(got)-1] != putBack(dir) {
@@ -155,7 +155,7 @@ func TestRegenerateWrite_APutBackThatFails_SaysSoWithTheManualStep(t *testing.T)
 	f.SeedSequence("git", headBeforeCommit, gitFailing(commitStderr), gitFailing(stageStderr)) // commit, the put-back
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 	assertAbortNonZero(t, err)
 	step := "git restore --source=HEAD --staged --worktree -- ':(top,literal)CHANGELOG.md'"
@@ -177,7 +177,7 @@ func TestRegenerateWrite_AStageThatFails_AChangelogGitHoldsNoCopyOf_IsLeftAndSai
 	f.SeedSequence("git", unchangedFiles, gitFailing(stageStderr), ScriptedOut(""))    // the user-change read, add, ls-files naming nothing
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 	assertAbortNonZero(t, err)
 	assertGitTailFrom(t, f, []string{"git -C " + dir + " add CHANGELOG.md", knownChangelog(dir)})
@@ -206,8 +206,7 @@ func TestRegenerateAllValidated_Changelog_ACommitThatFails_PutsBackTheRebuild(t 
 	)...)
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true)
 
 	assertAbortNonZero(t, err)
 	got := stepLines(f)

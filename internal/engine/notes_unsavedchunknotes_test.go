@@ -7,6 +7,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -16,7 +17,7 @@ import (
 // failingChunkNotes is a chunk-notes store whose every save fails with err.
 type failingChunkNotes struct{ err error }
 
-func (s failingChunkNotes) Save(string, string, string) (string, error) { return "", s.err }
+func (s failingChunkNotes) Save(gitrepo.Part, string, string) (string, error) { return "", s.err }
 
 func unresolvableUserCacheDir(err error) *notescache.ChunkNotes {
 	return notescache.NewUserChunkNotes(func() (string, error) { return "", err })

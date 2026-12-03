@@ -2,7 +2,11 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -13,76 +17,109 @@ import (
 )
 
 // outsideWatch is the repo outside a part's folder as it stood before the part's
-// pre_tag hook ran: what the hook writes there is no part of the release, so mint
-// neither commits nor unwinds it, and says so once the hook is done.
+// pre_tag hook ran: what changes there is no part of the release, so mint neither
+// commits nor unwinds it, and says so once the hook is done. The watch only warns, so
+// a read that fails leaves it blind, never failing the stage. It can't tell the hook's
+// writes from the user's own made while it ran.
 type outsideWatch struct {
-	r      runner.CommandRunner
-	root   string
-	scope  git.Scope
-	before map[string]string
+	r     runner.CommandRunner
+	root  string
+	scope git.Scope
+	// before is each entry outside the folder by path; unread is why it couldn't be
+	// read, which leaves the watch blind.
+	before map[string]entryState
+	unread error
 }
 
-// watchOutside reads the status of the repo at root outside scope's folder, ahead of
-// the pre_tag hook. A repo released whole has no outside: it reads nothing and returns
-// nil, which warns of nothing.
-func watchOutside(ctx context.Context, r runner.CommandRunner, root string, scope git.Scope) (*outsideWatch, error) {
+// entryState is what an entry outside the folder looks like: its two status letters,
+// and the file's size and modification time on disk, or that it is missing there, so
+// a write that leaves the letters as they were still shows.
+type entryState struct {
+	xy      string
+	size    int64
+	mtime   int64
+	missing bool
+}
+
+// watchOutside reads the repo at root outside scope's folder, ahead of the pre_tag
+// hook. A repo released whole has no outside: it reads nothing and returns nil, which
+// warns of nothing.
+func watchOutside(ctx context.Context, r runner.CommandRunner, root string, scope git.Scope) *outsideWatch {
 	if scope.Dir == "" {
-		return nil, nil
+		return nil
 	}
-	before, err := outsideStatus(ctx, r, root, scope)
-	if err != nil {
-		return nil, err
-	}
-	return &outsideWatch{r: r, root: root, scope: scope, before: before}, nil
+	w := &outsideWatch{r: r, root: root, scope: scope}
+	w.before, w.unread = w.read(ctx)
+	return w
 }
 
-// warnChanged reads the status outside the folder again and, where any file's entry
-// is new, changed or gone since the watch began, warns once through p naming each
-// such file, on the pre_tag stage still running. A failed read is its error.
-func (w *outsideWatch) warnChanged(ctx context.Context, p presenter.Presenter) error {
+// report reads the outside again and warns once through p, on the pre_tag stage,
+// naming each file whose entry is new, changed or gone since the watch began. It reads
+// past a cancel, as an interrupted hook may have written before it stopped. A watch
+// that couldn't read, then or now, warns that it couldn't check, unless the hook
+// failed, whose failure is the stage's news.
+func (w *outsideWatch) report(ctx context.Context, p presenter.Presenter, hookFailed bool) {
 	if w == nil {
-		return nil
+		return
 	}
-	after, err := outsideStatus(ctx, w.r, w.root, w.scope)
+	err := w.unread
+	var after map[string]entryState
+	if err == nil {
+		after, err = w.read(context.WithoutCancel(ctx))
+	}
 	if err != nil {
-		return err
+		if !hookFailed {
+			p.Warn(presenter.Warning{Label: stagePreTag, Message: "couldn't check for changes outside " + w.scope.Dir, Output: gitOutput(err)})
+		}
+		return
 	}
-	changed := changedEntries(w.before, after)
-	if len(changed) == 0 {
-		return nil
+	if changed := changedEntries(w.before, after); len(changed) > 0 {
+		p.Warn(presenter.Warning{
+			Label:   stagePreTag,
+			Message: "files outside " + w.scope.Dir + " changed while the pre_tag hook ran; mint left them as they are: " + strings.Join(changed, ", "),
+		})
 	}
-	p.Warn(presenter.Warning{
-		Label:   stagePreTag,
-		Message: "the pre_tag hook changed files outside " + w.scope.Dir + "; mint left them as they are: " + strings.Join(changed, ", "),
-	})
-	return nil
 }
 
-// outsideStatus is each entry of the status of the repo at root outside scope's
-// folder, the notes file left out too: its two status letters, by path. It reads
-// untracked files as the clean-tree check does, under the user's
-// status.showUntrackedFiles, and takes no optional lock. A failed read carries git's
+// read is each entry outside the folder, the notes file left out too, by path. It
+// lists every untracked file, not the folders git would sum them up in, so a file
+// added beside another shows; and takes no optional lock. A failed read carries git's
 // stderr.
-func outsideStatus(ctx context.Context, r runner.CommandRunner, root string, scope git.Scope) (map[string]string, error) {
-	args := append([]string{"-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--no-renames"}, scope.Outside()...)
-	res, err := r.Run(ctx, "git", args...)
+func (w *outsideWatch) read(ctx context.Context) (map[string]entryState, error) {
+	args := append([]string{"-C", w.root, "--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"}, w.scope.Outside()...)
+	res, err := w.r.Run(ctx, "git", args...)
 	if err != nil {
-		return nil, fmt.Errorf("reading the status outside %s: %w", scope.Dir, record.NewGitError(res.Stderr, err))
+		return nil, fmt.Errorf("reading the status outside %s: %w", w.scope.Dir, record.NewGitError(res.Stderr, err))
 	}
-	status := map[string]string{}
+	entries := map[string]entryState{}
 	for _, entry := range porcelainEntries(res.Stdout) {
-		status[entry.path] = entry.xy
+		state, err := w.stat(entry)
+		if err != nil {
+			return nil, err
+		}
+		entries[entry.path] = state
 	}
-	return status, nil
+	return entries, nil
 }
 
-// changedEntries are the paths whose entry differs from before to after, sorted: new,
-// changed or gone. A file changed again under the same status letters reads the same,
-// as a status shows no content.
-func changedEntries(before, after map[string]string) []string {
+// stat is entry's state: its letters and what Lstat finds of its path from the root.
+func (w *outsideWatch) stat(entry porcelainEntry) (entryState, error) {
+	info, err := os.Lstat(filepath.Join(w.root, filepath.FromSlash(entry.path)))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return entryState{xy: entry.xy, missing: true}, nil
+	case err != nil:
+		return entryState{}, err
+	}
+	return entryState{xy: entry.xy, size: info.Size(), mtime: info.ModTime().UnixNano()}, nil
+}
+
+// changedEntries are the paths whose state differs from before to after, sorted: new,
+// changed or gone.
+func changedEntries(before, after map[string]entryState) []string {
 	var changed []string
-	for path, xy := range after {
-		if before[path] != xy {
+	for path, state := range after {
+		if was, ok := before[path]; !ok || was != state {
 			changed = append(changed, path)
 		}
 	}

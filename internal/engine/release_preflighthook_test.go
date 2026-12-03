@@ -259,20 +259,28 @@ func TestRelease_PreflightHook_NotRunWhenGateFails(t *testing.T) {
 	assertNoMutation(t, f)
 }
 
-// assertHookBeforeMutation fails the test if any mutation command (bookkeeping
-// commit, annotated tag, push, or provider release) precedes the hook at hookAt.
+// assertHookBeforeMutation fails the test if any mutation command (a git step at the
+// root: an add, commit, restore, rm or update-index; an annotated tag, push, or
+// provider release) precedes the hook at hookAt. Part resolution's listing of the
+// repo's parts, a read at the root, is the one root step allowed before it.
 func assertHookBeforeMutation(t *testing.T, f *runner.FakeRunner, root string, hookAt int) {
 	t.Helper()
 	mutations := []string{
-		"git -C " + root + " add",    // bookkeeping add
-		"git -C " + root + " commit", // bookkeeping commit
-		"git tag -a",                 // annotated tag
-		"git push",                   // atomic push
-		"gh release create",          // provider release
+		"git -C ",           // a step at the root
+		"git tag -a",        // annotated tag
+		"git push",          // atomic push
+		"gh release create", // provider release
 	}
-	for _, prefix := range mutations {
-		if at := firstIndexWithPrefix(f, prefix); at != -1 && at < hookAt {
-			t.Errorf("mutation %q (at %d) preceded the preflight hook (at %d)", prefix, at, hookAt)
+	partsListing := commandLine(runner.Invocation{Name: "git", Args: partsRead(root)})
+	for at, inv := range f.Invocations()[:hookAt] {
+		line := commandLine(inv)
+		if line == partsListing {
+			continue
+		}
+		for _, prefix := range mutations {
+			if strings.HasPrefix(line, prefix) {
+				t.Errorf("mutation %q (at %d) preceded the preflight hook (at %d)", line, at, hookAt)
+			}
 		}
 	}
 }

@@ -25,7 +25,7 @@ func TestRegenerateWrite_AFailedChangelogCommitShowsGitsStderrVerbatimBeneathIts
 	f.SeedSequence("git", headBeforeCommit, gitFailing(unsignedStderr)) // HEAD before the commit, -C root commit -m
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 	assertAbortNonZero(t, err)
 	if failure := onlyStageFailureEvent(t, rec); failure.Output != unsignedStderr {
@@ -53,8 +53,7 @@ func TestRegenerateAllValidated_AFailedRebuildCommitShowsGitsStderrVerbatimBenea
 	)...)
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true)
 
 	assertAbortNonZero(t, err)
 	if failure := onlyStageFailureEvent(t, rec); failure.Output != unsignedStderr {

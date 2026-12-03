@@ -223,7 +223,7 @@ func TestRegenerateRun_FreshNotesCallCannotBeMade_AbortsNamingTheCause(t *testin
 				return tc.produce(t, tr, version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"})
 			}
 
-			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, t.TempDir(), req); err == nil {
+			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(t.TempDir(), req)); err == nil {
 				t.Fatal("RegenerateRun returned nil error, want an abort")
 			}
 
@@ -267,7 +267,7 @@ func TestRegenerateAll_FreshNotesCallCannotBeMade_SkipsThatVersionAndCarriesOn(t
 				return "## fresh " + res.Tag + "\n", nil
 			}
 
-			if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+			if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 				t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 			}
 

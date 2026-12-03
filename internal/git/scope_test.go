@@ -41,6 +41,7 @@ func TestScope_Outside(t *testing.T) {
 		scope git.Scope
 		want  []string
 	}{
+		{name: "the whole repo has no outside", scope: git.Scope{KeepOut: "notes.md"}, want: nil},
 		{name: "everything but the folder", scope: git.Scope{Dir: "apps/v1"}, want: []string{"--", ":(top,literal,exclude)apps/v1"}},
 		{name: "everything but the folder and the notes file", scope: git.Scope{Dir: "apps/v1", KeepOut: "notes.md"}, want: []string{"--", ":(top,literal,exclude)apps/v1", ":(top,literal,exclude)notes.md"}},
 		{name: "a folder with glob characters is left out literally", scope: git.Scope{Dir: "apps/v[1]*"}, want: []string{"--", ":(top,literal,exclude)apps/v[1]*"}},

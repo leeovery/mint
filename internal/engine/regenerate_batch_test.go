@@ -117,8 +117,7 @@ func TestRegenerateAll_ProcessesOldestToNewest(t *testing.T) {
 	pub.seedExists(batchV3Tag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes, presenter.ChoiceYes, presenter.ChoiceYes}}
 
-	_, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		batchReq(engine.RegenerateSourceTag, threeVersions(), false))
+	_, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceTag, threeVersions(), false)))
 	if err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
@@ -142,8 +141,7 @@ func TestRegenerateAll_OneRunStartedBlockPerVersion(t *testing.T) {
 	pub.seedExists(batchV3Tag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes, presenter.ChoiceYes, presenter.ChoiceYes}}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		batchReq(engine.RegenerateSourceTag, threeVersions(), false)); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceTag, threeVersions(), false))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -173,8 +171,7 @@ func TestRegenerateAll_GeneratesNotesPerVersion(t *testing.T) {
 	pub.seedExists(batchV3Tag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes, presenter.ChoiceYes, presenter.ChoiceYes}}
 
-	bodies, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		batchReq(engine.RegenerateSourceTag, threeVersions(), false))
+	bodies, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceTag, threeVersions(), false)))
 	if err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
@@ -226,7 +223,7 @@ func TestRegenerateAll_Reuse_ThreadsPreReadBodyIntoProducer(t *testing.T) {
 		return reuseBody, nil
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -263,8 +260,7 @@ func TestRegenerateAll_PerVersionReviewGateByDefault(t *testing.T) {
 	// One confirm per version.
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes, presenter.ChoiceYes, presenter.ChoiceYes}}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		batchReq(engine.RegenerateSourceFresh, threeVersions(), false)); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceFresh, threeVersions(), false))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -302,7 +298,7 @@ func TestRegenerateAll_Fresh_RegenChoice_InvokesPerVersionRegenerator(t *testing
 	req.ProduceRegenerator = func(engine.RegenerateSource, version.Resolution, engine.RegenRun) engine.Regenerator {
 		return regen
 	}
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -330,8 +326,7 @@ func TestRegenerateAll_YesOptsOutOfPerVersionGate(t *testing.T) {
 	pub.seedExists(batchV3Tag, true, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		batchReq(engine.RegenerateSourceFresh, threeVersions(), true)); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceFresh, threeVersions(), true))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -360,8 +355,7 @@ func TestRegenerateAll_MixesUpdateAndCreate(t *testing.T) {
 	pub.seedExists(batchV3Tag, true, nil)  // exists → update
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes, presenter.ChoiceYes, presenter.ChoiceYes}}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		batchReq(engine.RegenerateSourceTag, threeVersions(), false)); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceTag, threeVersions(), false))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -390,8 +384,7 @@ func TestRegenerateAll_NoResumeState(t *testing.T) {
 		pub.seedExists(batchV2Tag, true, nil)
 		pub.seedExists(batchV3Tag, true, nil)
 		rec := &presentertest.RecordingPresenter{}
-		if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-			batchReq(engine.RegenerateSourceTag, threeVersions(), true)); err != nil {
+		if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceTag, threeVersions(), true))); err != nil {
 			t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 		}
 		// No checkpoint/state file read or written: the loop only reads tags and writes
@@ -427,8 +420,7 @@ func TestRegenerateAll_DeclineAbortsBatch(t *testing.T) {
 	// Decline the FIRST version's confirm.
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceNo}}
 
-	_, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		batchReq(engine.RegenerateSourceTag, threeVersions(), false))
+	_, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceTag, threeVersions(), false)))
 
 	assertAbortNonZero(t, err)
 	if len(pub.dispatched) != 0 {
@@ -445,8 +437,7 @@ func TestRegenerateAll_EmptyVersions_NoOp(t *testing.T) {
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	bodies, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		batchReq(engine.RegenerateSourceTag, nil, true))
+	bodies, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceTag, nil, true)))
 	if err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}

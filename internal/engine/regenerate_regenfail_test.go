@@ -103,7 +103,7 @@ func (run *regenFailRun) regenerate(t *testing.T, notesGit *runner.FakeRunner, t
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetBoth))
 	req.ReleaseBranch = regenRunReleaseBranch
 	freshRunOf(&req, notesGit, tr, cfg, version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"})
-	return engine.RegenerateRun(t.Context(), run.deps, run.pub, run.root, req)
+	return engine.RegenerateRun(t.Context(), run.deps, run.pub, runAt(run.root, req))
 }
 
 func (run *regenFailRun) savedPath() string {
@@ -298,7 +298,7 @@ func TestRegenerateAll_RegenOnAChunkedVersionFails_SavesItsFileNamesItsRegenerat
 		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Part{}, cfg, res, run)
 	}
 
-	_, err := engine.RegenerateAll(t.Context(), deps, pub, root, req)
+	_, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(root, req))
 
 	assertAbortExitsOne(t, err)
 	path := chunkNotesPathIn(userCache, root, "v1.3.0")

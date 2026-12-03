@@ -8,7 +8,8 @@
 // because the root is unconditional while the branch is config-overridable.
 //
 // ResolvePart narrows the root to the part a release runs on, the nearest folder
-// holding a .mint.toml, refusing what a repo that releases in parts can't release.
+// holding a .mint.toml, and CheckPart then refuses what a repo that releases in parts
+// can't release; a caller acts on the located part between the two.
 //
 // ResolveHead and ResolveShortHEAD read where HEAD stands for the stations a run
 // starts from and lands at; they are display data, never a gate.

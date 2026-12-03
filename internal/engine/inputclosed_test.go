@@ -180,7 +180,7 @@ func TestRegenerateWrite_InputClosedAtAQuestion_FailsTheReview(t *testing.T) {
 			pub.seedExists(regenWriteTag, true, nil)
 			tc.req.Regenerator = &fakeRegenerator{bodies: []string{regen1Body}}
 
-			err := engine.RegenerateWrite(t.Context(), regenWriteDeps(tc.rec, f), pub, t.TempDir(), tc.req)
+			err := engine.RegenerateWrite(t.Context(), regenWriteDeps(tc.rec, f), pub, writeAt(t.TempDir(), tc.req))
 
 			assertClosedOn(t, tc.rec, err, 1, tc.want)
 			if len(pub.dispatched) != 0 {
@@ -212,7 +212,7 @@ func TestRegenerateAll_InputClosedAtAVersionsQuestion_FailsThatVersion(t *testin
 				pub.seedExists(tag, true, nil)
 			}
 
-			_, err := engine.RegenerateAll(t.Context(), batchDeps(tc.rec, f), pub, t.TempDir(), batchReq(tc.source, threeVersions(), false))
+			_, err := engine.RegenerateAll(t.Context(), batchDeps(tc.rec, f), pub, batchAt(t.TempDir(), batchReq(tc.source, threeVersions(), false)))
 
 			assertClosedOn(t, tc.rec, err, 1, tc.want)
 			if len(pub.dispatched) != 0 {

@@ -236,7 +236,7 @@ type ReleaseDeps struct {
 	Home        string
 	// Clock is what the run and its stages are timed by, the wall clock when nil.
 	Clock func() time.Time
-	// Timings is the per-repo history of how long a release's stages take, which the
+	// Timings is the per-part history of how long a release's stages take, which the
 	// plan's typical times come from and the release adds its own times to. When nil a
 	// release shows no estimates and records nothing. Production wires a
 	// user-cache-dir timings.Store.
@@ -269,16 +269,17 @@ func (d ReleaseDeps) header(command, root string) presenter.Header {
 	return presenter.Header{Command: command, Where: fsutil.HomeRelative(root, d.Home), Version: d.MintVersion}
 }
 
-// ChunkNotesSaver saves a failed chunked run's finished chunk notes for repoRoot's
-// tag and returns the saved file's path; notescache.ChunkNotes satisfies it.
+// ChunkNotesSaver saves a failed chunked run's finished chunk notes for part's tag and
+// returns the saved file's path; notescache.ChunkNotes satisfies it.
 type ChunkNotesSaver interface {
-	Save(repoRoot, tag, notes string) (string, error)
+	Save(part gitrepo.Part, tag, notes string) (string, error)
 }
 
 // NoteCache is the engine's note-cache seam: the WRITE side that persists the AI's
-// notes, the READ side that reuses them on a later run, and the preview record. It
-// composes the segregated interfaces, defined HERE (the consumer) per the
-// accept-interfaces convention; notescache.Store satisfies it.
+// notes, the READ side that reuses them on a later run, and the preview record, each
+// the part's own, shared with no other part or repo (gitrepo.Part.Scope). It composes
+// the segregated interfaces, defined HERE (the consumer) per the accept-interfaces
+// convention; notescache.Store satisfies it.
 type NoteCache interface {
 	NoteCacheWriter
 	NoteCacheReader
@@ -287,42 +288,42 @@ type NoteCache interface {
 
 // NoteCacheWriter is the engine's note-cache WRITE seam: it persists a generated note
 // body, with the merge inputs of the chunked run that wrote it, under a precomputed
-// key, scoped to a repo root, with its write time. It is defined HERE (the consumer)
-// per the accept-interfaces convention; notescache.Store satisfies it.
+// key, scoped to a part, with its write time. It is defined HERE (the consumer) per
+// the accept-interfaces convention; notescache.Store satisfies it.
 type NoteCacheWriter interface {
 	// Write persists body and merge, nil for notes a single pass wrote, under key for
-	// repoRoot. A non-nil error means the cache entry could not be written; the run
-	// warns and carries on.
-	Write(repoRoot, key, body string, merge *notes.MergeInputs) error
-	// Prune deletes every cached note for repoRoot except keepKey's, bounding the
-	// per-project cache to the current diff's note so stale entries never accumulate.
-	// Best-effort housekeeping — there is no error to handle (a leftover entry is
-	// harmless; reuse is only an optimization).
-	Prune(repoRoot, keepKey string)
+	// part. A non-nil error means the cache entry could not be written; the run warns
+	// and carries on.
+	Write(part gitrepo.Part, key, body string, merge *notes.MergeInputs) error
+	// Prune deletes every cached note for part except keepKey's, bounding the part's
+	// cache to the current diff's note so stale entries never accumulate. Best-effort
+	// housekeeping — there is no error to handle (a leftover entry is harmless; reuse
+	// is only an optimization).
+	Prune(part gitrepo.Part, keepKey string)
 }
 
 // NoteCacheReader is the engine's note-cache REUSE seam: it looks up previously
 // written notes by their precomputed key, however old. It is defined HERE (the
 // consumer) per the accept-interfaces convention; notescache.Store satisfies it.
 type NoteCacheReader interface {
-	// Lookup returns the cached entry for (repoRoot, key) and whether one exists; an
+	// Lookup returns the cached entry for (part, key) and whether one exists; an
 	// absent entry is (zero, false, nil). A non-nil error is a genuine read/decode
 	// failure.
-	Lookup(repoRoot, key string) (notescache.Entry, bool, error)
+	Lookup(part gitrepo.Part, key string) (notescache.Entry, bool, error)
 }
 
-// PreviewRecord is the engine's seam onto what the last dry run of a repo showed, for
+// PreviewRecord is the engine's seam onto what the last dry run of a part showed, for
 // --from-preview to ship. Dry runs alone write and clear it. It is defined HERE (the
 // consumer) per the accept-interfaces convention; notescache.Store satisfies it.
 type PreviewRecord interface {
-	// WritePreview records p as repoRoot's preview in place of any before it, hashing
-	// diff and instructions where p's kind came from them.
-	WritePreview(repoRoot string, p notescache.Preview, diff, instructions string) error
-	// ReadPreview reads repoRoot's preview, found false where there is none; a record
-	// that can't be read is an error.
-	ReadPreview(repoRoot string) (notescache.Preview, bool, error)
-	// ClearPreview removes repoRoot's preview, where there is one.
-	ClearPreview(repoRoot string) error
+	// WritePreview records p as part's preview in place of any before it, hashing diff
+	// and instructions where p's kind came from them.
+	WritePreview(part gitrepo.Part, p notescache.Preview, diff, instructions string) error
+	// ReadPreview reads part's preview, found false where there is none; a record that
+	// can't be read is an error.
+	ReadPreview(part gitrepo.Part) (notescache.Preview, bool, error)
+	// ClearPreview removes part's preview, where there is one.
+	ClearPreview(part gitrepo.Part) error
 }
 
 // ReleaseOptions carries the per-run parsed inputs. Bump selects the version
@@ -422,10 +423,9 @@ type ReleaseOptions struct {
 	// always afresh as a dry run never reuses cached notes, so a following real run can
 	// reuse them, the notes it shows, whichever path wrote them but a supplied body, as
 	// the preview record FromPreview ships, and a failed chunked run's finished chunk
-	// notes to their file, as a real run does. It clears the preview record once the
-	// repo root is resolved, before any later step can fail, so where the clear
-	// succeeds one that shows a NotesFile body or fails before showing notes leaves
-	// none.
+	// notes to their file, as a real run does. It clears the part's preview record once
+	// the part is located, before any later step can fail, so where the clear succeeds
+	// one that shows a NotesFile body or fails before showing notes leaves none.
 	DryRun bool
 	// FromPreview is the --from-preview flag: the run ships exactly the notes the last
 	// dry run showed for this repo, or refuses before changing anything. Once the
@@ -503,28 +503,32 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		return err
 	}
 
-	// Stage 1 — resolve the part, load its config, resolve branch, compute the tag. A
-	// part refused leaves the last preview standing, as no release runs from it either.
+	// Stage 1 — locate and check the part, load its config, resolve branch, compute the
+	// tag.
 	part, err := gitrepo.ResolvePart(ctx, deps.Runner, "")
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
 	root := part.Root
-	// A dry run clears the part's last preview as soon as the part resolves, all the
-	// clear needs, so where the clear succeeds one that fails at any later step leaves
-	// none. The preview, the notes cache, the chunk notes and the stage times are each
-	// the part's own, keyed by its folder: the repo root, as ever, for a repo released
-	// whole.
-	keeper := startPreview(deps, part.Abs(), opts.DryRun, supplied != nil)
-	deps.times.load(part.Abs())
+	// A dry run clears the part's last preview as soon as the part is located, all the
+	// clear needs, so where the clear succeeds one that fails at any later step, the
+	// part's checks included, leaves none. The preview, the notes cache, the chunk notes
+	// and the stage times are each the part's own (gitrepo.Part.Scope): a repo released
+	// whole keeps the ones it has always had.
+	keeper := startPreview(deps, part, opts.DryRun, supplied != nil)
+	if err := gitrepo.CheckPart(ctx, deps.Runner, part); err != nil {
+		return surface(p, "preflight", err)
+	}
+	deps.times.load(part)
 
 	keepOut, err := notesExclusion(ctx, deps.Runner, root, notesPath)
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
-	// What the clean-tree check, the autostash and the pre_tag artifacts commit cover:
-	// the part's folder, so work in progress elsewhere in the repo never blocks its
-	// release and is never stashed or committed, less the notes file.
+	// What the clean-tree check, the autostash, the pre_tag artifacts commit and its
+	// unwind cover: the part's folder, so work in progress elsewhere in the repo never
+	// blocks its release and is never stashed, committed or put back, less the notes
+	// file.
 	scope := git.Scope{Dir: part.Dir, KeepOut: keepOut}
 
 	cfg, err := config.LoadPart(part.Root, part.Dir)
@@ -721,7 +725,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
-	start := StartState{HEAD: startingHEAD, Tag: tag, TagExisted: false, KeepOut: keepOut, Part: part}
+	start := StartState{HEAD: startingHEAD, Tag: tag, TagExisted: false, Part: part, Scope: scope}
 
 	// Track what mint actually makes this run (NOT inferred by probing git): each
 	// commit count is bumped as the step that made it runs, and TagCreated is set when
@@ -774,7 +778,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// starts again once the check and its questions are done, and a question asked
 	// while the notes run (the cached notes') is a wait it leaves out.
 	stage := startNotesStage(p, deps.clock())
-	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, part.Abs(), tag)
+	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, part, tag)
 	answers := &answersCommit{part: part, tag: tag, keepOut: keepOut}
 	// One Assembler (the single git seam) serves every read of the notes: the
 	// selector's, the generator's and the floor's commit subjects share its rename pass.
@@ -922,7 +926,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// HEAD just moved, so made.Commits is bumped exactly when a commit landed —
 	// tracked, not inferred by probing git.
 	bookkeepingCommitted := record.BookkeepingWillCommit(versionFile, writeResult.Changed, versionChanged)
-	err = record.CommitBookkeeping(ctx, deps.Mutator, part, cfg.Release.CommitPrefix, tag, versionFile, writeResult.Changed, versionChanged, start.KeepOut)
+	err = record.CommitBookkeeping(ctx, deps.Mutator, part, cfg.Release.CommitPrefix, tag, versionFile, writeResult.Changed, versionChanged, start.Scope.KeepOut)
 	if err = warnIndexBehind(p, root, stageRecord, err); err != nil {
 		var uncommitted *record.UncommittedError
 		made.recordStaged = errors.As(err, &uncommitted)
@@ -1292,7 +1296,7 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, assem
 		reused = true
 		chunkNotes.merged = entry.Merge
 	}
-	body, kind, cacheInputs, err := selector.SelectBodyWithReuse(ctx, state, cfg, cacheReuse(deps, part.Abs(), versionKey, opts.DryRun, reuse))
+	body, kind, cacheInputs, err := selector.SelectBodyWithReuse(ctx, state, cfg, cacheReuse(deps, part, versionKey, opts.DryRun, reuse))
 	if err != nil {
 		return "", kind, nil, err
 	}
@@ -1305,14 +1309,14 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, assem
 	if cacheInputs.Cacheable && deps.NoteCache != nil {
 		key := notescache.Key(cacheInputs.Diff, versionKey, cacheInputs.Instructions)
 		if !reused {
-			if werr := deps.NoteCache.Write(part.Abs(), key, body, chunkNotes.merged); werr != nil {
+			if werr := deps.NoteCache.Write(part, key, body, chunkNotes.merged); werr != nil {
 				warnNoteCacheFailed(deps.Presenter, werr)
 			}
 		}
 		// Housekeeping: keep only the current diff's note, pruning entries left by earlier
 		// runs (older diffs/versions) so the per-part cache never accumulates, and never
 		// prunes another part's.
-		deps.NoteCache.Prune(part.Abs(), key)
+		deps.NoteCache.Prune(part, key)
 	}
 	if kind != notes.KindSupplied {
 		keeper.record(deps.Presenter, notescache.Preview{Body: body, Kind: kind, Version: versionKey}, cacheInputs)
@@ -1622,14 +1626,14 @@ func describeMatches(m notes.Matches) string {
 //     the gate auto-accepts "use"); on use, hand the entry to reuse and return its
 //     body, so the selector SKIPS the notes calls.
 //
-// The entries are folder's, the part's: the repo root for a repo released whole.
-func cacheReuse(deps ReleaseDeps, folder, versionKey string, dryRun bool, reuse func(notescache.Entry)) notes.ReuseFunc {
+// The entries are part's own.
+func cacheReuse(deps ReleaseDeps, part gitrepo.Part, versionKey string, dryRun bool, reuse func(notescache.Entry)) notes.ReuseFunc {
 	if deps.NoteCache == nil || dryRun {
 		return nil
 	}
 	return func(diff, instructions string) (string, bool, error) {
 		key := notescache.Key(diff, versionKey, instructions)
-		entry, found, err := deps.NoteCache.Lookup(folder, key)
+		entry, found, err := deps.NoteCache.Lookup(part, key)
 		if err != nil || !found {
 			return "", false, nil
 		}
@@ -2021,10 +2025,10 @@ func runHook(ctx context.Context, deps ReleaseDeps, point string, value config.H
 // false). The skip is reported via the presenter and the function returns immediately.
 // An absent or empty hook stays a silent no-op (no run, no report, no probe).
 //
-// The artifact commit covers scope alone: in a part, its folder, so what the hook
-// writes elsewhere is neither committed nor unwound, and is warned of once the hook is
-// done (watchOutside); either way the notes file is left out, its changes neither
-// triggering the commit nor riding in it.
+// The artifact commit covers scope alone: in a part, its folder, so what changes
+// elsewhere while the hook runs is neither committed nor unwound, and is warned of
+// once the hook is done, however it ended (outsideWatch); either way the notes file is
+// left out, its changes neither triggering the commit nor riding in it.
 //
 // A failed artifact commit after its stage is a *record.UncommittedError in the chain:
 // the hook's changes are left staged.
@@ -2055,15 +2059,11 @@ func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, par
 	// land. The events fire ONLY here — when a hook is configured and actually runs —
 	// so a hookless run (returned above) narrates no pre_tag stage.
 	stage := startBlockingStage(deps.Presenter, deps.clock(), stagePreTag, "running pre_tag hook…")
-	outside, err := watchOutside(ctx, deps.Runner, part.Root, scope)
-	if err != nil {
-		return false, &stageError{stage: stage, err: err}
-	}
-	if err := runHook(ctx, deps, stagePreTag, cfg.Release.Hooks.PreTag, part.Abs(), env); err != nil {
-		return false, &stageError{stage: stage, err: err}
-	}
-	if err := outside.warnChanged(ctx, deps.Presenter); err != nil {
-		return false, &stageError{stage: stage, err: err}
+	outside := watchOutside(ctx, deps.Runner, part.Root, scope)
+	hookErr := runHook(ctx, deps, stagePreTag, cfg.Release.Hooks.PreTag, part.Abs(), env)
+	outside.report(ctx, deps.Presenter, hookErr != nil)
+	if hookErr != nil {
+		return false, &stageError{stage: stage, err: hookErr}
 	}
 	subject := pretagArtifactSubject(env.VersionTag)
 	committed, err := record.CommitDirtyTree(ctx, deps.Mutator, part.Root, subject, scope)

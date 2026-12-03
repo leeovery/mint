@@ -6,15 +6,16 @@ import (
 	"path/filepath"
 
 	"mint/internal/fsutil"
+	"mint/internal/gitrepo"
 )
 
 // chunkNotesPerm is the on-disk mode of a saved chunk-notes file, which the operator
 // opens, tidies and releases.
 const chunkNotesPerm = 0o644
 
-// ChunkNotes keeps a failed chunked run's finished chunk notes, one file per repo and
-// tag, under a base directory of its own so the note cache's pruning never reaches
-// them.
+// ChunkNotes keeps a failed chunked run's finished chunk notes, one file per part and
+// tag (a repo released whole being one part), under a base directory of its own so the
+// note cache's pruning never reaches them.
 type ChunkNotes struct {
 	base func() (string, error)
 }
@@ -37,14 +38,14 @@ func NewUserChunkNotes(userCacheDir func() (string, error)) *ChunkNotes {
 	}}
 }
 
-// Save writes notes to {base}/{repo path, separators as dashes}/{tag}.md, replacing
-// any file an earlier run saved for the tag, and returns the file's path.
-func (c *ChunkNotes) Save(repoRoot, tag, notes string) (string, error) {
+// Save writes notes to {base}/{the part's Scope}/{tag}.md, replacing any file an
+// earlier run saved for the tag, and returns the file's path.
+func (c *ChunkNotes) Save(part gitrepo.Part, tag, notes string) (string, error) {
 	base, err := c.base()
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(base, fsutil.RepoScope(repoRoot), tag+".md")
+	path := filepath.Join(base, part.Scope(), tag+".md")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return "", fmt.Errorf("creating chunk notes dir: %w", err)
 	}

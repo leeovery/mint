@@ -10,6 +10,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -183,11 +184,11 @@ type keptChunkNotes struct {
 	notes []string
 }
 
-func (k *keptChunkNotes) Save(repoRoot, tag, notes string) (string, error) {
+func (k *keptChunkNotes) Save(part gitrepo.Part, tag, notes string) (string, error) {
 	k.mu.Lock()
 	k.notes = append(k.notes, notes)
 	k.mu.Unlock()
-	return k.store.Save(repoRoot, tag, notes)
+	return k.store.Save(part, tag, notes)
 }
 
 // newSixPartFallbackRun is a release under fallback whose pre_tag hook leaves an

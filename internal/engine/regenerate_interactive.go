@@ -117,11 +117,11 @@ type RegenerateRunRequest struct {
 	// DiffRange is the version's own range, `{PreviousTag}..{Tag}`, the notes floor's
 	// commit subjects are listed over.
 	DiffRange string
-	// Part is the part the version was released from: a fresh source refuses the run
-	// where its folder didn't exist at Tag, the notes floor's subjects list the commits
-	// its notes read, the clean-tree check covers its folder, the run writes its
-	// changelog and keeps its chunk notes by its folder. The zero value is the repo at
-	// RegenerateRun's root released whole.
+	// Part is the part the version was released from, required: its Root is the repo
+	// the run reads and writes, a repo released whole being the part at its root. A
+	// fresh source refuses the run where its folder didn't exist at Tag, the notes
+	// floor's subjects list the commits its notes read, the clean-tree check covers its
+	// folder, and the run writes its changelog and keeps its chunk notes as its own.
 	Part gitrepo.Part
 	// Project is the project name shown in the start-of-run header.
 	Project string
@@ -177,8 +177,8 @@ type RegenerateRunRequest struct {
 //
 // publisher is the provider driver already resolved; RegenerateRunResolving resolves
 // it inside the run.
-func RegenerateRun(ctx context.Context, deps ReleaseDeps, publisher publish.Publisher, root string, req RegenerateRunRequest) error {
-	return RegenerateRunResolving(ctx, deps, root, req, func(context.Context) (publish.Publisher, error) {
+func RegenerateRun(ctx context.Context, deps ReleaseDeps, publisher publish.Publisher, req RegenerateRunRequest) error {
+	return RegenerateRunResolving(ctx, deps, req, func(context.Context) (publish.Publisher, error) {
 		return publisher, nil
 	})
 }
@@ -190,17 +190,18 @@ type PublisherResolver func(ctx context.Context) (publish.Publisher, error)
 // RegenerateRunResolving is RegenerateRun resolving its publisher with resolve once the
 // run has opened, ahead of its questions, so a downgrade's warning, or the failure
 // that stops the run, is drawn inside it.
-func RegenerateRunResolving(ctx context.Context, deps ReleaseDeps, root string, req RegenerateRunRequest, resolve PublisherResolver) error {
+func RegenerateRunResolving(ctx context.Context, deps ReleaseDeps, req RegenerateRunRequest, resolve PublisherResolver) error {
 	deps = deps.beginRun()
-	err := regenerateRun(ctx, deps, resolve, root, req)
+	err := regenerateRun(ctx, deps, resolve, req)
 	deps.run.Close(declined(err))
 	return err
 }
 
 // regenerateRun is RegenerateRunResolving's run; RegenerateRunResolving closes it.
-func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResolver, root string, req RegenerateRunRequest) error {
+func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResolver, req RegenerateRunRequest) error {
 	p := deps.Presenter
-	header := deps.header(regenerateCommand, root)
+	part := req.Part
+	header := deps.header(regenerateCommand, part.Root)
 	deps.run.Open(presenter.RunInfo{Project: req.Project, Header: header})
 	publisher, err := resolve(ctx)
 	if err != nil {
@@ -255,10 +256,9 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	// provider write is nil-guarded and skipped) does NOT run gh-auth, mirroring the
 	// forward spine's `if publisher != nil` guard. A failing applicable gate routes
 	// through the same surfaced abort as every other failure.
-	part := regeneratePart(req.Part, root)
 	var keepOut git.Exclusion
 	if target.writesChangelog() {
-		if keepOut, err = notesExclusion(ctx, deps.Runner, root, req.NotesFile); err != nil {
+		if keepOut, err = notesExclusion(ctx, deps.Runner, part.Root, req.NotesFile); err != nil {
 			return surface(p, regeneratePreflightStage, err)
 		}
 	}
@@ -283,7 +283,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	// runs, and a StageSucceeded carrying the engine-measured Elapsed once the body
 	// resolves; a failure surfaces a StageFailed and emits no StageSucceeded.
 	stage := startNotesStage(p, deps.clock())
-	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, part.Abs(), req.Tag)
+	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, part, req.Tag)
 	body, err := produceRegenerateBody(ctx, deps.Runner, req, source, chunkNotes.sinks(stage))
 	gateSource := source
 	if err != nil {
@@ -309,7 +309,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	}
 
 	regens := stage.regens(func(lowerCap int) { hintLowerCap(p, lowerCap) })
-	err = RegenerateWrite(ctx, deps, publisher, root, RegenerateWriteRequest{
+	err = RegenerateWrite(ctx, deps, publisher, RegenerateWriteRequest{
 		Source:      gateSource,
 		Target:      target,
 		Tag:         req.Tag,

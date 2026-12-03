@@ -119,7 +119,7 @@ func TestRegenerateRun_FreshSourceAndAnR_ReadTheRangeDiffAndChangeMapAtTheRepoRo
 		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Part{Root: root}, cfg, res, run)
 	}
 
-	if err := engine.RegenerateRun(t.Context(), regenWriteDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), regenWriteDeps(rec, f), pub, runAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 

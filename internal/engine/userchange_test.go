@@ -168,7 +168,7 @@ func TestRegenerateRun_AChangeOfTheUsersToTheChangelog_StopsItBeforeTheRewrite(t
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetChangelog))
 	req.ReleaseBranch = regenRunReleaseBranch
 
-	err := engine.RegenerateRun(t.Context(), railDeps(rec, f, dir), nil, dir, req)
+	err := engine.RegenerateRun(t.Context(), railDeps(rec, f, dir), nil, runAt(dir, req))
 
 	assertAbortNonZero(t, err)
 	if got := stepLines(f); got[len(got)-1] != userChangesRead(dir, "CHANGELOG.md") {
@@ -201,8 +201,7 @@ func TestRegenerateAllValidated_AChangeOfTheUsersToTheChangelog_StopsItBeforeThe
 	)...)
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), dir,
-		freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog), true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), newFakePublisher(), batchAt(dir, freshChangelogBatchReq(threeVersions(), engine.RegenerateTargetChangelog)), true)
 
 	assertAbortNonZero(t, err)
 	assertNothingStagedOrCommitted(t, f)

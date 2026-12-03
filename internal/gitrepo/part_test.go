@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"mint/internal/fsutil"
 	"mint/internal/gitrepo"
 	"mint/internal/runner"
 )
@@ -251,7 +252,7 @@ func TestResolvePart(t *testing.T) {
 			r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: listing}})
 			wantArgv = append(wantArgv, lsFilesArgs(root))
 
-			part, err := gitrepo.ResolvePart(t.Context(), r, start)
+			part, err := resolveAndCheck(t.Context(), r, start)
 
 			if tc.wantErr != nil {
 				if !reflect.DeepEqual(err, tc.wantErr) {
@@ -271,6 +272,45 @@ func TestResolvePart(t *testing.T) {
 			assertArgv(t, r, wantArgv...)
 		})
 	}
+}
+
+// resolveAndCheck locates the part from start, then checks it can release, as a release
+// does.
+func resolveAndCheck(ctx context.Context, r runner.CommandRunner, start string) (gitrepo.Part, error) {
+	part, err := gitrepo.ResolvePart(ctx, r, start)
+	if err != nil {
+		return gitrepo.Part{}, err
+	}
+	if err := gitrepo.CheckPart(ctx, r, part); err != nil {
+		return gitrepo.Part{}, err
+	}
+	return part, nil
+}
+
+// Locating a part reads only where it is; checking it lists the repo's parts and
+// refuses it there, so a caller can act on the located part between the two.
+func TestResolvePart_LocatesWithoutChecking(t *testing.T) {
+	t.Parallel()
+
+	root := writeParts(t, map[string]string{"apps": "", "apps/v1": ""})
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\napps/v1/\n"}})
+	r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: "apps/.mint.toml\x00apps/v1/.mint.toml\x00"}})
+
+	part, err := gitrepo.ResolvePart(t.Context(), r, "")
+	if err != nil {
+		t.Fatalf("ResolvePart returned unexpected error: %v", err)
+	}
+	if want := (gitrepo.Part{Root: root, Dir: "apps/v1"}); part != want {
+		t.Errorf("part = %+v, want %+v", part, want)
+	}
+	assertArgv(t, r, revParseArgs(""))
+
+	err = gitrepo.CheckPart(t.Context(), r, part)
+	if want := (gitrepo.NestedPartError{Outer: "apps", Inner: "apps/v1"}); !reflect.DeepEqual(err, want) {
+		t.Errorf("error = %#v, want %#v", err, want)
+	}
+	assertArgv(t, r, revParseArgs(""), lsFilesArgs(root))
 }
 
 // callerRootArgs reads the working directory's repo root, asked only where a start is
@@ -329,15 +369,14 @@ func TestResolvePart_ACancelledReadStaysACancel(t *testing.T) {
 	}
 }
 
-func TestResolvePart_TheRefusalsMatchByType(t *testing.T) {
+func TestCheckPart_TheRefusalsMatchByType(t *testing.T) {
 	t.Parallel()
 
 	root := writeParts(t, map[string]string{"apps": "", "apps/v1": ""})
 	r := runner.NewFakeRunner()
-	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\napps/v1/\n"}})
 	r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{Stdout: "apps/.mint.toml\x00apps/v1/.mint.toml\x00"}})
 
-	_, err := gitrepo.ResolvePart(t.Context(), r, "")
+	err := gitrepo.CheckPart(t.Context(), r, gitrepo.Part{Root: root, Dir: "apps/v1"})
 
 	var nested gitrepo.NestedPartError
 	if !errors.As(fmt.Errorf("resolving the part: %w", err), &nested) || nested.Outer != "apps" || nested.Inner != "apps/v1" {
@@ -423,16 +462,15 @@ func TestResolvePart_OutsideARepositoryIsErrNotARepository(t *testing.T) {
 	assertArgv(t, r, revParseArgs(start))
 }
 
-func TestResolvePart_AFailedPartsListingFailsTheResolve(t *testing.T) {
+func TestCheckPart_AFailedPartsListingFailsTheCheck(t *testing.T) {
 	t.Parallel()
 
 	root := writeParts(t, map[string]string{})
 	r := runner.NewFakeRunner()
-	r.SeedCall("git", revParseArgs(""), runner.ScriptedCall{Result: runner.Result{Stdout: root + "\n\n"}})
 	listErr := errors.New("exit status 128")
 	r.SeedCall("git", lsFilesArgs(root), runner.ScriptedCall{Result: runner.Result{ExitCode: 128}, Err: listErr})
 
-	_, err := gitrepo.ResolvePart(t.Context(), r, "")
+	err := gitrepo.CheckPart(t.Context(), r, gitrepo.Part{Root: root})
 
 	if !errors.Is(err, listErr) || !strings.HasPrefix(err.Error(), "listing the repo's parts: ") {
 		t.Errorf("error = %v, want the listing's failure wrapped", err)
@@ -511,6 +549,36 @@ func TestPart_Paths(t *testing.T) {
 		rel, ok := tc.part.PartPath(tc.repoPath)
 		if rel != tc.wantRel || ok != tc.wantIn {
 			t.Errorf("%+v PartPath(%q) = %q, %v; want %q, %v", tc.part, tc.repoPath, rel, ok, tc.wantRel, tc.wantIn)
+		}
+	}
+}
+
+// A repo released whole keeps the cache name it has always had; a part's is its own,
+// never a repo's nor another part's, however the folder names line up.
+func TestPart_Scope(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.FromSlash("/code/app")
+	if got, want := (gitrepo.Part{Root: root}).Scope(), fsutil.RepoScope(root); got != want {
+		t.Errorf("root Scope = %q, want RepoScope's %q byte for byte", got, want)
+	}
+	if got, want := (gitrepo.Part{Root: root, Dir: "apps/v1"}).Scope(), "@-code-app@apps%2Fv1"; got != want {
+		t.Errorf("part Scope = %q, want %q", got, want)
+	}
+
+	distinct := []struct {
+		name string
+		a, b gitrepo.Part
+	}{
+		{"a part and a sibling repo named for it", gitrepo.Part{Root: root, Dir: "pipeline"}, gitrepo.Part{Root: filepath.FromSlash("/code/app-pipeline")}},
+		{"a part and a repo whose folder holds the @", gitrepo.Part{Root: root, Dir: "pipeline"}, gitrepo.Part{Root: filepath.FromSlash("/code/app@pipeline")}},
+		{"a nested folder and a dashed one", gitrepo.Part{Root: root, Dir: "apps/v1"}, gitrepo.Part{Root: root, Dir: "apps-v1"}},
+		{"a folder holding the @ and a root holding it", gitrepo.Part{Root: root, Dir: "a@b"}, gitrepo.Part{Root: filepath.FromSlash("/code/app@a"), Dir: "b"}},
+		{"a part and its repo", gitrepo.Part{Root: root, Dir: "pipeline"}, gitrepo.Part{Root: root}},
+	}
+	for _, tc := range distinct {
+		if tc.a.Scope() == tc.b.Scope() {
+			t.Errorf("%s: %+v and %+v share the Scope %q", tc.name, tc.a, tc.b, tc.a.Scope())
 		}
 	}
 }

@@ -11,6 +11,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -115,7 +116,7 @@ func TestRelease_NotesFloorEdit_UnsavedChunkNotesOpenEmptyOverAnEarlierFile(t *t
 	const earlier = "- an earlier failure's notes\n"
 	ed := &fakeEditor{}
 	run := attendedChunkNotesRun(t, failsSecondPart, ed)
-	path, err := notescache.NewChunkNotes(run.chunkNotesBase()).Save(run.root, nextTag, earlier)
+	path, err := notescache.NewChunkNotes(run.chunkNotesBase()).Save(gitrepo.Part{Root: run.root}, nextTag, earlier)
 	if err != nil {
 		t.Fatalf("pre-saving chunk notes: %v", err)
 	}

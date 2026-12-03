@@ -1,4 +1,5 @@
-// Package notescache is mint's notes cache, which holds two things per repo.
+// Package notescache is mint's notes cache, which holds two things per part (a repo
+// released whole being one part).
 //
 // The REUSE CACHE holds the AI's notes: Write persists the notes the AI wrote on a dry
 // or real run, and Lookup lets a later real run for the same inputs reuse the exact
@@ -9,16 +10,17 @@
 // what would ship. Each entry stores the note body, with what its merge was composed
 // from when a chunked run wrote it, and its write time. An entry never expires: the
 // key already says whether anything that shapes the notes changed, and Prune keeps one
-// entry per repo.
+// entry per part.
 //
 // The PREVIEW RECORD (preview.go) holds what the last dry run showed, whatever wrote
 // it, for --from-preview to ship. Only dry runs write or clear it.
 //
-// Both are REPO-SCOPED (namespaced by the resolved repo root, so previews never collide
-// across repos) and live under the user's cache directory (os.UserCacheDir) in a
-// per-project sub-directory — so no project is ever polluted with an in-repo cache dir.
+// Both are PART-SCOPED (namespaced by the part's gitrepo.Part.Scope, so previews never
+// collide across repos or across the parts of one) and live under the user's cache
+// directory (os.UserCacheDir) in a per-part sub-directory — so no project is ever
+// polluted with an in-repo cache dir.
 //
-// ChunkNotes keeps a failed chunked run's finished chunk notes under the same per-project
+// ChunkNotes keeps a failed chunked run's finished chunk notes under the same per-part
 // naming, in a base directory of its own.
 package notescache
 
@@ -34,6 +36,7 @@ import (
 	"time"
 
 	"mint/internal/fsutil"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 )
 
@@ -75,31 +78,31 @@ func Key(diff, version, instructions string) string {
 }
 
 // Store reads and writes note cache entries under a base directory, namespaced into a
-// per-project sub-directory and stamped with an injected clock. The base is the user
+// per-part sub-directory and stamped with an injected clock. The base is the user
 // cache dir in production and a t.TempDir() in tests, so entries never live inside a
 // repo.
 type Store struct {
 	// base is the cache root the entries live under: production passes the user cache
 	// dir ({UserCacheDir}/mint/cache); tests pass a t.TempDir(). Entries live under
-	// {base}/<repo-scoped sub-dir>, so the cache is never inside any repo.
+	// {base}/<per-part sub-dir>, so the cache is never inside any repo.
 	base string
 	// now supplies the write stamp; injected so tests get a deterministic time.
 	now func() time.Time
 }
 
 // NewStore builds a Store rooted at base (the user cache dir in production, a
-// t.TempDir() in tests): entries are namespaced by a per-project sub-directory so
-// caches never collide across repos and never live inside a repo. now supplies the
-// write stamp.
+// t.TempDir() in tests): entries are namespaced by a per-part sub-directory so
+// caches never collide across repos or parts and never live inside a repo. now
+// supplies the write stamp.
 func NewStore(base string, now func() time.Time) *Store {
 	return &Store{base: base, now: now}
 }
 
 // Write persists body, with merge, nil for notes a single pass wrote, under key for
-// repoRoot, stamping the entry with the store's clock. It creates the repo-scoped cache
+// part, stamping the entry with the store's clock. It creates the part's cache
 // directory as needed, then writes the JSON entry atomically.
-func (s *Store) Write(repoRoot, key, body string, merge *notes.MergeInputs) error {
-	dir := s.cacheDir(repoRoot)
+func (s *Store) Write(part gitrepo.Part, key, body string, merge *notes.MergeInputs) error {
+	dir := s.cacheDir(part)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating note cache dir %q: %w", dir, err)
 	}
@@ -109,19 +112,19 @@ func (s *Store) Write(repoRoot, key, body string, merge *notes.MergeInputs) erro
 	if err != nil {
 		return fmt.Errorf("encoding note cache entry: %w", err)
 	}
-	if err := writeFileAtomic(s.EntryPath(repoRoot, key), data); err != nil {
+	if err := writeFileAtomic(s.EntryPath(part, key), data); err != nil {
 		return fmt.Errorf("writing note cache entry: %w", err)
 	}
 	return nil
 }
 
-// Lookup reads the cache entry for (repoRoot, key) and reports whether one exists,
+// Lookup reads the cache entry for (part, key) and reports whether one exists,
 // however old — the reuse side of the cache (task 4-8). An absent entry yields
 // (Entry{}, false, nil) so the real run regenerates. A genuine read/decode error (a
 // corrupt entry, a permissions failure) propagates so the caller can decide — it is
 // NOT swallowed as a miss.
-func (s *Store) Lookup(repoRoot, key string) (Entry, bool, error) {
-	data, err := os.ReadFile(s.EntryPath(repoRoot, key))
+func (s *Store) Lookup(part gitrepo.Part, key string) (Entry, bool, error) {
+	data, err := os.ReadFile(s.EntryPath(part, key))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return Entry{}, false, nil // a clean miss: regenerate.
@@ -136,28 +139,28 @@ func (s *Store) Lookup(repoRoot, key string) (Entry, bool, error) {
 	return entry, true, nil
 }
 
-// EntryPath returns the absolute path of the cache entry file for (repoRoot, key).
+// EntryPath returns the absolute path of the cache entry file for (part, key).
 // It is exported so the reuse side (task 4-8) and tests can locate an entry by its
 // computed key.
-func (s *Store) EntryPath(repoRoot, key string) string {
-	return filepath.Join(s.cacheDir(repoRoot), key+entryFileExt)
+func (s *Store) EntryPath(part gitrepo.Part, key string) string {
+	return filepath.Join(s.cacheDir(part), key+entryFileExt)
 }
 
-// cacheDir resolves the per-project cache directory: {base}/<fsutil.RepoScope>, the
-// repo path munged to a readable, filesystem-safe name so distinct repos never share a
-// dir.
-func (s *Store) cacheDir(repoRoot string) string {
-	return filepath.Join(s.base, fsutil.RepoScope(repoRoot))
+// cacheDir resolves the part's cache directory: {base}/<gitrepo.Part.Scope>, a
+// readable, filesystem-safe name no other repo or part shares.
+func (s *Store) cacheDir(part gitrepo.Part) string {
+	return filepath.Join(s.base, part.Scope())
 }
 
-// Prune deletes every cache entry for repoRoot EXCEPT keepKey's, bounding the
-// per-project cache to the current diff's note so stale entries (older diffs and
-// versions) never accumulate. It is best-effort HOUSEKEEPING: a directory it cannot
-// read is a no-op, and a file it cannot delete is left in place (a leftover entry is
-// harmless — reuse is only an optimization). It removes ONLY this package's own
-// ".json" entries, so the preview record, which isn't one, is never pruned.
-func (s *Store) Prune(repoRoot, keepKey string) {
-	dir := s.cacheDir(repoRoot)
+// Prune deletes every cache entry for part EXCEPT keepKey's, bounding the part's
+// cache to the current diff's note so stale entries (older diffs and versions) never
+// accumulate, and never touching another part's. It is best-effort HOUSEKEEPING: a
+// directory it cannot read is a no-op, and a file it cannot delete is left in place (a
+// leftover entry is harmless — reuse is only an optimization). It removes ONLY this
+// package's own ".json" entries, so the preview record, which isn't one, is never
+// pruned.
+func (s *Store) Prune(part gitrepo.Part, keepKey string) {
+	dir := s.cacheDir(part)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return

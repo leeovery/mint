@@ -10,6 +10,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -210,7 +211,7 @@ func TestRelease_ALaterFailureForTheSameTag_OverwritesTheSavedFile(t *testing.T)
 	t.Parallel()
 
 	run := newChunkNotesRun(t, "abort", twoPartTransport(failsSecondPart))
-	path, err := notescache.NewChunkNotes(run.chunkNotesBase()).Save(run.root, nextTag, "- an earlier run's notes\n- for parts long gone\n")
+	path, err := notescache.NewChunkNotes(run.chunkNotesBase()).Save(gitrepo.Part{Root: run.root}, nextTag, "- an earlier run's notes\n- for parts long gone\n")
 	if err != nil {
 		t.Fatalf("pre-saving chunk notes: %v", err)
 	}
@@ -227,7 +228,7 @@ func TestRelease_ALaterDryRunWritingTheNoteCache_LeavesTheSavedFileInPlace(t *te
 
 	root, userCache := t.TempDir(), t.TempDir()
 	const saved = "- the failed run's part notes\n"
-	path, err := notescache.NewChunkNotes(filepath.Join(userCache, "mint", "chunk-notes")).Save(root, nextTag, saved)
+	path, err := notescache.NewChunkNotes(filepath.Join(userCache, "mint", "chunk-notes")).Save(gitrepo.Part{Root: root}, nextTag, saved)
 	if err != nil {
 		t.Fatalf("pre-saving chunk notes: %v", err)
 	}
