@@ -25,8 +25,12 @@ func assertCommandsCarry(t *testing.T, commands []string, arg string) {
 	if len(commands) == 0 {
 		t.Fatal("no next move named a mint command")
 	}
+	want := 0
+	if arg != "" {
+		want = 1
+	}
 	for _, command := range commands {
-		if carries := strings.Contains(command, " --releasable "); carries != (arg != "") || !strings.Contains(command, arg) {
+		if strings.Count(command, " --releasable ") != want || !strings.Contains(command, arg) {
 			t.Errorf("next move command = %q, want it to carry %q and no other --releasable", command, arg)
 		}
 	}

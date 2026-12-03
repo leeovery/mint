@@ -1244,7 +1244,13 @@ func TestGuide_ExistingConfigUpgradesAnOldShimInAReleasable(t *testing.T) {
 	if !strings.Contains(initgen.ReleaseShim(), exec) {
 		t.Fatal("the release shim's exec line has changed: reword the guide's old-shim upgrade")
 	}
-	section := setupguide.Guide()
+	body := setupguide.Guide()
+	start := strings.Index(body, setupguide.MarkerExistingConfig)
+	end := strings.Index(body, setupguide.MarkerAgentFile)
+	if start < 0 || end < start {
+		t.Fatalf("existing-config section not found before the agent-file section (at %d, %d)", start, end)
+	}
+	section := body[start:end]
 	for _, want := range []string{
 		"A shim an older mint init wrote passes no --releasable",
 		"(never --force, which\n  also overwrites that .mint.toml)",

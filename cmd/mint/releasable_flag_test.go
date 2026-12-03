@@ -225,6 +225,45 @@ func TestRegenerate_ReleasableFlag_ResolvesTheReleasableItNames(t *testing.T) {
 	}
 }
 
+// regenerate --all hands the --releasable it was given to the batch, so a version it
+// skips names its way to try again with the same --releasable. NOT t.Parallel(): it
+// swaps the process-global os.Stdout/os.Stderr.
+func TestRegenerateAll_ReleasableFlag_ReachesTheBatchsMoves(t *testing.T) {
+	root := releasableRepo(t, map[string]string{"apps/v1": ""})
+	start := filepath.Join(root, "apps", "v1")
+	f := runner.NewFakeRunner()
+	f.SeedCall("git", []string{"-C", start, "rev-parse", "--show-toplevel", "--show-prefix"}, gitOut(root+"\napps/v1/\n"))
+	f.SeedCall("git", []string{"rev-parse", "--show-toplevel"}, gitOut(root+"\n"))
+	f.SeedCall("git", releasablesRead(root), gitOut("apps/v1/.mint.toml\x00"))
+	f.SeedCall("git", []string{"for-each-ref", "--format=%(contents:body)", "refs/tags/apps/v1/v1.4.0"}, gitOut(""))
+	f.SeedSequence("git",
+		gitOut("origin/main\n"),    // symbolic-ref --short refs/remotes/origin/HEAD
+		gitOut("apps/v1/v1.4.0\n"), // tag --list
+		runner.ScriptedCall{Result: runner.Result{ExitCode: 1}, Err: errors.New("no origin remote")}, // remote get-url origin
+	)
+	rec := &presentertest.RecordingPresenter{}
+	_, _ = captureStdStreams(t)
+
+	regenerate(t.Context(), rec, f, parseRegenArgs(t, "--all", "--source", "tag", "--target", "release", "-y", "--releasable", start), notescache.NewChunkNotes(t.TempDir()))
+
+	var commands []string
+	for _, ev := range rec.Events {
+		if ev.Kind == presentertest.KindNextMoves {
+			for _, move := range ev.NextMoves.Moves {
+				commands = append(commands, move.Command)
+			}
+		}
+	}
+	if len(commands) == 0 {
+		t.Fatalf("kinds = %v, want the skipped version's next move", rec.Kinds())
+	}
+	for _, command := range commands {
+		if !strings.HasSuffix(command, " --releasable "+start) {
+			t.Errorf("next move command = %q, want it to end with --releasable %s", command, start)
+		}
+	}
+}
+
 // A regenerate of a releasable, of one version or of --all, names its project after the
 // repo and the releasable's folder, and its header the releasable's folder.
 func TestRegenerate_InAReleasable_NamesTheReleasable(t *testing.T) {
