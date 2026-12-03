@@ -508,6 +508,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	if err != nil {
 		return surface(p, "preflight", err)
 	}
+	part := gitrepo.Part{Root: root}
 	// A dry run clears the last preview as soon as it has the root, all the clear
 	// needs, so where the clear succeeds one that fails at any later step leaves none.
 	keeper := startPreview(deps, root, opts.DryRun, supplied != nil)
@@ -576,7 +577,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// that no longer matches fails preflight with nothing to unwind.
 	keeper.warnUnkept(p)
 	state := selectState(current, cfg, opts, supplied)
-	preview, err := bindPreview(ctx, deps, root, cfg, state, versionKey, opts)
+	preview, err := bindPreview(ctx, deps, part, cfg, state, versionKey, opts)
 	if err != nil {
 		return err
 	}
@@ -766,8 +767,8 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// while the notes run (the cached notes') is a wait it leaves out.
 	stage := startNotesStage(p, deps.clock())
 	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, tag)
-	answers := &answersCommit{root: root, tag: tag, keepOut: keepOut}
-	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), root, cfg, state, chunkNotes, versionKey, opts, preview, keeper, stage, answers)
+	answers := &answersCommit{part: part, tag: tag, keepOut: keepOut}
+	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), part, cfg, state, chunkNotes, versionKey, opts, preview, keeper, stage, answers)
 	// The check's time stands whether or not the notes then fail.
 	deps.times.took(stageCheck, stage.checkTime, stage.checkFinished)
 	if answers.landed {
@@ -797,7 +798,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 			}
 			return Unwind(ctx, deps, start, made, err)
 		}
-		body, kind, err = releaseNotesFloor(ctx, deps, current.String(cfg.Release.TagPrefix), chunkNotes.saved)
+		body, kind, err = releaseNotesFloor(ctx, deps, part, current.String(cfg.Release.TagPrefix), chunkNotes.saved)
 		if err != nil {
 			return Unwind(ctx, deps, start, made, err)
 		}
@@ -1244,7 +1245,7 @@ func readNotesFile(path string, set bool) (*string, error) {
 //
 // A dry run records what the selector resolved as the preview through keeper, nil on
 // a real run, whatever wrote it but a supplied body.
-func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, chunkNotes *chunkNotesKeeper, versionKey string, opts ReleaseOptions, preview *notescache.Preview, keeper *previewKeeper, stage *notesStage, answers *answersCommit) (string, notes.Kind, *notes.Generator, error) {
+func resolveBody(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, state notes.SelectState, chunkNotes *chunkNotesKeeper, versionKey string, opts ReleaseOptions, preview *notescache.Preview, keeper *previewKeeper, stage *notesStage, answers *answersCommit) (string, notes.Kind, *notes.Generator, error) {
 	switch {
 	case opts.NotesBody != "":
 		return opts.NotesBody, opts.NotesKind, nil, nil
@@ -1254,16 +1255,16 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 
 	// One Assembler (the single git seam) is shared by the Generator and the Selector
 	// so the degenerate-check diff and the AI path range over the same git, exactly as
-	// NewSelector documents. On the forward path the version_file rule is inert (notes
+	// NewSelectorForPart documents. On the forward path the version_file rule is inert (notes
 	// generate at Stage 4 precedes the version write at Stage 5, so the file is unchanged
 	// at notes time).
-	assembler := notes.NewAssembler(deps.Runner, root, notesExcludeConfig(cfg))
+	assembler := notes.NewAssemblerForPart(deps.Runner, part, notesExcludeConfig(cfg))
 	transport := aiTransport(deps, cfg)
-	generator := notes.NewGenerator(assembler, transport, root)
+	generator := notes.NewGeneratorForPart(assembler, transport, part)
 	selecting := chunkNotes.sinks(stage).wire(generator)
-	selector := notes.NewSelector(selecting, assembler, deps.Runner, root).
+	selector := notes.NewSelectorForPart(selecting, assembler, deps.Runner, part).
 		WithFallbackNotice(stage.fellBack).
-		WithExclusionCheck(exclusionCheck(deps, cfg, state.LastTag, opts, transport, stage, answers))
+		WithExclusionCheck(exclusionCheck(deps, part, cfg, state.LastTag, opts, transport, stage, answers))
 
 	// SelectBodyWithReuse runs the precedence and surfaces the inputs the body came
 	// from: for the normal-AI path, the diff the exclusions and the check's Exclude
@@ -1278,7 +1279,7 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 		reused = true
 		chunkNotes.merged = entry.Merge
 	}
-	body, kind, cacheInputs, err := selector.SelectBodyWithReuse(ctx, state, cfg, cacheReuse(deps, root, versionKey, opts.DryRun, reuse))
+	body, kind, cacheInputs, err := selector.SelectBodyWithReuse(ctx, state, cfg, cacheReuse(deps, part.Root, versionKey, opts.DryRun, reuse))
 	if err != nil {
 		return "", kind, nil, err
 	}
@@ -1291,13 +1292,13 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 	if cacheInputs.Cacheable && deps.NoteCache != nil {
 		key := notescache.Key(cacheInputs.Diff, versionKey, cacheInputs.Instructions)
 		if !reused {
-			if werr := deps.NoteCache.Write(root, key, body, chunkNotes.merged); werr != nil {
+			if werr := deps.NoteCache.Write(part.Root, key, body, chunkNotes.merged); werr != nil {
 				warnNoteCacheFailed(deps.Presenter, werr)
 			}
 		}
 		// Housekeeping: keep only the current diff's note, pruning entries left by earlier
 		// runs (older diffs/versions) so the per-project cache never accumulates.
-		deps.NoteCache.Prune(root, key)
+		deps.NoteCache.Prune(part.Root, key)
 	}
 	if kind != notes.KindSupplied {
 		keeper.record(deps.Presenter, notescache.Preview{Body: body, Kind: kind, Version: versionKey}, cacheInputs)
@@ -1305,13 +1306,13 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 	return body, kind, generator, nil
 }
 
-// exclusionCheck is the release's exclusion check, pausing on its suggestions on an
-// attended real run and recording the answers through answers, with the [release]
-// entries that match no file since lastTag dropped, handing them to stage to print on
-// an unattended one, and on an attended dry run showing each where its pause would
-// be, unanswered.
-func exclusionCheck(deps ReleaseDeps, cfg config.Config, lastTag string, opts ReleaseOptions, transport notes.Transport, stage *notesStage, answers *answersCommit) *notes.ExclusionCheck {
-	check := notes.NewExclusionCheck(transport, cfg.Release.DiffKeep, stage)
+// exclusionCheck is the release's exclusion check over part, pausing on its suggestions
+// on an attended real run and recording the answers through answers, with the
+// [release] entries that match no file since lastTag dropped, handing them to stage to
+// print on an unattended one, and on an attended dry run showing each where its pause
+// would be, unanswered.
+func exclusionCheck(deps ReleaseDeps, part gitrepo.Part, cfg config.Config, lastTag string, opts ReleaseOptions, transport notes.Transport, stage *notesStage, answers *answersCommit) *notes.ExclusionCheck {
+	check := notes.NewExclusionCheck(transport, cfg.Release.DiffKeep, stage).ForPart(part)
 	switch {
 	case deps.asksAtTerminal(opts):
 		return check.WithPauses(exclusionPauses{p: deps.Presenter}).WithRecord(answers.record(deps, cfg.Release, lastTag))
@@ -1323,14 +1324,15 @@ func exclusionCheck(deps ReleaseDeps, cfg config.Config, lastTag string, opts Re
 	}
 }
 
-// answersCommit records the exclusion check's answers in root's .mint.toml, drops the
+// answersCommit records the exclusion check's answers in part's .mint.toml, drops the
 // [release] entries that match no file (dropped), and commits that file alone for
 // tag's release, unless git ignores it; wrote reports
 // that the write began, landed whether the commit was made, leftInPlace that git ignores the file so the write
 // stays whatever the run does, position is how many of mint's commits it brought the
 // run to, and edit is the write until a commit holds it or git is found to ignore it.
 type answersCommit struct {
-	root, tag   string
+	part        gitrepo.Part
+	tag         string
 	keepOut     git.Exclusion
 	globs       config.ReleaseGlobs
 	dropped     config.ReleaseGlobs
@@ -1344,13 +1346,18 @@ type answersCommit struct {
 // releaseTable is the .mint.toml table the answers are written to.
 const releaseTable = "[release]"
 
+// file is the .mint.toml the answers go to, as a path from the repo root.
+func (a *answersCommit) file() string {
+	return a.part.RepoPath(config.FileName)
+}
+
 // record is the exclusion check's recorder: once the check is over, it finds the
 // entries of release's diff_exclude and diff_keep lists that match no file
 // (unmatchedEntries), and where the run answered a pause or found any, writes the
 // answers and drops those entries in one edit, commits it, and narrates it.
 func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag string) func(context.Context, notes.Answers) error {
 	return func(ctx context.Context, answers notes.Answers) error {
-		dropped, output, err := unmatchedEntries(ctx, deps.Runner, a.root, lastTag, release)
+		dropped, output, err := unmatchedEntries(ctx, deps.Runner, a.part, lastTag, release)
 		if err != nil {
 			return &answersRecordingError{step: "finding the " + releaseTable + " entries that match no file", err: err, output: output}
 		}
@@ -1359,10 +1366,10 @@ func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag
 			return nil
 		}
 		const writing = "recording the exclusion answers"
-		if err := refuseUserChanges(ctx, deps.Mutator, a.root, config.FileName); err != nil {
+		if err := refuseUserChanges(ctx, deps.Mutator, a.part.Root, a.file()); err != nil {
 			return &answersRecordingError{step: writing, err: err, output: gitOutput(err)}
 		}
-		edit, err := beforeEdit(a.root, config.FileName)
+		edit, err := beforeEdit(a.part.Root, a.file())
 		if err != nil {
 			return &answersRecordingError{step: writing, err: err, output: err.Error()}
 		}
@@ -1374,7 +1381,7 @@ func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag
 		}
 		a.edit = edit
 		const committing = "committing the exclusion answers"
-		ignored, err := record.IsIgnored(ctx, deps.Mutator, a.root, config.FileName)
+		ignored, err := record.IsIgnored(ctx, deps.Mutator, a.part.Root, a.file())
 		if err != nil {
 			return &answersRecordingError{step: committing, err: err, output: gitOutput(err)}
 		}
@@ -1388,18 +1395,20 @@ func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag
 		}
 		a.leftInPlace = ignored
 		a.edit = nil
-		narrateAnswers(deps.Presenter, answered, dropped, ignored)
+		narrateAnswers(deps.Presenter, a.file(), answered, dropped, ignored)
 		return nil
 	}
 }
 
 // unmatchedEntries is those of release's diff_exclude and diff_keep entries that match
-// no file in HEAD's tree or in lastTag's: every path the release's diff holds is in
-// one or the other, so an entry matching neither excludes or keeps nothing in this
-// release, and no file a later one starts from. An entry kept for files that may come
-// back goes too, and the check asks about them again if they do. Where both lists are
-// empty it reads no tree. On a failed read it returns git's output with the error.
-func unmatchedEntries(ctx context.Context, r runner.CommandRunner, root, lastTag string, release config.Release) (config.ReleaseGlobs, string, error) {
+// no file of part's in HEAD's tree or in lastTag's: every path the release's diff holds
+// is in one or the other, so an entry matching neither excludes or keeps nothing in
+// this release, and no file a later one starts from. An entry kept for files that may
+// come back goes too, and the check asks about them again if they do. The entries are
+// relative to part's folder, so the files are matched relative to it, and a file
+// outside the part matches none. Where both lists are empty it reads no tree. On a
+// failed read it returns git's output with the error.
+func unmatchedEntries(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, lastTag string, release config.Release) (config.ReleaseGlobs, string, error) {
 	if len(release.DiffExclude) == 0 && len(release.DiffKeep) == 0 {
 		return config.ReleaseGlobs{}, "", nil
 	}
@@ -1409,12 +1418,12 @@ func unmatchedEntries(ctx context.Context, r runner.CommandRunner, root, lastTag
 		if rev == "" {
 			continue
 		}
-		res, err := r.RunInDir(ctx, root, nil, "git", "ls-tree", "-r", "-z", "--name-only", "--full-tree", rev)
+		res, err := r.RunInDir(ctx, part.Root, nil, "git", "ls-tree", "-r", "-z", "--name-only", "--full-tree", rev)
 		if err != nil {
 			return config.ReleaseGlobs{}, failedGitOutput(res.Stderr, err), fmt.Errorf("listing the files in %s: %w", rev, err)
 		}
-		for path := range strings.SplitSeq(res.Stdout, "\x00") {
-			if path != "" && !seen[path] {
+		for file := range strings.SplitSeq(res.Stdout, "\x00") {
+			if path, inside := part.PartPath(file); inside && path != "" && !seen[path] {
 				seen[path] = true
 				paths = append(paths, path)
 			}
@@ -1426,14 +1435,14 @@ func unmatchedEntries(ctx context.Context, r runner.CommandRunner, root, lastTag
 	}, "", nil
 }
 
-// narrateAnswers says where the answers went, answered telling whether the run
+// narrateAnswers says where the answers went, file, answered telling whether the run
 // answered any pause, and which [release] entries dropped took out, each named once.
-func narrateAnswers(p presenter.Presenter, answered bool, dropped config.ReleaseGlobs, ignored bool) {
+func narrateAnswers(p presenter.Presenter, file string, answered bool, dropped config.ReleaseGlobs, ignored bool) {
 	p.SuspendSpinner()
 	p.ExclusionAnswersRecorded(presenter.ExclusionAnswers{
 		Stage:    "notes",
 		Key:      stageCheck,
-		File:     config.FileName,
+		File:     file,
 		Table:    releaseTable,
 		Ignored:  ignored,
 		Answered: answered,
@@ -1454,11 +1463,11 @@ func eachOnce(entries []string) []string {
 }
 
 func (a *answersCommit) write() error {
-	return config.EditReleaseGlobs(a.root, a.globs, a.dropped)
+	return config.EditReleaseGlobs(a.part.Abs(), a.globs, a.dropped)
 }
 
 func (a *answersCommit) commit(ctx context.Context, m *git.Mutator) error {
-	return record.CommitFile(ctx, m, a.root, config.FileName, record.AnswersSubject(a.tag), a.keepOut)
+	return record.CommitFile(ctx, m, a.part.Root, a.file(), record.AnswersSubject(a.tag), a.keepOut)
 }
 
 // committed is the answers commit's err as the run takes it: nil where the commit
@@ -1466,7 +1475,7 @@ func (a *answersCommit) commit(ctx context.Context, m *git.Mutator) error {
 func (a *answersCommit) committed(p presenter.Presenter, err error) error {
 	p.SuspendSpinner()
 	defer p.ResumeSpinner()
-	return warnIndexBehind(p, a.root, "notes", err)
+	return warnIndexBehind(p, a.part.Root, "notes", err)
 }
 
 // recommit records the answers again on whatever HEAD is now, warning through p where
@@ -1477,13 +1486,13 @@ func (a *answersCommit) recommit(ctx context.Context, m *git.Mutator, p presente
 	if err := a.write(); err != nil {
 		return restore, err.Error(), err
 	}
-	if err := warnIndexBehind(p, a.root, stageUnwind, a.commit(ctx, m)); err != nil {
-		root := cmdline.Quote(a.root)
+	if err := warnIndexBehind(p, a.part.Root, stageUnwind, a.commit(ctx, m)); err != nil {
+		root, file := cmdline.Quote(a.part.Root), cmdline.Quote(a.file())
 		return []manualStep{{
-			does: "commit the exclusion answers mint wrote to " + config.FileName,
+			does: "commit the exclusion answers mint wrote to " + a.file(),
 			commands: []string{
-				"git -C " + root + " add " + config.FileName,
-				"git -C " + root + " commit -m " + cmdline.Quote(record.AnswersSubject(a.tag)) + " -- " + config.FileName,
+				"git -C " + root + " add " + file,
+				"git -C " + root + " commit -m " + cmdline.Quote(record.AnswersSubject(a.tag)) + " -- " + file,
 			},
 		}}, gitOutput(err), err
 	}

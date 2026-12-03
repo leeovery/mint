@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/record"
 	"mint/internal/runner"
 )
@@ -64,24 +65,30 @@ type SelectState struct {
 // Selector is the SINGLE notes-path precedence decision point. It holds the
 // composed providers — the normal-path Generator, the Assembler (for the
 // degenerate-check diff), the runner (for the no-AI and fallback bodies), and the
-// repo root — and COMPOSES them; it reimplements none of them. The interactive
+// part — and COMPOSES them; it reimplements none of them. The interactive
 // review gate and the orchestrator invoke SelectBody as the one place that decides
 // which body a release gets.
 type Selector struct {
 	generator      *Generator
 	assembler      *Assembler
 	runner         runner.CommandRunner
-	root           string
+	part           gitrepo.Part
 	fallbackNotice func(failure error)
 	check          *ExclusionCheck
 }
 
-// NewSelector builds a Selector over the composed providers. The same Assembler
-// the Generator wraps is passed in directly so the degenerate-check diff and the
-// AI path share one git seam; the runner is the same seam, used for the no-AI and
-// fallback commit-subject bodies.
+// NewSelector is NewSelectorForPart for a repo released whole, its root at root.
 func NewSelector(generator *Generator, assembler *Assembler, r runner.CommandRunner, root string) *Selector {
-	return &Selector{generator: generator, assembler: assembler, runner: r, root: root}
+	return NewSelectorForPart(generator, assembler, r, gitrepo.Part{Root: root})
+}
+
+// NewSelectorForPart builds a Selector over the composed providers for part. The same
+// Assembler the Generator wraps is passed in directly so the degenerate-check diff and
+// the AI path share one git seam; the runner is the same seam, used for the no-AI and
+// fallback commit-subject bodies, which list the commits that touch part. Its prompt
+// and context files are read from part's folder.
+func NewSelectorForPart(generator *Generator, assembler *Assembler, r runner.CommandRunner, part gitrepo.Part) *Selector {
+	return &Selector{generator: generator, assembler: assembler, runner: r, part: part}
 }
 
 // WithFallbackNotice returns a copy of s that hands notice the failure each
@@ -142,7 +149,7 @@ type ReuseFunc func(diff, instructions string) (body string, reused bool, err er
 //     --no-ai, no on_notes_failure.
 //  2. DEGENERATE (prior tag, empty/whitespace post-exclusion diff) → StubBody,
 //     KindDegenerate, no AI. Wins over --no-ai.
-//  3. --no-ai → NoAIBody, KindNoAI, no AI, never aborts.
+//  3. --no-ai → NoAIBodyForPart, KindNoAI, no AI, never aborts.
 //  4. NORMAL AI PATH → the exclusion check when one is wired, then the reuse hook,
 //     then the Generator over the already-assembled diff. Exclude answers at the
 //     check re-assemble the diff without their globs; one they leave empty gives
@@ -194,14 +201,14 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 	}
 
 	if state.NoAI {
-		body, err := NoAIBody(ctx, s.runner, state.LastTag)
+		body, err := NoAIBodyForPart(ctx, s.runner, s.part, state.LastTag)
 		if err != nil {
 			return "", KindNoAI, CacheInputs{}, err
 		}
 		return body, KindNoAI, CacheInputs{Diff: diff}, nil
 	}
 
-	instructions, err := ResolveInstructions(s.root, cfg.Release)
+	instructions, err := ResolveInstructionsForPart(s.part, cfg.Release)
 	if err != nil {
 		return "", KindNormalAI, CacheInputs{}, fmt.Errorf("resolving notes instructions for cache key: %w", err)
 	}
@@ -261,7 +268,7 @@ func (s *Selector) checkExclusions(ctx context.Context, lastTag, diff string, ma
 // was taken, then aborted — no body), while a fallback body returns as
 // KindFallback (the AI failed but on_notes_failure=fallback produced a body).
 func (s *Selector) resolveNormalPathFailure(ctx context.Context, failure error, lastTag string, rel config.Release) (string, Kind, error) {
-	body, err := ResolveFailure(ctx, s.runner, failure, lastTag, rel)
+	body, err := resolveFailure(ctx, s.runner, s.part, failure, lastTag, rel)
 	if err != nil {
 		return "", KindNormalAI, err
 	}

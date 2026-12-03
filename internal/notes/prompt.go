@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 )
 
 // DefaultPrompt is the instructions mint ships when no [release].prompt override is
@@ -300,7 +301,7 @@ const OutputReminder = "Now output ONLY the release notes themselves, in the for
 //
 // instructions is the resolved prompt (the default prompt, the default plus an
 // injected [release].context, or a full [release].prompt override — see
-// ResolveInstructions). changeMap is the coverage preamble from BuildChangeMap —
+// ResolveInstructionsForPart). changeMap is the coverage preamble from BuildChangeMap —
 // where the release's changes landed, never a measure of importance. diff is the
 // post-exclusion diff from AssembleDiff. The function is PURE: it only orders and
 // joins, performing no IO and no transport — it produces the AI INPUT, never
@@ -318,9 +319,15 @@ func ComposePrompt(instructions, changeMap, diff string) string {
 // of the diff.
 const contextHeader = "Additional project context (apply the rules above with this in mind):"
 
-// ResolveInstructions produces the "instructions" half of the AI input from
-// config's two prompt-control knobs, reading files relative to root. This is the
-// IO side of prompt assembly (it may read files); ComposePrompt is the pure side.
+// ResolveInstructions is ResolveInstructionsForPart for a repo released whole, its root
+// at root.
+func ResolveInstructions(root string, rel config.Release) (string, error) {
+	return ResolveInstructionsForPart(gitrepo.Part{Root: root}, rel)
+}
+
+// ResolveInstructionsForPart produces the "instructions" half of the AI input from
+// config's two prompt-control knobs, reading files relative to part's folder. This is
+// the IO side of prompt assembly (it may read files); ComposePrompt is the pure side.
 //
 // Resolution, in precedence order:
 //
@@ -331,29 +338,30 @@ const contextHeader = "Additional project context (apply the rules above with th
 //     configured prompt is an explicit operator choice.
 //   - else → the DEFAULT prompt, with rel.Context (if set) INJECTED (appended, not
 //     replacing). Context is "string OR file": if its value names an existing file
-//     (resolved relative to root) the file's CONTENTS are injected; otherwise the
-//     value is treated as a literal string.
+//     (resolved relative to part's folder, and in a part only where it stays inside
+//     the folder) the file's CONTENTS are injected; otherwise the value is treated as
+//     a literal string.
 //   - neither set → the default prompt verbatim.
-func ResolveInstructions(root string, rel config.Release) (string, error) {
+func ResolveInstructionsForPart(part gitrepo.Part, rel config.Release) (string, error) {
 	if rel.Prompt != "" {
-		return readPromptOverride(root, rel.Prompt)
+		return readPromptOverride(part.Abs(), rel.Prompt)
 	}
 	if rel.Context == "" {
 		return DefaultPrompt, nil
 	}
 
-	context, err := resolveContext(root, rel.Context)
+	context, err := resolveContext(part, rel.Context)
 	if err != nil {
 		return "", err
 	}
 	return injectContext(DefaultPrompt, context), nil
 }
 
-// readPromptOverride reads the full-override prompt file at path (relative to root)
+// readPromptOverride reads the full-override prompt file at path (relative to dir)
 // and returns its contents verbatim as the instructions. A read failure (missing
 // file or otherwise) is surfaced — a configured prompt must exist.
-func readPromptOverride(root, path string) (string, error) {
-	data, err := os.ReadFile(filepath.Join(root, path))
+func readPromptOverride(dir, path string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(dir, path))
 	if err != nil {
 		return "", fmt.Errorf("reading release prompt override %q: %w", path, err)
 	}
@@ -361,12 +369,17 @@ func readPromptOverride(root, path string) (string, error) {
 }
 
 // resolveContext implements the string-or-file detection for [release].context: if
-// value names a file that exists under root, its contents are returned; otherwise
-// value is returned as the literal context string. A stat error other than
-// not-exist (e.g. a permission problem) is surfaced rather than silently treated as
-// a literal string, so a genuine IO fault is not masked.
-func resolveContext(root, value string) (string, error) {
-	path := filepath.Join(root, value)
+// value names a file that exists under part's folder, its contents are returned;
+// otherwise value is returned as the literal context string. In a part, a value whose
+// path climbs out of the folder is a literal string too: a part reads no file it does
+// not own. A stat error other than not-exist (e.g. a permission problem) is surfaced
+// rather than silently treated as a literal string, so a genuine IO fault is not
+// masked.
+func resolveContext(part gitrepo.Part, value string) (string, error) {
+	path := filepath.Join(part.Abs(), value)
+	if !part.IsRoot() && !within(part.Abs(), path) {
+		return value, nil
+	}
 	info, err := os.Stat(path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -382,6 +395,12 @@ func resolveContext(root, value string) (string, error) {
 		return "", fmt.Errorf("reading release context file %q: %w", value, err)
 	}
 	return string(data), nil
+}
+
+// within reports whether path, joined lexically, lies in dir or beneath it.
+func within(dir, path string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && filepath.IsLocal(rel)
 }
 
 // injectContext appends the resolved context to the default prompt under a labelled

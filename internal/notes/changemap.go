@@ -46,24 +46,48 @@ func (a *Assembler) BuildChangeMap(ctx context.Context, lastTag string, maxPromp
 // and an excluded path NEVER appears — the regenerate map matches the forward map's
 // ordering and exclusion exactly. BuildChangeMap is the forward wrapper that builds
 // `{lastTag}..HEAD` and delegates here.
+//
+// A part's map reads what its diff reads (selection), and groups by paths relative to
+// its folder, so its areas and new packages are the part's own; a rename's side outside
+// the part keeps its full path.
 func (a *Assembler) BuildChangeMapForRange(ctx context.Context, diffRange string, maxPromptBytes int) (string, error) {
-	excludes := a.excludePathspecs()
-	nameStatusArgs := append([]string{"diff", "--name-status", diffRange, "--", "."}, excludes...)
-	nameStatusRes, err := a.runner.RunInDir(ctx, a.root, nil, "git", nameStatusArgs...)
+	read, err := a.selection().read(ctx, a.runner, diffRange)
+	if err != nil {
+		return "", fmt.Errorf("building change map for %s: %w", diffRange, err)
+	}
+	nameStatusRes, err := a.runner.RunInDir(ctx, a.part.Root, nil, "git", append([]string{"diff", "--name-status"}, read...)...)
 	if err != nil {
 		return "", fmt.Errorf("building change map name-status for %s: %w", diffRange, err)
 	}
 
-	numstatArgs := append([]string{"diff", "--numstat", diffRange, "--", "."}, excludes...)
-	numstatRes, err := a.runner.RunInDir(ctx, a.root, nil, "git", numstatArgs...)
+	numstatRes, err := a.runner.RunInDir(ctx, a.part.Root, nil, "git", append([]string{"diff", "--numstat"}, read...)...)
 	if err != nil {
 		return "", fmt.Errorf("building change map numstat for %s: %w", diffRange, err)
 	}
 
-	changes := parseNameStatus(nameStatusRes.Stdout)
-	churn := parseNumstat(numstatRes.Stdout)
+	changes := a.partChanges(parseNameStatus(nameStatusRes.Stdout))
+	churn := a.partChurn(parseNumstat(numstatRes.Stdout))
 
 	return renderChangeMap(changes, churn, maxPromptBytes), nil
+}
+
+// partChanges is changes with each path relative to a's part folder where it lies inside
+// it; for a repo released whole they are as they were.
+func (a *Assembler) partChanges(changes []pathChange) []pathChange {
+	for i, c := range changes {
+		changes[i].Path = partRelative(a.part, c.Path)
+		changes[i].OldPath = partRelative(a.part, c.OldPath)
+	}
+	return changes
+}
+
+// partChurn is churn with each path relative to a's part folder where it lies inside
+// it; for a repo released whole it is as it was.
+func (a *Assembler) partChurn(churn []fileChurn) []fileChurn {
+	for i, fc := range churn {
+		churn[i].Path = partRelative(a.part, fc.Path)
+	}
+	return churn
 }
 
 // changeStatus is the structural status of one changed path from name-status.

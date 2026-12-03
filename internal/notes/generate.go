@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 )
 
 // Transport is the content-agnostic AI seam the generator depends on: a finished
@@ -52,9 +53,9 @@ func (noProgress) CallSucceeded(int)       {}
 // Generator is the NORMAL AI release-notes path: it orchestrates the assembly
 // pieces (diff, Change Map, prompt compose, size check) and hands the finished
 // prompt — or, over the cap, the chunk and merge prompts — to the transport. It
-// holds the git-aware Assembler, the AI Transport, and the repo root (for
-// ResolveInstructions, which reads context/prompt files); max_prompt_bytes and the
-// [release] knobs arrive per-call via config.Config.
+// holds the git-aware Assembler, the AI Transport, and the part (for
+// ResolveInstructionsForPart, which reads context/prompt files from its folder);
+// max_prompt_bytes and the [release] knobs arrive per-call via config.Config.
 //
 // This is the NORMAL PATH ONLY: it assumes a NON-DEGENERATE (non-empty) diff. The
 // notes-path precedence that selects this path over the first-release, --no-ai,
@@ -64,7 +65,7 @@ func (noProgress) CallSucceeded(int)       {}
 type Generator struct {
 	assembler *Assembler
 	transport Transport
-	root      string
+	part      gitrepo.Part
 	progress  Progress
 	// saveChunkNotes keeps a failed chunked run's finished chunk notes; nil keeps none.
 	saveChunkNotes SaveChunkNotes
@@ -75,12 +76,17 @@ type Generator struct {
 	callRecorded func()
 }
 
-// NewGenerator builds a Generator over the assembler (the git seam), the AI
-// transport, and the repo root. Dependencies are injected so production wires the
-// real Assembler + ai.Transport while tests pass a FakeRunner-backed Assembler
-// and a recording fake transport.
+// NewGenerator is NewGeneratorForPart for a repo released whole, its root at root.
 func NewGenerator(assembler *Assembler, transport Transport, root string) *Generator {
-	return &Generator{assembler: assembler, transport: transport, root: root, progress: noProgress{}}
+	return NewGeneratorForPart(assembler, transport, gitrepo.Part{Root: root})
+}
+
+// NewGeneratorForPart builds a Generator over the assembler (the git seam), the AI
+// transport, and the part whose folder its prompt and context files are read from.
+// Dependencies are injected so production wires the real Assembler + ai.Transport
+// while tests pass a FakeRunner-backed Assembler and a recording fake transport.
+func NewGeneratorForPart(assembler *Assembler, transport Transport, part gitrepo.Part) *Generator {
+	return &Generator{assembler: assembler, transport: transport, part: part, progress: noProgress{}}
 }
 
 // WithProgress returns a copy of g that reports its generations to progress; g
@@ -99,8 +105,9 @@ func (g *Generator) WithProgress(progress Progress) *Generator {
 //
 //  1. AssembleDiff — the post-exclusion diff.
 //  2. BuildChangeMap — the coverage preamble.
-//  3. ResolveInstructions + ComposePrompt — the single-pass AI input (instructions +
-//     Change Map + diff + closing reminder, nothing else; no commit messages).
+//  3. ResolveInstructionsForPart + ComposePrompt — the single-pass AI input
+//     (instructions + Change Map + diff + closing reminder, nothing else; no commit
+//     messages).
 //  4. The size check — a single-pass prompt within max_prompt_bytes goes to
 //     transport.Generate as one call; one over it skips that call and is written by
 //     chunk calls and one merge call instead (generateChunked). A single-pass or
@@ -193,7 +200,7 @@ func (g *Generator) GenerateFromDiff(ctx context.Context, lastTag, diff string, 
 // generateFromDiffWithContext is the shared body of GenerateFromDiff,
 // GenerateWithContext, and GenerateFromRange: it runs steps 2-4 of Generate's
 // documented order over the supplied diff (BuildChangeMapForRange ->
-// ResolveInstructions + appendOneTimeContext + ComposePrompt -> the size check ->
+// ResolveInstructionsForPart + appendOneTimeContext + ComposePrompt -> the size check ->
 // transport.Generate or generateChunked). diffRange is the git range the Change Map is
 // computed over — `{lastTag}..HEAD` on the forward path, `{PreviousTag}..{Tag}` on the
 // regenerate fresh path — so the map matches the diff exactly. The one-time context is
@@ -219,7 +226,7 @@ func (g *Generator) generateFromDiffWithContext(ctx context.Context, diffRange, 
 		return "", fmt.Errorf("building change map for notes: %w", err)
 	}
 
-	releaseInstructions, err := ResolveInstructions(g.root, cfg.Release)
+	releaseInstructions, err := ResolveInstructionsForPart(g.part, cfg.Release)
 	if err != nil {
 		return "", fmt.Errorf("resolving notes instructions: %w", err)
 	}

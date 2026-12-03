@@ -10,6 +10,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/bytesize"
+	"mint/internal/gitrepo"
 )
 
 // CheckNarration is told when the exclusion check's call starts and when it ends, with
@@ -74,6 +75,7 @@ type ExclusionCheck struct {
 	pauses    SuggestionPauses
 	report    func(Suggestion, Matches)
 	record    func(context.Context, Answers) error
+	part      gitrepo.Part
 }
 
 // Suggestion is a glob the check's answer suggests leaving out of the notes, with the
@@ -151,6 +153,16 @@ func (c *ExclusionCheck) WithRecord(record func(context.Context, Answers) error)
 	return &d
 }
 
+// ForPart returns a copy of c for a release of part: it lists, asks about and matches
+// each changed path by its side inside part, relative to part's folder, as part's keep
+// list and the globs its answers record are written; a path with no side inside the
+// part is not listed, as no glob of the part's can leave it out. c itself is unchanged.
+func (c *ExclusionCheck) ForPart(part gitrepo.Part) *ExclusionCheck {
+	d := *c
+	d.part = part
+	return &d
+}
+
 // Check makes the check's call over diff, the post-exclusion notes diff, unless the
 // keep list covers every path in it: then it makes no call and narrates only that. The call's
 // list condenses by folder past a tenth of maxPromptBytes, and a call that would still
@@ -162,7 +174,7 @@ func (c *ExclusionCheck) WithRecord(record func(context.Context, Answers) error)
 // cancel while it waits, is returned and ends the pauses. It returns the globs answered
 // Exclude, in the order answered; a report excludes nothing.
 func (c *ExclusionCheck) Check(ctx context.Context, diff string, maxPromptBytes int) ([]string, error) {
-	files := diffPaths(diff)
+	files := diffPaths(diff, c.part)
 	paths := slices.DeleteFunc(slices.Clone(files), func(p checkedPath) bool { return coveredBy(c.keep, p.path) })
 	if len(paths) == 0 {
 		c.narration.AllKept()
@@ -351,12 +363,36 @@ type checkedPath struct {
 	diffBytes int
 }
 
-func diffPaths(diff string) []checkedPath {
+// diffPaths is each file section of diff as the check lists it for part.
+func diffPaths(diff string, part gitrepo.Part) []checkedPath {
 	var paths []checkedPath
 	for _, file := range splitFileDiffs(diff) {
-		paths = append(paths, checkedPath{path: headerPath(file), change: fileChange(file), diffBytes: len(file)})
+		if path, change, listed := partSide(file, part); listed {
+			paths = append(paths, checkedPath{path: path, change: change, diffBytes: len(file)})
+		}
 	}
 	return paths
+}
+
+// partSide is fileDiff's path and change as the check lists them for part: for a repo
+// released whole, as git names them; in a part, by the file's side inside it, relative
+// to its folder, a rename into the part at its new path and one out of it at its old,
+// and false for a file with no side inside. A rename's side outside keeps its full path.
+func partSide(fileDiff string, part gitrepo.Part) (path, change string, listed bool) {
+	path = headerPath(fileDiff)
+	if part.IsRoot() {
+		return path, fileChange(fileDiff), true
+	}
+	from, renamed := renameSource(fileDiff)
+	switch {
+	case part.Contains(path) && renamed:
+		return partRelative(part, path), "renamed from " + partRelative(part, from), true
+	case part.Contains(path):
+		return partRelative(part, path), fileChange(fileDiff), true
+	case renamed && part.Contains(from):
+		return partRelative(part, from), "renamed to " + path, true
+	}
+	return "", "", false
 }
 
 // fileChange reads a file section's change from its extended header lines, which

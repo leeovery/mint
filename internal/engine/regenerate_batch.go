@@ -31,6 +31,7 @@ import (
 	"fmt"
 	"strings"
 
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/publish"
@@ -50,6 +51,10 @@ type BatchRegenerateRequest struct {
 	// Versions is the matching version set to backfill, ordered OLDEST → NEWEST. The
 	// loop processes it in slice order and never reorders.
 	Versions []version.Resolution
+	// Part is the part the versions were released from: a fresh source refuses the run
+	// up front where its folder didn't exist at any version's tag. The zero value is a
+	// repo released whole.
+	Part gitrepo.Part
 	// Project is the project name shown in each version's start-of-run header.
 	Project string
 	// TagPrefix is the configured tag prefix, used to derive each version's bare x.y.z
@@ -83,9 +88,10 @@ type BatchRegenerateRequest struct {
 	// ProduceRegenerator yields the PER-VERSION regenerator the fresh notes-review
 	// gate's `r` choice consults, handed run, whose Merged reads the merge inputs that
 	// version's chunked run kept (nil unless a chunked run wrote its body). Production
-	// returns nil for a reuse source (no review gate) and binds RegenerateFreshRegenerator
-	// over run and that version's fresh AI range for a fresh source. When nil (older
-	// tests that never reach `r`) no per-version regenerator is supplied.
+	// returns nil for a reuse source (no review gate) and binds
+	// RegenerateFreshRegeneratorForPart over run and that version's fresh AI range for a
+	// fresh source. When nil (older tests that never reach `r`) no per-version
+	// regenerator is supplied.
 	ProduceRegenerator func(source RegenerateSource, res version.Resolution, run RegenRun) Regenerator
 }
 
@@ -189,6 +195,14 @@ func regenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 	// skip.
 	if req.Source == RegenerateSourceRelease && publisher == nil {
 		return surface(deps.Presenter, "publish", errReleaseSourceNoPublisher)
+	}
+	// A fresh source can't read a version of a part whose folder didn't exist at its
+	// tag: every such version is named and the whole run refused before any is written,
+	// rather than one skipped at a time or given the empty-diff floor.
+	if req.Source == RegenerateSourceFresh {
+		if err := requirePartAt(ctx, deps.Runner, req.Part, req.Versions...); err != nil {
+			return surface(deps.Presenter, stageNotes, err)
+		}
 	}
 	// Preflight the RESOLVED batch target BEFORE any version is processed, any provider
 	// write, or any changelog commit/push. A bare `--all` resolves its target

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
@@ -35,12 +36,12 @@ var errNoPreviewStore = errors.New("mint has no cache directory, so no dry run c
 // run. A preview that doesn't match the release fails preflight naming why, with the
 // move to preview again, and returns an exit-1 *AbortError; so do a tree it can't read
 // and a run with no cache directory, without the move.
-func bindPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, versionKey string, opts ReleaseOptions) (*notescache.Preview, error) {
+func bindPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, state notes.SelectState, versionKey string, opts ReleaseOptions) (*notescache.Preview, error) {
 	if !opts.FromPreview {
 		return nil, nil
 	}
 	p := deps.Presenter
-	preview, err := matchPreview(ctx, deps, root, cfg, state, versionKey)
+	preview, err := matchPreview(ctx, deps, part, cfg, state, versionKey)
 	var refusal previewRefusal
 	switch {
 	case errors.As(err, &refusal):
@@ -53,16 +54,16 @@ func bindPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 	return &preview, nil
 }
 
-// matchPreview reads root's preview and checks it against the release of versionKey
-// over the tree as it stands: the version, whether this is still a first release, and
-// then what the preview's kind came from (checkInputs). A previewRefusal says why it
-// doesn't match; any other error is a read of the tree that failed, or no cache
-// directory to read the preview from.
-func matchPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, state notes.SelectState, versionKey string) (notescache.Preview, error) {
+// matchPreview reads the preview kept for part's repo root and checks it against the
+// release of versionKey over the tree as it stands: the version, whether this is still
+// a first release, and then what the preview's kind came from in part (checkInputs). A
+// previewRefusal says why it doesn't match; any other error is a read of the tree that
+// failed, or no cache directory to read the preview from.
+func matchPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, state notes.SelectState, versionKey string) (notescache.Preview, error) {
 	if deps.NoteCache == nil {
 		return notescache.Preview{}, errNoPreviewStore
 	}
-	preview, found, err := deps.NoteCache.ReadPreview(root)
+	preview, found, err := deps.NoteCache.ReadPreview(part.Root)
 	switch {
 	case err != nil:
 		return notescache.Preview{}, previewRefusal("the preview can't be read: " + err.Error())
@@ -74,7 +75,7 @@ func matchPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config
 	case (preview.Kind == notes.KindFirstRelease) != state.FirstRelease:
 		return notescache.Preview{}, errLastReleaseChanged
 	}
-	if err := checkInputs(ctx, deps, root, cfg, state.LastTag, preview); err != nil {
+	if err := checkInputs(ctx, deps, part, cfg, state.LastTag, preview); err != nil {
 		return notescache.Preview{}, err
 	}
 	return preview, nil
@@ -84,10 +85,10 @@ func matchPreview(ctx context.Context, deps ReleaseDeps, root string, cfg config
 // since lastTag, and refuses the first that changed: the diff for every kind but a
 // first release's, the prompt and context for the AI's notes and the fallback, and the
 // commit subjects for --no-ai's and the fallback's, which an amended message changes
-// though the diff doesn't.
-func checkInputs(ctx context.Context, deps ReleaseDeps, root string, cfg config.Config, lastTag string, preview notescache.Preview) error {
+// though the diff doesn't. Each is read in part, as the notes read it.
+func checkInputs(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, lastTag string, preview notescache.Preview) error {
 	if preview.ReadsDiff() {
-		diff, err := notes.NewAssembler(deps.Runner, root, notesExcludeConfig(cfg)).AssembleDiff(ctx, lastTag)
+		diff, err := notes.NewAssemblerForPart(deps.Runner, part, notesExcludeConfig(cfg)).AssembleDiff(ctx, lastTag)
 		if err != nil {
 			return err
 		}
@@ -96,7 +97,7 @@ func checkInputs(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 		}
 	}
 	if preview.ReadsInstructions() {
-		instructions, err := notes.ResolveInstructions(root, cfg.Release)
+		instructions, err := notes.ResolveInstructionsForPart(part, cfg.Release)
 		if err != nil {
 			return fmt.Errorf("resolving notes instructions: %w", err)
 		}
@@ -105,7 +106,7 @@ func checkInputs(ctx context.Context, deps ReleaseDeps, root string, cfg config.
 		}
 	}
 	if preview.ReadsCommits() {
-		subjects, err := notes.NoAIBody(ctx, deps.Runner, lastTag)
+		subjects, err := notes.NoAIBodyForPart(ctx, deps.Runner, part, lastTag)
 		if err != nil {
 			return err
 		}

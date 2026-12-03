@@ -36,6 +36,7 @@ import (
 
 	"mint/internal/config"
 	"mint/internal/git"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/publish"
@@ -115,6 +116,9 @@ type RegenerateRunRequest struct {
 	// DiffRange is the version's own range, `{PreviousTag}..{Tag}`, the notes floor's
 	// commit subjects are listed over.
 	DiffRange string
+	// Part is the part the version was released from, whose commits the notes floor's
+	// subjects list. The zero value is a repo released whole.
+	Part gitrepo.Part
 	// Project is the project name shown in the start-of-run header.
 	Project string
 	// ReleaseBranch is the resolved release branch the preflight on-branch and
@@ -146,9 +150,9 @@ type RegenerateRunRequest struct {
 	// `r` choice consults. It is invoked once the body is produced, handed run, whose
 	// Merged reads the merge inputs ProduceBody's chunked run kept (nil unless a chunked
 	// run wrote the body); production returns nil for a reuse source (no review gate) and
-	// binds RegenerateFreshRegenerator over run and this version's fresh AI range for a
-	// fresh source. When nil (older tests that never reach `r`) no per-run regenerator
-	// is supplied.
+	// binds RegenerateFreshRegeneratorForPart over run and this version's fresh AI range
+	// for a fresh source. When nil (older tests that never reach `r`) no per-run
+	// regenerator is supplied.
 	ProduceRegenerator func(source RegenerateSource, run RegenRun) Regenerator
 }
 

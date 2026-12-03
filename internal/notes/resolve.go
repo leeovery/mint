@@ -8,22 +8,34 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/config"
+	"mint/internal/git"
+	"mint/internal/gitrepo"
 	"mint/internal/record"
 	"mint/internal/runner"
 )
 
-// rangeSubjects lists the commit subjects over revRange, git's stdout verbatim.
+// rangeSubjects lists the commit subjects over revRange, git's stdout verbatim: every
+// commit for a repo released whole, and for a part those that touch its folder.
 //
 // This metadata is a FALLBACK RECORD ONLY — it is NEVER fed to the AI. The AI ingests
 // ONLY the diff (plus the Change Map and instructions); commit messages are out of
 // scope for the AI input by design. The list exists purely to give the non-AI routes
 // an honest, non-hallucinated record when the AI body is unavailable.
-func rangeSubjects(ctx context.Context, r runner.CommandRunner, revRange string) (string, error) {
-	res, err := r.Run(ctx, "git", "log", "--format=%s", revRange)
+func rangeSubjects(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, revRange string) (string, error) {
+	res, err := logSubjects(ctx, r, part, revRange)
 	if err != nil {
 		return "", fmt.Errorf("building commit-subject fallback for %s: %w", revRange, err)
 	}
 	return res.Stdout, nil
+}
+
+// logSubjects runs the log rangeSubjects reads. A part's is limited to its folder by a
+// root-anchored pathspec, run at the repo root as every read with a pathspec is.
+func logSubjects(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, revRange string) (runner.Result, error) {
+	if part.IsRoot() {
+		return r.Run(ctx, "git", "log", "--format=%s", revRange)
+	}
+	return r.RunInDir(ctx, part.Root, nil, "git", "log", "--format=%s", revRange, "--", git.LiteralPathspec(part.Dir))
 }
 
 // ResolveFailure routes a NORMAL-PATH notes failure to a body or an abort error,
@@ -51,32 +63,47 @@ func rangeSubjects(ctx context.Context, r runner.CommandRunner, revRange string)
 // surfaces a typed failure. Every non-AI branch of the notes precedence returns before
 // the AI is called, so none reaches here; this function does not itself implement that
 // precedence.
+//
+// The fallback lists every commit's subject, as for a repo released whole; a part's
+// Selector routes its failures through the part's own commit subjects.
 func ResolveFailure(ctx context.Context, r runner.CommandRunner, failure error, lastTag string, rel config.Release) (string, error) {
+	return resolveFailure(ctx, r, gitrepo.Part{}, failure, lastTag, rel)
+}
+
+// resolveFailure is ResolveFailure with the fallback's commit subjects those that
+// touch part.
+func resolveFailure(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, failure error, lastTag string, rel config.Release) (string, error) {
 	if errors.Is(failure, context.Canceled) {
 		return "", failure
 	}
 	if rel.OnNotesFailure == "fallback" {
-		return resolveFallbackBody(ctx, r, lastTag)
+		return resolveFallbackBody(ctx, r, part, lastTag)
 	}
 	return "", abortError(failure)
 }
 
 // Not for a released version's own range: VersionNoAIBody drops its bookkeeping commit.
-func resolveFallbackBody(ctx context.Context, r runner.CommandRunner, lastTag string) (string, error) {
-	body, err := rangeSubjects(ctx, r, lastTag+"..HEAD")
+func resolveFallbackBody(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, lastTag string) (string, error) {
+	body, err := rangeSubjects(ctx, r, part, lastTag+"..HEAD")
 	if err != nil {
 		return "", err
 	}
 	return subjectBody(body), nil
 }
 
-// VersionNoAIBody is the commit-subject list over a released version's own revRange,
-// leaving out the version's bookkeeping commit as its forward release's list never held
-// it, or the maintenance-release body when no subject is left. The bookkeeping commit
-// is the one tag sits on when its subject ends in " Release {tag}", under any
-// commit_prefix the version was released with.
+// VersionNoAIBody is VersionNoAIBodyForPart for a repo released whole.
 func VersionNoAIBody(ctx context.Context, r runner.CommandRunner, revRange, tag string) (string, error) {
-	body, err := rangeSubjects(ctx, r, revRange)
+	return VersionNoAIBodyForPart(ctx, r, gitrepo.Part{}, revRange, tag)
+}
+
+// VersionNoAIBodyForPart is the commit-subject list over a released version's own
+// revRange, of the commits that touch part, leaving out the version's bookkeeping
+// commit as its forward release's list never held it, or the maintenance-release body
+// when no subject is left. The bookkeeping commit is the one tag sits on when its
+// subject ends in " Release {tag}", under any commit_prefix the version was released
+// with.
+func VersionNoAIBodyForPart(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, revRange, tag string) (string, error) {
+	body, err := rangeSubjects(ctx, r, part, revRange)
 	if err != nil {
 		return "", err
 	}

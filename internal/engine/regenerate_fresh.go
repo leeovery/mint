@@ -30,21 +30,32 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"mint/internal/aitransport"
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/record"
 	"mint/internal/runner"
 	"mint/internal/version"
 )
 
-// RegenerateFreshBody produces the fresh-source release-notes body for the resolved
-// regenerate target. For the oldest release (res.FirstRelease) it returns the fixed
-// first-release body with no AI and no diff; otherwise it re-diffs the resolved
-// `{PreviousTag}..{Tag}` range and runs the forward AI path over it.
+// RegenerateFreshBody is RegenerateFreshBodyForPart for a repo released whole, its root
+// at root.
+func RegenerateFreshBody(ctx context.Context, r runner.CommandRunner, transport notes.Transport, root string, cfg config.Config, res version.Resolution, sinks NotesSinks) (string, error) {
+	return RegenerateFreshBodyForPart(ctx, r, transport, gitrepo.Part{Root: root}, cfg, res, sinks)
+}
+
+// RegenerateFreshBodyForPart produces the fresh-source release-notes body for the
+// resolved regenerate target of part. For the oldest release (res.FirstRelease) it
+// returns the fixed first-release body with no AI and no diff; otherwise it re-diffs
+// the resolved `{PreviousTag}..{Tag}` range and runs the forward AI path over it. A
+// part whose folder didn't exist at the tag is refused before any read of the range
+// (requirePartAt), so its notes are never the empty-diff floor's.
 //
 // It REUSES the forward notes engine: the Assembler is built with the SAME
 // ExcludeConfig the forward path uses (notesExcludeConfig), so the regenerate diff and
@@ -56,18 +67,79 @@ import (
 // provider/changelog write. An AI/transport failure is surfaced. A chunked run reports
 // to sinks and, when it fails, saves its finished chunk notes there; a written one
 // hands sinks the merge inputs its body was merged from.
-func RegenerateFreshBody(ctx context.Context, r runner.CommandRunner, transport notes.Transport, root string, cfg config.Config, res version.Resolution, sinks NotesSinks) (string, error) {
+func RegenerateFreshBodyForPart(ctx context.Context, r runner.CommandRunner, transport notes.Transport, part gitrepo.Part, cfg config.Config, res version.Resolution, sinks NotesSinks) (string, error) {
 	// Oldest release: mirror the forward first-release rule — fixed body, no AI, no
 	// diff. DiffRange would return "" here, so this guard MUST precede any assembly.
 	if res.FirstRelease {
 		return record.FirstReleaseBody, nil
 	}
+	if err := requirePartAt(ctx, r, part, res); err != nil {
+		return "", err
+	}
 
-	body, err := sinks.wire(freshGenerator(r, transport, root, cfg)).GenerateFromRange(ctx, res.DiffRange(), cfg)
+	body, err := sinks.wire(freshGenerator(r, transport, part, cfg)).GenerateFromRange(ctx, res.DiffRange(), cfg)
 	if err != nil {
 		return "", fmt.Errorf("regenerating fresh notes for %s: %w", res.Tag, err)
 	}
 	return body, nil
+}
+
+// partMissingError is a fresh source asked for releases at whose tags a part's folder
+// didn't exist, such as those cut before the part moved into it: a diff of the folder
+// reads nothing of them.
+type partMissingError struct {
+	dir  string
+	tags []string
+}
+
+func (e *partMissingError) Error() string {
+	releases := "that release"
+	if len(e.tags) > 1 {
+		releases = "those releases"
+	}
+	return fmt.Sprintf("%s didn't exist at %s, so a fresh diff can't read %s: use the tag or release source",
+		e.dir, strings.Join(e.tags, ", "), releases)
+}
+
+// requirePartAt refuses the versions at whose tags part's folder is not a folder,
+// naming them all: a fresh diff of the folder over their ranges reads nothing of them.
+// A first release reads no range, so is never refused; nor is a repo released whole,
+// which asks git nothing.
+func requirePartAt(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, versions ...version.Resolution) error {
+	if part.IsRoot() {
+		return nil
+	}
+	var missing []string
+	for _, res := range versions {
+		if res.FirstRelease {
+			continue
+		}
+		present, err := partAtTag(ctx, r, part, res.Tag)
+		if err != nil {
+			return err
+		}
+		if !present {
+			missing = append(missing, res.Tag)
+		}
+	}
+	if len(missing) > 0 {
+		return &partMissingError{dir: part.Dir, tags: missing}
+	}
+	return nil
+}
+
+// partAtTag reports whether part's folder is a folder at tag. git fails to name an
+// object at a path the tag's tree lacks, so a failure is the folder not being there,
+// but for a cancel or no git at all, which are returned.
+func partAtTag(ctx context.Context, r runner.CommandRunner, part gitrepo.Part, tag string) (bool, error) {
+	res, err := r.RunInDir(ctx, part.Root, nil, "git", "cat-file", "-t", tag+":"+part.Dir)
+	switch {
+	case errors.Is(err, context.Canceled), errors.Is(err, runner.ErrCommandNotFound):
+		return false, fmt.Errorf("reading %s at %s: %w", part.Dir, tag, err)
+	case err != nil:
+		return false, nil
+	}
+	return strings.TrimSpace(res.Stdout) == "tree", nil
 }
 
 // NotesSinks is where a fresh generation reports a chunked run's advance, saves a
@@ -84,19 +156,26 @@ func (s NotesSinks) wire(generator *notes.Generator) *notes.Generator {
 	return generator.WithProgress(s.Progress).WithChunkNotes(s.ChunkNotes).WithMergeInputs(s.MergeInputs)
 }
 
-// RegenerateFreshRegenerator builds the PER-RUN Regenerator the fresh notes-review
-// gate's `r` choice consults — the regenerate analogue of the forward path's
-// perRunRegenerator, sharing its `r` rule (RegenRun.regenerator) over run. Its size-check
-// generation re-runs the fresh AI path, over a generator built as RegenerateFreshBody
-// builds its own, over the version's resolved `{PreviousTag}..{Tag}` range. The
-// one-time context is TRANSIENT (never persisted), exactly as the forward path's `r`.
+// RegenerateFreshRegenerator is RegenerateFreshRegeneratorForPart for a repo released
+// whole, its root at root.
+func RegenerateFreshRegenerator(r runner.CommandRunner, transport notes.Transport, root string, cfg config.Config, res version.Resolution, run RegenRun) Regenerator {
+	return RegenerateFreshRegeneratorForPart(r, transport, gitrepo.Part{Root: root}, cfg, res, run)
+}
+
+// RegenerateFreshRegeneratorForPart builds the PER-RUN Regenerator the fresh
+// notes-review gate's `r` choice consults — the regenerate analogue of the forward
+// path's perRunRegenerator, sharing its `r` rule (RegenRun.regenerator) over run. Its
+// size-check generation re-runs the fresh AI path, over a generator built as
+// RegenerateFreshBodyForPart builds its own for part, over the version's resolved
+// `{PreviousTag}..{Tag}` range. The one-time context is TRANSIENT (never persisted),
+// exactly as the forward path's `r`.
 //
 // For the oldest release (res.FirstRelease) there is no range to re-diff, so it mirrors
-// RegenerateFreshBody's first-release rule: the fixed first-release body is returned
-// with NO AI and NO diff, regardless of the one-time context — so `r` on a first-release
-// fresh gate is well-defined and never breaks.
-func RegenerateFreshRegenerator(r runner.CommandRunner, transport notes.Transport, root string, cfg config.Config, res version.Resolution, run RegenRun) Regenerator {
-	regenerate := run.regenerator(freshGenerator(r, transport, root, cfg), cfg, func(ctx context.Context, generator *notes.Generator, oneTimeContext string) (string, error) {
+// RegenerateFreshBodyForPart's first-release rule: the fixed first-release body is
+// returned with NO AI and NO diff, regardless of the one-time context — so `r` on a
+// first-release fresh gate is well-defined and never breaks.
+func RegenerateFreshRegeneratorForPart(r runner.CommandRunner, transport notes.Transport, part gitrepo.Part, cfg config.Config, res version.Resolution, run RegenRun) Regenerator {
+	regenerate := run.regenerator(freshGenerator(r, transport, part, cfg), cfg, func(ctx context.Context, generator *notes.Generator, oneTimeContext string) (string, error) {
 		return generator.GenerateFromRangeWithContext(ctx, res.DiffRange(), cfg, oneTimeContext)
 	})
 	return regeneratorFunc(func(ctx context.Context, oneTimeContext string) (string, error) {
@@ -113,13 +192,13 @@ func RegenerateFreshRegenerator(r runner.CommandRunner, transport notes.Transpor
 
 // freshGenerator builds the notes Generator the fresh regenerate path drives: the
 // Assembler with the consolidated fresh ExcludeConfig (the SAME tiers the forward path
-// uses) over the resolved transport. RegenerateFreshBody and RegenerateFreshRegenerator
-// each build their own through it, so an `r` that re-runs the AI path ranges over
-// exactly what the initial body production did and a re-merge goes through the same
-// release transport.
-func freshGenerator(r runner.CommandRunner, transport notes.Transport, root string, cfg config.Config) *notes.Generator {
-	assembler := notes.NewAssembler(r, root, notesExcludeConfig(cfg))
-	return notes.NewGenerator(assembler, resolveFreshTransport(r, transport, cfg), root)
+// uses) over the resolved transport, reading part. RegenerateFreshBodyForPart and
+// RegenerateFreshRegeneratorForPart each build their own through it, so an `r` that
+// re-runs the AI path ranges over exactly what the initial body production did and a
+// re-merge goes through the same release transport.
+func freshGenerator(r runner.CommandRunner, transport notes.Transport, part gitrepo.Part, cfg config.Config) *notes.Generator {
+	assembler := notes.NewAssemblerForPart(r, part, notesExcludeConfig(cfg))
+	return notes.NewGeneratorForPart(assembler, resolveFreshTransport(r, transport, cfg), part)
 }
 
 // notesExcludeConfig is the exclusion set release notes are built over: a forward

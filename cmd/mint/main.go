@@ -185,15 +185,16 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 	}
 
 	// The --all batch backfill (every version, oldest → newest) and the single-version
-	// interactive run share the resolved deps/runner/config/root; both thread the
+	// interactive run share the resolved deps/runner/config/part; both thread the
 	// resolved release branch so the engine can preflight the RESOLVED target subset
 	// AFTER the interactive axis prompts (a bare invocation does not know its surface(s)
 	// until the source/target prompts resolve — the cmd layer cannot run that gate set).
+	part := gitrepo.Part{Root: root}
 	if validated.All {
-		return runRegenerateAll(ctx, deps, r, cfg, root, releaseBranch, validated)
+		return runRegenerateAll(ctx, deps, r, cfg, part, releaseBranch, validated)
 	}
 
-	return runRegenerateSingle(ctx, deps, r, cfg, root, releaseBranch, validated, supplied)
+	return runRegenerateSingle(ctx, deps, r, cfg, part, releaseBranch, validated, supplied)
 }
 
 // runRegenerateSingle executes one single-version interactive regenerate run: it
@@ -204,7 +205,8 @@ func regenerate(ctx context.Context, p presenter.Presenter, r runner.CommandRunn
 // engine for the preflight on-branch / remote-sync gates, which run AFTER the
 // interactive target resolves (a bare `regenerate <ver>` does not know its surface(s)
 // until then). supplied is the --notes-file body read at startup, nil without the flag.
-func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.CommandRunner, cfg config.Config, root, releaseBranch string, req regenerateRequest, supplied *string) int {
+// The version's notes read part.
+func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.CommandRunner, cfg config.Config, part gitrepo.Part, releaseBranch string, req regenerateRequest, supplied *string) int {
 	res, err := version.ResolveRegenerateTarget(ctx, r, cfg.Release.TagPrefix, req.Version)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mint: %v\n", err)
@@ -224,7 +226,8 @@ func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.
 	runReq.Tag = res.Tag
 	runReq.VersionKey = versionKey.String("")
 	runReq.DiffRange = res.DiffRange()
-	runReq.Project = filepath.Base(root)
+	runReq.Part = part
+	runReq.Project = filepath.Base(part.Root)
 	runReq.ReleaseBranch = releaseBranch
 	runReq.ChangelogEnabled = cfg.Release.Changelog
 	runReq.Config = cfg
@@ -239,14 +242,14 @@ func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.
 		return publisher, err
 	}
 	runReq.ProduceBody = func(ctx context.Context, source engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
-		return newRegenerateBodyProducer(r, cfg, root, res, publisher)(ctx, source, sinks)
+		return newRegenerateBodyProducerForPart(r, cfg, part, res, publisher)(ctx, source, sinks)
 	}
 	// The fresh notes-review gate's `r` choice consults this per-run regenerator,
 	// bound to the resolved range — the regenerate analogue of the forward path's
 	// per-run regenerator. Without it the rendered `r` would abort.
-	runReq.ProduceRegenerator = newRegenerateRegeneratorProducer(r, cfg, root, res)
+	runReq.ProduceRegenerator = newRegenerateRegeneratorProducerForPart(r, cfg, part, res)
 
-	if err := engine.RegenerateRunResolving(ctx, deps, root, runReq, resolve); err != nil {
+	if err := engine.RegenerateRunResolving(ctx, deps, part.Root, runReq, resolve); err != nil {
 		return exitCode(err)
 	}
 	return 0
