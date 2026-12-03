@@ -31,9 +31,9 @@ func TestExclusionCheck_InAPart_ListsEachPathByItsSideInsideThePart(t *testing.T
 
 	want := checkPrompt(
 		fmt.Sprintf("- Sources/export.swift (modified, %d B)", len(source)),
-		fmt.Sprintf("- Sources/old.swift (renamed from Legacy/old.swift, %d B)", len(movedIn)),
+		fmt.Sprintf("- Sources/old.swift (renamed from Legacy/old.swift to apps/v1/Sources/old.swift, %d B)", len(movedIn)),
 		fmt.Sprintf("- b.swift (renamed from a.swift, %d B)", len(movedWithin)),
-		fmt.Sprintf("- scratch/n.txt (renamed to attic/n.txt, %d B)", len(movedOut)),
+		fmt.Sprintf("- scratch/n.txt (renamed from apps/v1/scratch/n.txt to attic/n.txt, %d B)", len(movedOut)),
 	)
 	if got := tr.lastPrompt(t); got != want {
 		t.Errorf("check prompt =\n%s\nwant\n%s", got, want)
@@ -73,5 +73,25 @@ func TestExclusionCheck_InAPart_MatchesItsKeepListAndSuggestionsRelativeToTheFol
 	)
 	if got := tr.lastPrompt(t); got != wantPrompt {
 		t.Errorf("check prompt =\n%s\nwant\n%s", got, wantPrompt)
+	}
+}
+
+func TestExclusionCheck_InAPart_SpellsOutAMoveIntoItUnderItsOwnName(t *testing.T) {
+	t.Parallel()
+
+	// Ferry's move: Ferry/f1.swift into apps/v1/ under its own name. Its listed path,
+	// relative to the part as the globs that match it are, reads the same as where it
+	// came from, so its change names both sides from the repo root.
+	movedIn := renamedFileDiff("Ferry/f1.swift", "apps/v1/Ferry/f1.swift")
+	tr := &recordingTransport{body: "none"}
+
+	check := notes.NewExclusionCheck(tr, nil, nil).ForPart(gitrepo.Part{Root: partRoot, Dir: "apps/v1"})
+	if _, err := check.Check(t.Context(), movedIn, config.DefaultMaxPromptBytes); err != nil {
+		t.Fatalf("Check returned unexpected error: %v", err)
+	}
+
+	want := checkPrompt(fmt.Sprintf("- Ferry/f1.swift (renamed from Ferry/f1.swift to apps/v1/Ferry/f1.swift, %d B)", len(movedIn)))
+	if got := tr.lastPrompt(t); got != want {
+		t.Errorf("check prompt =\n%s\nwant\n%s", got, want)
 	}
 }

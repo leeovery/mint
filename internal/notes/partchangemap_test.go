@@ -14,8 +14,8 @@ func TestBuildChangeMap_InAPart_GroupsByThePartsOwnFolders(t *testing.T) {
 
 	// Every path in the part is grouped relative to its folder, so the areas, new
 	// packages and top-level entries are the part's own rather than one apps/ area; a
-	// rename's source outside the part keeps its full path. The rename's churn, in
-	// git's numstat rename notation, counts at its new path.
+	// rename into the part from outside it names both its sides from the repo root.
+	// The rename's churn, in git's numstat rename notation, counts at its new path.
 	nameStatus := "A\tapps/v1/Widget/w.swift\n" +
 		"A\tapps/v1/Widget/x.swift\n" +
 		"M\tapps/v1/Sources/a.swift\n" +
@@ -42,7 +42,7 @@ func TestBuildChangeMap_InAPart_GroupsByThePartsOwnFolders(t *testing.T) {
 
 	want := "Structural novelty:\n" +
 		"  New package/dir: Widget/\n" +
-		"  Renamed: Ferry/c.swift -> Sources/c.swift\n" +
+		"  Renamed: Ferry/c.swift -> apps/v1/Sources/c.swift\n" +
 		"  Removed: Old/gone.swift\n" +
 		"Churn by area (largest first):\n" +
 		"  Sources/: 17 lines\n" +
@@ -51,6 +51,42 @@ func TestBuildChangeMap_InAPart_GroupsByThePartsOwnFolders(t *testing.T) {
 		"Notable files:\n" +
 		"  New top-level: README.md\n" +
 		"  Largest file: Sources/a.swift (12 lines)"
+	if got != want {
+		t.Errorf("change map =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestBuildChangeMap_InAPart_NamesARenameAcrossItsEdgeFromTheRoot(t *testing.T) {
+	t.Parallel()
+
+	// Ferry's move: Ferry/ into apps/v1/ under its own name, so each file made relative
+	// to the part reads the same as where it came from. A rename across the edge names
+	// both its sides from the repo root, either way across; one wholly inside the part
+	// stays relative to its folder.
+	nameStatus := "R100\tFerry/f1.swift\tapps/v1/Ferry/f1.swift\n" +
+		"R100\tapps/v1/Notes/n.md\tNotes/n.md\n" +
+		"R100\tapps/v1/a.swift\tapps/v1/b.swift\n"
+	r := runner.NewFakeRunner()
+	r.SeedSequence("git",
+		runner.ScriptedCall{Result: runner.Result{Stdout: nulFields(
+			"R100", "Ferry/f1.swift", "apps/v1/Ferry/f1.swift",
+			"R100", "apps/v1/Notes/n.md", "Notes/n.md",
+			"R100", "apps/v1/a.swift", "apps/v1/b.swift",
+		)}},
+		runner.ScriptedCall{Result: runner.Result{Stdout: nameStatus}},
+		runner.ScriptedCall{Result: runner.Result{Stdout: ""}},
+	)
+	part := gitrepo.Part{Root: partRoot, Dir: "apps/v1"}
+
+	got, err := notes.NewAssembler(r, part, notes.ExcludeConfig{}).BuildChangeMap(t.Context(), "apps/v1/v0.3.3", config.DefaultMaxPromptBytes)
+	if err != nil {
+		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
+	}
+
+	want := "Structural novelty:\n" +
+		"  Renamed: Ferry/f1.swift -> apps/v1/Ferry/f1.swift\n" +
+		"  Renamed: apps/v1/Notes/n.md -> Notes/n.md\n" +
+		"  Renamed: a.swift -> b.swift"
 	if got != want {
 		t.Errorf("change map =\n%s\nwant\n%s", got, want)
 	}

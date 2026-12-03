@@ -155,6 +155,17 @@ func (r rename) across(part gitrepo.Part) (inside, outside string, crosses bool)
 	return "", "", false
 }
 
+// shown is r's two sides as a list names them for part: each relative to its folder
+// where it lies inside it, but both from the repo root for a rename across its edge,
+// whose inside side made relative can read the same as its outside side (each file of
+// a folder moved into the part under its own name would read as renamed to itself).
+func (r rename) shown(part gitrepo.Part) (from, to string) {
+	if _, _, crosses := r.across(part); crosses {
+		return r.from, r.to
+	}
+	return partRelative(part, r.from), partRelative(part, r.to)
+}
+
 // renamePass finds the renames over a range anywhere in the repo, once per range. It
 // reads the whole repo with no pathspec, so a rename across a part's edge shows as
 // one, both its sides named; that makes it the costliest read in a large repo, and as

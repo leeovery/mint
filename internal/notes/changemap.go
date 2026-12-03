@@ -72,11 +72,14 @@ func (a *Assembler) BuildChangeMapForRange(ctx context.Context, diffRange string
 }
 
 // partChanges is changes with each path relative to a's part folder where it lies inside
-// it; for a repo released whole they are as they were.
+// it, each rename's sides named as rename.shown names them; for a repo released whole
+// they are as they were.
 func (a *Assembler) partChanges(changes []pathChange) []pathChange {
 	for i, c := range changes {
+		if c.Status == statusRenamed {
+			changes[i].OldPath, changes[i].ShownPath = rename{from: c.OldPath, to: c.Path}.shown(a.part)
+		}
 		changes[i].Path = partRelative(a.part, c.Path)
-		changes[i].OldPath = partRelative(a.part, c.OldPath)
 	}
 	return changes
 }
@@ -107,7 +110,18 @@ const (
 type pathChange struct {
 	Path    string
 	OldPath string // populated for renames only; "" otherwise.
-	Status  changeStatus
+	// ShownPath is a rename's new path as its line names it where that isn't Path: in
+	// a part, from the repo root for a rename across the part's edge.
+	ShownPath string
+	Status    changeStatus
+}
+
+// shownPath is the new path c's rename line names.
+func (c pathChange) shownPath() string {
+	if c.ShownPath != "" {
+		return c.ShownPath
+	}
+	return c.Path
 }
 
 // fileChurn is one file's magnitude from numstat: total added+removed lines. Binary
@@ -252,7 +266,7 @@ func noveltyLines(changes []pathChange) []foldLine {
 	for _, c := range changes {
 		switch c.Status {
 		case statusRenamed:
-			lines = append(lines, foldLine{text: "Renamed: " + c.OldPath + " -> " + c.Path, run: runOf("Renamed", c.Path)})
+			lines = append(lines, foldLine{text: "Renamed: " + c.OldPath + " -> " + c.shownPath(), run: runOf("Renamed", c.Path)})
 		case statusDeleted:
 			lines = append(lines, foldLine{text: "Removed: " + c.Path, run: runOf("Removed", c.Path)})
 		}
