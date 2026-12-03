@@ -175,6 +175,68 @@ func TestAssembleRange_InAPart_MatchesAGlobAsAtTheRoot_StarCrossingFolders(t *te
 	}
 }
 
+func TestAssembleRange_InAPart_CleansEachSpecBeforeAnchoringIt(t *testing.T) {
+	t.Parallel()
+
+	// git cleans a spec at the root but not under top, so a part's spec is cleaned
+	// before it is anchored, a trailing "/" kept and "." the folder itself: the
+	// renames followed are judged by the spec git matches.
+	tests := []struct {
+		name     string
+		glob     string
+		anchored string
+		outside  []string
+	}{
+		{name: "a leading ./ goes", glob: "./vendor", anchored: ":(top,exclude,literal)apps/v1/vendor", outside: []string{"notes/a.txt"}},
+		{name: "a doubled / is one", glob: "docs//sub", anchored: ":(top,exclude,literal)apps/v1/docs/sub", outside: []string{"lib/x.go"}},
+		{name: "a trailing / stays", glob: "vendor/", anchored: ":(top,exclude,literal)apps/v1/vendor/", outside: []string{"notes/a.txt"}},
+		{name: ". is the folder itself", glob: ".", anchored: ":(top,exclude,literal)apps/v1"},
+		{name: "a wildcard spec is cleaned too", glob: "./*.go", anchored: ":(top,exclude)apps/v1/*.go", outside: []string{"notes/a.txt"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			const diffRange = "v1.0.0..HEAD"
+			r := runner.NewFakeRunner()
+			r.SeedCall("git", renamePassArgs(diffRange), runner.ScriptedCall{Result: runner.Result{Stdout: nulFields(
+				"R100", "lib/x.go", "apps/v1/vendor/x.go",
+				"R100", "notes/a.txt", "apps/v1/docs/sub/a.txt",
+			)}})
+			r.Seed("git", runner.Result{}, nil)
+			part := gitrepo.Part{Root: partRoot, Dir: "apps/v1"}
+
+			if _, err := notes.NewAssembler(r, part, notes.ExcludeConfig{Globs: []string{tt.glob}}).AssembleRange(t.Context(), diffRange); err != nil {
+				t.Fatalf("AssembleRange returned unexpected error: %v", err)
+			}
+
+			assertReads(t, r, [][]string{
+				renamePassArgs(diffRange),
+				diffReadArgs(partReadTail(diffRange, "apps/v1", tt.outside, append(slices.Clone(builtinPartExcludes), tt.anchored))),
+			})
+		})
+	}
+}
+
+func TestAssembleRange_AtTheRoot_KeepsEachSpecAsWritten(t *testing.T) {
+	t.Parallel()
+
+	// git cleans a spec at the root itself, so the root's are given as configured.
+	const diffRange = "v1.0.0..HEAD"
+	r := runner.NewFakeRunner()
+	r.Seed("git", runner.Result{}, nil)
+
+	if _, err := notes.NewAssembler(r, gitrepo.Part{Root: partRoot}, notes.ExcludeConfig{Globs: []string{"./vendor", "docs//sub", "vendor/"}}).AssembleRange(t.Context(), diffRange); err != nil {
+		t.Fatalf("AssembleRange returned unexpected error: %v", err)
+	}
+
+	assertReads(t, r, [][]string{diffReadArgs([]string{
+		diffRange, "--", ".",
+		":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)./vendor", ":(exclude)docs//sub", ":(exclude)vendor/",
+	})})
+}
+
 func TestNotesReads_InAFolderWithAGlobCharacter_AnchorEachExclusionAsGitMatchesIt(t *testing.T) {
 	t.Parallel()
 

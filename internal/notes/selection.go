@@ -104,15 +104,22 @@ func (s selection) excluded() func(path string) bool {
 	}
 }
 
-// anchored is exclude, a root-form exclusion, anchored at the part's folder. A spec
-// with no wildcard goes literally, matching itself and, naming a folder, all beneath
-// it, whatever glob characters the part's folder holds: escaped, the folder would match
-// only as a pattern, which never takes in a folder's contents. A spec with a wildcard
-// keeps default magic, not glob, so * crosses "/" as at the root, the folder's glob
-// characters escaped to match only themselves.
+// anchored is exclude, a root-form exclusion, anchored at the part's folder. The spec
+// is cleaned first, a trailing "/" kept, as git cleans a spec at the root but not one
+// under top: apps/v1/./vendor would exclude nothing, where ./vendor at the root and
+// the matcher the selection judges by both read vendor. A spec naming the folder
+// itself, ".", excludes the folder. A spec with no wildcard goes literally, matching
+// itself and, naming a folder, all beneath it, whatever glob characters the part's
+// folder holds: escaped, the folder would match only as a pattern, which never takes in
+// a folder's contents. A spec with a wildcard keeps default magic, not glob, so *
+// crosses "/" as at the root, the folder's glob characters escaped to match only
+// themselves.
 func (s selection) anchored(exclude string) string {
-	spec := strings.TrimPrefix(exclude, excludeMagic)
-	if !strings.ContainsAny(spec, globChars) {
+	spec, whole := normalisePathspec(strings.TrimPrefix(exclude, excludeMagic))
+	switch {
+	case whole:
+		return ":(top,exclude,literal)" + s.part.Dir
+	case !strings.ContainsAny(spec, globChars):
 		return ":(top,exclude,literal)" + s.part.Dir + "/" + spec
 	}
 	return ":(top,exclude)" + escapeGlob(s.part.Dir) + "/" + spec

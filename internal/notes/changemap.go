@@ -190,8 +190,9 @@ func parseCount(s string) int {
 // NEW path, as name-status keys a rename. Without -z git prints a rename in one field,
 // as "old => new" or, where the two share a leading or trailing part, that part outside
 // braces around what differs: "{Ferry => apps/v1/Ferry}/f1.swift",
-// "{ => apps/v1}/x", "src/{a => }/b.go". A name that itself holds " => " reads as a
-// rename and lands in a wrong area; the map is a coverage hint, so that is accepted.
+// "{ => apps/v1}/x", "src/{a => }/b.go". A name that itself holds " => ", "{" or "}"
+// can misparse and land in a wrong area; the map is a coverage hint, so that is
+// accepted.
 func numstatPath(pathFields []string) string {
 	path := pathFields[len(pathFields)-1]
 	before, after, renamed := strings.Cut(path, " => ")

@@ -20,7 +20,7 @@ import (
 // as its other source failures are, and --all up front, naming every such version,
 // before any is written. The run checks each version once, before producing its body;
 // a first release reads no range and is never checked. Only a path the tag's tree lacks
-// reads as missing: a folder read git fails is an error.
+// reads as missing: a folder read git fails is an error, and a cancelled one the cancel.
 
 const partRegenRoot = "/repo"
 
@@ -169,6 +169,31 @@ func TestRegenerateRun_FreshInAPart_AFolderReadGitFailsIsAnErrorNotARefusal(t *t
 	assertNothingWritten(t, run.regenChunkNotes)
 }
 
+func TestRegenerateRun_FreshInAPart_ACancelledFolderReadIsTheCancel(t *testing.T) {
+	t.Parallel()
+
+	// Attended, so a notes failure would be offered the floor: a cancel never is.
+	run := newPartRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
+	run.deps.StdinInteractive = true
+	run.git().SeedCall("git", lsTreeArgs("apps/v1/v0.3.1"), runner.ScriptedCall{Err: context.Canceled})
+
+	err := run.regenerate(t)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want the cancel", err)
+	}
+	if sf := onlyStageFailureEvent(t, run.rec); sf.Name != "notes" || !sf.Interrupted {
+		t.Errorf("StageFailure = %q, Interrupted %v, want notes interrupted", sf.Name, sf.Interrupted)
+	}
+	if gates := floorGates(run.rec); len(gates) != 0 {
+		t.Errorf("floor gates = %d, want none", len(gates))
+	}
+	if run.produced != 0 {
+		t.Errorf("bodies produced = %d, want none", run.produced)
+	}
+	assertNothingWritten(t, run.regenChunkNotes)
+}
+
 func TestRegenerateRun_FreshInAPart_AFirstReleaseReadsNoFolder(t *testing.T) {
 	t.Parallel()
 
@@ -295,6 +320,34 @@ func TestRegenerateAll_FreshInAPart_RefusesTheRunNamingEveryVersionTheFolderMiss
 	wantCalls := [][]string{lsTreeArgs("apps/v1/v0.2.0"), lsTreeArgs("apps/v1/v0.3.0"), lsTreeArgs("apps/v1/v0.3.4")}
 	if !slices.EqualFunc(calls, wantCalls, slices.Equal) {
 		t.Errorf("calls = %q, want only each ranged version's folder read, ahead of any preflight", calls)
+	}
+}
+
+func TestRegenerateAll_FreshInAPart_ACancelledFolderReadIsTheCancel(t *testing.T) {
+	t.Parallel()
+
+	f := runner.NewFakeRunner()
+	folderAt(f, folderEntry, "apps/v1/v0.2.0")
+	f.SeedCall("git", lsTreeArgs("apps/v1/v0.3.0"), runner.ScriptedCall{Err: context.Canceled})
+	f.Seed("git", runner.Result{}, nil)
+	f.Seed("gh", runner.Result{}, nil)
+	pub := newFakePublisher()
+	rec := &presentertest.RecordingPresenter{}
+	produced := 0
+
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partRegenRoot, partBatch(partVersions, &produced), true)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want the cancel", err)
+	}
+	if sf := onlyStageFailureEvent(t, rec); sf.Name != "notes" || !sf.Interrupted {
+		t.Errorf("StageFailure = %q, Interrupted %v, want notes interrupted", sf.Name, sf.Interrupted)
+	}
+	if gates := floorGates(rec); len(gates) != 0 {
+		t.Errorf("floor gates = %d, want none", len(gates))
+	}
+	if produced != 0 || len(pub.dispatched) != 0 {
+		t.Errorf("bodies produced, releases written = %d, %d, want none of either", produced, len(pub.dispatched))
 	}
 }
 

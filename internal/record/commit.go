@@ -249,8 +249,16 @@ func PathspecInput(paths []string) []byte {
 // IsIgnored reports whether git ignores path in dir: untracked and matched by an ignore
 // rule, whether or not it exists. A tracked path is never ignored. A failed probe's
 // error carries git's stderr as a *GitError.
+//
+// check-ignore reads its argument as a path, never a pattern, and takes no pathspec
+// magic but top, so a path is given as written unless it opens with the ":" magic
+// starts with: then :(top) goes before it, which leaves the rest a plain path.
 func IsIgnored(ctx context.Context, m *git.Mutator, dir, path string) (bool, error) {
-	res, err := m.Run(ctx, "git", "-C", dir, "check-ignore", "-q", "--", path)
+	arg := path
+	if strings.HasPrefix(path, ":") {
+		arg = ":(top)" + path
+	}
+	res, err := m.Run(ctx, "git", "-C", dir, "check-ignore", "-q", "--", arg)
 	switch {
 	case err == nil:
 		return true, nil
