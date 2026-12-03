@@ -46,17 +46,20 @@ func diffReadArgs(tail []string) []string {
 	return slices.Concat([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, tail)
 }
 
-// builtinPartExcludes are the built-in exclusions anchored at apps/v1.
-var builtinPartExcludes = []string{":(top,exclude)apps/v1/CHANGELOG.md", ":(top,exclude)apps/v1/.mint.toml"}
+// builtinPartExcludes are the built-in exclusions anchored at apps/v1, literal as
+// neither holds a wildcard.
+var builtinPartExcludes = []string{":(top,exclude,literal)apps/v1/CHANGELOG.md", ":(top,exclude,literal)apps/v1/.mint.toml"}
 
 func TestAssembleRange_InAPart_FollowsTheRenamesThatCrossTheFoldersEdge(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name    string
-		globs   []string
-		pass    string
-		outside []string
+		name  string
+		globs []string
+		// excludes are the globs as anchored at the folder.
+		excludes []string
+		pass     string
+		outside  []string
 	}{
 		{
 			name:    "a rename into the part keeps both sides",
@@ -94,9 +97,10 @@ func TestAssembleRange_InAPart_FollowsTheRenamesThatCrossTheFoldersEdge(t *testi
 			pass: nulFields("R100", ".mint.toml", "apps/v1/.mint.toml"),
 		},
 		{
-			name:  "an excluded side inside the part drops a rename out of it",
-			globs: []string{"scratch/"},
-			pass:  nulFields("R100", "apps/v1/scratch/n.txt", "attic/n.txt"),
+			name:     "an excluded side inside the part drops a rename out of it",
+			globs:    []string{"scratch/"},
+			excludes: []string{":(top,exclude,literal)apps/v1/scratch/"},
+			pass:     nulFields("R100", "apps/v1/scratch/n.txt", "attic/n.txt"),
 		},
 		{
 			name: "every change is read in step, whatever its number of paths",
@@ -122,17 +126,13 @@ func TestAssembleRange_InAPart_FollowsTheRenamesThatCrossTheFoldersEdge(t *testi
 			r.Seed("git", runner.Result{}, nil)
 			part := gitrepo.Part{Root: partRoot, Dir: "apps/v1"}
 
-			if _, err := notes.NewAssemblerForPart(r, part, notes.ExcludeConfig{Globs: tt.globs}).AssembleRange(t.Context(), diffRange); err != nil {
+			if _, err := notes.NewAssembler(r, part, notes.ExcludeConfig{Globs: tt.globs}).AssembleRange(t.Context(), diffRange); err != nil {
 				t.Fatalf("AssembleRange returned unexpected error: %v", err)
 			}
 
-			excludes := slices.Clone(builtinPartExcludes)
-			for _, glob := range tt.globs {
-				excludes = append(excludes, ":(top,exclude)apps/v1/"+glob)
-			}
 			assertReads(t, r, [][]string{
 				renamePassArgs(diffRange),
-				diffReadArgs(partReadTail(diffRange, "apps/v1", tt.outside, excludes)),
+				diffReadArgs(partReadTail(diffRange, "apps/v1", tt.outside, slices.Concat(builtinPartExcludes, tt.excludes))),
 			})
 		})
 	}
@@ -162,7 +162,7 @@ func TestAssembleRange_InAPart_MatchesAGlobAsAtTheRoot_StarCrossingFolders(t *te
 			r.Seed("git", runner.Result{}, nil)
 			part := gitrepo.Part{Root: partRoot, Dir: "apps/v1"}
 
-			if _, err := notes.NewAssemblerForPart(r, part, notes.ExcludeConfig{Globs: []string{tt.glob}}).AssembleRange(t.Context(), diffRange); err != nil {
+			if _, err := notes.NewAssembler(r, part, notes.ExcludeConfig{Globs: []string{tt.glob}}).AssembleRange(t.Context(), diffRange); err != nil {
 				t.Fatalf("AssembleRange returned unexpected error: %v", err)
 			}
 
@@ -175,23 +175,26 @@ func TestAssembleRange_InAPart_MatchesAGlobAsAtTheRoot_StarCrossingFolders(t *te
 	}
 }
 
-func TestNotesReads_InAFolderWithAGlobCharacter_AnchorEachExclusionEscaped(t *testing.T) {
+func TestNotesReads_InAFolderWithAGlobCharacter_AnchorEachExclusionAsGitMatchesIt(t *testing.T) {
 	t.Parallel()
 
-	// The diff and the Change Map's two reads each run the rename pass, then read the
+	// After one rename pass, the diff and the Change Map's two reads each read the
 	// folder literally, the followed rename beside it, and every exclusion anchored at
-	// the folder with its glob characters escaped: the built-ins, the configured globs,
-	// then the plain-mode version file, all relative to the folder. Every read runs at
-	// the repo root.
+	// the folder: the built-ins, the configured globs, then the plain-mode version file,
+	// all relative to the folder. A spec with no wildcard is literal, so build/ still
+	// takes in the folder's contents and the rename into it is not followed; one with a
+	// wildcard keeps default magic, the folder's glob characters escaped. Every read
+	// runs at the repo root.
 	const diffRange = "apps/v[1]/v0.3.3..apps/v[1]/v0.3.4"
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", renamePassArgs(diffRange), runner.ScriptedCall{Result: runner.Result{Stdout: nulFields(
 		"R100", "Ferry/App.swift", "apps/v[1]/Ferry/App.swift",
 		"R100", "notes/plan.md", "apps/v[1]/docs/plan.md",
+		"R100", "tmp/app.o", "apps/v[1]/build/app.o",
 	)}})
 	r.Seed("git", runner.Result{}, nil)
 	part := gitrepo.Part{Root: partRoot, Dir: "apps/v[1]"}
-	a := notes.NewAssemblerForPart(r, part, notes.ExcludeConfig{Globs: []string{"*.md", "build/"}, VersionFile: "release.txt"})
+	a := notes.NewAssembler(r, part, notes.ExcludeConfig{Globs: []string{"*.md", "build/"}, VersionFile: "release.txt"})
 
 	if _, err := a.AssembleRange(t.Context(), diffRange); err != nil {
 		t.Fatalf("AssembleRange returned unexpected error: %v", err)
@@ -204,16 +207,15 @@ func TestNotesReads_InAFolderWithAGlobCharacter_AnchorEachExclusionEscaped(t *te
 		"-M", diffRange, "--",
 		":(top,literal)apps/v[1]",
 		":(top,literal)Ferry/App.swift",
-		`:(top,exclude)apps/v\[1]/CHANGELOG.md`,
-		`:(top,exclude)apps/v\[1]/.mint.toml`,
+		":(top,exclude,literal)apps/v[1]/CHANGELOG.md",
+		":(top,exclude,literal)apps/v[1]/.mint.toml",
 		`:(top,exclude)apps/v\[1]/*.md`,
-		`:(top,exclude)apps/v\[1]/build/`,
-		`:(top,exclude)apps/v\[1]/release.txt`,
+		":(top,exclude,literal)apps/v[1]/build/",
+		":(top,exclude,literal)apps/v[1]/release.txt",
 	}
 	assertReads(t, r, [][]string{
 		renamePassArgs(diffRange),
 		diffReadArgs(tail),
-		renamePassArgs(diffRange),
 		slices.Concat([]string{"diff", "--name-status"}, tail),
 		slices.Concat([]string{"diff", "--numstat"}, tail),
 	})
@@ -223,12 +225,13 @@ func TestAssembleRange_InAPart_AnExcludeAnswerJoinsTheNextRead(t *testing.T) {
 	t.Parallel()
 
 	// An Exclude answer at the check is a glob relative to the part: the next read
-	// anchors it at the folder and stops following the rename it now leaves out.
+	// anchors it at the folder and stops following the rename it now leaves out, from
+	// the renames the first read's pass found.
 	const diffRange = "v1.0.0..HEAD"
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", renamePassArgs(diffRange), runner.ScriptedCall{Result: runner.Result{Stdout: nulFields("R100", "specs/a.md", "apps/v1/specs/a.md")}})
 	r.Seed("git", runner.Result{}, nil)
-	a := notes.NewAssemblerForPart(r, gitrepo.Part{Root: partRoot, Dir: "apps/v1"}, notes.ExcludeConfig{})
+	a := notes.NewAssembler(r, gitrepo.Part{Root: partRoot, Dir: "apps/v1"}, notes.ExcludeConfig{})
 
 	if _, err := a.AssembleDiff(t.Context(), "v1.0.0"); err != nil {
 		t.Fatalf("AssembleDiff returned unexpected error: %v", err)
@@ -241,8 +244,44 @@ func TestAssembleRange_InAPart_AnExcludeAnswerJoinsTheNextRead(t *testing.T) {
 	assertReads(t, r, [][]string{
 		renamePassArgs(diffRange),
 		diffReadArgs(partReadTail(diffRange, "apps/v1", []string{"specs/a.md"}, builtinPartExcludes)),
-		renamePassArgs(diffRange),
-		diffReadArgs(partReadTail(diffRange, "apps/v1", nil, append(slices.Clone(builtinPartExcludes), ":(top,exclude)apps/v1/specs/"))),
+		diffReadArgs(partReadTail(diffRange, "apps/v1", nil, append(slices.Clone(builtinPartExcludes), ":(top,exclude,literal)apps/v1/specs/"))),
+	})
+}
+
+func TestNotesReads_InAPart_ShareOneRenamePassPerRange(t *testing.T) {
+	t.Parallel()
+
+	// The diff, the Change Map's two reads and the commit subjects over one range share
+	// its pass; another range has a pass of its own.
+	const forward, released = "v1.0.0..HEAD", "v0.9.0..v1.0.0"
+	r := runner.NewFakeRunner()
+	r.SeedCall("git", renamePassArgs(forward), runner.ScriptedCall{Result: runner.Result{Stdout: nulFields("R100", "Ferry/a.swift", "apps/v1/a.swift")}})
+	r.SeedCall("git", renamePassArgs(released), runner.ScriptedCall{})
+	r.Seed("git", runner.Result{}, nil)
+	a := notes.NewAssembler(r, gitrepo.Part{Root: partRoot, Dir: "apps/v1"}, notes.ExcludeConfig{})
+
+	if _, err := a.AssembleDiff(t.Context(), "v1.0.0"); err != nil {
+		t.Fatalf("AssembleDiff returned unexpected error: %v", err)
+	}
+	if _, err := a.BuildChangeMap(t.Context(), "v1.0.0", config.DefaultMaxPromptBytes); err != nil {
+		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
+	}
+	if _, err := notes.NoAIBody(t.Context(), a, "v1.0.0"); err != nil {
+		t.Fatalf("NoAIBody returned unexpected error: %v", err)
+	}
+	if _, err := a.AssembleRange(t.Context(), released); err != nil {
+		t.Fatalf("AssembleRange returned unexpected error: %v", err)
+	}
+
+	tail := partReadTail(forward, "apps/v1", []string{"Ferry/a.swift"}, builtinPartExcludes)
+	assertReads(t, r, [][]string{
+		renamePassArgs(forward),
+		diffReadArgs(tail),
+		slices.Concat([]string{"diff", "--name-status"}, tail),
+		slices.Concat([]string{"diff", "--numstat"}, tail),
+		{"log", "--format=%s", forward, "--", ":(top,literal)apps/v1", ":(top,literal)Ferry/a.swift"},
+		renamePassArgs(released),
+		diffReadArgs(partReadTail(released, "apps/v1", nil, builtinPartExcludes)),
 	})
 }
 
@@ -251,7 +290,7 @@ func TestAssembleRange_InAPart_AFailedRenamePassFailsTheRead(t *testing.T) {
 
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", renamePassArgs("v1.0.0..HEAD"), runner.ScriptedCall{Result: runner.Result{ExitCode: 128, Stderr: "fatal: bad revision"}, Err: errors.New("exit status 128")})
-	a := notes.NewAssemblerForPart(r, gitrepo.Part{Root: partRoot, Dir: "apps/v1"}, notes.ExcludeConfig{})
+	a := notes.NewAssembler(r, gitrepo.Part{Root: partRoot, Dir: "apps/v1"}, notes.ExcludeConfig{})
 
 	_, err := a.AssembleDiff(t.Context(), "v1.0.0")
 	if err == nil {

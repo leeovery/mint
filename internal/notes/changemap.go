@@ -51,7 +51,7 @@ func (a *Assembler) BuildChangeMap(ctx context.Context, lastTag string, maxPromp
 // its folder, so its areas and new packages are the part's own; a rename's side outside
 // the part keeps its full path.
 func (a *Assembler) BuildChangeMapForRange(ctx context.Context, diffRange string, maxPromptBytes int) (string, error) {
-	read, err := a.selection().read(ctx, a.runner, diffRange)
+	read, err := a.selection().read(ctx, diffRange)
 	if err != nil {
 		return "", fmt.Errorf("building change map for %s: %w", diffRange, err)
 	}
@@ -151,9 +151,9 @@ func parseNameStatus(out string) []pathChange {
 }
 
 // parseNumstat turns `git diff --numstat` stdout into per-file churn. Each line is
-// "{added}\t{removed}\t{path}"; a rename renders the path as "old\tnew" so the path
-// is everything after the two count fields rejoined. Binary files show "-\t-\tpath"
-// and contribute zero churn. Unparseable lines are skipped defensively.
+// "{added}\t{removed}\t{path}", a rename's path in git's rename notation
+// (numstatPath). Binary files show "-\t-\tpath" and contribute zero churn.
+// Unparseable lines are skipped defensively.
 func parseNumstat(out string) []fileChurn {
 	var churn []fileChurn
 	for _, line := range strings.Split(out, "\n") {
@@ -186,11 +186,29 @@ func parseCount(s string) int {
 	return n
 }
 
-// numstatPath resolves the path for a numstat row. For a normal row that is a single
-// field; for a rename git emits "old\tnew" so the row carries two path fields — the
-// NEW (current) path is the last one, matching name-status which keys off the new path.
+// numstatPath resolves the path for a numstat row, its last field: for a rename the
+// NEW path, as name-status keys a rename. Without -z git prints a rename in one field,
+// as "old => new" or, where the two share a leading or trailing part, that part outside
+// braces around what differs: "{Ferry => apps/v1/Ferry}/f1.swift",
+// "{ => apps/v1}/x", "src/{a => }/b.go". A name that itself holds " => " reads as a
+// rename and lands in a wrong area; the map is a coverage hint, so that is accepted.
 func numstatPath(pathFields []string) string {
-	return pathFields[len(pathFields)-1]
+	path := pathFields[len(pathFields)-1]
+	before, after, renamed := strings.Cut(path, " => ")
+	if !renamed {
+		return path
+	}
+	open, end := strings.LastIndex(before, "{"), strings.Index(after, "}")
+	if open < 0 || end < 0 {
+		return after
+	}
+	to, rest := after[:end], after[end+1:]
+	if to == "" {
+		// "src/{a => }/b.go" is src/a/b.go moved to src/b.go: one "/" goes with the
+		// emptied part.
+		rest = strings.TrimPrefix(rest, "/")
+	}
+	return before[:open] + to + rest
 }
 
 // renderChangeMap composes the compact preamble: NOVELTY first (new packages, then

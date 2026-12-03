@@ -376,23 +376,28 @@ func diffPaths(diff string, part gitrepo.Part) []checkedPath {
 
 // partSide is fileDiff's path and change as the check lists them for part: for a repo
 // released whole, as git names them; in a part, by the file's side inside it, relative
-// to its folder, a rename into the part at its new path and one out of it at its old,
-// and false for a file with no side inside. A rename's side outside keeps its full path.
+// to its folder, a rename across the folder's edge by the side the selection judges it
+// by (rename.across), and false for a file with no side inside. A rename's side
+// outside keeps its full path.
 func partSide(fileDiff string, part gitrepo.Part) (path, change string, listed bool) {
 	path = headerPath(fileDiff)
 	if part.IsRoot() {
 		return path, fileChange(fileDiff), true
 	}
 	from, renamed := renameSource(fileDiff)
-	switch {
-	case part.Contains(path) && renamed:
-		return partRelative(part, path), "renamed from " + partRelative(part, from), true
-	case part.Contains(path):
-		return partRelative(part, path), fileChange(fileDiff), true
-	case renamed && part.Contains(from):
-		return partRelative(part, from), "renamed to " + path, true
+	if inside, outside, crosses := (rename{from: from, to: path}).across(part); renamed && crosses {
+		if inside == path {
+			return partRelative(part, inside), "renamed from " + outside, true
+		}
+		return partRelative(part, inside), "renamed to " + outside, true
 	}
-	return "", "", false
+	if !part.Contains(path) {
+		return "", "", false
+	}
+	if renamed {
+		return partRelative(part, path), "renamed from " + partRelative(part, from), true
+	}
+	return partRelative(part, path), fileChange(fileDiff), true
 }
 
 // fileChange reads a file section's change from its extended header lines, which

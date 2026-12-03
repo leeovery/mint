@@ -8,6 +8,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/publish"
@@ -398,7 +399,7 @@ func TestRegenerateAll_FreshHeadlineLedAIBodies_PublishEachByteIdenticalUnderIts
 	}
 	produce := func(ctx context.Context, _ engine.RegenerateSource, res version.Resolution, _ string, sinks engine.NotesSinks) (string, error) {
 		notesGit := seedFreshGit(priorTagDiff, "A\tauth/login.go\n", "20\t0\tauth/login.go\n")
-		return engine.RegenerateFreshBody(ctx, notesGit, transports[res.Tag], "", freshCfg(), res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, transports[res.Tag], gitrepo.Part{}, freshCfg(), res, sinks)
 	}
 	pub := existingReleases()
 

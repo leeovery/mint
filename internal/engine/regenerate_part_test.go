@@ -18,170 +18,210 @@ import (
 // a version whose tag holds no such folder, one cut before the part moved into it, is
 // refused rather than given the empty-diff floor: a single version on its notes stage
 // as its other source failures are, and --all up front, naming every such version,
-// before any is written. A first release reads no range, and is never refused.
+// before any is written. The run checks each version once, before producing its body;
+// a first release reads no range and is never checked. Only a path the tag's tree lacks
+// reads as missing: a folder read git fails is an error.
 
 const partRegenRoot = "/repo"
 
 var partRegen = gitrepo.Part{Root: partRegenRoot, Dir: "apps/v1"}
 
-// catFileArgs is the read that tells whether the part's folder is a folder at tag.
-func catFileArgs(tag string) []string {
-	return []string{"cat-file", "-t", tag + ":apps/v1"}
+// lsTreeArgs is the read of whether the part's folder is a folder at tag.
+func lsTreeArgs(tag string) []string {
+	return []string{"ls-tree", "-z", tag, "--", "apps/v1"}
 }
 
-// missingAt scripts f's read of the part's folder at each of tags as git answers a
-// path the tag's tree lacks.
-func missingAt(f *runner.FakeRunner, tags ...string) {
+// The entries ls-tree lists for the part's folder at a tag: none where the tag's tree
+// lacks the path.
+const (
+	folderEntry = "040000 tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904\tapps/v1\x00"
+	fileEntry   = "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapps/v1\x00"
+)
+
+// folderAt scripts f's read of the part's folder at each of tags as listing entry.
+func folderAt(f *runner.FakeRunner, entry string, tags ...string) {
 	for _, tag := range tags {
-		f.SeedCall("git", catFileArgs(tag), runner.ScriptedCall{
-			Result: runner.Result{ExitCode: 128, Stderr: "fatal: path 'apps/v1' does not exist in '" + tag + "'\n"},
-			Err:    errors.New("exit status 128"),
-		})
+		f.SeedCall("git", lsTreeArgs(tag), ScriptedOut(entry))
 	}
 }
 
-// presentAt scripts f's read of the part's folder at each of tags as a folder.
-func presentAt(f *runner.FakeRunner, tags ...string) {
-	for _, tag := range tags {
-		f.SeedCall("git", catFileArgs(tag), ScriptedOut("tree\n"))
+// folderReads is every read of the part's folder f ran, each at the repo root.
+func folderReads(t *testing.T, f *runner.FakeRunner) [][]string {
+	t.Helper()
+	var reads [][]string
+	for _, inv := range f.Invocations() {
+		if len(inv.Args) > 0 && inv.Args[0] == "ls-tree" {
+			if inv.Dir != partRegenRoot {
+				t.Errorf("folder read %q ran in %q, want the repo root", inv.Args, inv.Dir)
+			}
+			reads = append(reads, inv.Args)
+		}
 	}
+	return reads
 }
 
-func TestRegenerateFreshBodyForPart_RefusesAVersionWhoseTagHoldsNoPartFolder(t *testing.T) {
+// partRun is a single fresh regenerate of tag in the part, over its range from
+// previous ("" for a first release), producing its body by counting the calls.
+type partRun struct {
+	*regenChunkNotes
+	req      engine.RegenerateRunRequest
+	produced int
+}
+
+func newPartRun(t *testing.T, tag, previous string) *partRun {
+	t.Helper()
+	run := &partRun{regenChunkNotes: newRegenChunkNotes(t)}
+	run.req = runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
+	run.req.Tag = tag
+	run.req.DiffRange = version.Resolution{Tag: tag, PreviousTag: previous, FirstRelease: previous == ""}.DiffRange()
+	run.req.Part = partRegen
+	run.req.ProduceBody = func(context.Context, engine.RegenerateSource, engine.NotesSinks) (string, error) {
+		run.produced++
+		return regenRunFreshBody, nil
+	}
+	return run
+}
+
+func (run *partRun) git() *runner.FakeRunner { return run.deps.Runner.(*runner.FakeRunner) }
+
+func (run *partRun) regenerate(t *testing.T) error {
+	t.Helper()
+	return engine.RegenerateRun(t.Context(), run.deps, run.pub, run.root, run.req)
+}
+
+func TestRegenerateRun_FreshInAPart_RefusesAVersionWhoseTagHoldsNoPartFolder(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name string
-		seed func(f *runner.FakeRunner, tag string)
+	for _, tt := range []struct {
+		name  string
+		entry string
 	}{
-		{name: "no path at the tag", seed: func(f *runner.FakeRunner, tag string) { missingAt(f, tag) }},
-		{name: "a file at the folder's path", seed: func(f *runner.FakeRunner, tag string) {
-			f.SeedCall("git", catFileArgs(tag), ScriptedOut("blob\n"))
-		}},
-	}
-	for _, tt := range tests {
+		{name: "no path at the tag", entry: ""},
+		{name: "a file at the folder's path", entry: fileEntry},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			f := runner.NewFakeRunner()
-			tt.seed(f, "apps/v1/v0.3.1")
-			tr := &freshTransport{body: "## notes\n"}
-			res := version.Resolution{Tag: "apps/v1/v0.3.1", PreviousTag: "apps/v1/v0.3.0"}
+			// Attended, so a notes failure would be offered the floor: the refusal is not
+			// one, as the commit subjects would read the same range.
+			run := newPartRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
+			run.deps.StdinInteractive = true
+			folderAt(run.git(), tt.entry, "apps/v1/v0.3.1")
 
-			body, err := engine.RegenerateFreshBodyForPart(t.Context(), f, tr, partRegen, freshCfg(), res, engine.NotesSinks{})
+			assertExitsOne(t, run.regenerate(t))
 
+			sf := onlyStageFailureEvent(t, run.rec)
 			want := "apps/v1 didn't exist at apps/v1/v0.3.1, so a fresh diff can't read that release: use the tag or release source"
-			if err == nil || err.Error() != want {
-				t.Fatalf("err = %v, want %q", err, want)
+			if sf.Name != "notes" || sf.Message != want {
+				t.Errorf("StageFailure = %q %q, want notes %q", sf.Name, sf.Message, want)
 			}
-			if body != "" {
-				t.Errorf("body = %q, want none: never the empty-diff floor", body)
+			if gates := floorGates(run.rec); len(gates) != 0 {
+				t.Errorf("floor gates = %d, want none", len(gates))
 			}
-			if tr.calls() != 0 {
-				t.Errorf("notes calls = %d, want none", tr.calls())
+			if run.produced != 0 {
+				t.Errorf("bodies produced = %d, want none", run.produced)
 			}
-			invs := f.Invocations()
-			if len(invs) != 1 || !slices.Equal(invs[0].Args, catFileArgs(res.Tag)) || invs[0].Dir != partRegenRoot {
-				t.Errorf("git calls = %v, want only the folder read at the repo root: no range is read", invs)
+			if got, want := folderReads(t, run.git()), [][]string{lsTreeArgs("apps/v1/v0.3.1")}; !slices.EqualFunc(got, want, slices.Equal) {
+				t.Errorf("folder reads = %q, want %q", got, want)
 			}
+			assertNothingWritten(t, run.regenChunkNotes)
 		})
 	}
 }
 
-func TestRegenerateFreshBodyForPart_ReadsAVersionWhoseTagHoldsThePartFolder(t *testing.T) {
+func TestRegenerateRun_FreshInAPart_ProducesAVersionWhoseTagHoldsThePartFolder(t *testing.T) {
 	t.Parallel()
 
+	run := newPartRun(t, "apps/v1/v0.3.4", "v0.3.3")
+	folderAt(run.git(), folderEntry, "apps/v1/v0.3.4")
+
+	if err := run.regenerate(t); err != nil {
+		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
+	}
+	if run.produced != 1 {
+		t.Errorf("bodies produced = %d, want 1", run.produced)
+	}
+	if got := len(folderReads(t, run.git())); got != 1 {
+		t.Errorf("folder reads = %d, want 1", got)
+	}
+	assertOnlyBodyWritten(t, run.regenChunkNotes, regenRunFreshBody)
+}
+
+func TestRegenerateRun_FreshInAPart_AFolderReadGitFailsIsAnErrorNotARefusal(t *testing.T) {
+	t.Parallel()
+
+	const stderr = "fatal: Not a valid object name apps/v1/v0.3.1\n"
+	run := newPartRun(t, "apps/v1/v0.3.1", "apps/v1/v0.3.0")
+	run.git().SeedCall("git", lsTreeArgs("apps/v1/v0.3.1"), runner.ScriptedCall{
+		Result: runner.Result{ExitCode: 128, Stderr: stderr},
+		Err:    errors.New("exit status 128"),
+	})
+
+	assertExitsOne(t, run.regenerate(t))
+
+	sf := onlyStageFailureEvent(t, run.rec)
+	if want := "reading apps/v1 at apps/v1/v0.3.1: exit status 128"; sf.Name != "notes" || sf.Message != want || sf.Output != stderr {
+		t.Errorf("StageFailure = %q %q with output %q, want notes %q with git's stderr", sf.Name, sf.Message, sf.Output, want)
+	}
+	if run.produced != 0 {
+		t.Errorf("bodies produced = %d, want none", run.produced)
+	}
+	assertNothingWritten(t, run.regenChunkNotes)
+}
+
+func TestRegenerateRun_FreshInAPart_AFirstReleaseReadsNoFolder(t *testing.T) {
+	t.Parallel()
+
+	run := newPartRun(t, "apps/v1/v0.1.0", "")
+
+	if err := run.regenerate(t); err != nil {
+		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
+	}
+	if reads := folderReads(t, run.git()); len(reads) != 0 {
+		t.Errorf("folder reads = %q, want none", reads)
+	}
+	if run.produced != 1 {
+		t.Errorf("bodies produced = %d, want 1", run.produced)
+	}
+}
+
+func TestRegenerateFreshBody_InAPart_ReadsTheRangeWithoutCheckingTheFolder(t *testing.T) {
+	t.Parallel()
+
+	// The run checks the folder before producing the body; the producer, which --all
+	// calls once per version after its one check up front, never checks again.
 	f := runner.NewFakeRunner()
-	presentAt(f, "apps/v1/v0.3.4")
 	f.SeedSequence("git",
 		ScriptedOut(""),
 		ScriptedOut("diff --git a/apps/v1/a.go b/apps/v1/a.go\n@@ -0,0 +1 @@\n+package a\n"),
-		ScriptedOut(""),
 		ScriptedOut("A\tapps/v1/a.go\n"),
 		ScriptedOut("1\t0\tapps/v1/a.go\n"),
 	)
 	tr := &freshTransport{body: "## notes\n"}
 	res := version.Resolution{Tag: "apps/v1/v0.3.4", PreviousTag: "v0.3.3"}
 
-	body, err := engine.RegenerateFreshBodyForPart(t.Context(), f, tr, partRegen, freshCfg(), res, engine.NotesSinks{})
+	body, err := engine.RegenerateFreshBody(t.Context(), f, tr, partRegen, freshCfg(), res, engine.NotesSinks{})
 	if err != nil {
-		t.Fatalf("RegenerateFreshBodyForPart returned unexpected error: %v", err)
+		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 	if body != "## notes\n" {
 		t.Errorf("body = %q, want the AI's notes", body)
 	}
-	if got := f.Invocations()[0].Args; !slices.Equal(got, catFileArgs(res.Tag)) {
-		t.Errorf("first git call = %q, want the folder read ahead of the range", got)
+	if reads := folderReads(t, f); len(reads) != 0 {
+		t.Errorf("folder reads = %q, want none", reads)
+	}
+	if got, want := f.Invocations()[0].Args, []string{"diff", "-M", "--name-status", "-z", res.DiffRange()}; !slices.Equal(got, want) {
+		t.Errorf("first git call = %q, want the rename pass %q", got, want)
 	}
 }
 
-func TestRegenerateFreshBodyForPart_AFirstReleaseReadsNoFolder(t *testing.T) {
-	t.Parallel()
-
-	f := runner.NewFakeRunner()
-	body, err := engine.RegenerateFreshBodyForPart(t.Context(), f, &freshTransport{}, partRegen, freshCfg(), version.Resolution{Tag: "apps/v1/v0.1.0", FirstRelease: true}, engine.NotesSinks{})
-	if err != nil {
-		t.Fatalf("RegenerateFreshBodyForPart returned unexpected error: %v", err)
-	}
-	if body != "Initial release." {
-		t.Errorf("body = %q, want the first-release body", body)
-	}
-	if len(f.Invocations()) != 0 {
-		t.Errorf("git calls = %v, want none", f.Invocations())
-	}
-}
-
-func TestRegenerateFreshBodyForPart_ACancelledFolderReadIsTheCancel(t *testing.T) {
-	t.Parallel()
-
-	f := runner.NewFakeRunner()
-	f.SeedCall("git", catFileArgs("apps/v1/v0.3.1"), runner.ScriptedCall{Err: context.Canceled})
-	res := version.Resolution{Tag: "apps/v1/v0.3.1", PreviousTag: "apps/v1/v0.3.0"}
-
-	_, err := engine.RegenerateFreshBodyForPart(t.Context(), f, &freshTransport{}, partRegen, freshCfg(), res, engine.NotesSinks{})
-	if !errors.Is(err, context.Canceled) {
-		t.Errorf("err = %v, want the cancel, not a refusal", err)
-	}
-}
-
-func TestRegenerateRun_FreshInAPart_RefusesAMissingFolderOnTheNotesStageWritingNothing(t *testing.T) {
-	t.Parallel()
-
-	// Attended, so a notes failure would be offered the floor: the refusal is not one.
-	run := newRegenChunkNotes(t)
-	run.deps.StdinInteractive = true
-	missingAt(run.deps.Runner.(*runner.FakeRunner), "apps/v1/v0.3.1")
-	tr := &freshTransport{body: "## notes\n"}
-	res := version.Resolution{Tag: "apps/v1/v0.3.1", PreviousTag: "apps/v1/v0.3.0"}
-	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
-	req.Tag = res.Tag
-	req.DiffRange = res.DiffRange()
-	req.Part = partRegen
-	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBodyForPart(ctx, run.deps.Runner, tr, partRegen, freshCfg(), res, sinks)
-	}
-
-	err := engine.RegenerateRun(t.Context(), run.deps, run.pub, run.root, req)
-
-	assertExitsOne(t, err)
-	sf := onlyStageFailureEvent(t, run.rec)
-	want := "apps/v1 didn't exist at apps/v1/v0.3.1, so a fresh diff can't read that release: use the tag or release source"
-	if sf.Name != "notes" || sf.Message != want {
-		t.Errorf("StageFailure = %q %q, want notes %q", sf.Name, sf.Message, want)
-	}
-	if gates := floorGates(run.rec); len(gates) != 0 {
-		t.Errorf("floor gates = %d, want none: the commit subjects would read the same range", len(gates))
-	}
-	if tr.calls() != 0 {
-		t.Errorf("notes calls = %d, want none", tr.calls())
-	}
-	assertNothingWritten(t, run)
-}
-
-func TestRegenerateRun_NotesFloorInAPart_ListsThePartsCommitSubjects(t *testing.T) {
+func TestRegenerateRun_NotesFloorInAPart_ListsTheCommitsThePartsNotesRead(t *testing.T) {
 	t.Parallel()
 
 	run := newAttendedRegenFloor(t, &fakeEditor{})
+	f := run.deps.Runner.(*runner.FakeRunner)
+	folderAt(f, folderEntry, regenFloorTag)
+	f.SeedCall("git", []string{"diff", "-M", "--name-status", "-z", regenFloorRange}, ScriptedOut("R100\x00Ferry/a.go\x00apps/v1/a.go\x00"))
 	run.seedSubjects()
 	run.rec.PromptResult = answerFloor(presenter.ChoiceCommitSubjects)
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
@@ -196,41 +236,48 @@ func TestRegenerateRun_NotesFloorInAPart_ListsThePartsCommitSubjects(t *testing.
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
-	f := run.deps.Runner.(*runner.FakeRunner)
 	read := slices.ContainsFunc(f.Invocations(), func(inv runner.Invocation) bool {
-		return slices.Equal(inv.Args, []string{"log", "--format=%s", regenFloorRange, "--", ":(top,literal)apps/v1"}) && inv.Dir == partRegenRoot
+		return slices.Equal(inv.Args, []string{"log", "--format=%s", regenFloorRange, "--", ":(top,literal)apps/v1", ":(top,literal)Ferry/a.go"}) && inv.Dir == partRegenRoot
 	})
 	if !read {
-		t.Errorf("no subjects read of the part's commits at the repo root; got %v", commandLines(f.Invocations()))
+		t.Errorf("no subjects read of the part's commits, its followed rename's included, at the repo root; got %v", commandLines(f.Invocations()))
 	}
 	assertOnlyBodyWritten(t, run, regenFloorSubjects)
+}
+
+// partBatch is a fresh --all of the part's versions producing each body by counting
+// the calls.
+func partBatch(versions []version.Resolution, produced *int) engine.BatchRegenerateRequest {
+	req := batchReq(engine.RegenerateSourceFresh, versions, true)
+	req.Part = partRegen
+	req.Target = engine.RegenerateTargetRelease
+	req.ProduceBody = func(_ context.Context, _ engine.RegenerateSource, res version.Resolution, _ string, _ engine.NotesSinks) (string, error) {
+		*produced++
+		return "## " + res.Tag + "\n", nil
+	}
+	return req
+}
+
+var partVersions = []version.Resolution{
+	{Tag: "apps/v1/v0.1.0", FirstRelease: true},
+	{Tag: "apps/v1/v0.2.0", PreviousTag: "apps/v1/v0.1.0"},
+	{Tag: "apps/v1/v0.3.0", PreviousTag: "apps/v1/v0.2.0"},
+	{Tag: "apps/v1/v0.3.4", PreviousTag: "apps/v1/v0.3.0"},
 }
 
 func TestRegenerateAll_FreshInAPart_RefusesTheRunNamingEveryVersionTheFolderMissed(t *testing.T) {
 	t.Parallel()
 
 	f := runner.NewFakeRunner()
-	missingAt(f, "apps/v1/v0.2.0", "apps/v1/v0.3.0")
-	presentAt(f, "apps/v1/v0.3.4")
+	folderAt(f, "", "apps/v1/v0.2.0", "apps/v1/v0.3.0")
+	folderAt(f, folderEntry, "apps/v1/v0.3.4")
 	f.Seed("git", runner.Result{}, nil)
 	f.Seed("gh", runner.Result{}, nil)
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
-	req := batchReq(engine.RegenerateSourceFresh, []version.Resolution{
-		{Tag: "apps/v1/v0.1.0", FirstRelease: true},
-		{Tag: "apps/v1/v0.2.0", PreviousTag: "apps/v1/v0.1.0"},
-		{Tag: "apps/v1/v0.3.0", PreviousTag: "apps/v1/v0.2.0"},
-		{Tag: "apps/v1/v0.3.4", PreviousTag: "apps/v1/v0.3.0"},
-	}, true)
-	req.Part = partRegen
-	req.Target = engine.RegenerateTargetBoth
 	produced := 0
-	req.ProduceBody = func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error) {
-		produced++
-		return "## notes\n", nil
-	}
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partRegenRoot, req, true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, partRegenRoot, partBatch(partVersions, &produced), true)
 
 	assertExitsOne(t, err)
 	sf := onlyStageFailureEvent(t, rec)
@@ -241,13 +288,38 @@ func TestRegenerateAll_FreshInAPart_RefusesTheRunNamingEveryVersionTheFolderMiss
 	if produced != 0 || len(pub.dispatched) != 0 {
 		t.Errorf("bodies produced, releases written = %d, %d, want none of either", produced, len(pub.dispatched))
 	}
-	var reads [][]string
+	var calls [][]string
 	for _, inv := range f.Invocations() {
-		reads = append(reads, inv.Args)
+		calls = append(calls, inv.Args)
 	}
-	wantReads := [][]string{catFileArgs("apps/v1/v0.2.0"), catFileArgs("apps/v1/v0.3.0"), catFileArgs("apps/v1/v0.3.4")}
-	if !slices.EqualFunc(reads, wantReads, slices.Equal) {
-		t.Errorf("calls = %q, want only each version's folder read, the first release's skipped, ahead of any preflight", reads)
+	wantCalls := [][]string{lsTreeArgs("apps/v1/v0.2.0"), lsTreeArgs("apps/v1/v0.3.0"), lsTreeArgs("apps/v1/v0.3.4")}
+	if !slices.EqualFunc(calls, wantCalls, slices.Equal) {
+		t.Errorf("calls = %q, want only each ranged version's folder read, ahead of any preflight", calls)
+	}
+}
+
+func TestRegenerateAll_FreshInAPart_ChecksEachVersionOnceUpFront(t *testing.T) {
+	t.Parallel()
+
+	f := runner.NewFakeRunner()
+	folderAt(f, folderEntry, "apps/v1/v0.2.0", "apps/v1/v0.3.0", "apps/v1/v0.3.4")
+	f.Seed("git", runner.Result{}, nil)
+	f.Seed("gh", runner.Result{}, nil)
+	pub := newFakePublisher()
+	for _, res := range partVersions {
+		pub.seedExists(res.Tag, true, nil)
+	}
+	produced := 0
+
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, partRegenRoot, partBatch(partVersions, &produced), true); err != nil {
+		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
+	}
+	want := [][]string{lsTreeArgs("apps/v1/v0.2.0"), lsTreeArgs("apps/v1/v0.3.0"), lsTreeArgs("apps/v1/v0.3.4")}
+	if got := folderReads(t, f); !slices.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("folder reads = %q, want each ranged version's once", got)
+	}
+	if produced != len(partVersions) {
+		t.Errorf("bodies produced = %d, want %d", produced, len(partVersions))
 	}
 }
 
@@ -267,7 +339,7 @@ func TestRegenerateAll_TagSourceInAPart_ReadsNoFolder(t *testing.T) {
 	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(&presentertest.RecordingPresenter{}, f), pub, partRegenRoot, req, true); err != nil {
 		t.Fatalf("RegenerateAllValidated returned unexpected error: %v", err)
 	}
-	if slices.ContainsFunc(f.Invocations(), func(inv runner.Invocation) bool { return slices.Contains(inv.Args, "cat-file") }) {
-		t.Errorf("a folder read among %v, want none for the tag source", f.Invocations())
+	if reads := folderReads(t, f); len(reads) != 0 {
+		t.Errorf("folder reads = %q, want none for the tag source", reads)
 	}
 }

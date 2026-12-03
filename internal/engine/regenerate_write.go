@@ -132,9 +132,8 @@ type RegenerateWriteRequest struct {
 	// Regenerator is the PER-RUN regenerate seam the fresh notes-review gate's `r`
 	// choice consults with the user's one-time context: on chunked notes it re-merges
 	// the version's own part notes in one call, otherwise it re-runs the fresh AI path
-	// over the resolved `vX-1..vX` range (production binds
-	// RegenerateFreshRegeneratorForPart here, the regenerate analogue of the forward
-	// path's perRunRegenerator). It is
+	// over the resolved `vX-1..vX` range (production binds RegenerateFreshRegenerator
+	// here, the regenerate analogue of the forward path's perRunRegenerator). It is
 	// meaningful ONLY for a fresh source (reuse has no review gate); a reuse run leaves
 	// it nil. A wired deps.Regenerator OVERRIDES it (the test-injection seam), mirroring
 	// the forward path's precedence.

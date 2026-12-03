@@ -7,6 +7,7 @@ import (
 
 	"mint/internal/config"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/publish"
@@ -153,7 +154,7 @@ func TestNewBatchBodyProducer_Reuse(t *testing.T) {
 	f := runner.NewFakeRunner()
 	f.Seed("git", runner.Result{Stdout: "## reuse body\n"}, nil)
 
-	produce := newBatchBodyProducer(f, config.Config{}, t.TempDir(), publish.NewGitHubPublisher(f))
+	produce := newBatchBodyProducer(f, config.Config{}, gitrepo.Part{Root: t.TempDir()}, publish.NewGitHubPublisher(f))
 	body, err := produce(t.Context(), engine.RegenerateSourceTag, version.Resolution{Tag: "v1.0.0"}, "", engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
@@ -174,7 +175,7 @@ func TestNewBatchBodyProducer_Reuse_ConsumesPreReadBody(t *testing.T) {
 
 	f := runner.NewFakeRunner()
 
-	produce := newBatchBodyProducer(f, config.Config{}, t.TempDir(), publish.NewGitHubPublisher(f))
+	produce := newBatchBodyProducer(f, config.Config{}, gitrepo.Part{Root: t.TempDir()}, publish.NewGitHubPublisher(f))
 	body, err := produce(t.Context(), engine.RegenerateSourceTag, version.Resolution{Tag: "v1.0.0"}, "## pre-read body\n", engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
@@ -196,7 +197,7 @@ func TestNewBatchBodyProducer_Release(t *testing.T) {
 	f := runner.NewFakeRunner()
 	f.Seed("gh", runner.Result{Stdout: "## release body\n"}, nil)
 
-	produce := newBatchBodyProducer(f, config.Config{}, t.TempDir(), publish.NewGitHubPublisher(f))
+	produce := newBatchBodyProducer(f, config.Config{}, gitrepo.Part{Root: t.TempDir()}, publish.NewGitHubPublisher(f))
 	body, err := produce(t.Context(), engine.RegenerateSourceRelease, version.Resolution{Tag: "v1.0.0"}, "", engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
@@ -217,7 +218,7 @@ func TestNewBatchBodyProducer_Release_ConsumesPreReadBody(t *testing.T) {
 
 	f := runner.NewFakeRunner()
 
-	produce := newBatchBodyProducer(f, config.Config{}, t.TempDir(), publish.NewGitHubPublisher(f))
+	produce := newBatchBodyProducer(f, config.Config{}, gitrepo.Part{Root: t.TempDir()}, publish.NewGitHubPublisher(f))
 	body, err := produce(t.Context(), engine.RegenerateSourceRelease, version.Resolution{Tag: "v1.0.0"}, "## pre-read release\n", engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
@@ -255,7 +256,7 @@ func TestNewBatchBodyProducer_Fresh_OverCapVersionIsChunkedOverItsRange(t *testi
 		runner.ScriptedCall{Result: runner.Result{Stdout: merged}},
 	)
 
-	produce := newBatchBodyProducer(f, config.Config{MaxPromptBytes: twoPartCapBytes}, t.TempDir(), publish.NewGitHubPublisher(f))
+	produce := newBatchBodyProducer(f, config.Config{MaxPromptBytes: twoPartCapBytes}, gitrepo.Part{Root: t.TempDir()}, publish.NewGitHubPublisher(f))
 	body, err := produce(t.Context(), engine.RegenerateSourceFresh, version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}, "", engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
@@ -287,7 +288,7 @@ func TestNewBatchBodyProducer_Fresh_OverCapVersionIsChunkedOverItsRange(t *testi
 func TestNewBatchRegeneratorProducer_Reuse(t *testing.T) {
 	t.Parallel()
 
-	produce := newBatchRegeneratorProducer(runner.NewFakeRunner(), config.Config{}, t.TempDir())
+	produce := newBatchRegeneratorProducer(runner.NewFakeRunner(), config.Config{}, gitrepo.Part{Root: t.TempDir()})
 	if got := produce(engine.RegenerateSourceTag, version.Resolution{Tag: "v1.0.0", PreviousTag: "v0.9.0"}, engine.RegenRun{}); got != nil {
 		t.Errorf("reuse regenerator = %v, want nil (reuse has no review gate)", got)
 	}
@@ -299,7 +300,7 @@ func TestNewBatchRegeneratorProducer_Reuse(t *testing.T) {
 func TestNewBatchRegeneratorProducer_Release(t *testing.T) {
 	t.Parallel()
 
-	produce := newBatchRegeneratorProducer(runner.NewFakeRunner(), config.Config{}, t.TempDir())
+	produce := newBatchRegeneratorProducer(runner.NewFakeRunner(), config.Config{}, gitrepo.Part{Root: t.TempDir()})
 	if got := produce(engine.RegenerateSourceRelease, version.Resolution{Tag: "v1.0.0", PreviousTag: "v0.9.0"}, engine.RegenRun{}); got != nil {
 		t.Errorf("release regenerator = %v, want nil (the release source has no review gate)", got)
 	}
@@ -311,7 +312,7 @@ func TestNewBatchRegeneratorProducer_Release(t *testing.T) {
 func TestNewBatchRegeneratorProducer_Fresh(t *testing.T) {
 	t.Parallel()
 
-	produce := newBatchRegeneratorProducer(runner.NewFakeRunner(), config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, t.TempDir())
+	produce := newBatchRegeneratorProducer(runner.NewFakeRunner(), config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, gitrepo.Part{Root: t.TempDir()})
 	if got := produce(engine.RegenerateSourceFresh, version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}, engine.RegenRun{}); got == nil {
 		t.Error("fresh regenerator = nil, want a non-nil per-version regenerator for the `r` choice")
 	}
@@ -375,7 +376,7 @@ func TestNewBatchBodyProducer_Fresh_OverCapVersionReportsItsProgress(t *testing.
 	seedOverCapFreshVersion(f)
 	progress := &partsProgress{}
 
-	produce := newBatchBodyProducer(f, config.Config{MaxPromptBytes: twoPartCapBytes}, t.TempDir(), publish.NewGitHubPublisher(f))
+	produce := newBatchBodyProducer(f, config.Config{MaxPromptBytes: twoPartCapBytes}, gitrepo.Part{Root: t.TempDir()}, publish.NewGitHubPublisher(f))
 	if _, err := produce(t.Context(), engine.RegenerateSourceFresh, version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}, "", engine.NotesSinks{Progress: progress}); err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
 	}
@@ -391,7 +392,7 @@ func TestNewRegenerateBodyProducer_Fresh_OverCapVersionReportsItsProgress(t *tes
 	progress := &partsProgress{}
 
 	res := version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}
-	produce := newRegenerateBodyProducer(f, config.Config{MaxPromptBytes: twoPartCapBytes}, t.TempDir(), res, publish.NewGitHubPublisher(f))
+	produce := newRegenerateBodyProducer(f, config.Config{MaxPromptBytes: twoPartCapBytes}, gitrepo.Part{Root: t.TempDir()}, res, publish.NewGitHubPublisher(f))
 	if _, err := produce(t.Context(), engine.RegenerateSourceFresh, engine.NotesSinks{Progress: progress}); err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
 	}
@@ -444,7 +445,7 @@ func TestNewBatchBodyProducer_Fresh_LeavesOutReleaseDiffExcludePaths(t *testing.
 	f := runner.NewFakeRunner()
 	seedFreshExportVersion(f)
 
-	produce := newBatchBodyProducer(f, releaseDiffExcludeCfg(), t.TempDir(), publish.NewGitHubPublisher(f))
+	produce := newBatchBodyProducer(f, releaseDiffExcludeCfg(), gitrepo.Part{Root: t.TempDir()}, publish.NewGitHubPublisher(f))
 	if _, err := produce(t.Context(), engine.RegenerateSourceFresh, version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}, "", engine.NotesSinks{}); err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
 	}
@@ -459,7 +460,7 @@ func TestNewRegenerateBodyProducer_Fresh_LeavesOutReleaseDiffExcludePaths(t *tes
 	seedFreshExportVersion(f)
 
 	res := version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}
-	produce := newRegenerateBodyProducer(f, releaseDiffExcludeCfg(), t.TempDir(), res, publish.NewGitHubPublisher(f))
+	produce := newRegenerateBodyProducer(f, releaseDiffExcludeCfg(), gitrepo.Part{Root: t.TempDir()}, res, publish.NewGitHubPublisher(f))
 	if _, err := produce(t.Context(), engine.RegenerateSourceFresh, engine.NotesSinks{}); err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
 	}
@@ -474,7 +475,7 @@ func TestNewBatchBodyProducer_Fresh_LeavesOutMintConfig(t *testing.T) {
 	seedFreshExportVersion(f)
 
 	cfg := config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}
-	produce := newBatchBodyProducer(f, cfg, t.TempDir(), publish.NewGitHubPublisher(f))
+	produce := newBatchBodyProducer(f, cfg, gitrepo.Part{Root: t.TempDir()}, publish.NewGitHubPublisher(f))
 	if _, err := produce(t.Context(), engine.RegenerateSourceFresh, version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}, "", engine.NotesSinks{}); err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
 	}

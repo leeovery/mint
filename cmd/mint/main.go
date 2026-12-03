@@ -242,12 +242,12 @@ func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.
 		return publisher, err
 	}
 	runReq.ProduceBody = func(ctx context.Context, source engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
-		return newRegenerateBodyProducerForPart(r, cfg, part, res, publisher)(ctx, source, sinks)
+		return newRegenerateBodyProducer(r, cfg, part, res, publisher)(ctx, source, sinks)
 	}
 	// The fresh notes-review gate's `r` choice consults this per-run regenerator,
 	// bound to the resolved range — the regenerate analogue of the forward path's
 	// per-run regenerator. Without it the rendered `r` would abort.
-	runReq.ProduceRegenerator = newRegenerateRegeneratorProducerForPart(r, cfg, part, res)
+	runReq.ProduceRegenerator = newRegenerateRegeneratorProducer(r, cfg, part, res)
 
 	if err := engine.RegenerateRunResolving(ctx, deps, part.Root, runReq, resolve); err != nil {
 		return exitCode(err)

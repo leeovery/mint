@@ -8,6 +8,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/runner"
 )
@@ -92,7 +93,7 @@ func TestGenerator_SinglePass_DefaultPrompt_AICommandStdinCarriesEveryFormatRule
 	const nameStatus = "M\tcore/run.go\n"
 	const numstat = "3\t3\tcore/run.go\n"
 	aiRunner, transport := stdinRecordingAICommand("✨ Added\n- Something new.")
-	gen := notes.NewGenerator(notes.NewAssembler(seedNormalPathGit(t, diff, nameStatus, numstat), "/repo", notes.ExcludeConfig{}), transport, t.TempDir())
+	gen := notes.NewGenerator(notes.NewAssembler(seedNormalPathGit(t, diff, nameStatus, numstat), gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Part{Root: t.TempDir()})
 
 	if _, err := gen.Generate(t.Context(), "v1.0.0", normalCfg()); err != nil {
 		t.Fatalf("Generate returned unexpected error: %v", err)
@@ -103,7 +104,7 @@ func TestGenerator_SinglePass_DefaultPrompt_AICommandStdinCarriesEveryFormatRule
 		t.Fatalf("ai_command calls = %d, want one single-pass call", len(calls))
 	}
 	stdin := calls[0].Stdin
-	changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus, numstat), "/repo", notes.ExcludeConfig{}).
+	changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus, numstat), gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}).
 		BuildChangeMap(t.Context(), "v1.0.0", config.DefaultMaxPromptBytes)
 	if err != nil {
 		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
@@ -130,7 +131,7 @@ func TestGenerator_SinglePass_FullOverride_AICommandStdinIsThePromptFileAndAsksF
 	root := t.TempDir()
 	cfg := normalCfg()
 	cfg.Release = config.Release{Prompt: writeFile(t, root, ".mint/notes-prompt.md", framingOverride)}
-	gen := notes.NewGenerator(notes.NewAssembler(seedNormalPathGit(t, diff, "M\tcore/run.go\n", "3\t3\tcore/run.go\n"), "/repo", notes.ExcludeConfig{}), transport, root)
+	gen := notes.NewGenerator(notes.NewAssembler(seedNormalPathGit(t, diff, "M\tcore/run.go\n", "3\t3\tcore/run.go\n"), gitrepo.Part{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Part{Root: root})
 
 	if _, err := gen.Generate(t.Context(), "v1.0.0", cfg); err != nil {
 		t.Fatalf("Generate returned unexpected error: %v", err)

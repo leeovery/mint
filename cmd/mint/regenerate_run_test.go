@@ -5,6 +5,7 @@ import (
 
 	"mint/internal/config"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/publish"
 	"mint/internal/runner"
 	"mint/internal/version"
@@ -90,7 +91,7 @@ func TestNewRegenerateBodyProducer_Reuse(t *testing.T) {
 	f.Seed("git", runner.Result{Stdout: "## reuse body\n"}, nil)
 
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	produce := newRegenerateBodyProducer(f, config.Config{}, t.TempDir(), res, publish.NewGitHubPublisher(f))
+	produce := newRegenerateBodyProducer(f, config.Config{}, gitrepo.Part{Root: t.TempDir()}, res, publish.NewGitHubPublisher(f))
 	body, err := produce(t.Context(), engine.RegenerateSourceTag, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("produce returned unexpected error: %v", err)
@@ -108,7 +109,7 @@ func TestNewRegenerateRegeneratorProducer(t *testing.T) {
 	t.Parallel()
 
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	produce := newRegenerateRegeneratorProducer(runner.NewFakeRunner(), config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, t.TempDir(), res)
+	produce := newRegenerateRegeneratorProducer(runner.NewFakeRunner(), config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, gitrepo.Part{Root: t.TempDir()}, res)
 
 	if got := produce(engine.RegenerateSourceTag, engine.RegenRun{}); got != nil {
 		t.Errorf("reuse regenerator = %v, want nil (reuse has no review gate)", got)

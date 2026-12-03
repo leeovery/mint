@@ -63,12 +63,12 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 			// the target — the only point at which a bare `--all` (no --target) knows
 			// which surface(s) it writes.
 			ReleaseBranch: releaseBranch,
-			ProduceBody:   newBatchBodyProducerForPart(r, cfg, part, publisher),
+			ProduceBody:   newBatchBodyProducer(r, cfg, part, publisher),
 			// Each version's fresh notes-review gate `r` choice consults this
 			// per-version regenerator, bound to that version's resolved range. Without
 			// it the rendered `r` would abort on every interactive fresh `--all`
 			// backfill.
-			ProduceRegenerator: newBatchRegeneratorProducerForPart(r, cfg, part),
+			ProduceRegenerator: newBatchRegeneratorProducer(r, cfg, part),
 		}, publisher, nil
 	}
 
@@ -88,21 +88,15 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 	return 0
 }
 
-// newBatchBodyProducer is newBatchBodyProducerForPart for a repo released whole, its
-// root at root.
-func newBatchBodyProducer(r runner.CommandRunner, cfg config.Config, root string, publisher publish.Publisher) func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error) {
-	return newBatchBodyProducerForPart(r, cfg, gitrepo.Part{Root: root}, publisher)
-}
-
-// newBatchBodyProducerForPart builds the canonical, Resolution-keyed ProduceBody
+// newBatchBodyProducer builds the canonical, Resolution-keyed ProduceBody
 // closure for part: per version it dispatches to the matching deterministic read
 // (reuse → tag annotation, release → provider release body) or the fresh re-diff+AI
 // producer for the resolved source. This is the single home of the body source
 // dispatch — the batch path threads each version's Resolution through it, and
-// newRegenerateBodyProducerForPart binds the single-version's fixed Resolution and
+// newRegenerateBodyProducer binds the single-version's fixed Resolution and
 // delegates here. The publisher backs the provider-release read; a fresh version
 // reports a chunked run to its sinks.
-func newBatchBodyProducerForPart(r runner.CommandRunner, cfg config.Config, part gitrepo.Part, publisher publish.Publisher) func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error) {
+func newBatchBodyProducer(r runner.CommandRunner, cfg config.Config, part gitrepo.Part, publisher publish.Publisher) func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error) {
 	return func(ctx context.Context, source engine.RegenerateSource, res version.Resolution, preReadBody string, sinks engine.NotesSinks) (string, error) {
 		switch source {
 		case engine.RegenerateSourceTag:
@@ -121,31 +115,25 @@ func newBatchBodyProducerForPart(r runner.CommandRunner, cfg config.Config, part
 			}
 			return engine.RequireReleaseBody(ctx, publisher, res.Tag)
 		default:
-			return engine.RegenerateFreshBodyForPart(ctx, r, nil, part, cfg, res, sinks)
+			return engine.RegenerateFreshBody(ctx, r, nil, part, cfg, res, sinks)
 		}
 	}
 }
 
-// newBatchRegeneratorProducer is newBatchRegeneratorProducerForPart for a repo released
-// whole, its root at root.
-func newBatchRegeneratorProducer(r runner.CommandRunner, cfg config.Config, root string) func(engine.RegenerateSource, version.Resolution, engine.RegenRun) engine.Regenerator {
-	return newBatchRegeneratorProducerForPart(r, cfg, gitrepo.Part{Root: root})
-}
-
-// newBatchRegeneratorProducerForPart builds the canonical, Resolution-keyed
+// newBatchRegeneratorProducer builds the canonical, Resolution-keyed
 // ProduceRegenerator closure for part: per version it binds the per-version fresh
-// regenerator (engine.RegenerateFreshRegeneratorForPart over the merge inputs that
+// regenerator (engine.RegenerateFreshRegenerator over the merge inputs that
 // version's chunked run kept, else over its resolved range) for a FRESH source —
 // backing each version's notes-review gate `r` choice — and returns nil for the
 // deterministic sources (reuse, release), whose simple confirm has no review gate. This
 // is the single home of the regenerator source dispatch — the batch path threads each
-// version's Resolution through it, and newRegenerateRegeneratorProducerForPart binds the
+// version's Resolution through it, and newRegenerateRegeneratorProducer binds the
 // single-version's fixed Resolution and delegates here.
-func newBatchRegeneratorProducerForPart(r runner.CommandRunner, cfg config.Config, part gitrepo.Part) func(engine.RegenerateSource, version.Resolution, engine.RegenRun) engine.Regenerator {
+func newBatchRegeneratorProducer(r runner.CommandRunner, cfg config.Config, part gitrepo.Part) func(engine.RegenerateSource, version.Resolution, engine.RegenRun) engine.Regenerator {
 	return func(source engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
 		if source != engine.RegenerateSourceFresh {
 			return nil
 		}
-		return engine.RegenerateFreshRegeneratorForPart(r, nil, part, cfg, res, run)
+		return engine.RegenerateFreshRegenerator(r, nil, part, cfg, res, run)
 	}
 }

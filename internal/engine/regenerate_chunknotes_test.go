@@ -9,6 +9,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -51,14 +52,14 @@ func overCapFresh(ctx context.Context, transport func(context.Context, string) (
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCapBytes
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(transport), "", cfg, res, sinks)
+	return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(transport), gitrepo.Part{}, cfg, res, sinks)
 }
 
 // underCapFresh produces res's fresh notes in one call under the default cap,
 // answered by transport.
 func underCapFresh(ctx context.Context, transport func(context.Context, string) (string, error), res version.Resolution, sinks engine.NotesSinks) (string, error) {
 	notesGit := seedFreshGit(twoFileDiff(1_000), "M\tapi/a.go\nM\tcore/b.go\n", "16\t0\tapi/a.go\n16\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(transport), "", freshCfg(), res, sinks)
+	return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(transport), gitrepo.Part{}, freshCfg(), res, sinks)
 }
 
 type freshProducer func(ctx context.Context, res version.Resolution, sinks engine.NotesSinks) (string, error)

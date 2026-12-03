@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
@@ -382,10 +383,10 @@ func TestRegenerateAll_FreshChunkedNotes_NeitherOfferNorWriteCachedNotes(t *test
 	cfg := chunkingCfg()
 	req := batchReq(engine.RegenerateSourceFresh, versions, false)
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, res version.Resolution, _ string, sinks engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGits[res.Tag], transports[res.Tag], "", cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGits[res.Tag], transports[res.Tag], gitrepo.Part{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGits[res.Tag], transports[res.Tag], "", cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGits[res.Tag], transports[res.Tag], gitrepo.Part{}, cfg, res, run)
 	}
 	deps := regenWriteDeps(rec, f)
 	deps.NoteCache = notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })

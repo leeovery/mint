@@ -11,6 +11,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
 	"mint/internal/version"
@@ -198,7 +199,7 @@ func (tc chunkFailureCase) produceFresh(t *testing.T, ctx context.Context, res v
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCapBytes
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, tc.transport(), t.TempDir(), cfg, res, engine.NotesSinks{})
+	return engine.RegenerateFreshBody(ctx, notesGit, tc.transport(), gitrepo.Part{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
 }
 
 func TestRegenerateRun_FreshChunkedRunFails_AbortsWithTheOutputVerbatim(t *testing.T) {

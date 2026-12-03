@@ -7,6 +7,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/runner"
 )
@@ -37,7 +38,7 @@ func TestResolveFailure_AbortDefault_ReturnsAbortErrorNamingCauseTaggingNothing(
 	r := runner.NewFakeRunner()
 	rel := config.Release{} // OnNotesFailure == "" → abort.
 
-	body, err := notes.ResolveFailure(t.Context(), r, ai.ErrTimeout, "v1.0.0", rel)
+	body, err := notes.ResolveFailure(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), ai.ErrTimeout, "v1.0.0", rel)
 	if err == nil {
 		t.Fatal("ResolveFailure returned nil error in abort mode, want an abort error")
 	}
@@ -59,7 +60,7 @@ func TestResolveFailure_AbortExplicit_BehavesLikeDefault(t *testing.T) {
 	r := runner.NewFakeRunner()
 	rel := config.Release{OnNotesFailure: "abort"}
 
-	body, err := notes.ResolveFailure(t.Context(), r, ai.ErrTimeout, "v1.0.0", rel)
+	body, err := notes.ResolveFailure(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), ai.ErrTimeout, "v1.0.0", rel)
 	if err == nil {
 		t.Fatal("ResolveFailure returned nil error for explicit abort, want an abort error")
 	}
@@ -84,7 +85,7 @@ func TestResolveFailure_Fallback_ReturnsCommitSubjectListBody(t *testing.T) {
 	r := seedCommitSubjects(t, subjects)
 	rel := config.Release{OnNotesFailure: "fallback"}
 
-	body, err := notes.ResolveFailure(t.Context(), r, ai.ErrGenerationFailed, "v2.0.0", rel)
+	body, err := notes.ResolveFailure(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), ai.ErrGenerationFailed, "v2.0.0", rel)
 	if err != nil {
 		t.Fatalf("ResolveFailure returned unexpected error in fallback mode: %v", err)
 	}
@@ -108,7 +109,7 @@ func TestResolveFailure_UnknownMode_AbortsTaggingNothing(t *testing.T) {
 	r := runner.NewFakeRunner()
 	rel := config.Release{OnNotesFailure: "something-unknown"}
 
-	body, err := notes.ResolveFailure(t.Context(), r, ai.ErrCommandMissing, "v3.0.0", rel)
+	body, err := notes.ResolveFailure(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), ai.ErrCommandMissing, "v3.0.0", rel)
 	if err == nil {
 		t.Fatal("ResolveFailure returned nil error for an unknown mode, want an abort error")
 	}
@@ -133,7 +134,7 @@ func TestResolveFailure_FallbackEmptyLog_ReturnsNonEmptyFloor(t *testing.T) {
 	r.Seed("git", runner.Result{Stdout: "   \n\t\n"}, nil) // whitespace-only log.
 	rel := config.Release{OnNotesFailure: "fallback"}
 
-	body, err := notes.ResolveFailure(t.Context(), r, ai.ErrGenerationFailed, "v4.0.0", rel)
+	body, err := notes.ResolveFailure(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), ai.ErrGenerationFailed, "v4.0.0", rel)
 	if err != nil {
 		t.Fatalf("ResolveFailure returned unexpected error in fallback mode: %v", err)
 	}
@@ -170,7 +171,7 @@ func TestResolveFailure_VariedCauses_RouteThroughBothModes(t *testing.T) {
 
 			// ABORT branch: names the cause and stays matchable; no fallback record.
 			abortRunner := runner.NewFakeRunner()
-			_, abortErr := notes.ResolveFailure(t.Context(), abortRunner, tc.cause, "v1.0.0", config.Release{OnNotesFailure: "abort"})
+			_, abortErr := notes.ResolveFailure(t.Context(), notes.NewAssembler(abortRunner, gitrepo.Part{}, notes.ExcludeConfig{}), tc.cause, "v1.0.0", config.Release{OnNotesFailure: "abort"})
 			if abortErr == nil {
 				t.Fatalf("abort mode returned nil error for cause %v, want an abort error", tc.cause)
 			}
@@ -187,7 +188,7 @@ func TestResolveFailure_VariedCauses_RouteThroughBothModes(t *testing.T) {
 			// FALLBACK branch: yields the commit-subject body regardless of cause.
 			const subjects = "One subject\nTwo subject\n"
 			fbRunner := seedCommitSubjects(t, subjects)
-			body, fbErr := notes.ResolveFailure(t.Context(), fbRunner, tc.cause, "v1.0.0", config.Release{OnNotesFailure: "fallback"})
+			body, fbErr := notes.ResolveFailure(t.Context(), notes.NewAssembler(fbRunner, gitrepo.Part{}, notes.ExcludeConfig{}), tc.cause, "v1.0.0", config.Release{OnNotesFailure: "fallback"})
 			if fbErr != nil {
 				t.Fatalf("fallback mode returned unexpected error for cause %v: %v", tc.cause, fbErr)
 			}
@@ -207,7 +208,7 @@ func TestResolveFailure_UnknownCause_AbortFallsBackToFailureMessage(t *testing.T
 	unknown := errors.New("some unmapped notes failure")
 	r := runner.NewFakeRunner()
 
-	_, err := notes.ResolveFailure(t.Context(), r, unknown, "v1.0.0", config.Release{OnNotesFailure: "abort"})
+	_, err := notes.ResolveFailure(t.Context(), notes.NewAssembler(r, gitrepo.Part{}, notes.ExcludeConfig{}), unknown, "v1.0.0", config.Release{OnNotesFailure: "abort"})
 	if err == nil {
 		t.Fatal("ResolveFailure returned nil error for an unknown cause, want an abort error")
 	}

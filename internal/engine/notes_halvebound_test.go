@@ -11,6 +11,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -114,7 +115,7 @@ func (tc halvingOutCase) produce(ctx context.Context, t *testing.T, tr notes.Tra
 		cfg.Release.Context = "context.md"
 	}
 	notesGit := seedFreshGit(twoFileDiff(tc.fileBytes), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, tr, dir, cfg, res, engine.NotesSinks{})
+	return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{Root: dir}, cfg, res, engine.NotesSinks{})
 }
 
 func TestRelease_HalvingRunsOut_Abort_StopsBeforeTheTagWithTheOutputVerbatim(t *testing.T) {

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -198,7 +199,7 @@ func overCapFreshBody(ctx context.Context, res version.Resolution, sinks engine.
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCapBytes
-	return engine.RegenerateFreshBody(ctx, notesGit, &splitTransport{mergeBody: "## merged\n"}, "", cfg, res, sinks)
+	return engine.RegenerateFreshBody(ctx, notesGit, &splitTransport{mergeBody: "## merged\n"}, gitrepo.Part{}, cfg, res, sinks)
 }
 
 func TestRegenerateRun_FreshOverCap_NarratesLikeAChunkedRelease(t *testing.T) {

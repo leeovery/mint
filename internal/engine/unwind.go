@@ -43,7 +43,6 @@ import (
 	"strings"
 
 	"mint/internal/cmdline"
-	"mint/internal/config"
 	"mint/internal/fsutil"
 	"mint/internal/git"
 	"mint/internal/gitrepo"
@@ -95,6 +94,9 @@ type MadeState struct {
 	// answersLeft reports that the answers went to a .mint.toml git ignores, a write
 	// the unwind leaves in place.
 	answersLeft bool
+	// answersFile is the .mint.toml the answers go to, as a path from the repo root,
+	// which the close and the unwind's row name.
+	answersFile string
 	// written are the files the record stage wrote and no commit yet holds.
 	written []string
 	// created are the files among written that the record stage's write created.
@@ -241,11 +243,11 @@ func Unwind(ctx context.Context, deps ReleaseDeps, start StartState, made MadeSt
 		atStart := resetOK && (reset || !made.hookRan)
 		switch {
 		case reset && !resetOK:
-			strandedAt(ctx, deps, commitsPhrase(made.Commits)+" not reset", unwoundTo(event, clean, atStart))
+			strandedAt(ctx, deps, commitsPhrase(made.Commits)+" not reset", unwoundTo(event, made.answersFile, clean, atStart))
 		case !restoreOK:
 			deps.run.Unwound(notRestored(left))
 		default:
-			deps.run.Unwound(unwoundTo(event, clean, atStart))
+			deps.run.Unwound(unwoundTo(event, made.answersFile, clean, atStart))
 		}
 	} else {
 		deps.run.Left(leftBehind(editOK, made))
@@ -262,14 +264,6 @@ const (
 	manualCleanup      = "manual cleanup required"
 	nothingCommitted   = "nothing committed"
 	nothingPushed      = "nothing pushed"
-	answersLeftInPlace = "your exclusion answers kept in " + config.FileName
-	// answersKept is what the unwind says it kept of the exclusion answers: plain's
-	// line where it re-committed them, the rail's row too where git ignores the
-	// .mint.toml that holds them.
-	answersKept = "kept your exclusion answers in " + config.FileName
-	// answersRecommitted is the one commit past the start the close names where the
-	// unwind re-committed the answers.
-	answersRecommitted = "+ 1 commit (the " + config.FileName + " answers)"
 	notCommitted       = " written, not committed"
 	preTagStaged       = "pre_tag's changes staged, not committed"
 	// noClaim is the detail of a run stopped once mint began a write of its own, no
@@ -278,16 +272,35 @@ const (
 	noClaim = nothingCommitted + " · " + nothingPushed
 )
 
+// answersLeftInPlace is the answers a .mint.toml git ignores keeps, file being its
+// path from the repo root, as the close of a run with nothing to unwind names them.
+func answersLeftInPlace(file string) string {
+	return "your exclusion answers kept in " + file
+}
+
+// answersKept is what the unwind says it kept of the exclusion answers in file:
+// plain's line where it re-committed them, the rail's row too where git ignores the
+// .mint.toml that holds them.
+func answersKept(file string) string {
+	return "kept your exclusion answers in " + file
+}
+
+// answersRecommitted is the one commit past the start the close names where the
+// unwind re-committed the answers in file.
+func answersRecommitted(file string) string {
+	return "+ 1 commit (the " + file + " answers)"
+}
+
 // unwoundTo is where an unwind left the repo, as the run's close states it: one
-// commit past the start, the answers', when it re-committed them, else back where it
-// started when atStart says HEAD is, then that recovery needs a hand when it does.
-// That it kept the answers is the unwind's row's to say, not the close's. An unwind
-// runs only before the push, so it always pushed nothing.
-func unwoundTo(event presenter.Unwind, clean, atStart bool) string {
+// commit past the start, the answers' in answersFile, when it re-committed them, else
+// back where it started when atStart says HEAD is, then that recovery needs a hand
+// when it does. That it kept the answers is the unwind's row's to say, not the
+// close's. An unwind runs only before the push, so it always pushed nothing.
+func unwoundTo(event presenter.Unwind, answersFile string, clean, atStart bool) string {
 	var parts []string
 	switch {
 	case event.Kept != "":
-		parts = append(parts, answersRecommitted)
+		parts = append(parts, answersRecommitted(answersFile))
 	case atStart:
 		parts = append(parts, backWhereItStarted)
 	}
@@ -343,7 +356,7 @@ func leftBehind(editOK bool, made MadeState) string {
 		parts = append(parts, manualCleanup)
 	}
 	if made.answersLeft {
-		parts = append(parts, answersLeftInPlace)
+		parts = append(parts, answersLeftInPlace(made.answersFile))
 	}
 	switch {
 	case len(parts) > 0:
@@ -646,13 +659,14 @@ func revertEditIfMade(ctx context.Context, deps ReleaseDeps, start StartState, e
 }
 
 func unstageEdit(ctx context.Context, deps ReleaseDeps, start StartState, edit *fileEdit) bool {
-	res, err := deps.Mutator.Mutate(ctx, nil, "git", "-C", edit.root, "reset", "-q", start.HEAD, "--", edit.path)
+	pathspec := git.ExactPathspec(edit.path)
+	res, err := deps.Mutator.Mutate(ctx, nil, "git", "-C", edit.root, "reset", "-q", start.HEAD, "--", pathspec)
 	if err == nil {
 		return true
 	}
 	warnUnwindIncomplete(deps.Presenter, failedGitOutput(res.Stderr, err), manualStep{
 		does:     "unstage " + edit.path,
-		commands: []string{"git -C " + cmdline.Quote(edit.root) + " reset -q " + start.HEAD + " -- " + cmdline.Quote(edit.path)},
+		commands: []string{"git -C " + cmdline.Quote(edit.root) + " reset -q " + start.HEAD + " -- " + cmdline.Quote(pathspec)},
 	})
 	return false
 }
@@ -852,10 +866,10 @@ type unwindOutcome struct {
 func unwindEvent(tag string, made MadeState, outcome unwindOutcome) presenter.Unwind {
 	event := presenter.Unwind{Undone: undone(tag, made, outcome), Repo: repoState(outcome.clean), Key: stageUnwind}
 	if outcome.answersKept {
-		event.Kept = answersKept
+		event.Kept = answersKept(made.answersFile)
 	}
 	if outcome.answersKept || made.answersLeft {
-		event.KeptRow = answersKept
+		event.KeptRow = answersKept(made.answersFile)
 	}
 	return event
 }

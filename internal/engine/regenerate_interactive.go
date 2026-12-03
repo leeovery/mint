@@ -41,6 +41,7 @@ import (
 	"mint/internal/presenter"
 	"mint/internal/publish"
 	"mint/internal/record"
+	"mint/internal/runner"
 )
 
 // The Choice keys the source/target gates offer. They are the ASCII enumerated option
@@ -116,8 +117,9 @@ type RegenerateRunRequest struct {
 	// DiffRange is the version's own range, `{PreviousTag}..{Tag}`, the notes floor's
 	// commit subjects are listed over.
 	DiffRange string
-	// Part is the part the version was released from, whose commits the notes floor's
-	// subjects list. The zero value is a repo released whole.
+	// Part is the part the version was released from: a fresh source refuses the run
+	// where its folder didn't exist at Tag, and the notes floor's subjects list the
+	// commits its notes read. The zero value is a repo released whole.
 	Part gitrepo.Part
 	// Project is the project name shown in the start-of-run header.
 	Project string
@@ -150,9 +152,9 @@ type RegenerateRunRequest struct {
 	// `r` choice consults. It is invoked once the body is produced, handed run, whose
 	// Merged reads the merge inputs ProduceBody's chunked run kept (nil unless a chunked
 	// run wrote the body); production returns nil for a reuse source (no review gate) and
-	// binds RegenerateFreshRegeneratorForPart over run and this version's fresh AI range
-	// for a fresh source. When nil (older tests that never reach `r`) no per-run
-	// regenerator is supplied.
+	// binds RegenerateFreshRegenerator over run and this version's fresh AI range for a
+	// fresh source. When nil (older tests that never reach `r`) no per-run regenerator
+	// is supplied.
 	ProduceRegenerator func(source RegenerateSource, run RegenRun) Regenerator
 }
 
@@ -279,7 +281,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	// resolves; a failure surfaces a StageFailed and emits no StageSucceeded.
 	stage := startNotesStage(p, deps.clock())
 	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, req.Tag)
-	body, err := produceRegenerateBody(ctx, req, source, chunkNotes.sinks(stage))
+	body, err := produceRegenerateBody(ctx, deps.Runner, req, source, chunkNotes.sinks(stage))
 	gateSource := source
 	if err != nil {
 		// on_notes_failure is release's alone: an attended regenerate whose notes
@@ -328,9 +330,17 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	return nil
 }
 
-func produceRegenerateBody(ctx context.Context, req RegenerateRunRequest, source RegenerateSource, sinks NotesSinks) (string, error) {
+// produceRegenerateBody is the body req's run writes from source: the supplied one, or
+// what ProduceBody produces, a fresh source's refused first where the part's folder
+// didn't exist at the tag its range reads up to. A first release has no range.
+func produceRegenerateBody(ctx context.Context, r runner.CommandRunner, req RegenerateRunRequest, source RegenerateSource, sinks NotesSinks) (string, error) {
 	if req.Supplied != nil {
 		return *req.Supplied, nil
+	}
+	if source == RegenerateSourceFresh && req.DiffRange != "" {
+		if err := requirePartAt(ctx, r, req.Part, req.Tag); err != nil {
+			return "", err
+		}
 	}
 	return req.ProduceBody(ctx, source, sinks)
 }

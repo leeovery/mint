@@ -7,7 +7,6 @@ import (
 
 	"mint/internal/cmdline"
 	"mint/internal/config"
-	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/version"
@@ -44,7 +43,7 @@ func reachesNotesFloor(failure error) bool {
 // only unattended: at a terminal without -y the real run offers the choice instead of
 // stopping. again is the release run again; savedNotes is the path the failed run
 // saved its chunk notes to, or "".
-func (d ReleaseDeps) notesFloorMoves(failure error, cfg config.Config, again rerun, savedNotes string) presenter.NextMoves {
+func (d ReleaseDeps) notesFloorMoves(failure error, cfg config.Config, again rerun, savedNotes, configFile string) presenter.NextMoves {
 	moves := []presenter.NextMove{
 		notesFileMove(again, savedNotes),
 		{
@@ -54,18 +53,20 @@ func (d ReleaseDeps) notesFloorMoves(failure error, cfg config.Config, again rer
 		},
 	}
 	if !d.attended() {
-		moves = append(moves, fallbackMove)
+		moves = append(moves, fallbackMove(configFile))
 	}
 	return presenter.NextMoves{Stage: "notes", Moves: append(moves, causeMoves(failure, cfg)...)}
 }
 
-// fallbackMove sets on_notes_failure to ship the commit-subject list, the move before
-// it, rather than stop: its config line ends the rail's lead, where plain's sentence
-// has it mid-way.
-var fallbackMove = presenter.NextMove{
-	Lead:     "Ship that list whenever the AI fails, under " + releaseTable + " in " + config.FileName + ":",
-	Command:  `on_notes_failure = "fallback"`,
-	Sentence: `set on_notes_failure = "fallback" under ` + releaseTable + ` to ship the commit-subject list rather than stop`,
+// fallbackMove sets on_notes_failure in configFile, the release's .mint.toml, to ship
+// the commit-subject list, the move before it, rather than stop: its config line ends
+// the rail's lead, where plain's sentence has it mid-way.
+func fallbackMove(configFile string) presenter.NextMove {
+	return presenter.NextMove{
+		Lead:     "Ship that list whenever the AI fails, under " + releaseTable + " in " + configFile + ":",
+		Command:  `on_notes_failure = "fallback"`,
+		Sentence: `set on_notes_failure = "fallback" under ` + releaseTable + ` to ship the commit-subject list rather than stop`,
+	}
 }
 
 // regenerateNotesFloorMoves are the ways to put notes on version, already out, after an
@@ -272,21 +273,21 @@ func notesFloor(ctx context.Context, deps ReleaseDeps, gate presenter.Gate, subj
 	}
 }
 
-// releaseNotesFloor is the floor's choice on a release of part, its commit subjects
-// those since lastTag that touch it.
-func releaseNotesFloor(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, lastTag, savedNotes string) (string, notes.Kind, error) {
-	subjects := func(ctx context.Context) (string, error) {
-		return notes.NoAIBodyForPart(ctx, deps.Runner, part, lastTag)
-	}
+// releaseNotesFloor is the floor's choice on a release, its commit subjects those
+// since lastTag of the commits the notes read through assembler.
+func releaseNotesFloor(ctx context.Context, deps ReleaseDeps, assembler *notes.Assembler, lastTag, savedNotes string) (string, notes.Kind, error) {
+	subjects := func(ctx context.Context) (string, error) { return notes.NoAIBody(ctx, assembler, lastTag) }
 	body, err := notesFloor(ctx, deps, notesFloorGate("Release without AI notes?"), subjects, savedNotes)
 	return body, notes.KindFloor, err
 }
 
 // regenerateNotesFloor is the floor's choice on a single-version regenerate, its
-// commit subjects those VersionNoAIBodyForPart lists over the version's own range.
+// commit subjects those VersionNoAIBody lists over the version's own range, of the
+// commits the version's notes read.
 func regenerateNotesFloor(ctx context.Context, deps ReleaseDeps, req RegenerateRunRequest, savedNotes string) (string, error) {
 	subjects := func(ctx context.Context) (string, error) {
-		return notes.VersionNoAIBodyForPart(ctx, deps.Runner, req.Part, req.DiffRange, req.Tag)
+		assembler := notes.NewAssembler(deps.Runner, req.Part, notesExcludeConfig(req.Config))
+		return notes.VersionNoAIBody(ctx, assembler, req.DiffRange, req.Tag)
 	}
 	body, err := notesFloor(ctx, deps, notesFloorGate("Regenerate without AI notes?"), subjects, savedNotes)
 	if err != nil {

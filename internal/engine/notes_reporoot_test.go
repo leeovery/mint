@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -112,10 +113,10 @@ func TestRegenerateRun_FreshSourceAndAnR_ReadTheRangeDiffAndChangeMapAtTheRepoRo
 	pub.seedExists(regenRunTag, true, nil)
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, root, cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{Root: root}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGit, tr, root, cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Part{Root: root}, cfg, res, run)
 	}
 
 	if err := engine.RegenerateRun(t.Context(), regenWriteDeps(rec, f), pub, t.TempDir(), req); err != nil {

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -263,7 +264,7 @@ func TestRelease_ChunkClassifiedSize_PlainMode_PrintsTheRecutAsItsOwnLine(t *tes
 // the default cap whose single-pass call tr overflows.
 func halvedFreshBody(ctx context.Context, tr notes.Transport, res version.Resolution, sinks engine.NotesSinks) (string, error) {
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, tr, "", freshCfg(), res, sinks)
+	return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{}, freshCfg(), res, sinks)
 }
 
 func TestRegenerateRun_FreshSinglePassClassifiedSize_NarratesLikeAHalvedRelease(t *testing.T) {

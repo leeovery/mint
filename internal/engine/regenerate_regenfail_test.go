@@ -13,6 +13,7 @@ import (
 	"mint/internal/cmdline"
 	"mint/internal/config"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
@@ -291,10 +292,10 @@ func TestRegenerateAll_RegenOnAChunkedVersionFails_SavesItsFileNamesItsRegenerat
 		if res.Tag != "v1.3.0" {
 			return "## fresh " + res.Tag + "\n", nil
 		}
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, "", cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGit, tr, "", cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Part{}, cfg, res, run)
 	}
 
 	_, err := engine.RegenerateAll(t.Context(), deps, pub, root, req)

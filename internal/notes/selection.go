@@ -15,9 +15,13 @@ import (
 // exclusion tiers are built in.
 const excludeMagic = ":(exclude)"
 
+// globChars are the characters a default-magic pathspec reads as a wildcard or an
+// escape.
+const globChars = `*?[\`
+
 // selection is the one owner of which paths a release's notes read over a range: the
-// diff and the Change Map's two reads all end with the arguments it gives, and the
-// exclusion check reads the diff they produce.
+// diff and the Change Map's two reads all end with the arguments it gives, the commit
+// subjects' log reads its paths, and the exclusion check reads the diff they produce.
 //
 // For a repo released whole it is the tree at the root less the exclusions: `-- .`
 // and the root-form `:(exclude)` pathspecs, as git has always been given them.
@@ -29,29 +33,26 @@ const excludeMagic = ":(exclude)"
 // every file added. A pair whose inside side the exclusions leave out is not followed,
 // so git, which leaves that side out too, drops the pair whole: the root's
 // CHANGELOG.md moving to the part's stays out of the notes. Each exclusion is anchored
-// at the folder with default magic, so a part's glob matches inside its folder as the
-// same glob matches at the root, * crossing "/" in both.
+// at the folder (anchored), so a part's glob matches inside its folder as the same glob
+// matches at the root, * crossing "/" in both.
 type selection struct {
 	part gitrepo.Part
 	// excludes are the exclusion pathspecs in the root's form, `:(exclude)<spec>`, each
 	// spec relative to the part's folder.
 	excludes []string
+	renames  *renamePass
 }
 
 // read is the arguments a notes read of diffRange ends with: for a repo released whole
 // the range and its pathspecs; for a part, rename detection forced on so the read pairs
-// what the rename pass paired, then the range and its pathspecs, after the pass.
-func (s selection) read(ctx context.Context, r runner.CommandRunner, diffRange string) ([]string, error) {
+// what the rename pass paired, then the range, its paths and its exclusions.
+func (s selection) read(ctx context.Context, diffRange string) ([]string, error) {
 	if s.part.IsRoot() {
 		return slices.Concat([]string{diffRange, "--", "."}, s.excludes), nil
 	}
-	renames, err := s.renames(ctx, r, diffRange)
+	pathspecs, err := s.paths(ctx, diffRange)
 	if err != nil {
 		return nil, err
-	}
-	pathspecs := []string{git.LiteralPathspec(s.part.Dir)}
-	for _, outside := range s.followed(renames) {
-		pathspecs = append(pathspecs, git.LiteralPathspec(outside))
 	}
 	for _, exclude := range s.excludes {
 		pathspecs = append(pathspecs, s.anchored(exclude))
@@ -59,19 +60,124 @@ func (s selection) read(ctx context.Context, r runner.CommandRunner, diffRange s
 	return slices.Concat([]string{"-M", diffRange, "--"}, pathspecs), nil
 }
 
+// paths is what a part's reads of diffRange cover before the exclusions, as
+// root-anchored literal pathspecs: its folder, then the outside side of each rename
+// across its edge the notes follow, in the pass's order.
+func (s selection) paths(ctx context.Context, diffRange string) ([]string, error) {
+	renames, err := s.renames.over(ctx, diffRange)
+	if err != nil {
+		return nil, err
+	}
+	pathspecs := []string{git.LiteralPathspec(s.part.Dir)}
+	for _, outside := range s.followed(renames) {
+		pathspecs = append(pathspecs, git.LiteralPathspec(outside))
+	}
+	return pathspecs, nil
+}
+
+// followed is the outside side of each rename across the part's edge whose inside side
+// the exclusions keep, in the pass's order: what the folder's pathspec needs beside it
+// for git to pair each again. A rename that never touches the part, or stays inside it,
+// adds nothing.
+func (s selection) followed(renames []rename) []string {
+	excluded := s.excluded()
+	var outside []string
+	for _, r := range renames {
+		if in, out, crosses := r.across(s.part); crosses && !excluded(in) {
+			outside = append(outside, out)
+		}
+	}
+	return outside
+}
+
+// excluded is whether the exclusions leave out a repo path inside the part: its path
+// relative to the part's folder matched against each spec, as git matches the spec
+// anchored at the folder.
+func (s selection) excluded() func(path string) bool {
+	matchers := make([]func(string) bool, len(s.excludes))
+	for i, exclude := range s.excludes {
+		matchers[i] = pathspecMatcher(strings.TrimPrefix(exclude, excludeMagic))
+	}
+	return func(path string) bool {
+		rel, _ := s.part.PartPath(path)
+		return slices.ContainsFunc(matchers, func(matches func(string) bool) bool { return matches(rel) })
+	}
+}
+
+// anchored is exclude, a root-form exclusion, anchored at the part's folder. A spec
+// with no wildcard goes literally, matching itself and, naming a folder, all beneath
+// it, whatever glob characters the part's folder holds: escaped, the folder would match
+// only as a pattern, which never takes in a folder's contents. A spec with a wildcard
+// keeps default magic, not glob, so * crosses "/" as at the root, the folder's glob
+// characters escaped to match only themselves.
+func (s selection) anchored(exclude string) string {
+	spec := strings.TrimPrefix(exclude, excludeMagic)
+	if !strings.ContainsAny(spec, globChars) {
+		return ":(top,exclude,literal)" + s.part.Dir + "/" + spec
+	}
+	return ":(top,exclude)" + escapeGlob(s.part.Dir) + "/" + spec
+}
+
+// escapeGlob is path with a backslash before each of its glob characters.
+func escapeGlob(path string) string {
+	var escaped strings.Builder
+	for _, r := range path {
+		if strings.ContainsRune(globChars, r) {
+			escaped.WriteByte('\\')
+		}
+		escaped.WriteRune(r)
+	}
+	return escaped.String()
+}
+
 // rename is one path git found moved over a range, as paths from the repo root.
 type rename struct {
 	from, to string
 }
 
-// renames is every rename git finds over diffRange anywhere in the repo, read with no
-// pathspec so a rename across the part's edge shows as one, both its sides named.
-func (s selection) renames(ctx context.Context, r runner.CommandRunner, diffRange string) ([]rename, error) {
-	res, err := r.RunInDir(ctx, s.part.Root, nil, "git", "diff", "-M", "--name-status", "-z", diffRange)
-	if err != nil {
-		return nil, fmt.Errorf("finding the renames into and out of %s: %w", s.part.Dir, err)
+// across splits r at part's edge into the side the part judges it by, inside it, and
+// the side outside: a rename into the part is inside at its new path, one out of it at
+// its old. It is false for a rename with both sides inside the part or both outside.
+func (r rename) across(part gitrepo.Part) (inside, outside string, crosses bool) {
+	switch fromIn, toIn := part.Contains(r.from), part.Contains(r.to); {
+	case toIn && !fromIn:
+		return r.to, r.from, true
+	case fromIn && !toIn:
+		return r.from, r.to, true
 	}
-	return parseRenames(res.Stdout), nil
+	return "", "", false
+}
+
+// renamePass finds the renames over a range anywhere in the repo, once per range. It
+// reads the whole repo with no pathspec, so a rename across a part's edge shows as
+// one, both its sides named; that makes it the costliest read in a large repo, and as
+// what it finds doesn't depend on the exclusions, every read of a range shares it: the
+// diff's, the Change Map's, each read again after an Exclude answer, and the commit
+// subjects'.
+//
+// Past diff.renameLimit candidates git pairs only exact renames, so a file both moved
+// and edited reads as deleted and added, its outside side not followed and its inside
+// side read as an add: a pairing missed, never a wrong one.
+type renamePass struct {
+	runner  runner.CommandRunner
+	part    gitrepo.Part
+	byRange map[string][]rename
+}
+
+func (p *renamePass) over(ctx context.Context, diffRange string) ([]rename, error) {
+	if renames, done := p.byRange[diffRange]; done {
+		return renames, nil
+	}
+	res, err := p.runner.RunInDir(ctx, p.part.Root, nil, "git", "diff", "-M", "--name-status", "-z", diffRange)
+	if err != nil {
+		return nil, fmt.Errorf("finding the renames into and out of %s: %w", p.part.Dir, err)
+	}
+	renames := parseRenames(res.Stdout)
+	if p.byRange == nil {
+		p.byRange = map[string][]rename{}
+	}
+	p.byRange[diffRange] = renames
+	return renames, nil
 }
 
 // parseRenames reads the renames from `git diff --name-status -z` output, where each
@@ -95,68 +201,6 @@ func parseRenames(out string) []rename {
 		i += 1 + paths
 	}
 	return renames
-}
-
-// followed is the outside side of each rename across the part's edge whose inside side
-// the exclusions keep, in the pass's order: what the folder's pathspec needs beside it
-// for git to pair each again. A rename that never touches the part, or stays inside it,
-// adds nothing.
-func (s selection) followed(renames []rename) []string {
-	excluded := s.excluded()
-	var outside []string
-	for _, r := range renames {
-		if in, out, crosses := s.across(r); crosses && !excluded(in) {
-			outside = append(outside, out)
-		}
-	}
-	return outside
-}
-
-// across splits r into its side inside the part and its side outside it, false for a
-// rename that doesn't cross the part's edge: a rename into the part is inside at its
-// new path, one out of it at its old.
-func (s selection) across(r rename) (inside, outside string, crosses bool) {
-	switch fromIn, toIn := s.part.Contains(r.from), s.part.Contains(r.to); {
-	case toIn && !fromIn:
-		return r.to, r.from, true
-	case fromIn && !toIn:
-		return r.from, r.to, true
-	}
-	return "", "", false
-}
-
-// excluded is whether the exclusions leave out a repo path inside the part: its path
-// relative to the part's folder matched against each spec, as git matches the spec
-// anchored at the folder.
-func (s selection) excluded() func(path string) bool {
-	matchers := make([]func(string) bool, len(s.excludes))
-	for i, exclude := range s.excludes {
-		matchers[i] = pathspecMatcher(strings.TrimPrefix(exclude, excludeMagic))
-	}
-	return func(path string) bool {
-		rel, _ := s.part.PartPath(path)
-		return slices.ContainsFunc(matchers, func(matches func(string) bool) bool { return matches(rel) })
-	}
-}
-
-// anchored is exclude, a root-form exclusion, anchored at the part's folder. Its magic
-// stays default, not glob, so * still crosses "/" as at the root; the folder's own
-// glob characters are escaped so they match only themselves.
-func (s selection) anchored(exclude string) string {
-	return ":(top,exclude)" + escapeGlob(s.part.Dir) + "/" + strings.TrimPrefix(exclude, excludeMagic)
-}
-
-// escapeGlob is path with a backslash before each character a default-magic pathspec
-// reads as a wildcard or an escape.
-func escapeGlob(path string) string {
-	var escaped strings.Builder
-	for _, r := range path {
-		if strings.ContainsRune(`*?[\`, r) {
-			escaped.WriteByte('\\')
-		}
-		escaped.WriteRune(r)
-	}
-	return escaped.String()
 }
 
 // partRelative is path, a repo path, relative to the part's folder where it lies inside

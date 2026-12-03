@@ -12,6 +12,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -521,10 +522,10 @@ func regenerateAllWithRegens(t *testing.T, tr notes.Transport, nudges ...string)
 	cfg := freshCfg()
 	req := batchReq(engine.RegenerateSourceFresh, []version.Resolution{res}, false)
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, res version.Resolution, _ string, sinks engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, "", cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Part{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGit, tr, "", cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Part{}, cfg, res, run)
 	}
 
 	if _, err := engine.RegenerateAll(t.Context(), regenWriteDeps(rec, f), pub, t.TempDir(), req); err != nil {

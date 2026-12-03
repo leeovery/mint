@@ -189,9 +189,9 @@ func (s *notesStage) suggested(suggestion notes.Suggestion, m notes.Matches) {
 }
 
 // showSuggestions prints the suggestions an unattended run's check reported, each with the
-// [release].diff_exclude line that would exclude it: releaseExclude, the key as
-// loaded, with its glob appended.
-func (s *notesStage) showSuggestions(releaseExclude []string) {
+// [release].diff_exclude line that would exclude it in configFile, the release's
+// .mint.toml: releaseExclude, the key as loaded, with its glob appended.
+func (s *notesStage) showSuggestions(configFile string, releaseExclude []string) {
 	if len(s.suggestions) == 0 {
 		return
 	}
@@ -199,7 +199,7 @@ func (s *notesStage) showSuggestions(releaseExclude []string) {
 	for i := range shown {
 		shown[i].Line = diffExcludeLine(releaseExclude, shown[i].Glob)
 	}
-	s.p.ExclusionSuggestions(presenter.ExclusionSuggestions{Stage: "notes", Table: releaseTable, File: config.FileName, Suggestions: shown})
+	s.p.ExclusionSuggestions(presenter.ExclusionSuggestions{Stage: "notes", Table: releaseTable, File: configFile, Suggestions: shown})
 }
 
 // diffExcludeLine is the diff_exclude key holding entries with glob appended.

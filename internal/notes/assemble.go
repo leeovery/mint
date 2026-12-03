@@ -85,19 +85,17 @@ type ExcludeConfig struct {
 	VersionPattern string
 }
 
-// Assembler builds the release diff context through the CommandRunner seam.
+// Assembler builds the release diff context through the CommandRunner seam. It
+// holds the rename pass its reads of a part share, so it is not safe for concurrent
+// use; no notes read runs concurrently.
 type Assembler struct {
 	runner  runner.CommandRunner
 	part    gitrepo.Part
 	exclude ExcludeConfig
+	renames *renamePass
 }
 
-// NewAssembler is NewAssemblerForPart for a repo released whole, its root at root.
-func NewAssembler(r runner.CommandRunner, root string, exclude ExcludeConfig) *Assembler {
-	return NewAssemblerForPart(r, gitrepo.Part{Root: root}, exclude)
-}
-
-// NewAssemblerForPart builds an Assembler over r reading part with the consolidated
+// NewAssembler builds an Assembler over r reading part with the consolidated
 // ExcludeConfig. The runner is injected for the same seam-testability reason as the
 // sibling engine packages. Every diff and Change Map read runs at part's repo root,
 // through the paths the selection reads: for a repo released whole git reads their
@@ -105,8 +103,8 @@ func NewAssembler(r runner.CommandRunner, root string, exclude ExcludeConfig) *A
 // exclude carries the diff_exclude globs and the version_file strategy inputs, all
 // relative to part's folder and excluded ON TOP OF the built-in always-excludes. A zero
 // ExcludeConfig (no globs, no version_file) excludes the built-ins alone.
-func NewAssemblerForPart(r runner.CommandRunner, part gitrepo.Part, exclude ExcludeConfig) *Assembler {
-	return &Assembler{runner: r, part: part, exclude: exclude}
+func NewAssembler(r runner.CommandRunner, part gitrepo.Part, exclude ExcludeConfig) *Assembler {
+	return &Assembler{runner: r, part: part, exclude: exclude, renames: &renamePass{runner: r, part: part}}
 }
 
 // Exclude adds globs to those a leaves out of every later diff and Change Map.
@@ -193,7 +191,7 @@ func (a *Assembler) AssembleDiff(ctx context.Context, lastTag string) (string, e
 // an empty post-exclusion diff is NOT an error. A missing git binary matches
 // runner.ErrCommandNotFound via errors.Is; any other non-zero exit is wrapped.
 func (a *Assembler) AssembleRange(ctx context.Context, diffRange string) (string, error) {
-	read, err := a.selection().read(ctx, a.runner, diffRange)
+	read, err := a.selection().read(ctx, diffRange)
 	if err != nil {
 		return "", fmt.Errorf("assembling release diff for %s: %w", diffRange, err)
 	}
@@ -209,5 +207,5 @@ func (a *Assembler) AssembleRange(ctx context.Context, diffRange string) (string
 // selection is what a's reads of a range read: its part less its exclusions as they
 // stand, Exclude answers included.
 func (a *Assembler) selection() selection {
-	return selection{part: a.part, excludes: a.excludePathspecs()}
+	return selection{part: a.part, excludes: a.excludePathspecs(), renames: a.renames}
 }

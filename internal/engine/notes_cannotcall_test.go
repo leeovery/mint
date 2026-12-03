@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
 	"mint/internal/version"
@@ -201,7 +202,7 @@ func (tc uncallableRegenerateCase) produce(t *testing.T, tr *fixedNotesTransport
 		cfg.Release.Context = "context.md"
 	}
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(t.Context(), notesGit, tr, dir, cfg, res, engine.NotesSinks{})
+	return engine.RegenerateFreshBody(t.Context(), notesGit, tr, gitrepo.Part{Root: dir}, cfg, res, engine.NotesSinks{})
 }
 
 func TestRegenerateRun_FreshNotesCallCannotBeMade_AbortsNamingTheCause(t *testing.T) {

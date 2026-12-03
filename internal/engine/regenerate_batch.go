@@ -88,10 +88,9 @@ type BatchRegenerateRequest struct {
 	// ProduceRegenerator yields the PER-VERSION regenerator the fresh notes-review
 	// gate's `r` choice consults, handed run, whose Merged reads the merge inputs that
 	// version's chunked run kept (nil unless a chunked run wrote its body). Production
-	// returns nil for a reuse source (no review gate) and binds
-	// RegenerateFreshRegeneratorForPart over run and that version's fresh AI range for a
-	// fresh source. When nil (older tests that never reach `r`) no per-version
-	// regenerator is supplied.
+	// returns nil for a reuse source (no review gate) and binds RegenerateFreshRegenerator
+	// over run and that version's fresh AI range for a fresh source. When nil (older
+	// tests that never reach `r`) no per-version regenerator is supplied.
 	ProduceRegenerator func(source RegenerateSource, res version.Resolution, run RegenRun) Regenerator
 }
 
@@ -198,9 +197,10 @@ func regenerateAllValidated(ctx context.Context, deps ReleaseDeps, publisher pub
 	}
 	// A fresh source can't read a version of a part whose folder didn't exist at its
 	// tag: every such version is named and the whole run refused before any is written,
-	// rather than one skipped at a time or given the empty-diff floor.
+	// rather than one skipped at a time or given the empty-diff floor. This is the
+	// batch's one check: each version's body is produced unchecked after it.
 	if req.Source == RegenerateSourceFresh {
-		if err := requirePartAt(ctx, deps.Runner, req.Part, req.Versions...); err != nil {
+		if err := requirePartAt(ctx, deps.Runner, req.Part, rangedTags(req.Versions)...); err != nil {
 			return surface(deps.Presenter, stageNotes, err)
 		}
 	}

@@ -24,17 +24,17 @@ func TestResolveInstructions_InAPart_ReadTheFilesInItsFolder(t *testing.T) {
 	writeFile(t, root, "apps/v1/context.md", "the part's context")
 	part := gitrepo.Part{Root: root, Dir: "apps/v1"}
 
-	prompt, err := notes.ResolveInstructionsForPart(part, config.Release{Prompt: "prompt.md"})
+	prompt, err := notes.ResolveInstructions(part, config.Release{Prompt: "prompt.md"})
 	if err != nil {
-		t.Fatalf("ResolveInstructionsForPart returned unexpected error: %v", err)
+		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
 	if prompt != "the part's prompt" {
 		t.Errorf("prompt = %q, want the part's prompt file", prompt)
 	}
 
-	withContext, err := notes.ResolveInstructionsForPart(part, config.Release{Context: "context.md"})
+	withContext, err := notes.ResolveInstructions(part, config.Release{Context: "context.md"})
 	if err != nil {
-		t.Fatalf("ResolveInstructionsForPart returned unexpected error: %v", err)
+		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
 	if !strings.HasPrefix(withContext, notes.DefaultPrompt) || !strings.HasSuffix(withContext, "\n\nthe part's context") {
 		t.Errorf("instructions = %q, want the default prompt with the part's context file", withContext)
@@ -59,9 +59,9 @@ func TestResolveInstructions_AContextClimbingOutOfThePart_IsTheLiteralString(t *
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := notes.ResolveInstructionsForPart(gitrepo.Part{Root: root, Dir: "apps/v1"}, config.Release{Context: tt.context})
+			got, err := notes.ResolveInstructions(gitrepo.Part{Root: root, Dir: "apps/v1"}, config.Release{Context: tt.context})
 			if err != nil {
-				t.Fatalf("ResolveInstructionsForPart returned unexpected error: %v", err)
+				t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 			}
 			if !strings.HasSuffix(got, "\n\n"+tt.context) || strings.Contains(got, "a file the part doesn't own") {
 				t.Errorf("instructions = %q, want %q injected as a literal string", got, tt.context)
@@ -80,9 +80,9 @@ func TestResolveInstructions_ForARepoReleasedWhole_StillReadsAClimbingContextFil
 	root := filepath.Join(parent, "repo")
 	writeFile(t, root, ".keep", "")
 
-	got, err := notes.ResolveInstructionsForPart(gitrepo.Part{Root: root}, config.Release{Context: "../shared.md"})
+	got, err := notes.ResolveInstructions(gitrepo.Part{Root: root}, config.Release{Context: "../shared.md"})
 	if err != nil {
-		t.Fatalf("ResolveInstructionsForPart returned unexpected error: %v", err)
+		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
 	if !strings.HasSuffix(got, "\n\nthe shared context") {
 		t.Errorf("instructions = %q, want the climbing context file read", got)

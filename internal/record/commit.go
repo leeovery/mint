@@ -115,12 +115,12 @@ func (e *UncommittedError) Error() string { return e.err.Error() }
 // Unwrap exposes the commit's failure so errors.Is and errors.As match it.
 func (e *UncommittedError) Unwrap() error { return e.err }
 
-// CommitFile stages path in dir by name and commits it alone with subject
-// (CommitPaths), keepOut left out of the index match after it. A failed step's error
-// carries git's stderr as a *GitError, and a commit that landed with the index left
-// behind it is an *IndexBehindError.
+// CommitFile stages path in dir, matching only itself (git.ExactPathspec), and commits
+// it alone with subject (CommitPaths), keepOut left out of the index match after it.
+// A failed step's error carries git's stderr as a *GitError, and a commit that landed
+// with the index left behind it is an *IndexBehindError.
 func CommitFile(ctx context.Context, m *git.Mutator, dir, path, subject string, keepOut git.Exclusion) error {
-	if res, err := m.Mutate(ctx, nil, "git", "-C", dir, "add", path); err != nil {
+	if res, err := m.Mutate(ctx, nil, "git", "-C", dir, "add", git.ExactPathspec(path)); err != nil {
 		return fmt.Errorf("staging %s: %w", path, &GitError{Stderr: res.Stderr, err: err})
 	}
 	if err := CommitPaths(ctx, m, dir, subject, []string{path}, keepOut); err != nil {

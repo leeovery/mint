@@ -768,7 +768,12 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	stage := startNotesStage(p, deps.clock())
 	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, root, tag)
 	answers := &answersCommit{part: part, tag: tag, keepOut: keepOut}
-	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), part, cfg, state, chunkNotes, versionKey, opts, preview, keeper, stage, answers)
+	// One Assembler (the single git seam) serves every read of the notes: the
+	// selector's, the generator's and the floor's commit subjects share its rename pass.
+	// On the forward path the version_file rule is inert (notes generate at Stage 4
+	// precedes the version write at Stage 5, so the file is unchanged at notes time).
+	assembler := notes.NewAssembler(deps.Runner, part, notesExcludeConfig(cfg))
+	body, kind, generator, err := resolveBody(ctx, stage.stage.awaiting(deps), part, assembler, cfg, state, chunkNotes, versionKey, opts, preview, keeper, stage, answers)
 	// The check's time stands whether or not the notes then fail.
 	deps.times.took(stageCheck, stage.checkTime, stage.checkFinished)
 	if answers.landed {
@@ -778,6 +783,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	}
 	made.answersEdit = answers.edit
 	made.answersLeft = answers.leftInPlace
+	made.answersFile = answers.file()
 	made.wrote = answers.wrote
 	var recordingErr *answersRecordingError
 	if errors.As(err, &recordingErr) {
@@ -793,12 +799,12 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		chunkNotes.warnUnsaved(p)
 		if !offersChoice {
 			if atFloor {
-				p.NextMoves(deps.notesFloorMoves(err, cfg, releaseRerun(opts), failure.SavedNotes))
-				stage.showSuggestions(cfg.Release.DiffExclude)
+				p.NextMoves(deps.notesFloorMoves(err, cfg, releaseRerun(opts), failure.SavedNotes, answers.file()))
+				stage.showSuggestions(answers.file(), cfg.Release.DiffExclude)
 			}
 			return Unwind(ctx, deps, start, made, err)
 		}
-		body, kind, err = releaseNotesFloor(ctx, deps, part, current.String(cfg.Release.TagPrefix), chunkNotes.saved)
+		body, kind, err = releaseNotesFloor(ctx, deps, assembler, current.String(cfg.Release.TagPrefix), chunkNotes.saved)
 		if err != nil {
 			return Unwind(ctx, deps, start, made, err)
 		}
@@ -817,7 +823,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	p.ShowPlan(buildPlan(tag, cfg.Release.Publish))
 	p.ShowNotes(presenter.Notes{Version: versionKey, Body: body})
 	hintLowerCap(p, stage.lowerCap())
-	stage.showSuggestions(cfg.Release.DiffExclude)
+	stage.showSuggestions(answers.file(), cfg.Release.DiffExclude)
 
 	// DRY-RUN BOUNDARY: a dry run takes no action, so it asks for nothing — it stops
 	// HERE, before the review gate, having shown the full preview (version, plan, notes),
@@ -1240,12 +1246,12 @@ func readNotesFile(path string, set bool) (*string, error) {
 //     generator is fine; a normal-AI override test supplies its own deps.Regenerator.
 //   - preview, the dry run's notes --from-preview bound, bypasses the selector the
 //     same way: its body and kind, with no generator, as its gate offers no `r`.
-//   - otherwise the selector is built from deps.Runner (now that root is resolved) and
+//   - otherwise the selector is built over assembler, which reads part, and
 //     SelectBody runs the precedence over the run's SelectState.
 //
 // A dry run records what the selector resolved as the preview through keeper, nil on
 // a real run, whatever wrote it but a supplied body.
-func resolveBody(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, state notes.SelectState, chunkNotes *chunkNotesKeeper, versionKey string, opts ReleaseOptions, preview *notescache.Preview, keeper *previewKeeper, stage *notesStage, answers *answersCommit) (string, notes.Kind, *notes.Generator, error) {
+func resolveBody(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, assembler *notes.Assembler, cfg config.Config, state notes.SelectState, chunkNotes *chunkNotesKeeper, versionKey string, opts ReleaseOptions, preview *notescache.Preview, keeper *previewKeeper, stage *notesStage, answers *answersCommit) (string, notes.Kind, *notes.Generator, error) {
 	switch {
 	case opts.NotesBody != "":
 		return opts.NotesBody, opts.NotesKind, nil, nil
@@ -1253,16 +1259,12 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg c
 		return preview.Body, preview.Kind, nil, nil
 	}
 
-	// One Assembler (the single git seam) is shared by the Generator and the Selector
-	// so the degenerate-check diff and the AI path range over the same git, exactly as
-	// NewSelectorForPart documents. On the forward path the version_file rule is inert (notes
-	// generate at Stage 4 precedes the version write at Stage 5, so the file is unchanged
-	// at notes time).
-	assembler := notes.NewAssemblerForPart(deps.Runner, part, notesExcludeConfig(cfg))
+	// The Generator and the Selector share assembler, so the degenerate-check diff and
+	// the AI path range over the same git, exactly as NewSelector documents.
 	transport := aiTransport(deps, cfg)
-	generator := notes.NewGeneratorForPart(assembler, transport, part)
+	generator := notes.NewGenerator(assembler, transport, part)
 	selecting := chunkNotes.sinks(stage).wire(generator)
-	selector := notes.NewSelectorForPart(selecting, assembler, deps.Runner, part).
+	selector := notes.NewSelector(selecting, assembler, part).
 		WithFallbackNotice(stage.fellBack).
 		WithExclusionCheck(exclusionCheck(deps, part, cfg, state.LastTag, opts, transport, stage, answers))
 
@@ -1487,7 +1489,7 @@ func (a *answersCommit) recommit(ctx context.Context, m *git.Mutator, p presente
 		return restore, err.Error(), err
 	}
 	if err := warnIndexBehind(p, a.part.Root, stageUnwind, a.commit(ctx, m)); err != nil {
-		root, file := cmdline.Quote(a.part.Root), cmdline.Quote(a.file())
+		root, file := cmdline.Quote(a.part.Root), cmdline.Quote(git.ExactPathspec(a.file()))
 		return []manualStep{{
 			does: "commit the exclusion answers mint wrote to " + a.file(),
 			commands: []string{

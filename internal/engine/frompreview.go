@@ -85,10 +85,12 @@ func matchPreview(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg 
 // since lastTag, and refuses the first that changed: the diff for every kind but a
 // first release's, the prompt and context for the AI's notes and the fallback, and the
 // commit subjects for --no-ai's and the fallback's, which an amended message changes
-// though the diff doesn't. Each is read in part, as the notes read it.
+// though the diff doesn't. Each is read in part, as the notes read it, the diff and the
+// subjects through one Assembler sharing its rename pass.
 func checkInputs(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg config.Config, lastTag string, preview notescache.Preview) error {
+	assembler := notes.NewAssembler(deps.Runner, part, notesExcludeConfig(cfg))
 	if preview.ReadsDiff() {
-		diff, err := notes.NewAssemblerForPart(deps.Runner, part, notesExcludeConfig(cfg)).AssembleDiff(ctx, lastTag)
+		diff, err := assembler.AssembleDiff(ctx, lastTag)
 		if err != nil {
 			return err
 		}
@@ -97,7 +99,7 @@ func checkInputs(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg c
 		}
 	}
 	if preview.ReadsInstructions() {
-		instructions, err := notes.ResolveInstructionsForPart(part, cfg.Release)
+		instructions, err := notes.ResolveInstructions(part, cfg.Release)
 		if err != nil {
 			return fmt.Errorf("resolving notes instructions: %w", err)
 		}
@@ -106,7 +108,7 @@ func checkInputs(ctx context.Context, deps ReleaseDeps, part gitrepo.Part, cfg c
 		}
 	}
 	if preview.ReadsCommits() {
-		subjects, err := notes.NoAIBodyForPart(ctx, deps.Runner, part, lastTag)
+		subjects, err := notes.NoAIBody(ctx, assembler, lastTag)
 		if err != nil {
 			return err
 		}

@@ -10,6 +10,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/runner"
@@ -55,7 +56,7 @@ func singlePassFailsUnder(onFailure string) freshProducer {
 			}
 			return "", &ai.GenerationError{Stdout: usageLimitOutput, ExitCode: 1}
 		}
-		return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(failsNotesCalls), "", cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(failsNotesCalls), gitrepo.Part{}, cfg, res, sinks)
 	}
 }
 

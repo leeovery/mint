@@ -301,7 +301,7 @@ const OutputReminder = "Now output ONLY the release notes themselves, in the for
 //
 // instructions is the resolved prompt (the default prompt, the default plus an
 // injected [release].context, or a full [release].prompt override — see
-// ResolveInstructionsForPart). changeMap is the coverage preamble from BuildChangeMap —
+// ResolveInstructions). changeMap is the coverage preamble from BuildChangeMap —
 // where the release's changes landed, never a measure of importance. diff is the
 // post-exclusion diff from AssembleDiff. The function is PURE: it only orders and
 // joins, performing no IO and no transport — it produces the AI INPUT, never
@@ -319,13 +319,7 @@ func ComposePrompt(instructions, changeMap, diff string) string {
 // of the diff.
 const contextHeader = "Additional project context (apply the rules above with this in mind):"
 
-// ResolveInstructions is ResolveInstructionsForPart for a repo released whole, its root
-// at root.
-func ResolveInstructions(root string, rel config.Release) (string, error) {
-	return ResolveInstructionsForPart(gitrepo.Part{Root: root}, rel)
-}
-
-// ResolveInstructionsForPart produces the "instructions" half of the AI input from
+// ResolveInstructions produces the "instructions" half of the AI input from
 // config's two prompt-control knobs, reading files relative to part's folder. This is
 // the IO side of prompt assembly (it may read files); ComposePrompt is the pure side.
 //
@@ -342,7 +336,7 @@ func ResolveInstructions(root string, rel config.Release) (string, error) {
 //     the folder) the file's CONTENTS are injected; otherwise the value is treated as
 //     a literal string.
 //   - neither set → the default prompt verbatim.
-func ResolveInstructionsForPart(part gitrepo.Part, rel config.Release) (string, error) {
+func ResolveInstructions(part gitrepo.Part, rel config.Release) (string, error) {
 	if rel.Prompt != "" {
 		return readPromptOverride(part.Abs(), rel.Prompt)
 	}
