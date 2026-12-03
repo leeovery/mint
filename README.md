@@ -184,7 +184,7 @@ mint release regenerate --all [options]
 | `changelog` | rewrites the version's `CHANGELOG.md` entry, keeping its original release date, then commits (`docs(changelog): regenerate notes for v1.4.0`) and pushes it |
 | `both` | the changelog first, then the GitHub release; not atomic |
 
-The `tag` and `release` sources make a fast way to backfill a `CHANGELOG.md` from tags or releases you already have. A tag's annotation body is the message below its subject line, so a one-line tag message counts as no body. `--source release` needs a GitHub remote. The version can be given with or without the tag prefix (`1.4.0` or `v1.4.0`); in a releasable, whose prefix is its folder and `v`, `v1.4.0` works too, as does `apps/web/v1.4.0`.
+The `tag` and `release` sources make a fast way to backfill a `CHANGELOG.md` from tags or releases you already have. A tag's annotation body is the message below its subject line, so a one-line tag message counts as no body. `--source release` needs a GitHub remote. The version can be given with or without the tag prefix (`1.4.0` or `v1.4.0`); in a releasable below the root whose prefix ends in `v`, such as `apps/web/v` or `web-v`, a lone `v` works too, so `v1.4.0` names `apps/web/v1.4.0`.
 
 Without `--source` or `--target`, an attended run asks for them (`Source?`, then `Target?`): type the answer and press Enter, or press Enter alone for `fresh` and `release`. Under `-y` a `--target` is required, since mint never guesses which live surface to rewrite unattended. An attended run shows the notes at the review gate before writing: `y`, `n`, `e` and `r` for fresh notes, `y` and `n` for a tag or release body, `y`, `n` and `e` for a `--notes-file` body. An edit changes what's written, never the file itself.
 
