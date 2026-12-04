@@ -9,6 +9,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -61,10 +62,10 @@ func TestRegenerateRun_FreshNotesFailureOverOldLineCeiling_CarriesAICausePhrase(
 	tr := &freshTransport{err: fmt.Errorf("transport: %w", ai.ErrGenerationFailed)}
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, _ engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, dir, freshCfg(), version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}, engine.NotesSinks{})
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{Root: dir}, freshCfg(), version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}, engine.NotesSinks{})
 	}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err == nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err == nil {
 		t.Fatal("RegenerateRun returned nil error for a failed notes call, want an abort")
 	}
 
@@ -110,7 +111,7 @@ func TestRegenerateAll_NotesFailureSkip_NeverReadsDiffTooLarge(t *testing.T) {
 				return "## fresh " + res.Tag + "\n", nil
 			}
 
-			if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+			if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 				t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 			}
 

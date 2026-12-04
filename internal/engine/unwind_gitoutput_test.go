@@ -277,7 +277,7 @@ func TestRegenerateWrite_FailedChangelogReset_ShowsItsStderrOrElseTheErrorText(t
 			f.SeedSequence("git", append([]runner.ScriptedCall{pushRejected}, tt.recovery...)...)
 			rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-			err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+			err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 			assertAbortNonZero(t, err)
 			onlyWarning(t, rec, unwindIncomplete(tt.action, tt.output))

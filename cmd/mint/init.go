@@ -55,7 +55,7 @@ func parseInitFlags(args []string) (initFlags, error) {
 
 // runInit parses the `mint init` flag surface, wires the production seams (the
 // presenter and the os/exec runner), and runs the engine init orchestrator —
-// dropping the .mint.toml template and release shim at the git-resolved repo root.
+// dropping the .mint.toml template and release shim in the folder it runs in.
 // It returns 0 on success, the engine abort's exit code on a resolution/write
 // failure, and usageExitCode on a CLI parse error.
 //

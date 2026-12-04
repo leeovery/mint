@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"mint/internal/git"
+	"mint/internal/gitrepo"
 	"mint/internal/record"
 )
 
@@ -21,17 +22,28 @@ func (e *userChangeError) Error() string {
 	return joinAnd(e.paths) + " changed while mint ran; commit or stash the changes and run again"
 }
 
-// recordPaths are the files the record stage writes: the changelog where it is kept,
-// then the version file where one is set.
-func recordPaths(versionFile string, changelog bool) []string {
+// recordPaths are the files the record stage writes, each as a path from the repo
+// root: changelog, the releasable's, where kept says the changelog is kept, then the
+// version file where one is set.
+func recordPaths(changelog, versionFile string, kept bool) []string {
 	var paths []string
-	if changelog {
-		paths = append(paths, record.ChangelogFileName)
+	if kept {
+		paths = append(paths, changelog)
 	}
 	if versionFile != "" {
 		paths = append(paths, versionFile)
 	}
 	return paths
+}
+
+// versionFilePath is file, a version_file set relative to releasable's folder, as a path
+// from the repo root, cleaned as git names it (record.RepoPath); "" where none is set,
+// as the releasable's folder itself is no version file.
+func versionFilePath(releasable gitrepo.Releasable, file string) string {
+	if file == "" {
+		return ""
+	}
+	return record.RepoPath(releasable.Root, releasable.RepoPath(file))
 }
 
 // refuseUserChanges stops the run before mint writes paths, files of its own in the
@@ -56,14 +68,30 @@ func refuseUserChanges(ctx context.Context, m *git.Mutator, root string, paths .
 		return fmt.Errorf("checking %s for changes: %w", joinAnd(paths), record.NewGitError(res.Stderr, err))
 	}
 	var changed []string
-	for _, entry := range strings.FieldsFunc(res.Stdout, func(r rune) bool { return r == 0 }) {
-		// "XY path": the path starts after the two status letters and a space.
-		if len(entry) > 3 {
-			changed = append(changed, entry[3:])
-		}
+	for _, entry := range porcelainEntries(res.Stdout) {
+		changed = append(changed, entry.path)
 	}
 	if len(changed) > 0 {
 		return &userChangeError{paths: changed}
 	}
 	return nil
+}
+
+// porcelainEntry is one entry `git status --porcelain -z --no-renames` lists: its two
+// status letters and its path.
+type porcelainEntry struct {
+	xy, path string
+}
+
+// porcelainEntries are the entries of stdout, what `git status --porcelain -z
+// --no-renames` wrote: each "XY path", the path starting after the two status letters
+// and a space.
+func porcelainEntries(stdout string) []porcelainEntry {
+	var entries []porcelainEntry
+	for _, entry := range strings.FieldsFunc(stdout, func(r rune) bool { return r == 0 }) {
+		if len(entry) > 3 {
+			entries = append(entries, porcelainEntry{xy: entry[:2], path: entry[3:]})
+		}
+	}
+	return entries
 }

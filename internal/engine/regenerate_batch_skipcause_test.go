@@ -11,6 +11,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -67,7 +68,7 @@ func singlePassNotLoggedInUnder(onFailure string) freshProducer {
 			}
 			return "", &ai.GenerationError{Stdout: notLoggedIn, ExitCode: 1}
 		}
-		return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(notLoggedInCall), "", cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(notLoggedInCall), gitrepo.Releasable{}, cfg, res, sinks)
 	}
 }
 
@@ -100,7 +101,7 @@ func TestRegenerateAll_SinglePassCallFails_SkipNamesTheCauseWithTheAIsOutputBene
 
 	rec, pub, deps := newBatchRun(t)
 
-	if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), failingV2Batch(singlePassNotLoggedInUnder(""))); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), failingV2Batch(singlePassNotLoggedInUnder("")))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -130,7 +131,7 @@ func TestRegenerateAll_NotesFailure_SkipsWhateverTheModeOrOnNotesFailure(t *test
 				req := failingV2Batch(singlePassNotLoggedInUnder(onFailure))
 				req.Yes = mode.yes
 
-				if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), req); err != nil {
+				if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), req)); err != nil {
 					t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 				}
 
@@ -171,7 +172,7 @@ func TestRegenerateAll_NotesFailure_EachCauseNamesItsPhrase(t *testing.T) {
 
 			rec, pub, deps := newBatchRun(t)
 
-			if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), failingV2Batch(singlePassFailsWith(tt.err))); err != nil {
+			if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), failingV2Batch(singlePassFailsWith(tt.err)))); err != nil {
 				t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 			}
 
@@ -246,10 +247,10 @@ func TestRegenerateAll_WaveFailsForGoodAtPartThree_SkipNamesThePartWithItsOutput
 	produce := func(ctx context.Context, res version.Resolution, _ engine.NotesSinks) (string, error) {
 		cfg := freshCfg()
 		cfg.MaxPromptBytes = partCapBytes
-		return engine.RegenerateFreshBody(ctx, seedFreshGit(sixPartGit()), tr, t.TempDir(), cfg, res, engine.NotesSinks{})
+		return engine.RegenerateFreshBody(ctx, seedFreshGit(sixPartGit()), tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), failingV2Batch(produce)); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), failingV2Batch(produce))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

@@ -10,6 +10,7 @@ import (
 
 	"mint/internal/config"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/record"
 	"mint/internal/runner"
@@ -76,7 +77,7 @@ func TestRegenerateFreshBody_DiffsResolvedRangeNotLastTagHEAD(t *testing.T) {
 	tr := &freshTransport{body: body}
 
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	got, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), freshCfg(), res, engine.NotesSinks{})
+	got, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
@@ -105,7 +106,7 @@ func TestRegenerateFreshBody_AlwaysExcludesChangelog(t *testing.T) {
 	tr := &freshTransport{body: "notes"}
 
 	res := version.Resolution{Tag: "v2.0.0", PreviousTag: "v1.0.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), freshCfg(), res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
@@ -128,7 +129,7 @@ func TestRegenerateFreshBody_PlainModeExcludesVersionFile(t *testing.T) {
 	cfg := freshCfg()
 	cfg.Release.VersionFile = "release.txt"
 	res := version.Resolution{Tag: "v2.0.0", PreviousTag: "v1.0.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), cfg, res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
@@ -152,7 +153,7 @@ func TestRegenerateFreshBody_EmbeddedModeDoesNotExcludeVersionFile(t *testing.T)
 	cfg.Release.VersionFile = "main.go"
 	cfg.Release.VersionPattern = `RELEASE_VERSION="{version}"`
 	res := version.Resolution{Tag: "v2.0.0", PreviousTag: "v1.0.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), cfg, res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
@@ -179,7 +180,7 @@ func TestRegenerateFreshBody_PathExclusionEvenWithBookkeepingCommitInRange(t *te
 	cfg := freshCfg()
 	cfg.Release.VersionFile = "release.txt"
 	res := version.Resolution{Tag: "v1.5.0", PreviousTag: "v1.4.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), cfg, res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
@@ -211,7 +212,7 @@ func TestRegenerateFreshBody_PrependsChangeMapComputedAfterExclusion(t *testing.
 	tr := &freshTransport{body: "notes"}
 
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), freshCfg(), res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
@@ -244,7 +245,7 @@ func TestRegenerateFreshBody_OldestReleaseEmitsInitialReleaseNoAINoDiff(t *testi
 	tr := &freshTransport{body: "should not be produced"}
 
 	res := version.Resolution{Tag: "v0.1.0", FirstRelease: true}
-	got, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), freshCfg(), res, engine.NotesSinks{})
+	got, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
@@ -324,7 +325,7 @@ func TestRegenerateFreshBody_OverCap_ChunksAndMergesOverTheVersionsRange(t *test
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCapBytes
 	res := version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}
-	body, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), cfg, res, engine.NotesSinks{})
+	body, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
@@ -362,7 +363,7 @@ func TestRegenerateFreshBody_DegenerateRangeReturnsStubNoAI(t *testing.T) {
 	tr := &freshTransport{body: "must never be produced"}
 
 	res := version.Resolution{Tag: "v1.5.0", PreviousTag: "v1.4.0"}
-	got, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), freshCfg(), res, engine.NotesSinks{})
+	got, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
@@ -387,7 +388,7 @@ func TestRegenerateFreshRegenerator_DegenerateRangeReturnsStubNoAI(t *testing.T)
 	tr := &freshTransport{body: "must never be produced"}
 
 	res := version.Resolution{Tag: "v1.5.0", PreviousTag: "v1.4.0"}
-	regen := engine.RegenerateFreshRegenerator(f, tr, t.TempDir(), freshCfg(), res, engine.RegenRun{})
+	regen := engine.RegenerateFreshRegenerator(f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.RegenRun{})
 	got, err := regen.Regenerate(t.Context(), "lead with auth")
 	if err != nil {
 		t.Fatalf("Regenerate returned unexpected error: %v", err)
@@ -412,7 +413,7 @@ func TestRegenerateFreshBody_SurfacesAIFailure(t *testing.T) {
 	tr := &freshTransport{err: errFreshAIFailure}
 
 	res := version.Resolution{Tag: "v1.1.0", PreviousTag: "v1.0.0"}
-	_, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), freshCfg(), res, engine.NotesSinks{})
+	_, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{})
 	if err == nil {
 		t.Fatal("RegenerateFreshBody returned nil error, want the AI failure surfaced")
 	}
@@ -434,7 +435,7 @@ func TestRegenerateFreshRegenerator_ReRunsFreshAIRangeWithOneTimeContext(t *test
 	tr := &freshTransport{body: "regenerated body"}
 
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	regen := engine.RegenerateFreshRegenerator(f, tr, t.TempDir(), freshCfg(), res, engine.RegenRun{})
+	regen := engine.RegenerateFreshRegenerator(f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.RegenRun{})
 	got, err := regen.Regenerate(t.Context(), oneTime)
 	if err != nil {
 		t.Fatalf("Regenerate returned unexpected error: %v", err)
@@ -464,7 +465,7 @@ func TestRegenerateFreshRegenerator_FirstRelease_ReturnsFixedBodyNoAI(t *testing
 	tr := &freshTransport{body: "should not be produced"}
 
 	res := version.Resolution{Tag: "v0.1.0", FirstRelease: true}
-	regen := engine.RegenerateFreshRegenerator(f, tr, t.TempDir(), freshCfg(), res, engine.RegenRun{})
+	regen := engine.RegenerateFreshRegenerator(f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.RegenRun{})
 	got, err := regen.Regenerate(t.Context(), "any context")
 	if err != nil {
 		t.Fatalf("Regenerate returned unexpected error: %v", err)
@@ -505,7 +506,7 @@ func TestRegenerateFreshBody_ReleaseVerbOverrideDrivesAIInvocation(t *testing.T)
 	cfg.Release.AICommand = &override
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
 
-	got, err := engine.RegenerateFreshBody(t.Context(), f, nil, t.TempDir(), cfg, res, engine.NotesSinks{})
+	got, err := engine.RegenerateFreshBody(t.Context(), f, nil, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
@@ -543,7 +544,7 @@ func TestRegenerateFreshBody_CommitOverrideDoesNotDriveAIInvocation(t *testing.T
 	cfg.Commit.AICommand = &wrong
 	res := version.Resolution{Tag: "v2.0.0", PreviousTag: "v1.0.0"}
 
-	got, err := engine.RegenerateFreshBody(t.Context(), f, nil, t.TempDir(), cfg, res, engine.NotesSinks{})
+	got, err := engine.RegenerateFreshBody(t.Context(), f, nil, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
@@ -572,7 +573,7 @@ func TestRegenerateFreshBody_ZeroConfigResolvesToClaudeFloor(t *testing.T) {
 	f.Seed("claude", runner.Result{Stdout: body}, nil)
 
 	res := version.Resolution{Tag: "v2.0.0", PreviousTag: "v1.0.0"}
-	got, err := engine.RegenerateFreshBody(t.Context(), f, nil, t.TempDir(), freshCfg(), res, engine.NotesSinks{})
+	got, err := engine.RegenerateFreshBody(t.Context(), f, nil, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{})
 	if err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
@@ -612,7 +613,7 @@ func TestRegenerateFreshBody_OverShareMapIsCondensed(t *testing.T) {
 	cfg.MaxPromptBytes = config.DefaultMaxPromptBytes
 
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), cfg, res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
@@ -638,7 +639,7 @@ func TestRegenerateFreshBody_ReleaseDiffExcludeAddsToTheSharedList(t *testing.T)
 	cfg.DiffExclude = []string{"*.lock"}
 	cfg.Release.DiffExclude = []string{"specs/"}
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, t.TempDir(), cfg, res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
@@ -656,7 +657,7 @@ func TestRegenerateFreshRegenerator_ReleaseDiffExcludeAddsToTheSharedList(t *tes
 	cfg.DiffExclude = []string{"*.lock"}
 	cfg.Release.DiffExclude = []string{"specs/"}
 	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
-	regen := engine.RegenerateFreshRegenerator(f, tr, t.TempDir(), cfg, res, engine.RegenRun{})
+	regen := engine.RegenerateFreshRegenerator(f, tr, gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.RegenRun{})
 	if _, err := regen.Regenerate(t.Context(), ""); err != nil {
 		t.Fatalf("Regenerate returned unexpected error: %v", err)
 	}

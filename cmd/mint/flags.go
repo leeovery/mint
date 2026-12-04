@@ -59,12 +59,15 @@ type releaseFlags struct {
 	// showed, or refuse before changing anything. parseReleaseFlags refuses it beside
 	// --dry-run, --notes-file and --no-ai, each of which would change what it ships.
 	FromPreview bool
+	// Releasable is the raw --releasable folder, threaded unresolved: the engine starts
+	// looking for the releasable there, relative to the directory mint was run from.
+	Releasable string
 }
 
 // ReleaseOptions converts the parsed flags into the engine's run options, binding
 // the production clock (time.Now) so the changelog date is the real release date.
 func (f releaseFlags) ReleaseOptions() engine.ReleaseOptions {
-	return engine.ReleaseOptions{Bump: f.Bump, SetVersion: f.SetVersion, Now: time.Now(), NoAI: f.NoAI, AutoStash: f.AutoStash, AnyBranch: f.AnyBranch, DryRun: f.DryRun, NotesFile: f.NotesFile, NotesFileSet: f.NotesFileSet, FromPreview: f.FromPreview}
+	return engine.ReleaseOptions{Bump: f.Bump, SetVersion: f.SetVersion, Now: time.Now(), NoAI: f.NoAI, AutoStash: f.AutoStash, AnyBranch: f.AnyBranch, DryRun: f.DryRun, NotesFile: f.NotesFile, NotesFileSet: f.NotesFileSet, FromPreview: f.FromPreview, Releasable: f.Releasable}
 }
 
 // parseReleaseFlags parses the `mint release [bump] [options]` arguments into a
@@ -77,7 +80,7 @@ func parseReleaseFlags(args []string) (releaseFlags, error) {
 	fs.SetOutput(io.Discard) // main prints its own error; suppress flag's default usage dump
 
 	var patch, minor, major, yes, plain, noAI, autoStash, anyBranch, dryRun, fromPreview bool
-	var setVersion, notesFile string
+	var setVersion, notesFile, releasable string
 	fs.BoolVar(&patch, "p", false, "patch bump (default)")
 	fs.BoolVar(&patch, "patch", false, "patch bump (default)")
 	fs.BoolVar(&minor, "m", false, "minor bump")
@@ -95,6 +98,7 @@ func parseReleaseFlags(args []string) (releaseFlags, error) {
 	fs.BoolVar(&dryRun, "d", false, "read-only run: print the plan, make no changes")
 	fs.BoolVar(&dryRun, "dry-run", false, "read-only run: print the plan, make no changes")
 	fs.BoolVar(&fromPreview, "from-preview", false, "release with the notes the last dry run showed, or refuse")
+	fs.StringVar(&releasable, "releasable", "", "release the releasable in DIR")
 
 	if err := fs.Parse(args); err != nil {
 		return releaseFlags{}, err
@@ -116,7 +120,7 @@ func parseReleaseFlags(args []string) (releaseFlags, error) {
 			return releaseFlags{}, err
 		}
 	}
-	return releaseFlags{Bump: bump, SetVersion: setVersion, Yes: yes, Plain: plain, NoAI: noAI, AutoStash: autoStash, AnyBranch: anyBranch, DryRun: dryRun, NotesFile: notesFile, NotesFileSet: notesFileSet, FromPreview: fromPreview}, nil
+	return releaseFlags{Bump: bump, SetVersion: setVersion, Yes: yes, Plain: plain, NoAI: noAI, AutoStash: autoStash, AnyBranch: anyBranch, DryRun: dryRun, NotesFile: notesFile, NotesFileSet: notesFileSet, FromPreview: fromPreview, Releasable: releasable}, nil
 }
 
 // refuseBesidePreview fails --from-preview beside the first of the flags given that

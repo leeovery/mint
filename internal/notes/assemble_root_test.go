@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/runner"
 )
@@ -63,7 +64,7 @@ func TestAssembler_GitReads_RunAtRepoRoot(t *testing.T) {
 			r := runner.NewFakeRunner()
 			r.Seed("git", runner.Result{}, nil)
 
-			if err := tc.read(notes.NewAssembler(r, root, exclude)); err != nil {
+			if err := tc.read(notes.NewAssembler(r, gitrepo.Releasable{Root: root}, exclude)); err != nil {
 				t.Fatalf("read returned unexpected error: %v", err)
 			}
 

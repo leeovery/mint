@@ -28,15 +28,16 @@ const (
 	diffKeepKey    = "diff_keep"
 )
 
-// EditReleaseGlobs edits root's .mint.toml [release] lists, mint's one write to the
-// file: it drops from each list every entry drop names for it (dropReleaseGlobs),
-// then appends add's globs after any entries the lists hold, adding the key, the
-// [release] table, or the file holding only that table, as needed. A [release] table
-// written inline or with dotted keys takes them in that form. Every other byte of the
-// file is left as written, and a file the edit leaves as it was is not written. A
-// file that does not parse as TOML is an error and is left untouched.
-func EditReleaseGlobs(root string, add, drop ReleaseGlobs) error {
-	path := filepath.Join(root, FileName)
+// EditReleaseGlobs edits the [release] lists of the .mint.toml in dir, the folder of
+// the releasable a release runs on (the repo root for a repo released whole), mint's one
+// write to the file: it drops from each list every entry drop names for it
+// (dropReleaseGlobs), then appends add's globs after any entries the lists hold, adding
+// the key, the [release] table, or the file holding only that table, as needed. A
+// [release] table written inline or with dotted keys takes them in that form. Every
+// other byte of the file is left as written, and a file the edit leaves as it was is
+// not written. A file that does not parse as TOML is an error and is left untouched.
+func EditReleaseGlobs(dir string, add, drop ReleaseGlobs) error {
+	path := filepath.Join(dir, FileName)
 	src, mode, err := readForAppend(path)
 	if err != nil {
 		return err

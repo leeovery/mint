@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 )
 
@@ -91,18 +92,18 @@ func TestStore_Write_PersistsBodyAndStamp(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repoRoot := t.TempDir()
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	diff, version, instructions := keyInputs()
 	key := notescache.Key(diff, version, instructions)
 	const body = "TL;DR: cached preview body.\n"
 
-	if err := store.Write(repoRoot, key, body, nil); err != nil {
+	if err := store.Write(repo, key, body, nil); err != nil {
 		t.Fatalf("Write returned unexpected error: %v", err)
 	}
 
-	entry := readEntry(t, cacheRoot, repoRoot, key)
+	entry := readEntry(t, cacheRoot, repo, key)
 	if entry.Body != body {
 		t.Errorf("entry Body = %q, want %q", entry.Body, body)
 	}
@@ -120,8 +121,8 @@ func TestStore_Write_RepoScoped(t *testing.T) {
 	cacheRoot := t.TempDir()
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
-	repoA := t.TempDir()
-	repoB := t.TempDir()
+	repoA := gitrepo.Releasable{Root: t.TempDir()}
+	repoB := gitrepo.Releasable{Root: t.TempDir()}
 	diff, version, instructions := keyInputs()
 	key := notescache.Key(diff, version, instructions)
 
@@ -152,19 +153,19 @@ func TestStore_Lookup_ReturnsTheEntry(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repoRoot := t.TempDir()
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	diff, version, instructions := keyInputs()
 	key := notescache.Key(diff, version, instructions)
 	const body = "TL;DR: cached preview body.\n"
-	if err := writeStore.Write(repoRoot, key, body, nil); err != nil {
+	if err := writeStore.Write(repo, key, body, nil); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 
 	// The reading store reads half an hour after the write.
 	readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(30 * time.Minute) })
-	entry, found, err := readStore.Lookup(repoRoot, key)
+	entry, found, err := readStore.Lookup(repo, key)
 	if err != nil {
 		t.Fatalf("Lookup returned unexpected error: %v", err)
 	}
@@ -185,10 +186,10 @@ func TestStore_Lookup_AbsentKeyNotFound(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repoRoot := t.TempDir()
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
-	_, found, err := store.Lookup(repoRoot, notescache.Key("never", "written", "key"))
+	_, found, err := store.Lookup(repo, notescache.Key("never", "written", "key"))
 	if err != nil {
 		t.Fatalf("Lookup of an absent key returned an error: %v", err)
 	}
@@ -204,18 +205,18 @@ func TestStore_Lookup_AnEntryNeverExpires(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repoRoot := t.TempDir()
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	diff, version, instructions := keyInputs()
 	key := notescache.Key(diff, version, instructions)
-	if err := writeStore.Write(repoRoot, key, "old body", nil); err != nil {
+	if err := writeStore.Write(repo, key, "old body", nil); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 
 	for _, age := range []time.Duration{time.Hour + time.Minute, 400 * 24 * time.Hour} {
 		readStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock.Add(age) })
-		entry, found, err := readStore.Lookup(repoRoot, key)
+		entry, found, err := readStore.Lookup(repo, key)
 		if err != nil {
 			t.Fatalf("Lookup %v after the write returned unexpected error: %v", age, err)
 		}
@@ -236,7 +237,7 @@ func TestStore_Lookup_CorruptEntry(t *testing.T) {
 	t.Parallel()
 
 	cacheRoot := t.TempDir()
-	repoRoot := t.TempDir()
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
 	diff, version, instructions := keyInputs()
@@ -245,7 +246,7 @@ func TestStore_Lookup_CorruptEntry(t *testing.T) {
 	// Pre-write a corrupt (undecodable) entry at the key's path, as a killed write or a
 	// filesystem glitch might leave behind. EntryPath gives the exact location Lookup
 	// reads; the directory must exist first.
-	entryPath := store.EntryPath(repoRoot, key)
+	entryPath := store.EntryPath(repo, key)
 	if err := os.MkdirAll(filepath.Dir(entryPath), 0o755); err != nil {
 		t.Fatalf("creating cache dir: %v", err)
 	}
@@ -253,7 +254,7 @@ func TestStore_Lookup_CorruptEntry(t *testing.T) {
 		t.Fatalf("writing corrupt entry: %v", err)
 	}
 
-	entry, found, err := store.Lookup(repoRoot, key)
+	entry, found, err := store.Lookup(repo, key)
 	if err == nil {
 		t.Fatalf("Lookup of a corrupt entry returned nil error; a decode failure must surface")
 	}
@@ -265,12 +266,12 @@ func TestStore_Lookup_CorruptEntry(t *testing.T) {
 	}
 }
 
-// readEntry decodes the on-disk cache entry for (repoRoot, key) under cacheRoot,
+// readEntry decodes the on-disk cache entry for (repo, key) under cacheRoot,
 // failing the test if it is missing or malformed.
-func readEntry(t *testing.T, cacheRoot, repoRoot, key string) notescache.Entry {
+func readEntry(t *testing.T, cacheRoot string, repo gitrepo.Releasable, key string) notescache.Entry {
 	t.Helper()
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
-	data, err := os.ReadFile(store.EntryPath(repoRoot, key))
+	data, err := os.ReadFile(store.EntryPath(repo, key))
 	if err != nil {
 		t.Fatalf("reading cache entry: %v", err)
 	}
@@ -287,26 +288,26 @@ func readEntry(t *testing.T, cacheRoot, repoRoot, key string) notescache.Entry {
 func TestStore_Prune(t *testing.T) {
 	t.Parallel()
 
-	repoRoot := t.TempDir()
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 
 	// No-op on an untouched store (the cache dir does not exist yet).
-	store.Prune(repoRoot, notescache.Key("d", "1.0.0", "p"))
+	store.Prune(repo, notescache.Key("d", "1.0.0", "p"))
 
 	keepKey := notescache.Key("keep-diff", "1.0.0", "prompt")
 	staleA := notescache.Key("stale-A", "1.0.0", "prompt")
 	staleB := notescache.Key("stale-B", "0.9.0", "prompt")
 	for _, k := range []string{keepKey, staleA, staleB} {
-		if err := store.Write(repoRoot, k, "body-"+k, nil); err != nil {
+		if err := store.Write(repo, k, "body-"+k, nil); err != nil {
 			t.Fatalf("Write(%s): %v", k, err)
 		}
 	}
 
-	store.Prune(repoRoot, keepKey)
+	store.Prune(repo, keepKey)
 
 	// The cache lives under the store's base (not in the repo), per project; derive the
 	// dir from EntryPath so the test never hardcodes the layout.
-	cacheDir := filepath.Dir(store.EntryPath(repoRoot, keepKey))
+	cacheDir := filepath.Dir(store.EntryPath(repo, keepKey))
 	entries, err := os.ReadDir(cacheDir)
 	if err != nil {
 		t.Fatalf("reading cache dir: %v", err)
@@ -320,7 +321,38 @@ func TestStore_Prune(t *testing.T) {
 	}
 
 	// The kept entry is still readable after the prune.
-	if _, found, err := store.Lookup(repoRoot, keepKey); err != nil || !found {
+	if _, found, err := store.Lookup(repo, keepKey); err != nil || !found {
 		t.Errorf("kept entry not readable after prune (found=%v, err=%v)", found, err)
+	}
+}
+
+// A releasable's prune keeps to its own entries: a sibling repo named for it, or another
+// releasable whose folder reads the same with its slash a dash, keeps every entry it wrote.
+func TestStore_Prune_AReleasablesPruneLeavesEveryOtherReleasablesEntries(t *testing.T) {
+	t.Parallel()
+
+	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
+	root := filepath.FromSlash("/code/app")
+	pruned := gitrepo.Releasable{Root: root, Dir: "apps/v1"}
+	others := []gitrepo.Releasable{
+		{Root: root},
+		{Root: root, Dir: "apps-v1"},
+		{Root: filepath.FromSlash("/code/app-apps/v1")},
+	}
+	for _, releasable := range append([]gitrepo.Releasable{pruned}, others...) {
+		if err := store.Write(releasable, "stale", "body", nil); err != nil {
+			t.Fatalf("Write %+v: %v", releasable, err)
+		}
+	}
+
+	store.Prune(pruned, "current")
+
+	if _, found, _ := store.Lookup(pruned, "stale"); found {
+		t.Errorf("the pruned releasable's stale entry stayed, want it pruned")
+	}
+	for _, other := range others {
+		if _, found, err := store.Lookup(other, "stale"); err != nil || !found {
+			t.Errorf("%+v's entry after another releasable's prune: found %v, err %v; want it kept", other, found, err)
+		}
 	}
 }

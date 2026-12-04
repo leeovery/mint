@@ -12,11 +12,11 @@ import (
 	"mint/internal/notes"
 )
 
-// previewFile names a repo's preview record in its cache directory. It has no ".json"
+// previewFile names a releasable's preview record in its cache directory. It has no ".json"
 // extension, so Prune, which removes reuse entries by theirs, never touches it.
 const previewFile = "preview.record"
 
-// Preview is what the last dry run of a repo showed: the notes, the path that wrote
+// Preview is what the last dry run of a releasable showed: the notes, the path that wrote
 // them, the version they were for, and a SHA-256 of each input they came from. No
 // merge inputs are kept: a bound run offers no `r`. --from-preview ships its
 // body once the inputs its kind came from still match.
@@ -112,11 +112,11 @@ func (p *Preview) UnmarshalJSON(data []byte) error {
 	return fmt.Errorf("unknown notes kind %q", doc.Kind)
 }
 
-// WritePreview records p as repoRoot's preview, in place of any before it, with the
+// WritePreview records p as releasable's preview, in place of any before it, with the
 // hash of diff and of instructions where its kind reads them, stamped with the store's
 // clock.
-func (s *Store) WritePreview(repoRoot string, p Preview, diff, instructions string) error {
-	dir := s.cacheDir(repoRoot)
+func (s *Store) WritePreview(releasable Releasable, p Preview, diff, instructions string) error {
+	dir := s.cacheDir(releasable)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating note cache dir %q: %w", dir, err)
 	}
@@ -132,16 +132,16 @@ func (s *Store) WritePreview(repoRoot string, p Preview, diff, instructions stri
 	if err != nil {
 		return fmt.Errorf("encoding the preview: %w", err)
 	}
-	if err := writeFileAtomic(s.PreviewPath(repoRoot), data); err != nil {
+	if err := writeFileAtomic(s.PreviewPath(releasable), data); err != nil {
 		return fmt.Errorf("writing the preview: %w", err)
 	}
 	return nil
 }
 
-// ReadPreview reads repoRoot's preview, found false where there is none. A record that
+// ReadPreview reads releasable's preview, found false where there is none. A record that
 // can't be read or decoded is an error, never no preview.
-func (s *Store) ReadPreview(repoRoot string) (Preview, bool, error) {
-	path := s.PreviewPath(repoRoot)
+func (s *Store) ReadPreview(releasable Releasable) (Preview, bool, error) {
+	path := s.PreviewPath(releasable)
 	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return Preview{}, false, nil
@@ -156,17 +156,17 @@ func (s *Store) ReadPreview(repoRoot string) (Preview, bool, error) {
 	return p, true, nil
 }
 
-// ClearPreview removes repoRoot's preview, where there is one.
-func (s *Store) ClearPreview(repoRoot string) error {
-	if err := os.Remove(s.PreviewPath(repoRoot)); err != nil && !os.IsNotExist(err) {
+// ClearPreview removes releasable's preview, where there is one.
+func (s *Store) ClearPreview(releasable Releasable) error {
+	if err := os.Remove(s.PreviewPath(releasable)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil
 }
 
-// PreviewPath is the path of repoRoot's preview record, exported so tests can reach it.
-func (s *Store) PreviewPath(repoRoot string) string {
-	return filepath.Join(s.cacheDir(repoRoot), previewFile)
+// PreviewPath is the path of releasable's preview record, exported so tests can reach it.
+func (s *Store) PreviewPath(releasable Releasable) string {
+	return filepath.Join(s.cacheDir(releasable), previewFile)
 }
 
 // sum is the hex SHA-256 of field.

@@ -1,0 +1,5 @@
+ mint ─ init                                                          ~/Code/pigeon/apps/v1 · v0.1.2
+
+ ●  .mint.toml    created
+ ●  release       created
+ !  init          apps/v1 is now a releasable: the repo root no longer releases on its own

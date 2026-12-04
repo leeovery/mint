@@ -7,6 +7,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/runner"
 )
@@ -34,7 +35,7 @@ func TestGenerator_SinglePass_AICommandStdinCarriesTheTruthRulesAndNothingNew(t 
 	timeout := time.Minute
 	transport := ai.NewTransport(aiRunner, ai.Config{AICommand: "claude -p", Timeout: &timeout})
 
-	gen := notes.NewGenerator(notes.NewAssembler(gitRunner, "/repo", notes.ExcludeConfig{}), transport, t.TempDir())
+	gen := notes.NewGenerator(notes.NewAssembler(gitRunner, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: t.TempDir()})
 	if _, err := gen.Generate(t.Context(), "v1.0.0", normalCfg()); err != nil {
 		t.Fatalf("Generate returned unexpected error: %v", err)
 	}
@@ -44,7 +45,7 @@ func TestGenerator_SinglePass_AICommandStdinCarriesTheTruthRulesAndNothingNew(t 
 		t.Fatalf("ai_command calls = %d, want one single-pass call", len(calls))
 	}
 	stdin := calls[0].Stdin
-	changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus, numstat), "/repo", notes.ExcludeConfig{}).
+	changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus, numstat), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}).
 		BuildChangeMap(t.Context(), "v1.0.0", config.DefaultMaxPromptBytes)
 	if err != nil {
 		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)

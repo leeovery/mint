@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/notescache"
 )
@@ -22,14 +23,14 @@ func mergeInputsOf(t *testing.T, doc string) notes.MergeInputs {
 func TestStore_LookupOfAChunkedEntry_ReturnsItsMergeInputsWithItsBody(t *testing.T) {
 	t.Parallel()
 
-	repoRoot := t.TempDir()
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 	merge := mergeInputsOf(t, `{"instructions":"PROMPT","change_map":"MAP","part_notes":["- part 1","- part 2","- part 3"]}`)
 
-	if err := store.Write(repoRoot, "chunked", "merged body", &merge); err != nil {
+	if err := store.Write(repo, "chunked", "merged body", &merge); err != nil {
 		t.Fatalf("Write returned unexpected error: %v", err)
 	}
-	entry, found, err := store.Lookup(repoRoot, "chunked")
+	entry, found, err := store.Lookup(repo, "chunked")
 	if err != nil || !found {
 		t.Fatalf("Lookup = (found %v, err %v), want the entry", found, err)
 	}
@@ -53,13 +54,13 @@ func TestStore_LookupOfAChunkedEntry_ReturnsItsMergeInputsWithItsBody(t *testing
 func TestStore_LookupOfASinglePassEntry_CarriesNoMergeInputs(t *testing.T) {
 	t.Parallel()
 
-	repoRoot := t.TempDir()
+	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 
-	if err := store.Write(repoRoot, "single", "single-pass body", nil); err != nil {
+	if err := store.Write(repo, "single", "single-pass body", nil); err != nil {
 		t.Fatalf("Write returned unexpected error: %v", err)
 	}
-	entry, found, err := store.Lookup(repoRoot, "single")
+	entry, found, err := store.Lookup(repo, "single")
 	if err != nil || !found {
 		t.Fatalf("Lookup = (found %v, err %v), want the entry", found, err)
 	}

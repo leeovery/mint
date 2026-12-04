@@ -8,6 +8,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -106,7 +107,7 @@ func TestRelease_SinglePassClassifiedSize_HalvedNotesShipByteIdentical(t *testin
 // the default cap whose single-pass call overflows.
 func produceHalved(ctx context.Context, tr notes.Transport, root string, res version.Resolution) (string, *runner.FakeRunner, error) {
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	body, err := engine.RegenerateFreshBody(ctx, notesGit, tr, root, freshCfg(), res, engine.NotesSinks{})
+	body, err := engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{Root: root}, freshCfg(), res, engine.NotesSinks{})
 	return body, notesGit, err
 }
 
@@ -149,7 +150,7 @@ func TestRegenerateAll_FreshVersionClassifiedSize_HalvedAndWritten(t *testing.T)
 		return "## fresh " + res.Tag + "\n", nil
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

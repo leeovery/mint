@@ -95,7 +95,7 @@ func TestRelease_PreflightHook_RunsAfterGatesBeforeMutation(t *testing.T) {
 		t.Errorf("preflight hook ran at %d, before the last built-in gate at %d", hookAt, lastGateAt)
 	}
 	// The hook must run BEFORE any mutation (commit, tag, push).
-	assertHookBeforeMutation(t, f, hookAt)
+	assertHookBeforeMutation(t, f, root, hookAt)
 
 	// The run reached the successful end-of-run line.
 	fin, _ := rec.At(len(rec.Events) - 1)
@@ -235,6 +235,7 @@ func TestRelease_PreflightHook_NotRunWhenGateFails(t *testing.T) {
 
 	f := runner.NewFakeRunner()
 	// Resolve + fetch succeed; the clean-tree gate fails (porcelain non-empty).
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -258,19 +259,28 @@ func TestRelease_PreflightHook_NotRunWhenGateFails(t *testing.T) {
 	assertNoMutation(t, f)
 }
 
-// assertHookBeforeMutation fails the test if any mutation command (bookkeeping
-// commit, annotated tag, push, or provider release) precedes the hook at hookAt.
-func assertHookBeforeMutation(t *testing.T, f *runner.FakeRunner, hookAt int) {
+// assertHookBeforeMutation fails the test if any mutation command (a git step at the
+// root: an add, commit, restore, rm or update-index; an annotated tag, push, or
+// provider release) precedes the hook at hookAt. Releasable resolution's listing of the
+// repo's releasables, a read at the root, is the one root step allowed before it.
+func assertHookBeforeMutation(t *testing.T, f *runner.FakeRunner, root string, hookAt int) {
 	t.Helper()
 	mutations := []string{
-		"git -C ",           // bookkeeping add/commit
+		"git -C ",           // a step at the root
 		"git tag -a",        // annotated tag
 		"git push",          // atomic push
 		"gh release create", // provider release
 	}
-	for _, prefix := range mutations {
-		if at := firstIndexWithPrefix(f, prefix); at != -1 && at < hookAt {
-			t.Errorf("mutation %q (at %d) preceded the preflight hook (at %d)", prefix, at, hookAt)
+	releasablesListing := commandLine(runner.Invocation{Name: "git", Args: releasablesRead(root)})
+	for at, inv := range f.Invocations()[:hookAt] {
+		line := commandLine(inv)
+		if line == releasablesListing {
+			continue
+		}
+		for _, prefix := range mutations {
+			if strings.HasPrefix(line, prefix) {
+				t.Errorf("mutation %q (at %d) preceded the preflight hook (at %d)", line, at, hookAt)
+			}
 		}
 	}
 }

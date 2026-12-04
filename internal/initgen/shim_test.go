@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,9 +28,11 @@ func TestReleaseShim_ExecsMintReleaseForwardingArgs(t *testing.T) {
 	shim := initgen.ReleaseShim()
 
 	// exec REPLACES the shim process with `mint release` for clean signal /
-	// exit-code propagation; "$@" forwards every argument verbatim.
-	if !strings.Contains(shim, `exec mint release "$@"`) {
-		t.Errorf(`shim must contain the exact line `+"`"+`exec mint release "$@"`+"`"+`, got:\n%s`, shim)
+	// exit-code propagation; --releasable, first, names the shim's own folder, and "$@"
+	// forwards every argument verbatim after it.
+	const line = `exec mint release --releasable "$(dirname "$0")" "$@"` + "\n"
+	if !strings.Contains(shim, line) {
+		t.Errorf("shim must contain the exact line %q, got:\n%s", line, shim)
 	}
 }
 
@@ -147,9 +150,9 @@ func TestReleaseShim_RuntimePresentMintExecsRelease(t *testing.T) {
 		t.Fatalf("running shim with stub mint: %v", err)
 	}
 
-	got := strings.Fields(strings.TrimSpace(stdout.String()))
-	want := []string{"release", "-m", "--set-version", "2.0.0"}
-	if strings.Join(got, " ") != strings.Join(want, " ") {
-		t.Errorf("stub mint received args %v, want %v", got, want)
+	got := strings.Split(strings.TrimSuffix(stdout.String(), "\n"), "\n")
+	want := []string{"release", "--releasable", dir, "-m", "--set-version", "2.0.0"}
+	if !slices.Equal(got, want) {
+		t.Errorf("stub mint received args %q, want %q", got, want)
 	}
 }

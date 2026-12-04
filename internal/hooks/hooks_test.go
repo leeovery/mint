@@ -295,10 +295,32 @@ func TestHookEnv_RenderProducesAllVars(t *testing.T) {
 		"MINT_VERSION_TAG=v1.4.0",
 		"MINT_BUMP=major",
 		"MINT_DRY_RUN=0",
+		"MINT_RELEASABLE=.",
 		runner.Unset("MINT_NOTES_FILE"),
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("Render() = %v, want %v", got, want)
+	}
+}
+
+// MINT_RELEASABLE names the releasable's folder relative to the repo root, and "." for a
+// repo released whole: it is set on every run.
+func TestHookEnv_RenderNamesTheReleasable(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		releasable string
+		want       string
+	}{
+		{releasable: "", want: "MINT_RELEASABLE=."},
+		{releasable: "apps/v1", want: "MINT_RELEASABLE=apps/v1"},
+	} {
+		env := hooks.NewHookEnv("1.4.0", "1.3.2", "v1.4.0", hooks.BumpMajor, false)
+		env.Releasable = tt.releasable
+
+		if got := env.Render(); !slices.Contains(got, tt.want) {
+			t.Errorf("releasable %q: Render() = %v, want it to hold %q", tt.releasable, got, tt.want)
+		}
 	}
 }
 

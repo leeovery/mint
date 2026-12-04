@@ -21,8 +21,10 @@ import (
 	"mint/internal/runner"
 )
 
-// initRun is one whole init run: what the repo holds before it.
+// initRun is one whole init run: the folder it runs in, from the repo root ("" for the
+// root), and what that folder holds before it.
 type initRun struct {
+	dir     string
 	present []string
 }
 
@@ -31,6 +33,9 @@ var initRuns = map[string]initRun{
 	"init-empty-100": {},
 	// A repo with its .mint.toml already there: the release shim created beside it.
 	"init-present-100": {present: []string{".mint.toml"}},
+	// The folder apps/v1 of a repo with no releasables yet: both files created there, the
+	// header naming the folder.
+	"init-releasable-100": {dir: "apps/v1"},
 }
 
 // initialise runs r into pigeon at ~/Code/pigeon under a home of its own, drawing on p.
@@ -38,16 +43,22 @@ func initialise(t *testing.T, p presenter.Presenter, r initRun) error {
 	t.Helper()
 	home := t.TempDir()
 	root := filepath.Join(home, "Code", "pigeon")
-	if err := os.MkdirAll(root, 0o755); err != nil {
+	folder := filepath.Join(root, filepath.FromSlash(r.dir))
+	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range r.present {
-		if err := os.WriteFile(filepath.Join(root, name), []byte("# already here\n"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte("# already here\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
 	f := runner.NewFakeRunner()
-	f.SeedSequence("git", ScriptedOut(root+"\n")) // rev-parse --show-toplevel
+	if r.dir == "" {
+		f.SeedSequence("git", ScriptedOut(root+"\n")) // rev-parse --show-toplevel --show-prefix
+	} else {
+		seedFolder(f, root, r.dir)
+	}
+	seedNoReleasables(f, root)
 	deps := engine.InitDeps{Presenter: p, Runner: f, MintVersion: "0.1.2", Home: home}
 	return engine.Init(t.Context(), deps, engine.InitOptions{})
 }

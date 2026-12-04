@@ -148,6 +148,7 @@ func assertCommitKeepsNotesOut(t *testing.T, f *runner.FakeRunner, root, rel, su
 // notes file, whose bookkeeping commit names the changelog alone.
 func seedInRepoNotesFileGit(f *runner.FakeRunner, root string) {
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut(""),            // ls-files --ignored (the notes file is not ignored)
@@ -290,6 +291,7 @@ func TestRelease_NotesFileInRepo_AnotherDirtyPath_StillFailsTheCleanTreeCheck(t 
 			root := t.TempDir()
 			writeNotesFile(t, root, "notes.md", suppliedBody)
 			f := runner.NewFakeRunner()
+			seedNoReleasables(f, root)
 			f.SeedSequence("git",
 				ScriptedOut(root),          // rev-parse --show-toplevel
 				ScriptedOut(""),            // ls-files --ignored
@@ -320,6 +322,7 @@ func TestRelease_NotesFileInRepo_Autostash_StashesOnlyTheOtherChanges(t *testing
 	path := writeNotesFile(t, root, "NEXT_RELEASE.md", suppliedBody)
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git", firstReleaseGates(root, "", stashSaved())...)
 	f.SeedSequence("git", firstReleaseTail()...)
 	f.SeedSequence("git", stashPopped()) // stash pop (restore the other changes)
@@ -346,6 +349,7 @@ func TestRelease_NotesFileInRepo_Autostash_NotesFileTheOnlyChange_StashesNothing
 	path := writeNotesFile(t, root, "notes.md", suppliedBody)
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git", firstReleaseGates(root, "", stashNothing())...) // stash push saves nothing: only the notes file changed
 	f.SeedSequence("git", firstReleaseTail()...)
 	f.Seed("gh", runner.Result{}, nil)
@@ -408,6 +412,7 @@ func TestRelease_NotesFileInRepo_PreTagHook_ArtifactCommitLeavesTheNotesFileOut(
 			path := writeNotesFile(t, root, "notes.md", suppliedBody)
 			f := runner.NewFakeRunner()
 			seedProvider(f)
+			seedNoReleasables(f, root)
 			f.SeedSequence("git", firstReleaseGates(root, "")...)
 			f.SeedSequence("git", tt.artifact...)
 			f.SeedSequence("git", firstReleaseTail()...)
@@ -531,6 +536,7 @@ func TestRelease_NotesFileInRepo_ProbesWhetherGitIgnoresIt(t *testing.T) {
 	writeNotesFile(t, root, "tmp/notes [x].md", suppliedBody)
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git", firstReleaseGates(root, "")...)
 	f.SeedSequence("git", firstReleaseTail()...)
 	f.Seed("gh", runner.Result{}, nil)
@@ -541,7 +547,7 @@ func TestRelease_NotesFileInRepo_ProbesWhetherGitIgnoresIt(t *testing.T) {
 	}
 
 	want := []string{"-C", root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", ":(top,literal)tmp/notes [x].md"}
-	if got := argsOf(f, "-C", root, "ls-files"); len(got) != 1 || !slices.Equal(got[0], want) {
+	if got := argsOf(f, "-C", root, "ls-files", "-z", "--others"); len(got) != 1 || !slices.Equal(got[0], want) {
 		t.Errorf("ignored-path probe = %q, want exactly git %q", got, want)
 	}
 }
@@ -559,6 +565,7 @@ func TestRelease_NotesFileInRepo_IgnoredByGit_GitStepsRunAsBuilt(t *testing.T) {
 		path := writeNotesFile(t, root, "notes.md", suppliedBody)
 		f := runner.NewFakeRunner()
 		seedProvider(f)
+		seedNoReleasables(f, root)
 		f.SeedSequence("git", firstReleaseGates(root, ignored)...)
 		f.SeedSequence("git",
 			ScriptedOut(" M bundle.js\n"), // -C root status --porcelain (post-hook: dirty)
@@ -590,6 +597,7 @@ func TestRelease_NotesFileInRepo_IgnoredByGit_GitStepsRunAsBuilt(t *testing.T) {
 		path := writeNotesFile(t, root, "notes.md", suppliedBody)
 		f := runner.NewFakeRunner()
 		seedProvider(f)
+		seedNoReleasables(f, root)
 		f.SeedSequence("git", firstReleaseGates(root, ignored, stashSaved())...)
 		f.SeedSequence("git", firstReleaseTail()...)
 		f.SeedSequence("git", stashPopped())
@@ -615,6 +623,7 @@ func TestRelease_NotesFileInRepo_IgnoredProbeFails_AbortsAtPreflight(t *testing.
 	root := t.TempDir()
 	writeNotesFile(t, root, "notes.md", suppliedBody)
 	f := runner.NewFakeRunner()
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root), // rev-parse --show-toplevel
 		runner.ScriptedCall{Result: runner.Result{ExitCode: 128, Stderr: "fatal: bad\n"}, Err: errors.New("exit status 128")}, // ls-files --ignored

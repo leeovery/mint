@@ -20,10 +20,12 @@ type foldLine struct {
 	bytes int
 }
 
-// runKey names a condensable run: one kind of entry under one leading directory.
+// runKey names a condensable run: one kind of entry under one leading directory, or,
+// for a move across a releasable's edge, from folder to the folder named by to.
 type runKey struct {
 	kind   string
 	folder string
+	to     string
 }
 
 // runOf keys path's line into its leading-directory run of kind; a top-level path has
@@ -80,8 +82,8 @@ func condenseRuns(lines []foldLine, excess int, summarize summarizeRun) []foldLi
 }
 
 // rankRuns returns the runs of two or more lines whose collapse would shrink the text,
-// in collapse order: largest first, ties by kind then folder so the order never
-// depends on map iteration.
+// in collapse order: largest first, ties by kind, then folder, then the folder a move
+// went to, so the order never depends on map iteration.
 func rankRuns(lines []foldLine, summarize summarizeRun) []runSummary {
 	counts := make(map[runKey]int)
 	costs := make(map[runKey]int)
@@ -112,7 +114,10 @@ func rankRuns(lines []foldLine, summarize summarizeRun) []runSummary {
 		if runs[i].key.kind != runs[j].key.kind {
 			return runs[i].key.kind < runs[j].key.kind
 		}
-		return runs[i].key.folder < runs[j].key.folder
+		if runs[i].key.folder != runs[j].key.folder {
+			return runs[i].key.folder < runs[j].key.folder
+		}
+		return runs[i].key.to < runs[j].key.to
 	})
 	return runs
 }

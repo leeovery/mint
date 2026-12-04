@@ -111,6 +111,7 @@ func committedPathsRead(root string, keepOut ...string) string {
 //	tag           — the computed tag (e.g. "v0.0.1")
 func seedHappyGit(f *runner.FakeRunner, root, releaseBranch, tag string) {
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD
@@ -147,6 +148,28 @@ const githubRemoteURL = "https://github.com/acme/widget.git"
 func seedProvider(f *runner.FakeRunner) {
 	seedRemote(f, ScriptedOut(githubRemoteURL))
 	f.SeedFallback("gh", runner.Result{}, nil)
+}
+
+// seedNoReleasables answers the read of root's tracked .mint.toml files that releasable
+// resolution makes after the root read, with none: the repo is released whole. It moves no
+// sequence along, so a sequence scripted from the root read on stays in step.
+func seedNoReleasables(f *runner.FakeRunner, root string) {
+	f.SeedCall("git", releasablesRead(root), ScriptedOut(""))
+}
+
+// releasablesRead is the argv of releasable resolution's read of root's tracked
+// .mint.toml files.
+func releasablesRead(root string) []string {
+	return []string{"-C", root, "ls-files", "-z", "--", ":(top,glob)**/.mint.toml"}
+}
+
+// rootReadLines is releasable resolution's two reads for a run started at root, as
+// commandLine renders them: the root and prefix, then the repo's releasables.
+func rootReadLines(root string) []string {
+	return []string{
+		"git rev-parse --show-toplevel --show-prefix",
+		"git " + strings.Join(releasablesRead(root), " "),
+	}
 }
 
 // seedRemote scripts `git remote get-url origin`, the read provider detection makes.
@@ -225,8 +248,7 @@ func TestRelease_FirstRelease_FullSpine(t *testing.T) {
 	// The external-command timeline must follow the spine in exact order: read
 	// stages, fetch, local gates, network gates, the provider and gh auth, the
 	// bookkeeping commit, tag, push, then the provider release create.
-	wantCmds := []string{
-		"git rev-parse --show-toplevel",
+	wantCmds := append(rootReadLines(root),
 		"git symbolic-ref --short refs/remotes/origin/HEAD",
 		"git tag --list",
 		"git rev-parse HEAD --abbrev-ref HEAD",
@@ -240,15 +262,15 @@ func TestRelease_FirstRelease_FullSpine(t *testing.T) {
 		"gh auth status --active",
 		"git rev-parse HEAD",
 		userChangesRead(root, "CHANGELOG.md"),
-		"git -C " + root + " add CHANGELOG.md",
+		"git -C "+root+" add CHANGELOG.md",
 		headRead(root),
-		"git -C " + root + " commit -m 🌿 Release v0.0.1 --pathspec-from-file=- --pathspec-file-nul",
+		"git -C "+root+" commit -m 🌿 Release v0.0.1 --pathspec-from-file=- --pathspec-file-nul",
 		headRead(root),
 		committedPathsRead(root),
 		"git tag -a --cleanup=verbatim v0.0.1 -F -",
 		"git push --atomic origin HEAD v0.0.1",
 		"gh release create v0.0.1 --title v0.0.1 --notes-file - --verify-tag",
-	}
+	)
 	invs := f.Invocations()
 	if len(invs) != len(wantCmds) {
 		t.Fatalf("invocation count = %d, want %d\n got: %v", len(invs), len(wantCmds), commandLines(invs))
@@ -382,6 +404,7 @@ func TestRelease_ContendedLockOnBookkeepingCommit_RecoversAndCompletes(t *testin
 	// The happy first-release timeline, with ONE lock-error injected on the bookkeeping
 	// `git add CHANGELOG.md` (attempt 1 contended → retried → succeeds).
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -716,6 +739,7 @@ func TestRelease_VersionGateNo_AbortsBeforePreflight(t *testing.T) {
 	// Only the Stage-1 reads run before the version gate: root, release branch, and
 	// the tag list (a prior tag exists, so this is a normal current→next bump). The
 	// decline stops the run before fetch/preflight/HEAD-capture/mutation.
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -922,6 +946,7 @@ func pushRejected() runner.ScriptedCall {
 // starting-SHA capture. The caller seeds whatever the gate/unwind needs next.
 func seedHappyGitThroughGate(f *runner.FakeRunner, root, releaseBranch, tag string) {
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD
@@ -1471,6 +1496,7 @@ func TestRelease_FailingGate_AbortsBeforeMutation(t *testing.T) {
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
 	// Resolve + fetch succeed; the clean-tree gate fails (porcelain non-empty).
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -1575,6 +1601,7 @@ func TestRelease_PublishDisabled_NoGhNoPublish(t *testing.T) {
 	f := runner.NewFakeRunner()
 	// No gh calls at all in this variant — the sequence ends at the push.
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -1637,11 +1664,15 @@ func writeConfig(t *testing.T, root, contents string) {
 	}
 }
 
-// writeFile seeds an arbitrary repo-relative file under root — used to stage a real
-// source file (e.g. an embedded-mode version_file) the pipeline reads or rewrites.
+// writeFile seeds an arbitrary repo-relative file under root, and the folders on its
+// way — used to stage a real source file (e.g. an embedded-mode version_file) the
+// pipeline reads or rewrites.
 func writeFile(t *testing.T, root, name, contents string) {
 	t.Helper()
 	path := root + "/" + name
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("making the folders of %s: %v", path, err)
+	}
 	if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
 		t.Fatalf("writing %s: %v", path, err)
 	}
@@ -1818,6 +1849,7 @@ func TestRelease_ChangelogDisabled_SkipsChangelogTagStillCarriesBody(t *testing.
 	// changelog=false: no `add CHANGELOG.md` / `commit` calls — the sequence runs
 	// the read gates, then tag + push directly. publish defaults true, so gh runs.
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
@@ -1905,6 +1937,7 @@ func TestRelease_PublishDisabled_TagStillCarriesBody(t *testing.T) {
 
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

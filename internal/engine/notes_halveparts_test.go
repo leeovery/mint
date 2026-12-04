@@ -8,6 +8,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -141,7 +142,7 @@ func produceCoreOverflow(ctx context.Context, tr notes.Transport, root string, r
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCap(halvableFileBytes)
 	notesGit := seedFreshGit(twoFileDiff(halvableFileBytes), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	body, err := engine.RegenerateFreshBody(ctx, notesGit, tr, root, cfg, res, engine.NotesSinks{})
+	body, err := engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{Root: root}, cfg, res, engine.NotesSinks{})
 	return body, notesGit, err
 }
 
@@ -184,7 +185,7 @@ func TestRegenerateAll_FreshVersionChunkClassifiedSize_HalvedAndWritten(t *testi
 		return "## fresh " + res.Tag + "\n", nil
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

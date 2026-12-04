@@ -104,7 +104,7 @@ func TestRegenerateWrite_Changelog_PushIsPlainNoTag(t *testing.T) {
 	)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 	if err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
@@ -147,7 +147,7 @@ func TestRegenerateWrite_Changelog_UsesHistoricalDateNotToday(t *testing.T) {
 	)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -182,7 +182,7 @@ func TestRegenerateWrite_Fresh_GateAbort_ResetsCommit(t *testing.T) {
 	// Nothing is seeded for git: the gate aborts before any git mutation.
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceNo}}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 	assertAbortNonZero(t, err)
 	if invokedWith(f, "git", "push", "origin", "HEAD") {
@@ -220,7 +220,7 @@ func TestRegenerateWrite_PrePushFailure_ResetsCommit(t *testing.T) {
 	)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 	assertAbortNonZero(t, err)
 	if !invokedWith(f, "git", "reset", "--keep", "startHEAD") {
@@ -262,7 +262,7 @@ func TestRegenerateWrite_RecoveryResetFails_WarnsManualCleanup(t *testing.T) {
 	)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog)))
 
 	assertAbortNonZero(t, err)
 	if !invokedWith(f, "git", "reset", "--keep", "startHEAD") {
@@ -300,7 +300,7 @@ func TestRegenerateWrite_ProviderFailureAfterPush_WarnOnly(t *testing.T) {
 	pub.seedExists(regenWriteTag, true, errors.New("HTTP 500 from provider"))
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, freshWriteReq(engine.RegenerateTargetBoth))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, freshWriteReq(engine.RegenerateTargetBoth)))
 	if err != nil {
 		t.Fatalf("RegenerateWrite returned error %v, want nil (provider failure post-push is warn-only)", err)
 	}
@@ -344,7 +344,7 @@ func TestRegenerateWrite_Both_ChangelogPushBeforeProvider(t *testing.T) {
 	}
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, freshWriteReq(engine.RegenerateTargetBoth)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, freshWriteReq(engine.RegenerateTargetBoth))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -374,7 +374,7 @@ func TestRegenerateWrite_Reuse_SimpleConfirmNoReviewGate(t *testing.T) {
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
 	// reuse with a release target: the simple confirm, no changelog write.
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, reuseWriteReq(engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, reuseWriteReq(engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -399,7 +399,7 @@ func TestRegenerateWrite_Fresh_RunsNotesReviewGate(t *testing.T) {
 	pub.seedExists(regenWriteTag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, freshWriteReq(engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, freshWriteReq(engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -423,7 +423,7 @@ func TestRegenerateWrite_Release_NoChangelogCommitOrPush(t *testing.T) {
 	pub.seedExists(regenWriteTag, false, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, reuseWriteReq(engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, reuseWriteReq(engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -448,7 +448,7 @@ func TestRegenerateWrite_Reuse_GateDecline_Aborts(t *testing.T) {
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceNo}}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, reuseWriteReq(engine.RegenerateTargetRelease))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, reuseWriteReq(engine.RegenerateTargetRelease)))
 
 	assertAbortNonZero(t, err)
 	if len(pub.dispatched) != 0 {
@@ -483,7 +483,7 @@ func TestRegenerateWrite_Fresh_RegenChoice_InvokesPerRunRegenerator(t *testing.T
 
 	req := freshWriteReq(engine.RegenerateTargetRelease)
 	req.Regenerator = regen
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, req); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, req)); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -519,7 +519,7 @@ func TestRegenerateWrite_Fresh_EditChoice_ConsultsEditor(t *testing.T) {
 
 	deps := regenWriteDeps(rec, f)
 	deps.Editor = ed
-	if err := engine.RegenerateWrite(t.Context(), deps, pub, dir, freshWriteReq(engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), deps, pub, writeAt(dir, freshWriteReq(engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -550,7 +550,7 @@ func TestRegenerateWrite_Fresh_ShowsNotesBeforeGate(t *testing.T) {
 	pub.seedExists(regenWriteTag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, freshWriteReq(engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, freshWriteReq(engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -588,7 +588,7 @@ func TestRegenerateWrite_Reuse_ShowsNotesBeforeConfirm(t *testing.T) {
 	pub.seedExists(regenWriteTag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, reuseWriteReq(engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, reuseWriteReq(engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 

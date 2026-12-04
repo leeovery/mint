@@ -34,7 +34,7 @@ func TestRegenerateWrite_NilPublisher_Release_SkipsProviderNoPanic(t *testing.T)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
 	// A nil Publisher models the downgraded (provider-unresolved) run.
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, reuseWriteReq(engine.RegenerateTargetRelease))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, reuseWriteReq(engine.RegenerateTargetRelease)))
 	if err != nil {
 		t.Fatalf("RegenerateWrite with a nil publisher returned %v, want nil (warned downgrade, provider skipped)", err)
 	}
@@ -69,7 +69,7 @@ func TestRegenerateWrite_NilPublisher_Both_StillWritesChangelogSkipsProvider(t *
 	)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetBoth))
+	err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetBoth)))
 	if err != nil {
 		t.Fatalf("RegenerateWrite (both, nil publisher) returned %v, want nil", err)
 	}
@@ -95,8 +95,7 @@ func TestRegenerateAll_NilPublisher_SkipsProviderNoPanic(t *testing.T) {
 	seedReuseGit(f)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes, presenter.ChoiceYes, presenter.ChoiceYes}}
 
-	collected, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), nil, t.TempDir(),
-		batchReq(engine.RegenerateSourceTag, threeVersions(), false))
+	collected, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), nil, batchAt(t.TempDir(), batchReq(engine.RegenerateSourceTag, threeVersions(), false)))
 	if err != nil {
 		t.Fatalf("RegenerateAll with a nil publisher returned %v, want nil (warned downgrade, provider skipped)", err)
 	}

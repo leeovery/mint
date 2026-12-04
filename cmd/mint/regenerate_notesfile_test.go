@@ -24,9 +24,23 @@ func gitOut(stdout string) runner.ScriptedCall {
 	return runner.ScriptedCall{Result: runner.Result{Stdout: stdout}}
 }
 
+// seedNoReleasables answers the read of root's tracked .mint.toml files that releasable
+// resolution makes after the root read, with none: the repo is released whole. It moves no
+// sequence along, so a sequence scripted from the root read on stays in step.
+func seedNoReleasables(f *runner.FakeRunner, root string) {
+	f.SeedCall("git", releasablesRead(root), gitOut(""))
+}
+
+// releasablesRead is the argv of releasable resolution's read of root's tracked
+// .mint.toml files.
+func releasablesRead(root string) []string {
+	return []string{"-C", root, "ls-files", "-z", "--", ":(top,glob)**/.mint.toml"}
+}
+
 // seedRegenStartup expects root to hold no .mint.toml: with release_branch unset,
 // the release branch is read from origin/HEAD.
 func seedRegenStartup(f *runner.FakeRunner, root string, remote runner.ScriptedCall) {
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		gitOut(root+"\n"),          // rev-parse --show-toplevel
 		gitOut("origin/main\n"),    // symbolic-ref --short refs/remotes/origin/HEAD

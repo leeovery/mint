@@ -10,6 +10,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -175,7 +176,7 @@ func produceSixAreaWave(ctx context.Context, tr notes.Transport, root string, re
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = sixAreaCap
 	notesGit := seedFreshGit(sixAreaGit())
-	return engine.RegenerateFreshBody(ctx, notesGit, tr, root, cfg, res, engine.NotesSinks{})
+	return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{Root: root}, cfg, res, engine.NotesSinks{})
 }
 
 func TestRegenerateRun_Unattended_WaveEnds_StopsNamingTheFailureThatEndedIt(t *testing.T) {
@@ -192,7 +193,7 @@ func TestRegenerateRun_Unattended_WaveEnds_StopsNamingTheFailureThatEndedIt(t *t
 		return produceSixAreaWave(ctx, tr, t.TempDir(), version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"})
 	}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, t.TempDir(), req); err == nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(t.TempDir(), req)); err == nil {
 		t.Fatal("RegenerateRun returned nil error, want it to stop")
 	}
 
@@ -225,7 +226,7 @@ func TestRegenerateAll_WaveEnds_SkipsThatVersionAndCarriesOn(t *testing.T) {
 		return "## fresh " + res.Tag + "\n", nil
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

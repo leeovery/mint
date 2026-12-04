@@ -60,23 +60,43 @@ func CurrentVersion(ctx context.Context, r runner.CommandRunner, prefix string) 
 	return highestMatching(res.Stdout, prefix), nil
 }
 
-// ParseSemVer parses a single explicit version string (the --set-version value)
-// into a SemVer, REUSING the same strict SemVer 2.0.0 grammar the tag scanner uses
-// (^{prefix}(\d+)\.(\d+)\.(\d+)$). It accepts the value with OR without the
-// configured prefix — `v2.0.0` and `2.0.0` both parse under prefix "v" — mirroring
-// regenerate's <version> normalisation, so a user who habitually types the prefix
-// is not punished; the prefix mint writes back at tag time is owned by String. Any
-// non-3-part shape (`2.0`, `2.0.0.1`), pre-release/build metadata (`2.0.0-rc.1`,
-// `2.0.0+b5`), or non-numeric segment (`abc`, `1.2.x`) is rejected, so explicit
-// versions obey the exact same tag-as-truth grammar as discovered tags.
+// ParseSemVer parses one version string, such as a resolved tag read back to its bare
+// version, into a SemVer, REUSING the same strict SemVer 2.0.0 grammar the tag scanner
+// uses (^{prefix}(\d+)\.(\d+)\.(\d+)$). It accepts the value with OR without the
+// configured prefix — `v2.0.0` and `2.0.0` both parse under prefix "v"; the prefix
+// mint writes back at tag time is owned by String. A version the person gives goes
+// through ParseGiven, which builds on it. Any non-3-part shape (`2.0`, `2.0.0.1`),
+// pre-release/build metadata (`2.0.0-rc.1`, `2.0.0+b5`), or non-numeric segment
+// (`abc`, `1.2.x`) is rejected, so every version obeys the exact same tag-as-truth
+// grammar as discovered tags.
 func ParseSemVer(value, prefix string) (SemVer, error) {
 	// Strip a leading configured prefix if the caller supplied one (the value is meant
 	// to be bare, but `v2.0.0` is normalised to `2.0.0` under prefix "v"), then match
 	// against the bare strict grammar — the same `(\d+)\.(\d+)\.(\d+)` the tag scanner
 	// uses. A non-empty prefix that is NOT present is left untouched, so a stray suffix
 	// like `v2.0.0.1` still fails the strict match below.
+	return parseUnprefixed(value, strings.TrimPrefix(value, prefix))
+}
+
+// ParseGiven parses a version the person gave (--set-version, regenerate's <version>)
+// under prefix, as ParseSemVer does. In a releasable below the repo root whose prefix
+// ends in v, its folder's default `apps/v1/v` or a set one such as `ferry-v`, it also
+// takes the value with a lone leading v (`v2.0.0`), the version as mint names it apart
+// from the rest of the prefix. At the root every prefix reads as ParseSemVer reads it,
+// so `v1.2.3` stays refused under `release-v`.
+func ParseGiven(value, prefix string, releasable bool) (SemVer, error) {
+	unprefixed := strings.TrimPrefix(value, prefix)
+	if releasable && unprefixed == value && strings.HasSuffix(prefix, "v") {
+		unprefixed = strings.TrimPrefix(value, "v")
+	}
+	return parseUnprefixed(value, unprefixed)
+}
+
+// parseUnprefixed parses unprefixed, value with its prefix taken off, by the strict
+// bare grammar, naming value where it doesn't match.
+func parseUnprefixed(value, unprefixed string) (SemVer, error) {
 	bare := regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)$`)
-	if v, ok := parseTag(bare, strings.TrimPrefix(value, prefix)); ok {
+	if v, ok := parseTag(bare, unprefixed); ok {
 		return v, nil
 	}
 	return SemVer{}, fmt.Errorf("invalid version %q: expected strict 3-part SemVer (MAJOR.MINOR.PATCH)", value)

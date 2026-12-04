@@ -92,7 +92,7 @@ func TestLoad_DiffKeepOutsideRelease_RejectedAsAnUnknownKey(t *testing.T) {
 	}
 }
 
-const releaseDiffKeepDescription = "pathspec globs whose paths the exclusion check never raises; they add nothing to the release-notes diff and never override an exclusion"
+const releaseDiffKeepDescription = "pathspec globs whose paths the exclusion check never raises; they add nothing to the release-notes diff and never override an exclusion; relative to the folder holding the .mint.toml (the repo root, or a releasable's folder)"
 
 func TestMetadataRows_ReleaseDiffKeepRow(t *testing.T) {
 	t.Parallel()

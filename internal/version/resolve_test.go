@@ -14,7 +14,7 @@ func TestResolveRegenerateTarget_NormalisesWithPrefix(t *testing.T) {
 
 	r := seedTags(t, "v1.3.0", "v1.4.0")
 
-	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v1.4.0")
+	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v1.4.0", false)
 	if err != nil {
 		t.Fatalf("ResolveRegenerateTarget returned unexpected error: %v", err)
 	}
@@ -31,13 +31,13 @@ func TestResolveRegenerateTarget_NormalisesWithoutPrefix(t *testing.T) {
 
 	r := seedTags(t, "v1.3.0", "v1.4.0")
 
-	withPrefix, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v1.4.0")
+	withPrefix, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v1.4.0", false)
 	if err != nil {
 		t.Fatalf("with-prefix resolve returned unexpected error: %v", err)
 	}
 
 	r2 := seedTags(t, "v1.3.0", "v1.4.0")
-	withoutPrefix, err := version.ResolveRegenerateTarget(t.Context(), r2, "v", "1.4.0")
+	withoutPrefix, err := version.ResolveRegenerateTarget(t.Context(), r2, "v", "1.4.0", false)
 	if err != nil {
 		t.Fatalf("without-prefix resolve returned unexpected error: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestResolveRegenerateTarget_MonorepoPrefix(t *testing.T) {
 
 			r := seedTags(t, "pkg-name/v1.2.0", "pkg-name/v1.2.3")
 
-			got, err := version.ResolveRegenerateTarget(t.Context(), r, "pkg-name/v", tt.value)
+			got, err := version.ResolveRegenerateTarget(t.Context(), r, "pkg-name/v", tt.value, false)
 			if err != nil {
 				t.Fatalf("ResolveRegenerateTarget returned unexpected error: %v", err)
 			}
@@ -93,7 +93,7 @@ func TestResolveRegenerateTarget_NoMatchingTag_FailsLoud(t *testing.T) {
 
 	r := seedTags(t, "v1.3.0", "v1.4.0")
 
-	_, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "9.9.9")
+	_, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "9.9.9", false)
 	if err == nil {
 		t.Fatalf("ResolveRegenerateTarget returned nil error, want a fail-loud rejection")
 	}
@@ -112,7 +112,7 @@ func TestResolveRegenerateTarget_RejectsInvalidVersion(t *testing.T) {
 
 	r := seedTags(t, "v1.4.0")
 
-	if _, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "1.4"); err == nil {
+	if _, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "1.4", false); err == nil {
 		t.Errorf("ResolveRegenerateTarget(%q) returned nil error, want a rejection", "1.4")
 	}
 }
@@ -126,7 +126,7 @@ func TestResolveRegenerateTarget_FreshDiffBase(t *testing.T) {
 	// not the lexically-nearest or git-describe ancestor.
 	r := seedTags(t, "v1.0.0", "v1.9.0", "v1.9.3", "v2.0.0", "v2.1.0")
 
-	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v2.0.0")
+	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v2.0.0", false)
 	if err != nil {
 		t.Fatalf("ResolveRegenerateTarget returned unexpected error: %v", err)
 	}
@@ -153,7 +153,7 @@ func TestResolveRegenerateTarget_NumericPredecessor_NotLexical(t *testing.T) {
 
 	r := seedTags(t, "v1.9.0", "v1.10.0", "v2.0.0")
 
-	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v2.0.0")
+	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v2.0.0", false)
 	if err != nil {
 		t.Fatalf("ResolveRegenerateTarget returned unexpected error: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestResolveRegenerateTarget_OldestRelease_MarksFirstRelease(t *testing.T) {
 
 	r := seedTags(t, "v0.1.0", "v0.2.0", "v1.0.0")
 
-	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v0.1.0")
+	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v0.1.0", false)
 	if err != nil {
 		t.Fatalf("ResolveRegenerateTarget returned unexpected error: %v", err)
 	}
@@ -209,7 +209,7 @@ func TestResolveRegenerateTarget_IgnoresNonMatchingTags(t *testing.T) {
 		"release-1.9.0",
 	)
 
-	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v2.0.0")
+	got, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v2.0.0", false)
 	if err != nil {
 		t.Fatalf("ResolveRegenerateTarget returned unexpected error: %v", err)
 	}
@@ -227,7 +227,7 @@ func TestResolveRegenerateTarget_ListsTagsViaRunner(t *testing.T) {
 
 	r := seedTags(t, "v1.3.0", "v1.4.0")
 
-	if _, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v1.4.0"); err != nil {
+	if _, err := version.ResolveRegenerateTarget(t.Context(), r, "v", "v1.4.0", false); err != nil {
 		t.Fatalf("ResolveRegenerateTarget returned unexpected error: %v", err)
 	}
 
@@ -240,5 +240,19 @@ func TestResolveRegenerateTarget_ListsTagsViaRunner(t *testing.T) {
 	}
 	if got := strings.Join(invs[0].Args, " "); got != "tag --list" {
 		t.Errorf("git args = %q, want %q", got, "tag --list")
+	}
+}
+
+// A releasable's <version> resolves with its v alone to the tag under its folder; at
+// the root a prefix ending in v takes no lone v.
+func TestResolveRegenerateTarget_ALoneVOnlyInAReleasable(t *testing.T) {
+	t.Parallel()
+
+	got, err := version.ResolveRegenerateTarget(t.Context(), seedTags(t, "apps/v1/v0.3.5", "apps/v1/v0.3.6"), "apps/v1/v", "v0.3.6", true)
+	if err != nil || got.Tag != "apps/v1/v0.3.6" {
+		t.Errorf("in a releasable = %+v, %v, want apps/v1/v0.3.6", got, err)
+	}
+	if _, err := version.ResolveRegenerateTarget(t.Context(), seedTags(t, "release-v1.2.3"), "release-v", "v1.2.3", false); err == nil {
+		t.Error("at the root under release-v, v1.2.3 resolved, want a rejection")
 	}
 }

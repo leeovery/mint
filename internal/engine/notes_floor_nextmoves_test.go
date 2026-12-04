@@ -8,6 +8,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 )
@@ -139,7 +140,7 @@ func TestRelease_NotesFloorNextMoves_SavedChunkNotesAreTheNotesFileRoute(t *test
 
 type failingChunkNotesSaver struct{}
 
-func (failingChunkNotesSaver) Save(string, string, string) (string, error) {
+func (failingChunkNotesSaver) Save(notescache.Releasable, string, string) (string, error) {
 	return "", errors.New("mkdir /cache: permission denied")
 }
 

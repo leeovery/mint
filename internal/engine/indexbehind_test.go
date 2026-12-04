@@ -179,6 +179,7 @@ func TestRelease_TheIndexLeftBehindWithANotesFileInTheRepo_WarnsLeavingItOut(t *
 	writeNotesFile(t, root, "notes.md", suppliedBody)
 	f := runner.NewFakeRunner()
 	seedProvider(f)
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),               // rev-parse --show-toplevel
 		ScriptedOut(""),                 // ls-files --ignored (the notes file is not ignored)

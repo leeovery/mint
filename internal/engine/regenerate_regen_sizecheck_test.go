@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -48,12 +49,12 @@ func regenerateAllV140(t *testing.T, notesGit *runner.FakeRunner, tr notes.Trans
 	cfg := freshCfg()
 	req := batchReq(engine.RegenerateSourceFresh, []version.Resolution{res}, false)
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, res version.Resolution, _ string, sinks engine.NotesSinks) (string, error) {
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, "", cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGit, tr, "", cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Releasable{}, cfg, res, run)
 	}
-	if _, err := engine.RegenerateAll(t.Context(), regenWriteDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), regenWriteDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 	return pub

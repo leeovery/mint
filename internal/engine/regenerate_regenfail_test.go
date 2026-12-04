@@ -13,6 +13,7 @@ import (
 	"mint/internal/cmdline"
 	"mint/internal/config"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
@@ -102,7 +103,7 @@ func (run *regenFailRun) regenerate(t *testing.T, notesGit *runner.FakeRunner, t
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetBoth))
 	req.ReleaseBranch = regenRunReleaseBranch
 	freshRunOf(&req, notesGit, tr, cfg, version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"})
-	return engine.RegenerateRun(t.Context(), run.deps, run.pub, run.root, req)
+	return engine.RegenerateRun(t.Context(), run.deps, run.pub, runAt(run.root, req))
 }
 
 func (run *regenFailRun) savedPath() string {
@@ -291,13 +292,13 @@ func TestRegenerateAll_RegenOnAChunkedVersionFails_SavesItsFileNamesItsRegenerat
 		if res.Tag != "v1.3.0" {
 			return "## fresh " + res.Tag + "\n", nil
 		}
-		return engine.RegenerateFreshBody(ctx, notesGit, tr, "", cfg, res, sinks)
+		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{}, cfg, res, sinks)
 	}
 	req.ProduceRegenerator = func(_ engine.RegenerateSource, res version.Resolution, run engine.RegenRun) engine.Regenerator {
-		return engine.RegenerateFreshRegenerator(notesGit, tr, "", cfg, res, run)
+		return engine.RegenerateFreshRegenerator(notesGit, tr, gitrepo.Releasable{}, cfg, res, run)
 	}
 
-	_, err := engine.RegenerateAll(t.Context(), deps, pub, root, req)
+	_, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(root, req))
 
 	assertAbortExitsOne(t, err)
 	path := chunkNotesPathIn(userCache, root, "v1.3.0")

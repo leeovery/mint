@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 )
@@ -189,9 +190,10 @@ func (s *notesStage) suggested(suggestion notes.Suggestion, m notes.Matches) {
 }
 
 // showSuggestions prints the suggestions an unattended run's check reported, each with the
-// [release].diff_exclude line that would exclude it: releaseExclude, the key as
-// loaded, with its glob appended.
-func (s *notesStage) showSuggestions(releaseExclude []string) {
+// [release].diff_exclude line that would exclude it in releasable's .mint.toml:
+// releaseExclude, the key as loaded, with its glob appended. A releasable's file is named
+// in plain's line too, so it is never taken for the root's.
+func (s *notesStage) showSuggestions(releasable gitrepo.Releasable, releaseExclude []string) {
 	if len(s.suggestions) == 0 {
 		return
 	}
@@ -199,7 +201,13 @@ func (s *notesStage) showSuggestions(releaseExclude []string) {
 	for i := range shown {
 		shown[i].Line = diffExcludeLine(releaseExclude, shown[i].Glob)
 	}
-	s.p.ExclusionSuggestions(presenter.ExclusionSuggestions{Stage: "notes", Table: releaseTable, File: config.FileName, Suggestions: shown})
+	s.p.ExclusionSuggestions(presenter.ExclusionSuggestions{
+		Stage:       "notes",
+		Table:       releaseTable,
+		File:        releasable.RepoPath(config.FileName),
+		NameFile:    !releasable.IsRoot(),
+		Suggestions: shown,
+	})
 }
 
 // diffExcludeLine is the diff_exclude key holding entries with glob appended.
@@ -208,11 +216,12 @@ func diffExcludeLine(entries []string, glob string) string {
 }
 
 // warnFallback names both commands for saved chunk notes, the release again being the
-// run's own: when it prints, whether this release will go out is not yet known. Call
-// it only once the stage has ended.
+// run's own and the regenerate on its releasable: when it prints, whether this release
+// will go out is not yet known. Call it only once the stage has ended.
 func (s *notesStage) warnFallback(again rerun, version string) {
 	s.warnFallbackReleasing(func(saved string) string {
-		return "once this release is out, put them on it with " + notesFileCommand("mint release regenerate "+version, saved) +
+		regenerate := notesFileCommand("mint release regenerate "+version+again.releasable, saved)
+		return "once this release is out, put them on it with " + regenerate +
 			", or if the run ends before the push, release them with " + notesFileCommand(again.command, saved)
 	})
 }
@@ -383,14 +392,14 @@ func (b *batchLowerCap) lowerCap() int {
 }
 
 // hintLowerCap writes bytes exact, never rounded: a rounded value can sit above the
-// largest call the model accepted.
-func hintLowerCap(p presenter.Presenter, bytes int) {
+// largest call the model accepted. It names releasable's .mint.toml where inConfig does.
+func hintLowerCap(p presenter.Presenter, bytes int, releasable gitrepo.Releasable) {
 	if bytes == 0 {
 		return
 	}
 	p.Warn(presenter.Warning{
 		Label:   "max_prompt_bytes",
-		Message: "set higher than this model accepts; set max_prompt_bytes = " + strconv.Itoa(bytes) + ", the largest call that succeeded",
+		Message: "set higher than this model accepts; set max_prompt_bytes = " + strconv.Itoa(bytes) + inConfig(releasable) + ", the largest call that succeeded",
 	})
 }
 

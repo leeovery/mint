@@ -43,7 +43,6 @@ import (
 	"strings"
 
 	"mint/internal/cmdline"
-	"mint/internal/config"
 	"mint/internal/fsutil"
 	"mint/internal/git"
 	"mint/internal/gitrepo"
@@ -68,10 +67,15 @@ type StartState struct {
 	// normal path; it is captured to document the starting fact and to never delete a
 	// pre-existing tag mint did not create.
 	TagExisted bool
-	// KeepOut is the path the unwind never reads as a change of mint's.
-	KeepOut git.Exclusion
-	// Root is the repo's root, under which the unwind puts back the files mint wrote.
-	Root string
+	// Releasable is the releasable released: its Root is the repo's, under which the
+	// unwind puts back the files mint wrote, each named from there. The zero value is the
+	// repo the working directory is in, released whole.
+	Releasable gitrepo.Releasable
+	// Scope is what the run's tree steps covered, the pre_tag artifacts commit among
+	// them: Releasable's folder, less the notes file, Scope.KeepOut, which the unwind never
+	// reads as a change of mint's. In it alone the unwind reads what pre_tag's changes
+	// mint staged, so a change staged in another releasable stays staged.
+	Scope git.Scope
 }
 
 // MadeState is what mint actually created this run, tracked as the spine steps run
@@ -95,6 +99,9 @@ type MadeState struct {
 	// answersLeft reports that the answers went to a .mint.toml git ignores, a write
 	// the unwind leaves in place.
 	answersLeft bool
+	// answersFile is the .mint.toml the answers go to, as a path from the repo root,
+	// which the close and the unwind's row name.
+	answersFile string
 	// written are the files the record stage wrote and no commit yet holds.
 	written []string
 	// created are the files among written that the record stage's write created.
@@ -227,7 +234,7 @@ func Unwind(ctx context.Context, deps ReleaseDeps, start StartState, made MadeSt
 
 	if tagDeleted || restored || reset {
 		clean := tagOK && editOK && restoreOK && resetOK && keptOK && restagedOK
-		event := unwindEvent(start.Tag, made, unwindOutcome{
+		event := unwindEvent(start, made, unwindOutcome{
 			reset:       resetOK && reset,
 			put:         made.putBackOf(left),
 			deleted:     tagDeleted && tagOK,
@@ -241,11 +248,11 @@ func Unwind(ctx context.Context, deps ReleaseDeps, start StartState, made MadeSt
 		atStart := resetOK && (reset || !made.hookRan)
 		switch {
 		case reset && !resetOK:
-			strandedAt(ctx, deps, commitsPhrase(made.Commits)+" not reset", unwoundTo(event, clean, atStart))
+			strandedAt(ctx, deps, commitsPhrase(made.Commits)+" not reset", unwoundTo(event, made.answersFile, clean, atStart))
 		case !restoreOK:
 			deps.run.Unwound(notRestored(left))
 		default:
-			deps.run.Unwound(unwoundTo(event, clean, atStart))
+			deps.run.Unwound(unwoundTo(event, made.answersFile, clean, atStart))
 		}
 	} else {
 		deps.run.Left(leftBehind(editOK, made))
@@ -262,14 +269,6 @@ const (
 	manualCleanup      = "manual cleanup required"
 	nothingCommitted   = "nothing committed"
 	nothingPushed      = "nothing pushed"
-	answersLeftInPlace = "your exclusion answers kept in " + config.FileName
-	// answersKept is what the unwind says it kept of the exclusion answers: plain's
-	// line where it re-committed them, the rail's row too where git ignores the
-	// .mint.toml that holds them.
-	answersKept = "kept your exclusion answers in " + config.FileName
-	// answersRecommitted is the one commit past the start the close names where the
-	// unwind re-committed the answers.
-	answersRecommitted = "+ 1 commit (the " + config.FileName + " answers)"
 	notCommitted       = " written, not committed"
 	preTagStaged       = "pre_tag's changes staged, not committed"
 	// noClaim is the detail of a run stopped once mint began a write of its own, no
@@ -278,16 +277,35 @@ const (
 	noClaim = nothingCommitted + " · " + nothingPushed
 )
 
+// answersLeftInPlace is the answers a .mint.toml git ignores keeps, file being its
+// path from the repo root, as the close of a run with nothing to unwind names them.
+func answersLeftInPlace(file string) string {
+	return "your exclusion answers kept in " + file
+}
+
+// answersKept is what the unwind says it kept of the exclusion answers in file:
+// plain's line where it re-committed them, the rail's row too where git ignores the
+// .mint.toml that holds them.
+func answersKept(file string) string {
+	return "kept your exclusion answers in " + file
+}
+
+// answersRecommitted is the one commit past the start the close names where the
+// unwind re-committed the answers in file.
+func answersRecommitted(file string) string {
+	return "+ 1 commit (the " + file + " answers)"
+}
+
 // unwoundTo is where an unwind left the repo, as the run's close states it: one
-// commit past the start, the answers', when it re-committed them, else back where it
-// started when atStart says HEAD is, then that recovery needs a hand when it does.
-// That it kept the answers is the unwind's row's to say, not the close's. An unwind
-// runs only before the push, so it always pushed nothing.
-func unwoundTo(event presenter.Unwind, clean, atStart bool) string {
+// commit past the start, the answers' in answersFile, when it re-committed them, else
+// back where it started when atStart says HEAD is, then that recovery needs a hand
+// when it does. That it kept the answers is the unwind's row's to say, not the
+// close's. An unwind runs only before the push, so it always pushed nothing.
+func unwoundTo(event presenter.Unwind, answersFile string, clean, atStart bool) string {
 	var parts []string
 	switch {
 	case event.Kept != "":
-		parts = append(parts, answersRecommitted)
+		parts = append(parts, answersRecommitted(answersFile))
 	case atStart:
 		parts = append(parts, backWhereItStarted)
 	}
@@ -343,7 +361,7 @@ func leftBehind(editOK bool, made MadeState) string {
 		parts = append(parts, manualCleanup)
 	}
 	if made.answersLeft {
-		parts = append(parts, answersLeftInPlace)
+		parts = append(parts, answersLeftInPlace(made.answersFile))
 	}
 	switch {
 	case len(parts) > 0:
@@ -404,7 +422,7 @@ func deleteTagIfMade(ctx context.Context, deps ReleaseDeps, start StartState, ma
 		return false, true
 	}
 	if res, err := deps.Mutator.Mutate(ctx, nil, "git", "tag", "-d", start.Tag); err != nil {
-		warnUnwindIncomplete(deps.Presenter, failedGitOutput(res.Stderr, err), manualStep{does: "delete the leftover tag " + start.Tag, commands: []string{"git tag -d " + start.Tag}})
+		warnUnwindIncomplete(deps.Presenter, failedGitOutput(res.Stderr, err), manualStep{does: "delete the leftover tag " + start.Tag, commands: []string{"git tag -d " + cmdline.Quote(start.Tag)}})
 		return true, false
 	}
 	return true, true
@@ -421,7 +439,7 @@ func resetIfMade(ctx context.Context, deps ReleaseDeps, start StartState, made M
 	if made.Commits <= 0 {
 		return false, true, stagedIndex{}
 	}
-	staged, manual, output, err := resetTo(ctx, deps.Mutator, resetTarget{HEAD: start.HEAD, Root: start.Root}, "")
+	staged, manual, output, err := resetTo(ctx, deps.Mutator, resetTarget{HEAD: start.HEAD, Root: start.Releasable.Root}, "")
 	if err != nil {
 		// The manual reset drops the answers commit along with mint's other commits.
 		warnUnwindIncomplete(deps.Presenter, output, append(manual, restore...)...)
@@ -447,29 +465,31 @@ func restageIfReset(ctx context.Context, deps ReleaseDeps, index stagedIndex) bo
 // restoreWritesIfMade puts back what mint wrote or staged that no commit holds, and
 // touches no other path, returning whether it ran and what of it is left: the record
 // stage's files, and the paths of pre_tag's changes mint staged, which it reads from
-// the index, leaving start.KeepOut out. A file of the record stage's git holds in
-// neither HEAD nor the index, one mint wrote over that git ignores, is left and
-// warned, and never stops the rest being put back. HEAD stays where it stands, so a
-// commit the pre_tag hook made itself stays too.
+// the index in start.Scope alone, the notes file left out. A file of the record
+// stage's git holds in neither HEAD nor the index, one mint wrote over that git
+// ignores, is left and warned, and never stops the rest being put back. HEAD stays
+// where it stands, so a commit the pre_tag hook made itself stays too.
 func restoreWritesIfMade(ctx context.Context, deps ReleaseDeps, start StartState, made MadeState) (issued bool, left MadeState) {
 	if !made.restores() {
 		return false, MadeState{}
 	}
 	tracked, untracked := made.recordFiles()
-	unrestored := putBack(ctx, deps, start.Root, tracked, untracked, made.recordStaged)
+	unrestored := putBack(ctx, deps, start.Releasable.Root, tracked, untracked, made.recordStaged)
 	preTagLeft := made.preTagStaged && !restorePreTag(ctx, deps, start)
 	return true, made.writesLeft(unrestored, preTagLeft)
 }
 
-// restorePreTag returns the paths of pre_tag's changes mint staged, read from the
-// index with start.KeepOut left out, to HEAD, reporting whether it did.
+// restorePreTag returns the paths of pre_tag's changes mint staged to HEAD, reporting
+// whether it did. It reads them from the index in what the artifacts commit covered
+// (start.Scope): within a releasable, a change the user staged in another releasable is
+// no change of mint's, so it stays staged.
 func restorePreTag(ctx context.Context, deps ReleaseDeps, start StartState) bool {
-	staged, output, err := stagedPaths(ctx, deps.Mutator, start.Root, start.KeepOut)
+	staged, output, err := stagedPaths(ctx, deps.Mutator, start.Releasable.Root, start.Scope)
 	if err != nil {
 		warnUnwindIncomplete(deps.Presenter, output, manualStep{does: "unstage and remove the pre_tag changes mint staged"})
 		return false
 	}
-	return restoreToHEAD(ctx, deps, start.Root, staged)
+	return restoreToHEAD(ctx, deps, start.Releasable.Root, staged)
 }
 
 // putBack returns tracked, files mint wrote over under root, to HEAD's content, and
@@ -562,11 +582,11 @@ func removeCreated(ctx context.Context, deps ReleaseDeps, root string, paths []s
 	return left
 }
 
-// stagedPaths reads the paths the index holds changes to, keepOut left out, in the
-// repo at root, or the one the working directory is in where root is empty, returning
-// git's output where the read fails.
-func stagedPaths(ctx context.Context, m *git.Mutator, root string, keepOut git.Exclusion) (paths []string, output string, err error) {
-	args := append(atRoot(root, "diff", "--cached", "--name-only", "-z", "--no-renames"), keepOut.Pathspec()...)
+// stagedPaths reads the paths the index holds changes to in scope, in the repo at
+// root, or the one the working directory is in where root is empty, returning git's
+// output where the read fails.
+func stagedPaths(ctx context.Context, m *git.Mutator, root string, scope git.Scope) (paths []string, output string, err error) {
+	args := append(atRoot(root, "diff", "--cached", "--name-only", "-z", "--no-renames"), scope.Pathspec()...)
 	res, err := m.Run(ctx, "git", args...)
 	if err != nil {
 		return nil, failedGitOutput(res.Stderr, err), err
@@ -646,13 +666,14 @@ func revertEditIfMade(ctx context.Context, deps ReleaseDeps, start StartState, e
 }
 
 func unstageEdit(ctx context.Context, deps ReleaseDeps, start StartState, edit *fileEdit) bool {
-	res, err := deps.Mutator.Mutate(ctx, nil, "git", "-C", edit.root, "reset", "-q", start.HEAD, "--", edit.path)
+	pathspec := git.ExactPathspec(edit.path)
+	res, err := deps.Mutator.Mutate(ctx, nil, "git", "-C", edit.root, "reset", "-q", start.HEAD, "--", pathspec)
 	if err == nil {
 		return true
 	}
 	warnUnwindIncomplete(deps.Presenter, failedGitOutput(res.Stderr, err), manualStep{
 		does:     "unstage " + edit.path,
-		commands: []string{"git -C " + cmdline.Quote(edit.root) + " reset -q " + start.HEAD + " -- " + cmdline.Quote(edit.path)},
+		commands: []string{"git -C " + cmdline.Quote(edit.root) + " reset -q " + start.HEAD + " -- " + cmdline.Quote(pathspec)},
 	})
 	return false
 }
@@ -844,18 +865,19 @@ type unwindOutcome struct {
 }
 
 // unwindEvent builds the Unwound payload: what the unwind undid, the exclusion
-// answers it kept, and where it left the repo. Only a clean outcome
-// reads "repo clean", so the narration never calls the repo clean after a failed step.
+// answers it kept, and where it left start's releasable. Only a clean outcome reads "repo
+// clean" (or its releasable's folder clean), so the narration never calls the repo clean
+// after a failed step.
 // Each part is ASCII, so the plain presenter's joined line stays byte-pure, and none
 // leads with a "Reverted:"-style prefix — the presenter prefixes the line with
 // "unwound", so a prefix here would double-label.
-func unwindEvent(tag string, made MadeState, outcome unwindOutcome) presenter.Unwind {
-	event := presenter.Unwind{Undone: undone(tag, made, outcome), Repo: repoState(outcome.clean), Key: stageUnwind}
+func unwindEvent(start StartState, made MadeState, outcome unwindOutcome) presenter.Unwind {
+	event := presenter.Unwind{Undone: undone(start.Tag, made, outcome), Repo: repoState(outcome.clean, start.Releasable), Key: stageUnwind}
 	if outcome.answersKept {
-		event.Kept = answersKept
+		event.Kept = answersKept(made.answersFile)
 	}
 	if outcome.answersKept || made.answersLeft {
-		event.KeptRow = answersKept
+		event.KeptRow = answersKept(made.answersFile)
 	}
 	return event
 }
@@ -903,12 +925,17 @@ func joinAnd(parts []string) string {
 
 // repoState is where the unwind left the repo: "repo clean" when all recovery
 // succeeded, or "manual cleanup required" when a recovery step failed (the failure
-// was already warned with the exact manual step).
-func repoState(clean bool) string {
-	if clean {
+// was already warned with the exact manual step). In a releasable it is the releasable's
+// folder that is clean ("apps/v1 clean"): another releasable's work in progress was never
+// mint's to touch, so the repo as a whole may well not be.
+func repoState(clean bool, releasable gitrepo.Releasable) string {
+	switch {
+	case !clean:
+		return manualCleanup
+	case releasable.IsRoot():
 		return "repo clean"
 	}
-	return manualCleanup
+	return releasable.Dir + " clean"
 }
 
 // commitsPhrase renders the reset-commit count with correct singular/plural grammar:

@@ -78,7 +78,7 @@ func TestRegenerateAll_NotesFailureSkippedBatchContinues(t *testing.T) {
 	req := batchReq(engine.RegenerateSourceFresh, threeVersions(), true)
 	req.ProduceBody = freshBodyOrNotesFailure(batchV2Tag)
 
-	bodies, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req)
+	bodies, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req))
 	if err != nil {
 		t.Fatalf("a per-version failure must not abort the batch; got error: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestRegenerateAll_NotesFailureSummaryReports(t *testing.T) {
 	req := batchReq(engine.RegenerateSourceFresh, threeVersions(), true)
 	req.ProduceBody = freshBodyOrNotesFailure(batchV2Tag)
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -152,8 +152,7 @@ func TestRegenerateAll_ReuseNoAnnotationBodySkipped(t *testing.T) {
 	pub.seedExists(batchV3Tag, true, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		reuseBatchReq(threeVersions(), true)); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), reuseBatchReq(threeVersions(), true))); err != nil {
 		t.Fatalf("a body-less tag must be skipped, not error the batch; got: %v", err)
 	}
 
@@ -189,7 +188,7 @@ func TestRegenerateAll_OldestVersionFails_BatchContinues(t *testing.T) {
 	req := batchReq(engine.RegenerateSourceFresh, threeVersions(), true)
 	req.ProduceBody = freshBodyOrNotesFailure(batchV1Tag)
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("a failing oldest version must not stop the later ones; got error: %v", err)
 	}
 
@@ -217,8 +216,7 @@ func TestRegenerateAll_AllRegeneratedNoneSkippedSummary(t *testing.T) {
 	pub.seedExists(batchV3Tag, true, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(),
-		reuseBatchReq(threeVersions(), true)); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), reuseBatchReq(threeVersions(), true))); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 
@@ -245,7 +243,7 @@ func TestRegenerateAllValidated_ConfigErrorAbortsUpFront(t *testing.T) {
 	// changelog disabled + a changelog-touching target is a static config fact.
 	configReq := reuseBatchReq(threeVersions(), true)
 	configReq.Target = engine.RegenerateTargetBoth
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, t.TempDir(), configReq, false)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), configReq), false)
 
 	assertAbortNonZero(t, err)
 	// The abort carries the single owned engine.ErrChangelogDisabled sentinel — the
@@ -296,7 +294,7 @@ func TestRegenerateAllValidated_ValidConfigRunsBatch(t *testing.T) {
 	// An explicit release target is config-valid even with the changelog off.
 	validReq := reuseBatchReq(threeVersions(), true)
 	validReq.Target = engine.RegenerateTargetRelease
-	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, t.TempDir(), validReq, false); err != nil {
+	if err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), validReq), false); err != nil {
 		t.Fatalf("a config-valid target must run the batch; got error: %v", err)
 	}
 
@@ -389,7 +387,7 @@ func TestRegenerateAll_CancelEndsBatch(t *testing.T) {
 			produce, called := cancellingProducer(batchV2Tag, tt.cancelErr)
 			req.ProduceBody = produce
 
-			bodies, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req)
+			bodies, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req))
 
 			assertCancelEndedBatch(t, rec, err)
 			if bodies != nil {
@@ -424,7 +422,7 @@ func TestRegenerateAll_NotesFailureStillSkipsWithWarn(t *testing.T) {
 	produce, called := cancellingProducer(batchV2Tag, fmt.Errorf("generating notes: %w", ai.ErrGenerationFailed))
 	req.ProduceBody = produce
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("a non-cancel notes failure must be skipped, not abort the batch; got: %v", err)
 	}
 

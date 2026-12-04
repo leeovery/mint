@@ -126,7 +126,7 @@ func TestRegenerateRun_NotesFile_BothTargetWritesTheFileWithNoSourceQuestionOrAI
 	pub.seedExists(regenRunTag, true, nil)
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, notesFileRunReq(t, path, engine.RegenerateTargetBoth)); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetBoth))); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -157,7 +157,7 @@ func TestRegenerateRun_NotesFile_TargetChoosesTheSurfacesWritten(t *testing.T) {
 		pub.seedExists(regenRunTag, true, nil)
 		rec := &presentertest.RecordingPresenter{}
 
-		if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, notesFileRunReq(t, path, engine.RegenerateTargetRelease)); err != nil {
+		if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetRelease))); err != nil {
 			t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 		}
 
@@ -176,7 +176,7 @@ func TestRegenerateRun_NotesFile_TargetChoosesTheSurfacesWritten(t *testing.T) {
 		pub := newFakePublisher()
 		rec := &presentertest.RecordingPresenter{}
 
-		if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, notesFileRunReq(t, path, engine.RegenerateTargetChangelog)); err != nil {
+		if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetChangelog))); err != nil {
 			t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 		}
 
@@ -207,7 +207,7 @@ func TestRegenerateRun_NotesFile_OldestVersionShipsTheFileNotInitialRelease(t *t
 		return record.FirstReleaseBody, nil
 	}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -227,7 +227,7 @@ func TestRegenerateRun_NotesFile_PlanNamesNoOtherSource(t *testing.T) {
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, notesFileRunReq(t, path, engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -253,7 +253,7 @@ func TestRegenerateRun_NotesFile_ReviewGateOffersAcceptAbortEditWithoutRegenerat
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, notesFileRunReq(t, path, engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -285,7 +285,7 @@ func TestRegenerateRun_NotesFile_EditChangesTheBodyWrittenNotTheFile(t *testing.
 	deps := freshRunDeps(rec, f)
 	deps.Editor = editor
 
-	if err := engine.RegenerateRun(t.Context(), deps, pub, root, notesFileRunReq(t, path, engine.RegenerateTargetBoth)); err != nil {
+	if err := engine.RegenerateRun(t.Context(), deps, pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetBoth))); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -311,7 +311,7 @@ func TestRegenerateRun_NotesFile_AbortAtTheReviewGateWritesNothing(t *testing.T)
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceNo}}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, notesFileRunReq(t, path, engine.RegenerateTargetBoth))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetBoth)))
 
 	assertAbortNonZero(t, err)
 	assertNoChangelogCommit(t, f, root)
@@ -339,7 +339,7 @@ func TestRegenerateRun_NotesFile_YesAutoAcceptsTheReviewGateInsideThePresenter(t
 	deps.Presenter = presenter.NewForStartup(true, true, out, errOut, in)
 	req := notesFileRunReq(t, path, engine.RegenerateTargetBoth)
 
-	if err := engine.RegenerateRun(t.Context(), deps, pub, root, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), deps, pub, runAt(root, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -391,7 +391,7 @@ func TestRegenerateRun_NotesFile_InRepoFileIsKeptOutOfTheChangelogGitSteps(t *te
 			pub.seedExists(regenRunTag, true, nil)
 			rec := &presentertest.RecordingPresenter{}
 
-			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, notesFileRunReq(t, path, engine.RegenerateTargetBoth)); err != nil {
+			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetBoth))); err != nil {
 				t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 			}
 
@@ -426,7 +426,7 @@ func TestRegenerateRun_NotesFile_AnotherDirtyPathStillFailsTheCleanTreeCheck(t *
 	pub := newFakePublisher()
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, root, notesFileRunReq(t, path, engine.RegenerateTargetChangelog))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(root, notesFileRunReq(t, path, engine.RegenerateTargetChangelog)))
 
 	assertAbortNonZero(t, err)
 	if !recorded(rec, presentertest.KindStageFailed) {
@@ -468,7 +468,7 @@ func TestRegenerateRun_NotesFile_RelativePathResolvesAgainstTheRunDirectoryAndIs
 	const rewritten = "rewritten after startup\n"
 	deps.Runner = &rewritingStatusRunner{FakeRunner: f, path: path, rewrite: rewritten}
 
-	if err := engine.RegenerateRun(t.Context(), deps, pub, root, notesFileRunReq(t, "notes.md", engine.RegenerateTargetBoth)); err != nil {
+	if err := engine.RegenerateRun(t.Context(), deps, pub, runAt(root, notesFileRunReq(t, "notes.md", engine.RegenerateTargetBoth))); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 

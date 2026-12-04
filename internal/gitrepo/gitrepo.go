@@ -7,6 +7,12 @@
 // gate set; ResolveReleaseBranch feeds the on-branch gate. The two are split
 // because the root is unconditional while the branch is config-overridable.
 //
+// ResolveReleasable narrows the root to the releasable a release runs on, the nearest
+// folder holding a .mint.toml, and CheckReleasable then refuses what a repo with
+// releasables can't release; a caller acts on the located releasable between the two.
+// ResolveFolder is the folder mint runs in as a releasable, with no walk up: where mint
+// init sets one up.
+//
 // ResolveHead and ResolveShortHEAD read where HEAD stands for the stations a run
 // starts from and lands at; they are display data, never a gate.
 package gitrepo

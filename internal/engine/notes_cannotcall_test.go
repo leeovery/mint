@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
 	"mint/internal/version"
@@ -201,7 +202,7 @@ func (tc uncallableRegenerateCase) produce(t *testing.T, tr *fixedNotesTransport
 		cfg.Release.Context = "context.md"
 	}
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(t.Context(), notesGit, tr, dir, cfg, res, engine.NotesSinks{})
+	return engine.RegenerateFreshBody(t.Context(), notesGit, tr, gitrepo.Releasable{Root: dir}, cfg, res, engine.NotesSinks{})
 }
 
 func TestRegenerateRun_FreshNotesCallCannotBeMade_AbortsNamingTheCause(t *testing.T) {
@@ -222,7 +223,7 @@ func TestRegenerateRun_FreshNotesCallCannotBeMade_AbortsNamingTheCause(t *testin
 				return tc.produce(t, tr, version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"})
 			}
 
-			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, t.TempDir(), req); err == nil {
+			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(t.TempDir(), req)); err == nil {
 				t.Fatal("RegenerateRun returned nil error, want an abort")
 			}
 
@@ -266,7 +267,7 @@ func TestRegenerateAll_FreshNotesCallCannotBeMade_SkipsThatVersionAndCarriesOn(t
 				return "## fresh " + res.Tag + "\n", nil
 			}
 
-			if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+			if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 				t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 			}
 

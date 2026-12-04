@@ -31,7 +31,7 @@ func TestRegenerateRun_EmitsBlockingNotesStage(t *testing.T) {
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -89,7 +89,7 @@ func TestRegenerateRun_BodyProductionFailure_NoNotesSuccess(t *testing.T) {
 		return "", context.DeadlineExceeded
 	}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err == nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err == nil {
 		t.Fatal("RegenerateRun returned nil error for a body-production failure, want an abort")
 	}
 
@@ -125,7 +125,7 @@ func TestRegenerateWrite_EmitsBlockingPushStage(t *testing.T) {
 	)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, dir, freshWriteReq(engine.RegenerateTargetChangelog)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), nil, writeAt(dir, freshWriteReq(engine.RegenerateTargetChangelog))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 
@@ -162,7 +162,7 @@ func TestRegenerateWrite_NoChangelogTarget_OmitsPushStage(t *testing.T) {
 	pub.seedExists(regenWriteTag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, dir, freshWriteReq(engine.RegenerateTargetRelease)); err != nil {
+	if err := engine.RegenerateWrite(t.Context(), regenWriteDeps(rec, f), pub, writeAt(dir, freshWriteReq(engine.RegenerateTargetRelease))); err != nil {
 		t.Fatalf("RegenerateWrite returned unexpected error: %v", err)
 	}
 

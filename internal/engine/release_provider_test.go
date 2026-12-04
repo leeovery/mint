@@ -14,6 +14,7 @@ import (
 // trailing gh calls (auth status, release create) are seeded by the caller.
 func seedHappyGitRemote(f *runner.FakeRunner, root, releaseBranch, tag, remoteURL string) {
 	seedRemote(f, ScriptedOut(remoteURL))
+	seedNoReleasables(f, root)
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD

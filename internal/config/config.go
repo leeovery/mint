@@ -1,7 +1,7 @@
-// Package config loads mint's optional .mint.toml from the repo root, and appends globs
-// to and drops entries from its [release] lists (EditReleaseGlobs). Config is
-// fully optional: zero config yields sensible defaults everywhere, so Load never
-// requires a file to exist.
+// Package config loads mint's optional .mint.toml from the repo root or a releasable's
+// folder (LoadReleasable), and appends globs to and drops entries from its [release] lists
+// (EditReleaseGlobs). Config is fully optional: zero config yields sensible defaults
+// everywhere, so Load never requires a file to exist.
 //
 // Config is the single CANONICAL schema for the verb-namespaced .mint.toml: the
 // shared engine keys at the top level (ai_command, diff_exclude, max_prompt_bytes,
@@ -40,7 +40,7 @@ import (
 	"mint/internal/cmdline"
 )
 
-// FileName is the fixed name mint looks for at the repo root.
+// FileName is the fixed name mint looks for at the repo root and in a releasable's folder.
 const FileName = ".mint.toml"
 
 // Default values for the Phase 1 [release] keys. ReleaseBranch's default is the
@@ -314,13 +314,13 @@ func defaults() Config {
 // reading as absent. Timeout is a *int (integer SECONDS) too — nil means "key absent"
 // (TimeoutFor applies the verb's shipped floor) while a non-nil value (even 0) is an
 // explicit operator choice; integer seconds makes a non-integer TOML value a strict
-// decode error at Load, exactly like max_prompt_bytes. The
-// string fields are decoded onto a struct pre-seeded with defaults, so the decoder only
-// overwrites keys actually present in the file — an explicit empty tag_prefix overwrites
-// "v" with "" (a valid prefix-less choice) while an absent key leaves the default intact.
+// decode error at Load, exactly like max_prompt_bytes. Commit is a pointer so a [commit]
+// table, empty or not and in any TOML spelling, is told apart from none: a releasable's
+// file may not hold one. The string fields are decoded onto a struct pre-seeded with
+// defaults, so the decoder only overwrites keys actually present in the file.
 type fileShape struct {
 	Release        releaseShape `toml:"release"`
-	Commit         commitShape  `toml:"commit"`
+	Commit         *commitShape `toml:"commit"`
 	AICommand      *string      `toml:"ai_command"`
 	MaxPromptBytes *int         `toml:"max_prompt_bytes"`
 	Timeout        *int         `toml:"timeout"`
@@ -346,8 +346,11 @@ type commitShape struct {
 	DiffExclude []string `toml:"diff_exclude"`
 }
 
+// releaseShape mirrors the on-disk [release] table. TagPrefix is a *string because its
+// default depends on where the file sits ("v" at the root, the releasable's folder plus
+// "/v" in a releasable), so nil means absent while an explicit "v" or "" stays as written.
 type releaseShape struct {
-	TagPrefix      string     `toml:"tag_prefix"`
+	TagPrefix      *string    `toml:"tag_prefix"`
 	CommitPrefix   string     `toml:"commit_prefix"`
 	ReleaseBranch  string     `toml:"release_branch"`
 	Publish        *bool      `toml:"publish"`
@@ -380,21 +383,28 @@ type hooksShape struct {
 // present file overrides only the keys it specifies; absent keys keep their
 // defaults. Malformed TOML surfaces as an error.
 func Load(root string) (Config, error) {
-	path := filepath.Join(root, FileName)
+	return LoadReleasable(root, "")
+}
 
-	data, err := os.ReadFile(path)
+// LoadReleasable reads the .mint.toml of the releasable at dir and is Load where dir is
+// "". dir is clean, slash-separated and relative to root, with no trailing slash. A
+// releasable's file is decoded as strictly as the root's and its errors name the
+// releasable's file; validateReleasable then holds it to what a releasable may say,
+// before any other check.
+func LoadReleasable(root, dir string) (Config, error) {
+	name := configDisplayName(dir)
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), FileName))
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return defaults(), nil
+			return absentConfig(name, dir)
 		}
-		return Config{}, fmt.Errorf("reading %s: %w", FileName, err)
+		return Config{}, fmt.Errorf("reading %s: %w", name, err)
 	}
 
 	// Pre-seed the decode target with default strings so keys absent from the file
 	// retain their defaults; only keys present in the document get overwritten.
 	shape := fileShape{
 		Release: releaseShape{
-			TagPrefix:      defaultTagPrefix,
 			CommitPrefix:   defaultCommitPrefix,
 			ReleaseBranch:  "",
 			OnNotesFailure: defaultOnNotesFailure,
@@ -410,30 +420,35 @@ func Load(root string) (Config, error) {
 	if err := dec.Decode(&shape); err != nil {
 		var strict *toml.StrictMissingError
 		if errors.As(err, &strict) {
-			return Config{}, translateStrict(strict)
+			return Config{}, translateStrict(name, strict)
 		}
 		var decErr *toml.DecodeError
 		if errors.As(err, &decErr) {
-			return Config{}, translateTypeError(decErr, data)
+			return Config{}, translateTypeError(name, decErr, data)
 		}
-		return Config{}, fmt.Errorf("parsing %s: %w", FileName, err)
+		return Config{}, fmt.Errorf("parsing %s: %w", name, err)
 	}
 
-	if err := validateHooks(shape.Release.Hooks); err != nil {
+	if dir != "" {
+		if err := validateReleasable(name, root, dir, shape); err != nil {
+			return Config{}, err
+		}
+	}
+	if err := validateHooks(name, shape.Release.Hooks); err != nil {
 		return Config{}, err
 	}
-	if err := validateOnNotesFailure(shape.Release.OnNotesFailure); err != nil {
+	if err := validateOnNotesFailure(name, shape.Release.OnNotesFailure); err != nil {
 		return Config{}, err
 	}
-	if err := validateAICommands(shape); err != nil {
+	if err := validateAICommands(name, shape); err != nil {
 		return Config{}, err
 	}
-	if err := validateMaxPromptBytes(shape.MaxPromptBytes); err != nil {
+	if err := validateMaxPromptBytes(name, shape.MaxPromptBytes); err != nil {
 		return Config{}, err
 	}
 
 	return Config{
-		Release:        resolveRelease(shape.Release),
+		Release:        resolveRelease(shape.Release, dir),
 		Commit:         resolveCommit(shape.Commit),
 		AICommand:      aiCommandOrDefault(shape.AICommand),
 		MaxPromptBytes: resolveMaxPromptBytes(shape.MaxPromptBytes),
@@ -449,17 +464,17 @@ func Load(root string) (Config, error) {
 // (the documented contradiction) with targeted guidance to nest under
 // [release.hooks], and the removed max_diff_lines and release.fallback with what
 // replaced them.
-func translateStrict(strict *toml.StrictMissingError) error {
+func translateStrict(name string, strict *toml.StrictMissingError) error {
 	for _, de := range strict.Errors {
 		key := de.Key()
 		if len(key) == 0 {
 			continue
 		}
-		return fmt.Errorf("invalid %s: %s", FileName, unknownKeyMessage(key))
+		return fmt.Errorf("invalid %s: %s", name, unknownKeyMessage(key))
 	}
 	// Defensive: a StrictMissingError with no usable key path. Fall back to the
 	// library's own multi-line description so nothing is silently swallowed.
-	return fmt.Errorf("invalid %s: %s", FileName, strict.String())
+	return fmt.Errorf("invalid %s: %s", name, strict.String())
 }
 
 // typeErrorMessages maps a schema struct-field path (as it appears in the decoder's
@@ -505,17 +520,17 @@ var topLevelIntegerKeys = map[string]string{
 // description so nothing is silently swallowed. The map iteration order is
 // non-deterministic but safe: a single DecodeError names exactly one offending field,
 // so at most one entry can match.
-func translateTypeError(decErr *toml.DecodeError, data []byte) error {
+func translateTypeError(name string, decErr *toml.DecodeError, data []byte) error {
 	text := decErr.Error()
 	for field, msg := range typeErrorMessages {
 		if strings.Contains(text, field+" ") {
-			return fmt.Errorf("invalid %s: %s", FileName, msg)
+			return fmt.Errorf("invalid %s: %s", name, msg)
 		}
 	}
 	if field, ok := nonIntegerKey(data); ok {
-		return fmt.Errorf("invalid %s: %s", FileName, typeErrorMessages[field])
+		return fmt.Errorf("invalid %s: %s", name, typeErrorMessages[field])
 	}
-	return fmt.Errorf("invalid %s: %s", FileName, decErr.String())
+	return fmt.Errorf("invalid %s: %s", name, decErr.String())
 }
 
 // nonIntegerKey reports the typeErrorMessages field of a topLevelIntegerKeys key that
@@ -705,11 +720,11 @@ func resolveTimeout(seconds *int) *time.Duration {
 	return &d
 }
 
-// resolveRelease applies the publish and changelog defaults when those keys were
-// absent (nil) and copies the already-defaulted string fields through.
-func resolveRelease(shape releaseShape) Release {
+// resolveRelease applies the tag prefix, publish and changelog defaults when those keys
+// were absent (nil) and copies the already-defaulted string fields through.
+func resolveRelease(shape releaseShape, dir string) Release {
 	return Release{
-		TagPrefix:      shape.TagPrefix,
+		TagPrefix:      stringOrDefault(shape.TagPrefix, DefaultTagPrefix(dir)),
 		CommitPrefix:   shape.CommitPrefix,
 		ReleaseBranch:  shape.ReleaseBranch,
 		Publish:        boolOrDefault(shape.Publish, defaultPublish),
@@ -746,7 +761,10 @@ func resolveRelease(shape releaseShape) Release {
 // field-by-field copy — the old direct Commit(shape) conversion no longer compiles (it
 // relied on commitShape and Commit being field-identical, which the timeout type boundary
 // breaks), mirroring resolveRelease.
-func resolveCommit(shape commitShape) Commit {
+func resolveCommit(shape *commitShape) Commit {
+	if shape == nil {
+		return Commit{}
+	}
 	return Commit{
 		Context:     shape.Context,
 		Prompt:      shape.Prompt,
@@ -754,6 +772,15 @@ func resolveCommit(shape commitShape) Commit {
 		Timeout:     resolveTimeout(shape.Timeout),
 		DiffExclude: shape.DiffExclude,
 	}
+}
+
+// stringOrDefault applies def when the key was absent (nil) and otherwise honours the
+// explicit value, empty included.
+func stringOrDefault(v *string, def string) string {
+	if v != nil {
+		return *v
+	}
+	return def
 }
 
 // boolOrDefault applies def when the key was absent (nil) and otherwise honours
@@ -771,7 +798,7 @@ func boolOrDefault(v *bool, def bool) bool {
 // interface, so the decoder surfaces any TOML value verbatim — config rejects the
 // shapes the hooks runner cannot consume (integer, boolean, table, or an array
 // carrying a non-string element) here, naming the offending hook key.
-func validateHooks(hooks hooksShape) error {
+func validateHooks(name string, hooks hooksShape) error {
 	entries := []struct {
 		key   string
 		value HookValue
@@ -784,7 +811,7 @@ func validateHooks(hooks hooksShape) error {
 		if !isHookShape(e.value) {
 			return fmt.Errorf(
 				"invalid %s: release.hooks.%s must be a string or an array of strings",
-				FileName, e.key,
+				name, e.key,
 			)
 		}
 	}
@@ -814,7 +841,7 @@ func isHookShape(v HookValue) bool {
 // the closed set abort | fallback. An empty value is the absent/default case (resolved
 // to abort) and is accepted; this is a closed-set check on an already-correctly-typed
 // string, so the message lists the valid values.
-func validateOnNotesFailure(value string) error {
+func validateOnNotesFailure(name, value string) error {
 	if value == "" {
 		return nil
 	}
@@ -825,15 +852,15 @@ func validateOnNotesFailure(value string) error {
 	}
 	return fmt.Errorf(
 		"invalid %s: on_notes_failure must be one of: %s",
-		FileName, strings.Join(onNotesFailureValues, ", "),
+		name, strings.Join(onNotesFailureValues, ", "),
 	)
 }
 
 // validateMaxPromptBytes rejects an explicit max_prompt_bytes of zero or less: zero is
 // never "no cap". An absent key (nil) passes and resolves to the default.
-func validateMaxPromptBytes(v *int) error {
+func validateMaxPromptBytes(name string, v *int) error {
 	if v != nil && *v <= 0 {
-		return fmt.Errorf("invalid %s: max_prompt_bytes must be a positive number of bytes", FileName)
+		return fmt.Errorf("invalid %s: max_prompt_bytes must be a positive number of bytes", name)
 	}
 	return nil
 }
@@ -841,21 +868,25 @@ func validateMaxPromptBytes(v *int) error {
 // validateAICommands checks every level whatever verb is running, so a bad
 // [commit].ai_command also stops `mint release`. A blank value is skipped, not
 // rejected: AICommandFor falls it through to the next level.
-func validateAICommands(shape fileShape) error {
+func validateAICommands(name string, shape fileShape) error {
+	var commitAICommand *string
+	if shape.Commit != nil {
+		commitAICommand = shape.Commit.AICommand
+	}
 	levels := []struct {
 		key   string
 		value *string
 	}{
 		{"ai_command", shape.AICommand},
 		{"release.ai_command", shape.Release.AICommand},
-		{"commit.ai_command", shape.Commit.AICommand},
+		{"commit.ai_command", commitAICommand},
 	}
 	for _, level := range levels {
 		if level.value == nil || strings.TrimSpace(*level.value) == "" {
 			continue
 		}
 		if cause := aiCommandDefect(*level.value); cause != "" {
-			return fmt.Errorf("invalid %s: %s %s", FileName, level.key, cause)
+			return fmt.Errorf("invalid %s: %s %s", name, level.key, cause)
 		}
 	}
 	return nil

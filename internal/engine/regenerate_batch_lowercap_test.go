@@ -70,7 +70,7 @@ func (b *lowerCapBatch) run(t *testing.T) error {
 	t.Helper()
 	f := runner.NewFakeRunner()
 	f.Seed("git", runner.Result{}, nil)
-	_, err := engine.RegenerateAll(t.Context(), batchDeps(b.rec, f), b.pub, t.TempDir(), b.req)
+	_, err := engine.RegenerateAll(t.Context(), batchDeps(b.rec, f), b.pub, batchAt(t.TempDir(), b.req))
 	return err
 }
 

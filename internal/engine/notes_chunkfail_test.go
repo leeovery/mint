@@ -11,6 +11,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
 	"mint/internal/version"
@@ -198,7 +199,7 @@ func (tc chunkFailureCase) produceFresh(t *testing.T, ctx context.Context, res v
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCapBytes
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, tc.transport(), t.TempDir(), cfg, res, engine.NotesSinks{})
+	return engine.RegenerateFreshBody(ctx, notesGit, tc.transport(), gitrepo.Releasable{Root: t.TempDir()}, cfg, res, engine.NotesSinks{})
 }
 
 func TestRegenerateRun_FreshChunkedRunFails_AbortsWithTheOutputVerbatim(t *testing.T) {
@@ -218,7 +219,7 @@ func TestRegenerateRun_FreshChunkedRunFails_AbortsWithTheOutputVerbatim(t *testi
 				return tc.produceFresh(t, ctx, version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"})
 			}
 
-			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, t.TempDir(), req); err == nil {
+			if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(t.TempDir(), req)); err == nil {
 				t.Fatal("RegenerateRun returned nil error, want an abort")
 			}
 
@@ -255,7 +256,7 @@ func TestRegenerateAll_FreshChunkedRunFails_SkipsThatVersionAndCarriesOn(t *test
 				return "## fresh " + res.Tag + "\n", nil
 			}
 
-			if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+			if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 				t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 			}
 

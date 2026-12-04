@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -263,7 +264,7 @@ func TestRelease_ChunkClassifiedSize_PlainMode_PrintsTheRecutAsItsOwnLine(t *tes
 // the default cap whose single-pass call tr overflows.
 func halvedFreshBody(ctx context.Context, tr notes.Transport, res version.Resolution, sinks engine.NotesSinks) (string, error) {
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, tr, "", freshCfg(), res, sinks)
+	return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{}, freshCfg(), res, sinks)
 }
 
 func TestRegenerateRun_FreshSinglePassClassifiedSize_NarratesLikeAHalvedRelease(t *testing.T) {
@@ -283,7 +284,7 @@ func TestRegenerateRun_FreshSinglePassClassifiedSize_NarratesLikeAHalvedRelease(
 		return halvedFreshBody(ctx, tr, version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}, sinks)
 	}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -310,7 +311,7 @@ func TestRegenerateAll_FreshVersionClassifiedSize_ItsNotesLineNarratesTheRecut(t
 		return "## fresh " + res.Tag + "\n", nil
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

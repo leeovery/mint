@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"mint/internal/git"
+	"mint/internal/gitrepo"
 	"mint/internal/record"
 )
 
@@ -40,27 +41,28 @@ import (
 // the reused forward in-place section-replace and stages at most one CHANGELOG commit,
 // returning whether a commit was made.
 //
-// root is the repo root (the changelog lives at root/CHANGELOG.md); versionKey is the
-// bare x.y.z section key used in the `## [x.y.z] - date` header; tag is the canonical
-// tag string used in the commit subject; date is the INJECTED section-header date
-// (matching the forward writer's injected-date semantics, so re-recording an unchanged
-// body+date is a true byte-for-byte no-op); body is the full regenerated notes body.
+// releasable is the releasable released (the changelog lives in its folder, the repo root
+// for a repo released whole); versionKey is the bare x.y.z section key used in the
+// `## [x.y.z] - date` header; tag is the canonical tag string used in the commit
+// subject; date is the INJECTED section-header date (matching the forward writer's
+// injected-date semantics, so re-recording an unchanged body+date is a true
+// byte-for-byte no-op); body is the full regenerated notes body.
 //
 // The changelog write always runs with the writer enabled (the caller only invokes this
 // for a changelog/both target, having already validated changelog != false up front).
 // When the write nets a change, the changelog is staged in ONE `git -C {root} add
-// CHANGELOG.md` and committed alone with subject `docs(changelog): regenerate notes for
-// {tag}` through the lock-resilient Mutator, leaving everything else the index holds
-// staged and out of the commit, and keepOut, the notes file, out of the index match
-// after it; committed is true. When the write nets NO change, nothing is staged or
-// committed and committed is false.
+// CHANGELOG.md` (the releasable's folder before it) and committed alone with subject
+// `docs(changelog): regenerate notes for {tag}` through the lock-resilient Mutator,
+// leaving everything else the index holds staged and out of the commit, and keepOut,
+// the notes file, out of the index match after it; committed is true. When the write
+// nets NO change, nothing is staged or committed and committed is false.
 //
 // A failed write is surfaced; a failed `git add` or commit is surfaced as an
 // *uncommittedChangelog, which resetAndAbort puts back; a failed stage short-circuits
 // before the commit so it can never produce a commit. A commit that landed with the
 // index left behind it is a *record.IndexBehindError, committed true.
-func RegenerateChangelog(ctx context.Context, m *git.Mutator, root, versionKey, tag string, date time.Time, body string, keepOut git.Exclusion) (committed bool, err error) {
-	writeResult, err := record.WriteChangelog(root, versionKey, date, body, true)
+func RegenerateChangelog(ctx context.Context, m *git.Mutator, releasable gitrepo.Releasable, versionKey, tag string, date time.Time, body string, keepOut git.Exclusion) (committed bool, err error) {
+	writeResult, err := record.WriteChangelog(releasable.Abs(), versionKey, date, body, true)
 	if err != nil {
 		return false, fmt.Errorf("regenerating changelog for %s: %w", tag, err)
 	}
@@ -70,7 +72,7 @@ func RegenerateChangelog(ctx context.Context, m *git.Mutator, root, versionKey, 
 		return false, nil
 	}
 
-	if err := stageAndCommitChangelog(ctx, m, root, regenerateChangelogSubject(tag), writeResult.Created, keepOut); err != nil {
+	if err := stageAndCommitChangelog(ctx, m, releasable, regenerateChangelogSubject(tag), writeResult.Created, keepOut); err != nil {
 		var behind *record.IndexBehindError
 		return errors.As(err, &behind), fmt.Errorf("regenerating changelog for %s: %w", tag, err)
 	}
@@ -78,10 +80,12 @@ func RegenerateChangelog(ctx context.Context, m *git.Mutator, root, versionKey, 
 }
 
 // uncommittedChangelog is a failure to commit a CHANGELOG.md already rewritten, which
-// the recovery puts back: whether the rewrite created the file, and whether it was
-// staged, so git holds it in the index. Its message is the failure's own.
+// the recovery puts back: its path from the repo root, whether the rewrite created the
+// file, and whether it was staged, so git holds it in the index. Its message is the
+// failure's own.
 type uncommittedChangelog struct {
 	err     error
+	path    string
 	created bool
 	staged  bool
 }

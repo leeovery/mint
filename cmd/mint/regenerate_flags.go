@@ -66,6 +66,10 @@ type regenerateRequest struct {
 	NotesFile string
 	// NotesFileSet reports that --notes-file was given, an empty value included.
 	NotesFileSet bool
+	// Releasable is the raw --releasable folder: where releasable resolution starts
+	// looking for the releasable, relative to the directory mint was run from; empty for
+	// that directory.
+	Releasable string
 	// Target is the resolved write surface, or targetUnset when --target is
 	// omitted.
 	Target regenerateTarget
@@ -93,10 +97,11 @@ func parseRegenerateFlags(args []string) (regenerateRequest, error) {
 	fs.SetOutput(io.Discard) // main prints its own error; suppress flag's default usage dump
 
 	var all, yes, plain bool
-	var source, notesFile, target string
+	var source, notesFile, target, releasable string
 	fs.StringVar(&source, "source", "", "notes source: fresh, tag, or release (default fresh)")
 	fs.StringVar(&notesFile, "notes-file", "", "notes source: the finished notes in file P (one version only)")
 	fs.StringVar(&target, "target", "", "surface(s) to write: release, changelog, or both")
+	fs.StringVar(&releasable, "releasable", "", "regenerate the releasable in DIR")
 	fs.BoolVar(&all, "all", false, "regenerate every version, oldest → newest")
 	fs.BoolVar(&yes, "y", false, "skip the confirmation / per-version review gate")
 	fs.BoolVar(&yes, "yes", false, "skip the confirmation / per-version review gate")
@@ -141,6 +146,7 @@ func parseRegenerateFlags(args []string) (regenerateRequest, error) {
 		SourceSet:    source != "",
 		NotesFile:    notesFile,
 		NotesFileSet: notesFileSet,
+		Releasable:   releasable,
 		Target:       parsedTarget,
 		All:          all,
 		Yes:          yes,
@@ -167,14 +173,20 @@ func checkNotesFileScope(notesFileSet, all, sourceSet bool) error {
 // before a flag (`<version> --source tag`) would otherwise swallow the flags.
 //
 // It walks the tokens, passing flag tokens (and the VALUE of a value-taking flag —
-// --source, --notes-file or --target — when written as a separate token) straight through, and
-// treats any bare non-flag token as the positional. More than one bare positional is
-// a usage error (regenerate takes at most one <version>).
+// --source, --notes-file, --target or --releasable — when written as a separate token)
+// straight through, and treats any bare non-flag token as the positional, as it does
+// every token after a `--`. More than one positional is a usage error (regenerate takes
+// at most one <version>), so nothing after a `--` is silently dropped.
 func splitRegeneratePositional(args []string) (version string, flagArgs []string, err error) {
 	found := false
+	positionalOnly := false
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
-		if isFlagToken(arg) {
+		if arg == "--" && !positionalOnly {
+			positionalOnly = true
+			continue
+		}
+		if isFlagToken(arg) && !positionalOnly {
 			flagArgs = append(flagArgs, arg)
 			// A value-taking flag written as two tokens (`--source tag`, `--target release`)
 			// carries its value in the next token; pass it through so it is not mistaken for
@@ -202,12 +214,12 @@ func isFlagToken(arg string) bool {
 }
 
 // isValueFlag reports whether a flag token is one of the value-taking flags
-// (--source, --notes-file, --target) in its separate-token form (i.e. without an inline "=value").
-// Both the "--flag" and "-flag" spellings are recognised, mirroring the flag
-// package's leniency.
+// (--source, --notes-file, --target, --releasable) in its separate-token form (i.e.
+// without an inline "=value"). Both the "--flag" and "-flag" spellings are recognised,
+// mirroring the flag package's leniency.
 func isValueFlag(arg string) bool {
 	switch arg {
-	case "--source", "-source", "--notes-file", "-notes-file", "--target", "-target":
+	case "--source", "-source", "--notes-file", "-notes-file", "--target", "-target", "--releasable", "-releasable":
 		return true
 	default:
 		return false

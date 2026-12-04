@@ -7,13 +7,16 @@ import (
 	"testing"
 	"time"
 
+	"mint/internal/gitrepo"
 	"mint/internal/timings"
 )
 
-const (
-	repo      = "/Users/lee/Code/mint"
-	repoFile  = "-Users-lee-Code-mint.json"
-	otherRepo = "/Users/lee/Code/press"
+// repoFile is the file repo's history has always been kept in.
+const repoFile = "-Users-lee-Code-mint.json"
+
+var (
+	repo      = gitrepo.Releasable{Root: "/Users/lee/Code/mint"}
+	otherRepo = gitrepo.Releasable{Root: "/Users/lee/Code/press"}
 )
 
 type sample struct {
@@ -372,6 +375,34 @@ func TestStore_ReposNeverShareAFile(t *testing.T) {
 	}
 	if d, _ := store.Load(otherRepo).Typical("push", ""); d != 9*time.Second {
 		t.Errorf("press push = %v, want 9s", d)
+	}
+}
+
+// A releasable's history is its own: never its repo's, a sibling repo's named for it, nor
+// another releasable's whose folder reads the same with its slash a dash.
+func TestStore_ReleasablesNeverShareAFile(t *testing.T) {
+	t.Parallel()
+
+	store := timings.NewStore(t.TempDir())
+	owners := []gitrepo.Releasable{
+		repo,
+		{Root: repo.Root, Dir: "pipeline"},
+		{Root: repo.Root + "-pipeline"},
+		{Root: repo.Root, Dir: "apps/v1"},
+		{Root: repo.Root, Dir: "apps-v1"},
+	}
+	for i, owner := range owners {
+		h := new(timings.History)
+		h.Add("push", "", time.Duration(i+1)*time.Second)
+		if err := store.Save(owner, h); err != nil {
+			t.Fatalf("Save %+v: %v", owner, err)
+		}
+	}
+
+	for i, owner := range owners {
+		if d, _ := store.Load(owner).Typical("push", ""); d != time.Duration(i+1)*time.Second {
+			t.Errorf("%+v push = %v, want %v", owner, d, time.Duration(i+1)*time.Second)
+		}
 	}
 }
 

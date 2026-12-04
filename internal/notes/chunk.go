@@ -326,10 +326,22 @@ func headerPath(fileDiff string) string {
 // destinationPath reads the bare path from a section's "rename to" or "copy to"
 // extended header line, which precede the section's first hunk.
 func destinationPath(lines string) (string, bool) {
+	return extendedHeaderPath(lines, "rename to ", "copy to ")
+}
+
+// renameSource reads the bare path a file section's rename moved from.
+func renameSource(fileDiff string) (string, bool) {
+	_, rest, _ := strings.Cut(fileDiff, "\n")
+	return extendedHeaderPath(rest, "rename from ")
+}
+
+// extendedHeaderPath reads the bare path from the first of lines' extended header lines
+// opening with one of prefixes, lines being a section after its "diff --git" line.
+func extendedHeaderPath(lines string, prefixes ...string) (string, bool) {
 	for rest := lines; rest != "" && !strings.HasPrefix(rest, "@@"); {
 		var line string
 		line, rest, _ = strings.Cut(rest, "\n")
-		for _, prefix := range []string{"rename to ", "copy to "} {
+		for _, prefix := range prefixes {
 			if path, ok := strings.CutPrefix(line, prefix); ok {
 				if unquoted, err := strconv.Unquote(path); err == nil {
 					return unquoted, true

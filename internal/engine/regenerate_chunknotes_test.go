@@ -9,6 +9,7 @@ import (
 
 	"mint/internal/ai"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -51,14 +52,14 @@ func overCapFresh(ctx context.Context, transport func(context.Context, string) (
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCapBytes
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(transport), "", cfg, res, sinks)
+	return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(transport), gitrepo.Releasable{}, cfg, res, sinks)
 }
 
 // underCapFresh produces res's fresh notes in one call under the default cap,
 // answered by transport.
 func underCapFresh(ctx context.Context, transport func(context.Context, string) (string, error), res version.Resolution, sinks engine.NotesSinks) (string, error) {
 	notesGit := seedFreshGit(twoFileDiff(1_000), "M\tapi/a.go\nM\tcore/b.go\n", "16\t0\tapi/a.go\n16\t0\tcore/b.go\n")
-	return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(transport), "", freshCfg(), res, sinks)
+	return engine.RegenerateFreshBody(ctx, notesGit, transportFunc(transport), gitrepo.Releasable{}, freshCfg(), res, sinks)
 }
 
 type freshProducer func(ctx context.Context, res version.Resolution, sinks engine.NotesSinks) (string, error)
@@ -70,7 +71,7 @@ func (run *regenChunkNotes) regenerate(t *testing.T, tag string, produce freshPr
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
 		return produce(ctx, version.Resolution{Tag: tag, PreviousTag: "v1.1.0"}, sinks)
 	}
-	return engine.RegenerateRun(t.Context(), run.deps, run.pub, run.root, req)
+	return engine.RegenerateRun(t.Context(), run.deps, run.pub, runAt(run.root, req))
 }
 
 // regenerateAll backfills v1.1.0, v1.2.0 and v1.3.0, producing each version listed in
@@ -94,7 +95,7 @@ func (run *regenChunkNotes) regenerateAll(t *testing.T, produce freshProducer, f
 		}
 		return "## fresh " + res.Tag + "\n", nil
 	}
-	if _, err := engine.RegenerateAll(t.Context(), run.deps, run.pub, run.root, req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), run.deps, run.pub, batchAt(run.root, req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 }

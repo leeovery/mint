@@ -5,6 +5,7 @@ import (
 
 	"mint/internal/config"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/publish"
 	"mint/internal/runner"
 	"mint/internal/version"
@@ -30,9 +31,10 @@ func regenerateRunAxes(req regenerateRequest) (engine.OptionalRegenerateSource, 
 func regenerateRunFlags(req regenerateRequest) engine.RegenerateRunRequest {
 	source, target := regenerateRunAxes(req)
 	return engine.RegenerateRunRequest{
-		Source:    source,
-		Target:    target,
-		NotesFile: req.NotesFile,
+		Source:         source,
+		Target:         target,
+		NotesFile:      req.NotesFile,
+		ReleasableFlag: req.Releasable,
 	}
 }
 
@@ -67,17 +69,17 @@ func regenerateTargetAxis(target regenerateTarget) engine.OptionalRegenerateTarg
 	}
 }
 
-// newRegenerateBodyProducer builds the engine.RegenerateRun ProduceBody closure for a
-// single-version run: it reads the resolved source and dispatches to the matching reuse
-// read, provider-release read, or fresh re-diff+AI producer. The closure is invoked
-// AFTER the source prompt resolves, so an interactively-chosen source produces the right
-// body. The publisher backs the provider-release source's read.
+// newRegenerateBodyProducer builds the engine.RegenerateRun ProduceBody closure
+// for a single-version run of releasable: it reads the resolved source and dispatches to
+// the matching reuse read, provider-release read, or fresh re-diff+AI producer. The closure
+// is invoked AFTER the source prompt resolves, so an interactively-chosen source
+// produces the right body. The publisher backs the provider-release source's read.
 //
 // It binds the fixed single-version Resolution and delegates to the canonical, Resolution-
-// keyed newBatchBodyProducer so the source dispatch lives in exactly one place; the batch
-// path uses the same producer threaded with each version's Resolution.
-func newRegenerateBodyProducer(r runner.CommandRunner, cfg config.Config, root string, res version.Resolution, publisher publish.Publisher) func(context.Context, engine.RegenerateSource, engine.NotesSinks) (string, error) {
-	produce := newBatchBodyProducer(r, cfg, root, publisher)
+// keyed newBatchBodyProducer so the source dispatch lives in exactly one place;
+// the batch path uses the same producer threaded with each version's Resolution.
+func newRegenerateBodyProducer(r runner.CommandRunner, cfg config.Config, releasable gitrepo.Releasable, res version.Resolution, publisher publish.Publisher) func(context.Context, engine.RegenerateSource, engine.NotesSinks) (string, error) {
+	produce := newBatchBodyProducer(r, cfg, releasable, publisher)
 	return func(ctx context.Context, source engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
 		// The single-version path has no batch skip check, so it never pre-reads a
 		// deterministic source's body — the producer's reuse/release branch performs the
@@ -86,19 +88,21 @@ func newRegenerateBodyProducer(r runner.CommandRunner, cfg config.Config, root s
 	}
 }
 
-// newRegenerateRegeneratorProducer builds the engine.RegenerateRun ProduceRegenerator
-// closure for a single-version run: it binds the per-run fresh regenerator
-// (engine.RegenerateFreshRegenerator over the merge inputs the body's chunked run kept,
-// else over the resolved range) for a FRESH source — the backing for the notes-review
-// gate's `r` choice — and returns nil for REUSE, which runs the simple confirm with no
-// review gate. It is the regenerator counterpart of newRegenerateBodyProducer, invoked
-// once the body is produced so an interactively-chosen fresh source gets a working `r`.
+// newRegenerateRegeneratorProducer builds the engine.RegenerateRun
+// ProduceRegenerator closure for a single-version run of releasable: it binds the per-run
+// fresh regenerator (engine.RegenerateFreshRegenerator over the merge inputs the
+// body's chunked run kept, else over the resolved range) for a FRESH source — the
+// backing for the notes-review gate's `r` choice — and returns nil for REUSE, which runs
+// the simple confirm with no review gate. It is the regenerator counterpart of
+// newRegenerateBodyProducer, invoked once the body is produced so an
+// interactively-chosen fresh source gets a working `r`.
 //
 // It binds the fixed single-version Resolution and delegates to the canonical, Resolution-
-// keyed newBatchRegeneratorProducer so the reuse/fresh dispatch lives in exactly one place;
-// the batch path uses the same producer threaded with each version's Resolution.
-func newRegenerateRegeneratorProducer(r runner.CommandRunner, cfg config.Config, root string, res version.Resolution) func(engine.RegenerateSource, engine.RegenRun) engine.Regenerator {
-	produce := newBatchRegeneratorProducer(r, cfg, root)
+// keyed newBatchRegeneratorProducer so the reuse/fresh dispatch lives in exactly
+// one place; the batch path uses the same producer threaded with each version's
+// Resolution.
+func newRegenerateRegeneratorProducer(r runner.CommandRunner, cfg config.Config, releasable gitrepo.Releasable, res version.Resolution) func(engine.RegenerateSource, engine.RegenRun) engine.Regenerator {
+	produce := newBatchRegeneratorProducer(r, cfg, releasable)
 	return func(source engine.RegenerateSource, run engine.RegenRun) engine.Regenerator {
 		return produce(source, res, run)
 	}

@@ -51,7 +51,7 @@ func (run *regenChunkNotes) regenerateUnattended(ctx context.Context, cfg config
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
 		return produce(ctx, version.Resolution{Tag: regenFloorTag, PreviousTag: "v1.1.0"}, sinks)
 	}
-	return engine.RegenerateRun(ctx, run.deps, run.pub, run.root, req)
+	return engine.RegenerateRun(ctx, run.deps, run.pub, runAt(run.root, req))
 }
 
 // assertRegenStopsWithNextMoves checks the run printed want as the notes stage's only

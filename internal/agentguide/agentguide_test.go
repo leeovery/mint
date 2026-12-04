@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"mint/internal/agentguide"
+	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/preflight"
 	"mint/internal/presenter"
 	"mint/internal/record"
@@ -329,5 +331,37 @@ func TestCommit_ExampleStagesYourOwnFiles(t *testing.T) {
 		if strings.Contains(body, unwanted) {
 			t.Errorf("commit guide's example must not use %q", unwanted)
 		}
+	}
+}
+
+// In a repo with releasables the guide sends the agent to the releasable's own script or
+// --releasable, and shows the tag a releasable with no tag_prefix gets.
+func TestRelease_ReleasesAReleasableWithItsScriptOrTheFlag(t *testing.T) {
+	t.Parallel()
+
+	body := guide(t, agentguide.TopicRelease)
+	for _, want := range []string{
+		"release a releasable with its own script, `apps/web/release`, which works from anywhere in the repo, or with `mint release --releasable apps/web`.",
+		"A releasable's tags carry its folder: `" + config.DefaultTagPrefix("apps/web") + "1.4.0`.",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("release guide does not say %q", want)
+		}
+	}
+}
+
+// What the guide quotes mint saying at the root of a repo with releasables.
+const rootWithReleasables = "run mint in one of them, or pass --releasable"
+
+// The root's refusal says the words the guide quotes: a reworded refusal must reword
+// the guide.
+func TestRelease_QuotesTheRootWithReleasablesRefusal(t *testing.T) {
+	t.Parallel()
+
+	if msg := (gitrepo.RootWithReleasablesError{Releasables: []string{"apps/web"}}).Error(); !strings.Contains(msg, rootWithReleasables) {
+		t.Fatalf("RootWithReleasablesError = %q no longer says %q: reword the release guide", msg, rootWithReleasables)
+	}
+	if want := `"` + rootWithReleasables + `"`; !strings.Contains(guide(t, agentguide.TopicRelease), want) {
+		t.Errorf("release guide does not quote %s", want)
 	}
 }

@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/record"
-	"mint/internal/runner"
 )
 
 // Kind names which notes path the precedence resolver took. It is reported back to
@@ -63,25 +63,24 @@ type SelectState struct {
 
 // Selector is the SINGLE notes-path precedence decision point. It holds the
 // composed providers — the normal-path Generator, the Assembler (for the
-// degenerate-check diff), the runner (for the no-AI and fallback bodies), and the
-// repo root — and COMPOSES them; it reimplements none of them. The interactive
+// degenerate-check diff and the no-AI and fallback bodies), and the releasable — and
+// COMPOSES them; it reimplements none of them. The interactive
 // review gate and the orchestrator invoke SelectBody as the one place that decides
 // which body a release gets.
 type Selector struct {
 	generator      *Generator
 	assembler      *Assembler
-	runner         runner.CommandRunner
-	root           string
+	releasable     gitrepo.Releasable
 	fallbackNotice func(failure error)
 	check          *ExclusionCheck
 }
 
-// NewSelector builds a Selector over the composed providers. The same Assembler
-// the Generator wraps is passed in directly so the degenerate-check diff and the
-// AI path share one git seam; the runner is the same seam, used for the no-AI and
-// fallback commit-subject bodies.
-func NewSelector(generator *Generator, assembler *Assembler, r runner.CommandRunner, root string) *Selector {
-	return &Selector{generator: generator, assembler: assembler, runner: r, root: root}
+// NewSelector builds a Selector over the composed providers for releasable. The same
+// Assembler the Generator wraps is passed in directly so the degenerate-check diff, the
+// AI path and the no-AI and fallback commit-subject bodies share one git seam and one
+// rename pass. Its prompt and context files are read from releasable's folder.
+func NewSelector(generator *Generator, assembler *Assembler, releasable gitrepo.Releasable) *Selector {
+	return &Selector{generator: generator, assembler: assembler, releasable: releasable}
 }
 
 // WithFallbackNotice returns a copy of s that hands notice the failure each
@@ -194,14 +193,14 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 	}
 
 	if state.NoAI {
-		body, err := NoAIBody(ctx, s.runner, state.LastTag)
+		body, err := NoAIBody(ctx, s.assembler, state.LastTag)
 		if err != nil {
 			return "", KindNoAI, CacheInputs{}, err
 		}
 		return body, KindNoAI, CacheInputs{Diff: diff}, nil
 	}
 
-	instructions, err := ResolveInstructions(s.root, cfg.Release)
+	instructions, err := ResolveInstructions(s.releasable, cfg.Release)
 	if err != nil {
 		return "", KindNormalAI, CacheInputs{}, fmt.Errorf("resolving notes instructions for cache key: %w", err)
 	}
@@ -261,7 +260,7 @@ func (s *Selector) checkExclusions(ctx context.Context, lastTag, diff string, ma
 // was taken, then aborted — no body), while a fallback body returns as
 // KindFallback (the AI failed but on_notes_failure=fallback produced a body).
 func (s *Selector) resolveNormalPathFailure(ctx context.Context, failure error, lastTag string, rel config.Release) (string, Kind, error) {
-	body, err := ResolveFailure(ctx, s.runner, failure, lastTag, rel)
+	body, err := ResolveFailure(ctx, s.assembler, failure, lastTag, rel)
 	if err != nil {
 		return "", KindNormalAI, err
 	}

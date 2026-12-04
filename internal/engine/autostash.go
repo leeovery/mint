@@ -1,10 +1,11 @@
 package engine
 
 // This file is the engine's --autostash escape hatch — the opt-in WIP stash/restore
-// that lets a release run from a DIRTY tree. When enabled, mint stashes the working
-// tree (`git stash push --include-untracked`) BEFORE the clean-tree gate, so the gate
-// observes a clean tree, then restores the WIP (`git stash pop`) afterward — on
-// success AND on abort/failure.
+// that lets a release run from a DIRTY tree. When enabled, mint stashes what the
+// clean-tree gate covers (`git stash push --include-untracked` over the releasable's
+// folder, the whole working tree for a repo released whole, less the notes file) BEFORE the
+// gate, so the gate observes a clean tree, then restores the WIP (`git stash pop`)
+// afterward — on success AND on abort/failure.
 //
 // LOAD-BEARING ORDERING: on a pre-PONR abort the surgical unwind (4-2) runs FIRST,
 // returning the repo to its starting commit (plus any kept exclusion answers commit),
@@ -13,12 +14,13 @@ package engine
 // abort path by construction — popping before the unwind would apply WIP against
 // mint's release commits.
 //
-// NO-WIP NO-OP: `git stash push` with a clean tree saves nothing and prints "No local
-// changes to save"; mint detects that and records that NOTHING was stashed, so no pop
-// is owed. CONFLICT SAFETY: a conflicting `git stash pop` exits non-zero and git
-// leaves the stash entry intact; mint NEVER runs `git stash drop` on a conflict —
-// it leaves the stash in place and WARNS so the user can resolve it manually. A clean
-// pop drops the stash entry itself (git does this), so mint issues no drop.
+// NO-WIP NO-OP: `git stash push` with nothing it covers changed saves nothing and
+// prints "No local changes to save"; mint detects that and records that NOTHING was
+// stashed, so no pop is owed. CONFLICT SAFETY: a conflicting `git stash pop` exits
+// non-zero and git leaves the stash entry intact; mint NEVER runs `git stash drop` on
+// a conflict — it leaves the stash in place and WARNS so the user can resolve it
+// manually. A clean pop drops the stash entry itself (git does this), so mint issues
+// no drop.
 //
 // All stash/pop git ops are MUTATIONS and flow through the lock-resilient git.Mutator
 // (4-1): a contended `.git` lock is retried, a provably-stale lock cleared.
@@ -49,10 +51,12 @@ const noChangesToStash = "No local changes to save"
 // clean-tree gate still guards correctness (a dirty tree that failed to stash simply
 // aborts at the gate as it would without --autostash).
 //
-// A keepOut path is left out of the stash and stays in the work tree, staged edits
-// still staged. When it is the only change, git saves nothing and no pop is owed.
-func autostashPush(ctx context.Context, deps ReleaseDeps, keepOut git.Exclusion) bool {
-	args := append([]string{"stash", "push", "--include-untracked"}, keepOut.Pathspec()...)
+// The stash covers scope alone: in a releasable, its folder, so work in progress elsewhere
+// in the repo is never stashed and stays as it is. The notes file, scope's KeepOut,
+// is left out of the stash and stays in the work tree, staged edits still staged.
+// When nothing in scope has changed, git saves nothing and no pop is owed.
+func autostashPush(ctx context.Context, deps ReleaseDeps, scope git.Scope) bool {
+	args := append([]string{"stash", "push", "--include-untracked"}, scope.Pathspec()...)
 	res, err := deps.Mutator.Mutate(ctx, nil, "git", args...)
 	if err != nil {
 		return false

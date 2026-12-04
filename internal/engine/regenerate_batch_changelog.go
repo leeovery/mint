@@ -32,6 +32,7 @@ import (
 	"fmt"
 	"time"
 
+	"mint/internal/gitrepo"
 	"mint/internal/presenter"
 	"mint/internal/record"
 	"mint/internal/version"
@@ -52,9 +53,10 @@ const batchRebuildSubject = "docs(changelog): regenerate release notes"
 // req carries the batch's real matching set OLDEST → NEWEST (req.Versions) and the tag
 // prefix used to derive each section's bare x.y.z key; collected is the per-version
 // bodies produced this batch (a subset — skipped versions are absent).
-func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, root string, req BatchRegenerateRequest, collected []RegeneratedVersion) error {
+func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRequest, collected []RegeneratedVersion) error {
 	p := deps.Presenter
 	node := startChangelogNode(deps, "rebuilding "+record.ChangelogFileName+"…")
+	releasable := req.Releasable
 
 	// Capture the clean starting HEAD before any mutation so a pre-push failure resets
 	// to exactly here — the same clean-start capture the single-version 5-9 path uses.
@@ -70,13 +72,13 @@ func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, root string, r
 
 	// A change the user made to CHANGELOG.md while the run waited stops it before the
 	// rebuild, which would take the change into mint's commit.
-	if err := refuseUserChanges(ctx, deps.Mutator, root, record.ChangelogFileName); err != nil {
+	if err := refuseUserChanges(ctx, deps.Mutator, releasable.Root, releasable.RepoPath(record.ChangelogFileName)); err != nil {
 		return surface(p, stageRecord, err)
 	}
 	// The rebuild may leave CHANGELOG.md changed, so the close claims no more than the
 	// recovery can name.
 	deps.run.Left(noClaim)
-	result, err := record.RebuildChangelog(root, sections)
+	result, err := record.RebuildChangelog(releasable.Abs(), sections)
 	if err != nil {
 		return surface(p, stageRecord, err)
 	}
@@ -90,7 +92,7 @@ func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, root string, r
 		return nil
 	}
 
-	if err := commitAndPushRebuild(ctx, deps, root, startingHEAD, result.Created, node); err != nil {
+	if err := commitAndPushRebuild(ctx, deps, releasable, startingHEAD, result.Created, node); err != nil {
 		return err
 	}
 	node.succeeded(presenter.StageSuccess{Detail: rebuilt + " · committed and pushed", Commit: batchRebuildSubject})
@@ -165,10 +167,11 @@ func regeneratedByTag(collected []RegeneratedVersion) map[string]string {
 // node, resetting the local commit back to startingHEAD on any pre-push failure — the
 // same recovery the single-version 5-9 path uses, run once for the whole batch. A
 // failed commit puts the rebuilt file back, removing it where the rebuild created it
-// (created). The push is the point of no return.
-func commitAndPushRebuild(ctx context.Context, deps ReleaseDeps, root, startingHEAD string, created bool, node *blockingStage) error {
-	start := resetTarget{HEAD: startingHEAD, Root: root}
-	if err := warnIndexBehind(deps.Presenter, root, stageRecord, stageAndCommitChangelog(ctx, deps.Mutator, root, batchRebuildSubject, created, "")); err != nil {
+// (created). The push is the point of no return. The changelog is releasable's, in its
+// folder.
+func commitAndPushRebuild(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Releasable, startingHEAD string, created bool, node *blockingStage) error {
+	start := resetTarget{HEAD: startingHEAD, Root: releasable.Root}
+	if err := warnIndexBehind(deps.Presenter, releasable.Root, stageRecord, stageAndCommitChangelog(ctx, deps.Mutator, releasable, batchRebuildSubject, created, "")); err != nil {
 		cause := fmt.Errorf("batch rebuild: %w", err)
 		return resetAndAbort(ctx, deps, start, false, stageFailure(stageRecord, cause), cause)
 	}

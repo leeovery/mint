@@ -15,7 +15,8 @@
 // external doc — the README is the human surface and can lag the installed binary,
 // whereas this guide is version-matched, so sending the agent there would defeat
 // the embedding. It teaches: what mint does (the command surface, the commit
-// model, the AI transport), mint's pipeline/hook model, the etiquette of proposing
+// model, the AI transport), mint's pipeline/hook model, where config goes in a repo
+// with releasables, the etiquette of proposing
 // changes, the minimalism rule, handling an existing .mint.toml, the section the
 // agent writes in the repo's CLAUDE.md or AGENTS.md (who releases the repo, and a
 // pointer to `mint agent`), and the ordered inspect-and-map procedure whose real
@@ -60,6 +61,9 @@ const (
 	// MarkerPipeline precedes mint's pipeline/stage model (the ordered stages,
 	// where each hook fires, the PONR, and the release-shim role mention).
 	MarkerPipeline = "<!-- mint:section:pipeline -->"
+	// MarkerReleasables precedes the releasables section: where config and the shim go in a
+	// repo whose folders release on their own.
+	MarkerReleasables = "<!-- mint:section:releasables -->"
 	// MarkerEtiquette precedes the AI etiquette rules for proposing and
 	// confirming changes.
 	MarkerEtiquette = "<!-- mint:section:etiquette -->"
@@ -89,6 +93,7 @@ func Guide() string {
 		overview(),
 		procedure(),
 		pipelineSection(),
+		releasablesSection(),
 		etiquetteSection(),
 		minimalismSection(),
 		existingConfigSection(),
@@ -154,8 +159,9 @@ command's flags.
 - ` + "`mint commit`" + ` — mint an AI Conventional-Commits message from the
   would-be-committed diff, review it at a gate, then create the commit (see the
   commit model below).
-- ` + "`mint init`" + ` — scaffold a minimal .mint.toml plus the ./release shim at the
-  repo root (idempotent; --force overwrites).
+- ` + "`mint init`" + ` — scaffold a minimal .mint.toml plus the release shim in the
+  folder it runs in: the repo root, or a releasable's folder (idempotent; --force
+  overwrites).
 - ` + "`mint setup`" + ` — emit THIS guide.
 - ` + "`mint agent`" + ` — emit the guides an agent reads before using mint in a
   repo: ` + "`mint agent release`" + ` for releasing and ` + "`mint agent commit`" + ` for
@@ -263,7 +269,10 @@ func procedure() string {
      files and Claude Code's system prompt again. To change only the model,
      copy the shipped default (the AI transport section above names it) and
      edit its ` + "`--model`" + ` value.
-   - provider / release_branch -> ONLY if mint's auto-detection would be wrong.
+   - provider / release_branch -> ONLY if mint's auto-detection would be wrong;
+   - folders the project releases on their own (a monorepo's app, service or
+     library, each with its own versions) -> one releasable each, configured in its
+     own folder (see the releasables section below).
 5. Propose -> explain -> approve. Present the proposed config, explain each
    activated key's project-specific reason, and get the user's approval per the
    etiquette rules below. Nothing is written before this.
@@ -277,7 +286,8 @@ func procedure() string {
    what ` + "`mint init`" + ` will write: the shim, and a .mint.toml with no settings
    where there is none. With their yes, run ` + "`mint init`" + `: it writes only what
    is missing, and leaves a .mint.toml that is there alone. Never pass --force:
-   the shim and the config are the project's once written.
+   the shim and the config are the project's once written. In a repo with
+   releasables, check each releasable's folder, and run mint init there.
 8. Give the repo's agent file its "` + agentguide.SectionHeading + `" section, as the
    agent-file section below says.
 
@@ -340,21 +350,26 @@ core:
   created (notifications, downstream triggers). Its failure only warns.
 
 Every hook takes a single command or an array of commands, run in order through
-sh -c from the repo root and stopping at the first failure. Each gets
-MINT_NEW_VERSION, MINT_PREVIOUS_VERSION, MINT_VERSION_TAG, MINT_BUMP (patch,
-minor, major or explicit) and MINT_DRY_RUN in its environment, and, when
+sh -c from the releasable's folder (the repo root for a repo released whole) and
+stopping at the first failure. Each gets MINT_NEW_VERSION,
+MINT_PREVIOUS_VERSION, MINT_VERSION_TAG, MINT_BUMP (patch, minor, major or
+explicit), MINT_DRY_RUN and MINT_RELEASABLE (the releasable's folder from the
+repo root, such as apps/web, or . for a repo released whole) in its environment,
+and, when
 --notes-file is given, MINT_NOTES_FILE, the notes file's absolute path: a hook
 that refuses untracked files leaves that one out, as mint's clean-tree check
 does. A dry run runs no hooks.
 
 The release shim: ` + "`./release`" + ` is the small executable wrapper mint init drops
-at the repo root alongside .mint.toml; it invokes mint release so the project
-keeps a familiar ./release entry point. mint init creates it — you do not write
-it by hand — and it is then the project's: mint never reads it again, and mint
-init leaves it alone unless run with --force. A step that must ask in the user's
-terminal before mint starts, such as unlocking the keychain a pre_tag signing
-step needs, goes in the shim above its exec line, never in a hook: hooks run
-with no terminal to ask on.
+beside the .mint.toml it writes; it invokes mint release so the project keeps a
+familiar ./release entry point, passing --releasable with its own folder ahead
+of the arguments it is given, so it releases that folder's releasable from
+anywhere in its repo, and a --releasable passed to it overrides its own. mint
+init creates it — you do not write it by hand — and it is then the project's:
+mint never reads it again, and mint init leaves it alone unless run with
+--force. A step that must ask in the user's terminal before mint starts, such
+as unlocking the keychain a pre_tag signing step needs, goes in the shim above
+its exec line, never in a hook: hooks run with no terminal to ask on.
 
 Mapping an existing release process onto these hooks is the centrepiece of
 setup:
@@ -369,6 +384,60 @@ setup:
 - pre_tag-as-array widens what fits. The genuinely unmappable cases narrow to:
   needing a step where mint has no hook, a non-linear pipeline, or a
   mid-pipeline approval gate.`
+}
+
+// releasablesSection carries where config goes in a repo whose folders release on their
+// own, so an agent setting mint up in a monorepo puts each releasable's .mint.toml and
+// shim in the releasable's folder, keeps [commit] at the root, and writes paths relative
+// to the releasable. The tag it shows is built from config.DefaultTagPrefix, so the
+// prose cannot disagree with what mint tags.
+func releasablesSection() string {
+	return MarkerReleasables + `
+## A repo with releasables
+
+Where one repo holds several things released on their own, such as an app and
+the service behind it, each one is a RELEASABLE: a folder holding its own
+.mint.toml. mint finds the releasable by walking up from where it runs, or from
+--releasable DIR, to the nearest folder holding a .mint.toml below the repo
+root; with none below the root, the repo is released whole. A releasable's
+release reads and writes only its folder: its notes, CHANGELOG.md, version
+file, clean-tree check and pre_tag artifacts, and its hooks run there.
+
+Set up a repo with releasables like this:
+
+- Put each releasable's .mint.toml AND its release shim in the releasable's
+  folder: run mint init in that folder, which writes both there. Never put a
+  releasable's config at the repo root. mint init refuses a folder inside a
+  releasable or holding one, and one whose tag prefix another releasable
+  already uses (its folder's default, or the tag_prefix its .mint.toml already
+  sets). When it makes the repo's first releasable it warns that the repo root
+  no longer releases on its own: tell the user that before running it. It also
+  warns where the releasable's tag prefix can't form a tag, such as a folder
+  name with a space in it: set that releasable's [release].tag_prefix to one
+  git can tag with. At the root of a repo with releasables, mint init writes
+  the .mint.toml alone, as the root never releases there.
+- Every path in a releasable's .mint.toml is relative to the releasable's
+  folder: version_file, [release].prompt, [release].context when it names a
+  file, and the diff_exclude and diff_keep globs. An absolute path, one with a
+  .. segment, or one written from the repo root, starting with the
+  releasable's own folder, fails at load; where the folder holds a folder of
+  its own name, as an Xcode project's Ferry/Ferry/ does, Ferry/… means that
+  folder and loads.
+  A releasable never reads the root's .mint.toml, so a releasable sets every
+  key it needs itself.
+- A releasable tags its releases with its folder, ` + "`" + config.DefaultTagPrefix("apps/web") + "1.4.0`" + `
+  for apps/web, unless its [release].tag_prefix says otherwise. Two
+  releasables must not share a prefix: mint refuses to release either.
+- [commit] never goes in a releasable's .mint.toml, which mint refuses: commits
+  cover the whole repo, and mint commit reads only the root's .mint.toml. Where
+  the project configures commits, that file holds [commit] and the shared keys
+  commit reads. It is optional, and once the repo tracks a releasable the root
+  never releases.
+- A releasable can't sit inside another releasable. Hooks that worked from the
+  repo root now run in the releasable's folder: rewrite a relative path in them,
+  or read the releasable's folder from MINT_RELEASABLE.
+- Commit each releasable's .mint.toml and shim: mint knows the repo's
+  releasables from the .mint.toml files git tracks.`
 }
 
 // etiquetteSection carries the AI etiquette rules: ask interactively
@@ -465,7 +534,17 @@ generator is strictly non-clobbering (mint init skips an existing file unless
   - new keys worth considering for this project.
   Setup therefore doubles as "upgrade my config to this mint version."
 - The config is not the whole of it: a repo an older mint set up may lack the
-  ./release shim (step 7) or the agent file's section (step 8). Check both.`
+  ./release shim (step 7) or the agent file's section (step 8). Check both.
+- In a repo with releasables, each releasable's .mint.toml is a config of its own:
+  bring each one into context the same way, and the root's too where there is
+  one.
+- A shim an older mint init wrote passes no --releasable, so moved into a
+  releasable's folder it releases the releasable mint finds from where it is
+  run: from the repo root, where most runs start, it is refused. With the
+  user's yes, either delete it and run mint init in the releasable's folder,
+  which writes the shim alone where the .mint.toml is already there (never
+  --force, which also overwrites that .mint.toml), or change its last line to
+  ` + "`exec mint release --releasable \"$(dirname \"$0\")\" \"$@\"`" + `.`
 }
 
 // agentFileSection carries the section the agent writes in the repo's CLAUDE.md
@@ -522,6 +601,10 @@ The section:
     release, and ` + "`mint agent`" + ` for mint's other guides.
 
     <the line for who releases>
+
+In a repo with releasables there is no ./release at the root: in the
+section's first sentence, name the releasables' shims in its place, such as
+"apps/web/release runs mint release for apps/web with the flags you pass".
 
 The line for who releases, by the user's answer:
 

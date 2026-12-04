@@ -32,7 +32,7 @@ func TestRegenerateWrite_FreshRegeneratorWithoutRunState_FailedRegenSavesNothing
 	req := freshWriteReq(engine.RegenerateTargetRelease)
 	req.Regenerator = regen
 
-	err := engine.RegenerateWrite(t.Context(), deps, pub, t.TempDir(), req)
+	err := engine.RegenerateWrite(t.Context(), deps, pub, writeAt(t.TempDir(), req))
 
 	assertAbortExitsOne(t, err)
 	if !errors.Is(err, failure) {
@@ -72,7 +72,7 @@ func TestRegenerateRun_DepsRegeneratorWired_RegenUsesTheOverridesBody(t *testing
 	req := runReq(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
 	req.ProduceRegenerator = func(engine.RegenerateSource, engine.RegenRun) engine.Regenerator { return perRun }
 
-	if err := engine.RegenerateRun(t.Context(), deps, pub, t.TempDir(), req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), deps, pub, runAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 

@@ -184,7 +184,7 @@ func (w *regenWorld) single(source engine.OptionalRegenerateSource, target engin
 // regenerate runs req.
 func (w *regenWorld) regenerate(t *testing.T, req engine.RegenerateRunRequest) error {
 	t.Helper()
-	return engine.RegenerateRun(t.Context(), w.deps, w.publisher, w.root, req)
+	return engine.RegenerateRun(t.Context(), w.deps, w.publisher, runAt(w.root, req))
 }
 
 // versionNotes writes each version's notes as the fresh source does: the first
@@ -223,7 +223,7 @@ func tallNotes(tag string) func(context.Context, engine.RegenerateSource, versio
 // Regenerator, where it has one.
 func (w *regenWorld) all(t *testing.T, n int, target engine.RegenerateTarget, notes func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error)) error {
 	t.Helper()
-	return engine.RegenerateAllRun(t.Context(), w.deps, w.root, engine.RegenerateAllRunRequest{
+	return engine.RegenerateAllRun(t.Context(), w.deps, allRunAt(w.root, engine.RegenerateAllRunRequest{
 		Source:           engine.SourceOf(engine.RegenerateSourceFresh),
 		Target:           engine.TargetOf(target),
 		ChangelogEnabled: true,
@@ -243,7 +243,7 @@ func (w *regenWorld) all(t *testing.T, n int, target engine.RegenerateTarget, no
 				},
 			}, w.publisher, nil
 		},
-	})
+	}))
 }
 
 // rebuilt scripts the --all changelog rebuild of the first n releases, those in

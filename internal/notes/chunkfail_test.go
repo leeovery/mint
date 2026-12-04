@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"mint/internal/ai"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 )
 
@@ -33,7 +34,7 @@ func awaitFailure(t *testing.T, done <-chan generation) error {
 func (s chunkScenario) generator(t *testing.T, transport notes.Transport) *notes.Generator {
 	t.Helper()
 	r := seedNormalPathGit(t, s.diff(), s.nameStatus(), s.numstat())
-	return notes.NewGenerator(notes.NewAssembler(r, "/repo", notes.ExcludeConfig{}), transport, s.root)
+	return notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: s.root})
 }
 
 // launch runs gen's generation of the scenario on ctx in the background.

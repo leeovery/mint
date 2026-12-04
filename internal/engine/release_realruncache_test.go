@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notescache"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -49,7 +50,7 @@ func newDepsWithRealRunCache(rec *presentertest.RecordingPresenter, f *runner.Fa
 func seedCacheEntry(t *testing.T, cacheBase, root, diff, version, body string) {
 	t.Helper()
 	store := notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })
-	if err := store.Write(root, cachedKey(diff, version), body, nil); err != nil {
+	if err := store.Write(gitrepo.Releasable{Root: root}, cachedKey(diff, version), body, nil); err != nil {
 		t.Fatalf("pre-seeding cache entry: %v", err)
 	}
 }
@@ -189,7 +190,7 @@ func TestRelease_RealRun_KeyMiss_RegeneratesSilently(t *testing.T) {
 func seedCorruptCacheEntry(t *testing.T, cacheBase, root, diff, version string) {
 	t.Helper()
 	store := notescache.NewStore(cacheBase, func() time.Time { return cacheWriteClock })
-	entryPath := store.EntryPath(root, cachedKey(diff, version))
+	entryPath := store.EntryPath(gitrepo.Releasable{Root: root}, cachedKey(diff, version))
 	if err := os.MkdirAll(filepath.Dir(entryPath), 0o755); err != nil {
 		t.Fatalf("creating cache dir: %v", err)
 	}

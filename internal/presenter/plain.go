@@ -244,10 +244,14 @@ func (p *PlainPresenter) NextMoves(m NextMoves) {
 }
 
 // ExclusionSuggestions prints each suggestion, its line included, as its own
-// "{stage}: SUGGEST - …" line.
+// "{stage}: SUGGEST - …" line, ending on the file it goes in where s names it.
 func (p *PlainPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
+	where := s.Table
+	if s.NameFile {
+		where += " in " + s.File
+	}
 	for _, x := range s.Suggestions {
-		p.writef("%s: SUGGEST - exclude %s (%s; %s) with %s under %s\n", s.Stage, x.Glob, x.Reason, x.Matches, x.Line, s.Table)
+		p.writef("%s: SUGGEST - exclude %s (%s; %s) with %s under %s\n", s.Stage, x.Glob, x.Reason, x.Matches, x.Line, where)
 	}
 }
 

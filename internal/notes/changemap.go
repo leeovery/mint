@@ -3,9 +3,12 @@ package notes
 import (
 	"context"
 	"fmt"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
+
+	"mint/internal/gitrepo"
 )
 
 // BuildChangeMap assembles the diff-derived coverage preamble for lastTag..HEAD —
@@ -46,24 +49,102 @@ func (a *Assembler) BuildChangeMap(ctx context.Context, lastTag string, maxPromp
 // and an excluded path NEVER appears — the regenerate map matches the forward map's
 // ordering and exclusion exactly. BuildChangeMap is the forward wrapper that builds
 // `{lastTag}..HEAD` and delegates here.
+//
+// A releasable's map reads what its diff reads (selection), and groups by paths relative to
+// its folder, so its areas and new packages are the releasable's own. A rename across
+// the releasable's edge names both its sides from the repo root (rename.shown), and
+// condenses with the moves between the same two folders (renameRun), never with the
+// renames inside the releasable.
 func (a *Assembler) BuildChangeMapForRange(ctx context.Context, diffRange string, maxPromptBytes int) (string, error) {
-	excludes := a.excludePathspecs()
-	nameStatusArgs := append([]string{"diff", "--name-status", diffRange, "--", "."}, excludes...)
-	nameStatusRes, err := a.runner.RunInDir(ctx, a.root, nil, "git", nameStatusArgs...)
+	read, err := a.selection().read(ctx, diffRange)
+	if err != nil {
+		return "", fmt.Errorf("building change map for %s: %w", diffRange, err)
+	}
+	nameStatusRes, err := a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", append([]string{"diff", "--name-status"}, read...)...)
 	if err != nil {
 		return "", fmt.Errorf("building change map name-status for %s: %w", diffRange, err)
 	}
 
-	numstatArgs := append([]string{"diff", "--numstat", diffRange, "--", "."}, excludes...)
-	numstatRes, err := a.runner.RunInDir(ctx, a.root, nil, "git", numstatArgs...)
+	numstatRes, err := a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", append([]string{"diff", "--numstat"}, read...)...)
 	if err != nil {
 		return "", fmt.Errorf("building change map numstat for %s: %w", diffRange, err)
 	}
 
-	changes := parseNameStatus(nameStatusRes.Stdout)
-	churn := parseNumstat(numstatRes.Stdout)
+	changes := a.releasableChanges(parseNameStatus(nameStatusRes.Stdout))
+	churn := a.releasableChurn(parseNumstat(numstatRes.Stdout))
 
 	return renderChangeMap(changes, churn, maxPromptBytes), nil
+}
+
+// releasableChanges is changes with each path relative to a's releasable folder where it
+// lies inside it, each rename's sides named as rename.shown names them and its run
+// keyed by renameRun; for a repo released whole they are as they were.
+func (a *Assembler) releasableChanges(changes []pathChange) []pathChange {
+	for i, c := range changes {
+		if c.Status == statusRenamed {
+			moved := rename{from: c.OldPath, to: c.Path}
+			changes[i].OldPath, changes[i].ShownPath = moved.shown(a.releasable)
+			changes[i].Run = renameRun(a.releasable, moved)
+		}
+		changes[i].Path = releasableRelative(a.releasable, c.Path)
+	}
+	return changes
+}
+
+// renameRun is the run r's Renamed line condenses in for releasable. A rename across
+// the releasable's edge runs with the others moving between the same two folders, each
+// named from the repo root (the inside one by the releasable's folder and its first
+// folder in it, the outside one by outsideFolder), as "Moved in" or "Moved out":
+// condensed, Ferry's move reads as from Ferry/ to apps/v1/Ferry/, never as the root's
+// Ferry/, and stays apart from the renames inside apps/v1/Ferry/. A move whose outside
+// side sits at the top of the repo has no folder there, and so no run. Any other rename
+// runs under the folder it moved into, relative to the releasable.
+func renameRun(releasable gitrepo.Releasable, r rename) runKey {
+	inside, outside, crosses := r.across(releasable)
+	if !crosses {
+		return runOf("Renamed", releasableRelative(releasable, r.to))
+	}
+	outer, ok := outsideFolder(releasable, outside)
+	if !ok {
+		return runKey{}
+	}
+	inner := releasable.Dir
+	if dir, ok := leadingDir(releasableRelative(releasable, inside)); ok {
+		inner = path.Join(releasable.Dir, dir)
+	}
+	if inside == r.to {
+		return runKey{kind: "Moved in", folder: outer, to: inner}
+	}
+	return runKey{kind: "Moved out", folder: inner, to: outer}
+}
+
+// outsideFolder is the folder a move across releasable's edge names for its side
+// outside, at repo path outside: down to its first folder off the releasable's path, so
+// a move from a sibling, apps/v2/Shared/ into apps/v1/, reads as from apps/v2/, never as
+// from the apps/ the two share; a file beside the releasable's folder is named by the
+// folder holding it. A file at the top of the repo has none.
+func outsideFolder(releasable gitrepo.Releasable, outside string) (string, bool) {
+	folder := path.Dir(outside)
+	if folder == "." {
+		return "", false
+	}
+	segments := strings.Split(folder, "/")
+	shared := strings.Split(releasable.Dir, "/")
+	for i, segment := range segments {
+		if i >= len(shared) || segment != shared[i] {
+			return strings.Join(segments[:i+1], "/"), true
+		}
+	}
+	return folder, true
+}
+
+// releasableChurn is churn with each path relative to a's releasable folder where it lies
+// inside it; for a repo released whole it is as it was.
+func (a *Assembler) releasableChurn(churn []fileChurn) []fileChurn {
+	for i, fc := range churn {
+		churn[i].Path = releasableRelative(a.releasable, fc.Path)
+	}
+	return churn
 }
 
 // changeStatus is the structural status of one changed path from name-status.
@@ -83,7 +164,20 @@ const (
 type pathChange struct {
 	Path    string
 	OldPath string // populated for renames only; "" otherwise.
-	Status  changeStatus
+	// ShownPath is a rename's new path as its line names it where that isn't Path: in
+	// a releasable, from the repo root for a rename across the releasable's edge.
+	ShownPath string
+	// Run is the run a rename's line condenses in (renameRun).
+	Run    runKey
+	Status changeStatus
+}
+
+// shownPath is the new path c's rename line names.
+func (c pathChange) shownPath() string {
+	if c.ShownPath != "" {
+		return c.ShownPath
+	}
+	return c.Path
 }
 
 // fileChurn is one file's magnitude from numstat: total added+removed lines. Binary
@@ -127,9 +221,9 @@ func parseNameStatus(out string) []pathChange {
 }
 
 // parseNumstat turns `git diff --numstat` stdout into per-file churn. Each line is
-// "{added}\t{removed}\t{path}"; a rename renders the path as "old\tnew" so the path
-// is everything after the two count fields rejoined. Binary files show "-\t-\tpath"
-// and contribute zero churn. Unparseable lines are skipped defensively.
+// "{added}\t{removed}\t{path}", a rename's path in git's rename notation
+// (numstatPath). Binary files show "-\t-\tpath" and contribute zero churn.
+// Unparseable lines are skipped defensively.
 func parseNumstat(out string) []fileChurn {
 	var churn []fileChurn
 	for _, line := range strings.Split(out, "\n") {
@@ -162,11 +256,30 @@ func parseCount(s string) int {
 	return n
 }
 
-// numstatPath resolves the path for a numstat row. For a normal row that is a single
-// field; for a rename git emits "old\tnew" so the row carries two path fields — the
-// NEW (current) path is the last one, matching name-status which keys off the new path.
+// numstatPath resolves the path for a numstat row, its last field: for a rename the
+// NEW path, as name-status keys a rename. Without -z git prints a rename in one field,
+// as "old => new" or, where the two share a leading or trailing releasable, that
+// releasable outside braces around what differs: "{Ferry => apps/v1/Ferry}/f1.swift",
+// "{ => apps/v1}/x", "src/{a => }/b.go". A name that itself holds " => ", "{" or "}"
+// can misparse and land in a wrong area; the map is a coverage hint, so that is
+// accepted.
 func numstatPath(pathFields []string) string {
-	return pathFields[len(pathFields)-1]
+	path := pathFields[len(pathFields)-1]
+	before, after, renamed := strings.Cut(path, " => ")
+	if !renamed {
+		return path
+	}
+	open, end := strings.LastIndex(before, "{"), strings.Index(after, "}")
+	if open < 0 || end < 0 {
+		return after
+	}
+	to, rest := after[:end], after[end+1:]
+	if to == "" {
+		// "src/{a => }/b.go" is src/a/b.go moved to src/b.go: one "/" goes with the
+		// emptied releasable.
+		rest = strings.TrimPrefix(rest, "/")
+	}
+	return before[:open] + to + rest
 }
 
 // renderChangeMap composes the compact preamble: NOVELTY first (new packages, then
@@ -198,8 +311,9 @@ func composeChangeMap(novelty []foldLine, magnitude, notable string) string {
 
 // noveltyLines is the first section's content: structural novelty. New
 // packages/directories are listed first, then renamed and removed paths reported as
-// structural changes. A rename runs under the folder it moved into, matching the
-// rest of the map.
+// structural changes. A rename runs as renameRun keys it: under the folder it moved
+// into, matching the rest of the map, or, across a releasable's edge, with the moves
+// between the same two folders.
 func noveltyLines(changes []pathChange) []foldLine {
 	var lines []foldLine
 
@@ -209,7 +323,7 @@ func noveltyLines(changes []pathChange) []foldLine {
 	for _, c := range changes {
 		switch c.Status {
 		case statusRenamed:
-			lines = append(lines, foldLine{text: "Renamed: " + c.OldPath + " -> " + c.Path, run: runOf("Renamed", c.Path)})
+			lines = append(lines, foldLine{text: "Renamed: " + c.OldPath + " -> " + c.shownPath(), run: c.Run})
 		case statusDeleted:
 			lines = append(lines, foldLine{text: "Removed: " + c.Path, run: runOf("Removed", c.Path)})
 		}
@@ -218,6 +332,9 @@ func noveltyLines(changes []pathChange) []foldLine {
 }
 
 func summarizeNoveltyRun(key runKey, count, _ int) string {
+	if key.to != "" {
+		return fmt.Sprintf("%s: %s files from %s/ to %s/", key.kind, groupThousands(count), key.folder, key.to)
+	}
 	return fmt.Sprintf("%s: %s files under %s/", key.kind, groupThousands(count), key.folder)
 }
 

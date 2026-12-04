@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 )
 
 // Transport is the content-agnostic AI seam the generator depends on: a finished
@@ -52,9 +53,9 @@ func (noProgress) CallSucceeded(int)       {}
 // Generator is the NORMAL AI release-notes path: it orchestrates the assembly
 // pieces (diff, Change Map, prompt compose, size check) and hands the finished
 // prompt — or, over the cap, the chunk and merge prompts — to the transport. It
-// holds the git-aware Assembler, the AI Transport, and the repo root (for
-// ResolveInstructions, which reads context/prompt files); max_prompt_bytes and the
-// [release] knobs arrive per-call via config.Config.
+// holds the git-aware Assembler, the AI Transport, and the releasable (for
+// ResolveInstructions, which reads context/prompt files from its folder);
+// max_prompt_bytes and the [release] knobs arrive per-call via config.Config.
 //
 // This is the NORMAL PATH ONLY: it assumes a NON-DEGENERATE (non-empty) diff. The
 // notes-path precedence that selects this path over the first-release, --no-ai,
@@ -62,10 +63,10 @@ func (noProgress) CallSucceeded(int)       {}
 // this type's concern. It also does NOT decide abort-vs-fallback on a failure —
 // it surfaces the typed cause and leaves on_notes_failure routing to its caller.
 type Generator struct {
-	assembler *Assembler
-	transport Transport
-	root      string
-	progress  Progress
+	assembler  *Assembler
+	transport  Transport
+	releasable gitrepo.Releasable
+	progress   Progress
 	// saveChunkNotes keeps a failed chunked run's finished chunk notes; nil keeps none.
 	saveChunkNotes SaveChunkNotes
 	// keepMergeInputs is handed a written chunked run's merge inputs; nil is handed none.
@@ -76,11 +77,11 @@ type Generator struct {
 }
 
 // NewGenerator builds a Generator over the assembler (the git seam), the AI
-// transport, and the repo root. Dependencies are injected so production wires the
-// real Assembler + ai.Transport while tests pass a FakeRunner-backed Assembler
-// and a recording fake transport.
-func NewGenerator(assembler *Assembler, transport Transport, root string) *Generator {
-	return &Generator{assembler: assembler, transport: transport, root: root, progress: noProgress{}}
+// transport, and the releasable whose folder its prompt and context files are read from.
+// Dependencies are injected so production wires the real Assembler + ai.Transport
+// while tests pass a FakeRunner-backed Assembler and a recording fake transport.
+func NewGenerator(assembler *Assembler, transport Transport, releasable gitrepo.Releasable) *Generator {
+	return &Generator{assembler: assembler, transport: transport, releasable: releasable, progress: noProgress{}}
 }
 
 // WithProgress returns a copy of g that reports its generations to progress; g
@@ -219,7 +220,7 @@ func (g *Generator) generateFromDiffWithContext(ctx context.Context, diffRange, 
 		return "", fmt.Errorf("building change map for notes: %w", err)
 	}
 
-	releaseInstructions, err := ResolveInstructions(g.root, cfg.Release)
+	releaseInstructions, err := ResolveInstructions(g.releasable, cfg.Release)
 	if err != nil {
 		return "", fmt.Errorf("resolving notes instructions: %w", err)
 	}

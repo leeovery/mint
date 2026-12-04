@@ -90,7 +90,7 @@ func TestRegenerateAll_AVersionsTimeCountsOnlyMintsWork(t *testing.T) {
 		return "## fresh\n", nil
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), deps, pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), deps, pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll: %v", err)
 	}
 
@@ -128,7 +128,7 @@ func TestRegenerateAll_InputClosedAtAVersionsReviewFailsItWithItsTime(t *testing
 		return "## fresh\n", nil
 	}
 
-	_, err := engine.RegenerateAll(t.Context(), deps, newFakePublisher(), t.TempDir(), req)
+	_, err := engine.RegenerateAll(t.Context(), deps, newFakePublisher(), batchAt(t.TempDir(), req))
 
 	want := presenter.StageFailure{Name: "review", Key: batchV2Tag, Message: presenter.ErrInputClosed.Error(), Elapsed: notesWork}
 	assertClosedOn(t, rec, err, 1, untimed(want))

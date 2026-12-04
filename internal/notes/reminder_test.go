@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mint/internal/config"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 )
 
@@ -76,7 +77,7 @@ func TestGenerator_SinglePass_PromptIsInstructionsChangeMapDiffThenReminder(t *t
 			cfg := normalCfg()
 			cfg.Release = repo.release(t, root)
 
-			gen := notes.NewGenerator(notes.NewAssembler(r, "/repo", notes.ExcludeConfig{}), transport, root)
+			gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root})
 			if _, err := gen.Generate(t.Context(), "v1.0.0", cfg); err != nil {
 				t.Fatalf("Generate returned unexpected error: %v", err)
 			}
@@ -84,7 +85,7 @@ func TestGenerator_SinglePass_PromptIsInstructionsChangeMapDiffThenReminder(t *t
 			if transport.calls() != 1 {
 				t.Fatalf("transport calls = %d, want one single-pass call", transport.calls())
 			}
-			changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus, numstat), "/repo", notes.ExcludeConfig{}).
+			changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus, numstat), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}).
 				BuildChangeMap(t.Context(), "v1.0.0", config.DefaultMaxPromptBytes)
 			if err != nil {
 				t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
@@ -118,7 +119,7 @@ func TestGenerator_SinglePass_OverrideCallAsksForNoHeadline(t *testing.T) {
 	cfg := normalCfg()
 	cfg.Release = config.Release{Prompt: writeFile(t, root, "notes-prompt.md", reminderOverride)}
 
-	gen := notes.NewGenerator(notes.NewAssembler(r, "/repo", notes.ExcludeConfig{}), transport, root)
+	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root})
 	if _, err := gen.Generate(t.Context(), "v1.0.0", cfg); err != nil {
 		t.Fatalf("Generate returned unexpected error: %v", err)
 	}

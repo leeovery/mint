@@ -360,11 +360,16 @@ func (m *runModel) start(info RunInfo, now time.Time) {
 	m.settle(len(m.parts))
 	m.settleItem(rail.Station{Kind: rail.Start, Name: info.Start.Name, Detail: info.Start.Detail})
 	m.stationed = true
-	end := info.Start.Name
-	if info.Version != "" {
-		end = "v" + info.Version
+	m.endName = firstOf(info.Toward, info.Tag, versionTag(info.Version), info.Start.Name)
+}
+
+// versionTag is version as the end station names it where the run gives no tag:
+// v{version}, or "" for none.
+func versionTag(version string) string {
+	if version == "" {
+		return ""
 	}
-	m.endName = firstOf(info.Toward, end)
+	return "v" + version
 }
 
 // plan lays the plan's stages out as nodes to come, below the stages already drawn,

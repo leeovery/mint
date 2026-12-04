@@ -7,6 +7,7 @@ import (
 
 	"mint/internal/config"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
 	"mint/internal/version"
@@ -127,7 +128,7 @@ func TestRegenerateFreshBody_ConfigWithoutAICommand_RunsLeanClaudeCommand(t *tes
 	f.Seed("claude", runner.Result{Stdout: "notes"}, nil)
 
 	res := version.Resolution{Tag: "v2.0.0", PreviousTag: "v1.0.0"}
-	if _, err := engine.RegenerateFreshBody(t.Context(), f, nil, root, cfg, res, engine.NotesSinks{}); err != nil {
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, nil, gitrepo.Releasable{Root: root}, cfg, res, engine.NotesSinks{}); err != nil {
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 

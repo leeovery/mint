@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
@@ -198,7 +199,7 @@ func overCapFreshBody(ctx context.Context, res version.Resolution, sinks engine.
 	notesGit := seedFreshGit(twoFileDiff(10_000), "M\tapi/a.go\nM\tcore/b.go\n", "156\t0\tapi/a.go\n156\t0\tcore/b.go\n")
 	cfg := freshCfg()
 	cfg.MaxPromptBytes = partCapBytes
-	return engine.RegenerateFreshBody(ctx, notesGit, &splitTransport{mergeBody: "## merged\n"}, "", cfg, res, sinks)
+	return engine.RegenerateFreshBody(ctx, notesGit, &splitTransport{mergeBody: "## merged\n"}, gitrepo.Releasable{}, cfg, res, sinks)
 }
 
 func TestRegenerateRun_FreshOverCap_NarratesLikeAChunkedRelease(t *testing.T) {
@@ -217,7 +218,7 @@ func TestRegenerateRun_FreshOverCap_NarratesLikeAChunkedRelease(t *testing.T) {
 		return overCapFreshBody(ctx, version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}, sinks)
 	}
 
-	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir, req); err != nil {
+	if err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, req)); err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
 
@@ -244,7 +245,7 @@ func TestRegenerateAll_FreshOverCapVersions_EachNarrateLikeAChunkedRelease(t *te
 		return overCapFreshBody(ctx, res, sinks)
 	}
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("RegenerateAll returned unexpected error: %v", err)
 	}
 

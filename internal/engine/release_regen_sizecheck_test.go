@@ -10,6 +10,7 @@ import (
 
 	"mint/internal/config"
 	"mint/internal/engine"
+	"mint/internal/gitrepo"
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
@@ -49,7 +50,7 @@ func newNearCapRelease(t *testing.T, paths []string, promptBytes int) nearCapRel
 	}
 	f := runner.NewFakeRunner()
 	f.SeedSequence("git", ScriptedOut(nameStatus.String()), ScriptedOut(numstat.String()))
-	changeMap, err := notes.NewAssembler(f, "/repo", notes.ExcludeConfig{}).BuildChangeMapForRange(t.Context(), priorTag+"..HEAD", config.DefaultMaxPromptBytes)
+	changeMap, err := notes.NewAssembler(f, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}).BuildChangeMapForRange(t.Context(), priorTag+"..HEAD", config.DefaultMaxPromptBytes)
 	if err != nil {
 		t.Fatalf("building the Change Map: %v", err)
 	}

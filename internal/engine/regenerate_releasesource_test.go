@@ -48,7 +48,7 @@ func TestRegenerateAll_ReleaseSource_ReadsBodyAndSkipsBodyless(t *testing.T) {
 	req := batchReq(engine.RegenerateSourceRelease, threeVersions(), true)
 	req.ProduceBody = echoPreReadBody() // consume the pre-read release body, as production does
 
-	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, t.TempDir(), req); err != nil {
+	if _, err := engine.RegenerateAll(t.Context(), batchDeps(rec, f), pub, batchAt(t.TempDir(), req)); err != nil {
 		t.Fatalf("a body-less release must be skipped, not error the batch; got: %v", err)
 	}
 
@@ -80,7 +80,7 @@ func TestRegenerateAllValidated_ReleaseSource_NilPublisherAbortsUpFront(t *testi
 	req.Target = engine.RegenerateTargetRelease
 	req.ReleaseBranch = regenReleaseBranch
 
-	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), nil, t.TempDir(), req, true)
+	err := engine.RegenerateAllValidated(t.Context(), batchDeps(rec, f), nil, batchAt(t.TempDir(), req), true)
 
 	assertAbortNonZero(t, err)
 	if stageFailedName(t, rec) != "publish" {
@@ -104,8 +104,7 @@ func TestRegenerateRun_ReleaseSource_SimpleConfirmAndDispatch(t *testing.T) {
 	pub.seedExists(regenRunTag, true, nil)
 	rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, dir,
-		runReq(engine.SourceOf(engine.RegenerateSourceRelease), engine.TargetOf(engine.RegenerateTargetRelease)))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), pub, runAt(dir, runReq(engine.SourceOf(engine.RegenerateSourceRelease), engine.TargetOf(engine.RegenerateTargetRelease))))
 	if err != nil {
 		t.Fatalf("RegenerateRun returned unexpected error: %v", err)
 	}
@@ -130,8 +129,7 @@ func TestRegenerateRun_ReleaseSource_NilPublisherFailsLoud(t *testing.T) {
 	f := runner.NewFakeRunner()
 	rec := &presentertest.RecordingPresenter{}
 
-	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), nil, dir,
-		runReq(engine.SourceOf(engine.RegenerateSourceRelease), engine.TargetOf(engine.RegenerateTargetRelease)))
+	err := engine.RegenerateRun(t.Context(), freshRunDeps(rec, f), nil, runAt(dir, runReq(engine.SourceOf(engine.RegenerateSourceRelease), engine.TargetOf(engine.RegenerateTargetRelease))))
 
 	assertAbortNonZero(t, err)
 	if stageFailedName(t, rec) != "publish" {

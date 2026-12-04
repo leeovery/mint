@@ -62,7 +62,7 @@ func TestLoad_ReleaseDiffExcludeScalar_RejectedNamingTheReleaseKeyAndArrayType(t
 	}
 }
 
-const releaseDiffExcludeDescription = "pathspec globs kept out of the release-notes diff only, added to the shared diff_exclude list"
+const releaseDiffExcludeDescription = "pathspec globs kept out of the release-notes diff only, added to the shared diff_exclude list; relative to the folder holding the .mint.toml (the repo root, or a releasable's folder)"
 
 func TestMetadataRows_ReleaseDiffExcludeRow(t *testing.T) {
 	t.Parallel()
