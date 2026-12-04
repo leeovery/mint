@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-04
+
+Release one folder of a monorepo on its own, with its own tags, notes, changelog and hooks.
+
+💥 Breaking
+- The `release` shim from an older `mint init` passes no `--releasable`, so moved into a releasable's folder it is refused from the repo root — delete it and run `mint init` in that folder (without `--force`), or change its last line to `exec mint release --releasable "$(dirname "$0")" "$@"`.
+- Once a repo tracks a `.mint.toml` below the root, the repo root no longer releases on its own — run mint in one of the releasables, or pass `--releasable`.
+
+✨ Added
+- Releasables: a folder with its own `.mint.toml` releases alone, tagged `<folder>/vX.Y.Z` (such as `apps/web/v1.4.0`), with its own changelog, version file and hooks.
+- `--releasable DIR` on `mint release` and `mint release regenerate` picks the releasable, defaulting to where mint runs; printed rerun and regenerate commands carry it.
+- Release notes for a releasable read only its folder, following files moved in or out, and its commit-subject list covers the commits that touched it.
+- `mint init` in a subfolder sets up a releasable, refusing nesting and shared tag prefixes and warning when the root stops releasing on its own.
+- Hooks run in the releasable's folder and get `MINT_RELEASABLE` set to it (`.` for a repo released whole).
+- A releasable's clean-tree check, `--autostash` and `pre_tag` artifact commit cover only its folder, so work elsewhere in the repo never blocks or joins the release.
+- A warning names files outside the releasable that change while the `pre_tag` hook runs; mint leaves them untouched.
+- Cached notes, dry-run previews, stage timings and saved part notes are kept separately for each releasable.
+- In a releasable whose tag prefix ends in `v`, a lone `v` names a version (`v1.4.0` means `apps/web/v1.4.0`) for `--set-version` and `regenerate`.
+- A `fresh` regenerate refuses versions tagged before the releasable's folder existed, naming them and pointing to the `tag` or `release` source.
+- `mint setup` guide teaches agents how to configure a repo with releasables.
+
+🔧 Changed
+- Paths in a releasable's `.mint.toml` (`version_file`, `prompt`, `context`, `diff_exclude`, `diff_keep`) are relative to its folder, and absolute, `..` or repo-root-spelled paths fail at load.
+- A `[commit]` table in a releasable's `.mint.toml` is refused; `mint commit` reads only the root's file.
+- The release shim now passes `--releasable` with its own folder, so it releases its releasable from anywhere in the repo.
+- Exclusion answers are recorded in the releasable's own `.mint.toml`, and messages and next-step hints name that file.
+
+🐛 Fixed
+- `mint release regenerate` no longer silently drops arguments after `--`; extra positionals are now a usage error.
+
 ## [0.3.0] - 2026-12-01
 
 Release timing estimates: see how long each stage of a release usually takes while it runs.
