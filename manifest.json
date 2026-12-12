@@ -84,7 +84,7 @@
     ],
     "prepare": [
       {
-        "name": "From before Ledger",
+        "name": "From before the reshape",
         "when": "first",
         "note": "Go must be available on the system (`go` toolchain in PATH).\n\nNo other special setup required."
       }
@@ -97,9 +97,6 @@
         "closed": "2026-11-18T16:48:17.397Z"
       }
     }
-  },
-  "github_rule": {
-    "status": "set"
   },
   "github_squash": {
     "status": "set"
