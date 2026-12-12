@@ -101,5 +101,8 @@
   "github_squash": {
     "status": "set"
   },
-  "product_session": "001"
+  "product_session": "001",
+  "github_rule": {
+    "status": "set"
+  }
 }
