@@ -38,7 +38,7 @@ func newTicker(d time.Duration) (<-chan time.Time, func()) {
 	return t.C, t.Stop
 }
 
-// RailPresenter draws a run as the Rail (design/terminal-ui.md): from the station the
+// RailPresenter draws a run as the Rail (.ledger/specs/built/terminal-ui.md): from the station the
 // run starts at, through a node per stage, to the station it lands at. It keeps the
 // run as a model built from each event's payload, which the rail package draws, and
 // a liveRegion puts it on the terminal: lines above the live region settle and never
