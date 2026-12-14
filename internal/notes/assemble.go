@@ -97,10 +97,10 @@ type Assembler struct {
 
 // NewAssembler builds an Assembler over r reading releasable with the consolidated
 // ExcludeConfig. The runner is injected for the same seam-testability reason as the
-// sibling engine packages. Every diff and Change Map read runs at releasable's repo root,
-// through the paths the selection reads: for a repo released whole git reads their
-// `-- .` and `:(exclude)` pathspecs cwd-relative, and for a releasable they are
-// root-anchored. exclude carries the diff_exclude globs and the version_file strategy
+// sibling engine packages. Every diff, Change Map and commit-text read runs at
+// releasable's repo root, through the paths the selection reads: for a repo released
+// whole git reads their `-- .` and `:(exclude)` pathspecs cwd-relative, and for a
+// releasable they are root-anchored. exclude carries the diff_exclude globs and the version_file strategy
 // inputs, all relative to releasable's folder and excluded ON TOP OF the built-in
 // always-excludes. A zero ExcludeConfig (no globs, no version_file) excludes the
 // built-ins alone.
@@ -108,7 +108,8 @@ func NewAssembler(r runner.CommandRunner, releasable gitrepo.Releasable, exclude
 	return &Assembler{runner: r, releasable: releasable, exclude: exclude, renames: &renamePass{runner: r, releasable: releasable}}
 }
 
-// Exclude adds globs to those a leaves out of every later diff and Change Map.
+// Exclude adds globs to those a leaves out of every later diff, Change Map and commit
+// text.
 func (a *Assembler) Exclude(globs ...string) {
 	a.exclude.Globs = slices.Concat(a.exclude.Globs, globs)
 }

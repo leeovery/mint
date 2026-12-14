@@ -21,9 +21,10 @@ const (
 )
 
 // wantCommitTextArgs is the git log argv the commit text of a repo released whole reads
-// over revRange.
-func wantCommitTextArgs(revRange string) []string {
-	return []string{"log", "--reverse", "-z", "--format=%B", revRange}
+// over revRange: the diff's own pathspec, `.` less the built-in exclusions, then
+// excludes.
+func wantCommitTextArgs(revRange string, excludes ...string) []string {
+	return slices.Concat([]string{"log", "--reverse", "-z", "--format=%B", revRange, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}, excludes)
 }
 
 // gitLog is messages, oldest first, as `git log --reverse -z --format=%B` writes them:
@@ -68,16 +69,58 @@ func TestCommitText_WholeRepo_ReadsEveryCommitsWholeMessageOldestFirst(t *testin
 	if len(invs) != 1 {
 		t.Fatalf("git calls = %d, want the one log", len(invs))
 	}
-	if !slices.Equal(invs[0].Args, wantCommitTextArgs("v1.0.0..HEAD")) || invs[0].Dir != "" {
-		t.Errorf("log = %q in %q, want %q from where mint runs", invs[0].Args, invs[0].Dir, wantCommitTextArgs("v1.0.0..HEAD"))
+	if !slices.Equal(invs[0].Args, wantCommitTextArgs("v1.0.0..HEAD")) || invs[0].Dir != "/repo" {
+		t.Errorf("log = %q in %q, want %q at the repo root", invs[0].Args, invs[0].Dir, wantCommitTextArgs("v1.0.0..HEAD"))
+	}
+}
+
+// The commit text reads the commits through the pathspec the diff reads, so a commit
+// touching only excluded paths drops out: the built-ins, the diff_exclude globs, a plain
+// version file, and an exclusion check's answer given after the Assembler was built.
+// The subject list keeps its own read, every commit since the tag.
+func TestCommitText_WholeRepo_ReadsThroughTheDiffsExclusions(t *testing.T) {
+	t.Parallel()
+
+	r := runner.NewFakeRunner()
+	r.Seed("git", runner.Result{Stdout: gitLog("feat: add export")}, nil)
+	a := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{Globs: []string{".ledger/", "*.lock"}, VersionFile: "release.txt"})
+	a.Exclude("docs/design/")
+
+	if _, err := a.CommitText(t.Context(), "v1.0.0", 1_000_000); err != nil {
+		t.Fatalf("CommitText returned unexpected error: %v", err)
+	}
+	if _, err := a.AssembleDiff(t.Context(), "v1.0.0"); err != nil {
+		t.Fatalf("AssembleDiff returned unexpected error: %v", err)
+	}
+	if _, err := notes.NoAIBody(t.Context(), a, "v1.0.0"); err != nil {
+		t.Fatalf("NoAIBody returned unexpected error: %v", err)
+	}
+
+	excludes := []string{":(exclude).ledger/", ":(exclude)*.lock", ":(exclude)docs/design/", ":(exclude)release.txt"}
+	invs := r.Invocations()
+	if len(invs) != 3 {
+		t.Fatalf("git calls = %d, want the commit text's log, the diff and the subjects' log", len(invs))
+	}
+	wantLog := wantCommitTextArgs("v1.0.0..HEAD", excludes...)
+	if !slices.Equal(invs[0].Args, wantLog) || invs[0].Dir != "/repo" {
+		t.Errorf("commit text's log = %q in %q, want %q at the repo root", invs[0].Args, invs[0].Dir, wantLog)
+	}
+	// Past their options, the log's four and the diff's five, both read the same range
+	// through the same pathspec.
+	if got, want := invs[0].Args[4:], invs[1].Args[5:]; !slices.Equal(got, want) {
+		t.Errorf("commit text's log reads %q, the diff %q: want the same range and pathspec", got, want)
+	}
+	if want := []string{"log", "--format=%s", "v1.0.0..HEAD"}; !slices.Equal(invs[2].Args, want) || invs[2].Dir != "" {
+		t.Errorf("subjects' log = %q in %q, want %q from where mint runs, as before", invs[2].Args, invs[2].Dir, want)
 	}
 }
 
 func TestCommitText_InAReleasable_ReadsTheCommitsThatTouchWhatItsDiffReads(t *testing.T) {
 	t.Parallel()
 
-	// As the subject list does: the folder and the outside side of each rename the diff
-	// follows, root-anchored and literal, at the repo root, with no exclusions.
+	// As the diff does: the folder and the outside side of each rename it follows,
+	// root-anchored and literal, then the exclusions anchored at the folder, at the repo
+	// root. The rename whose inside side *.md leaves out isn't followed.
 	releasable := gitrepo.Releasable{Root: releasableRoot, Dir: "apps/v[1]"}
 	const revRange = "apps/v[1]/v0.3.3..HEAD"
 	r := runner.NewFakeRunner()
@@ -98,7 +141,8 @@ func TestCommitText_InAReleasable_ReadsTheCommitsThatTouchWhatItsDiffReads(t *te
 	}
 	assertReads(t, r, [][]string{
 		renamePassArgs(revRange),
-		append(wantCommitTextArgs(revRange), "--", ":(top,literal)apps/v[1]", ":(top,literal)Ferry/App.swift"),
+		{"log", "--reverse", "-z", "--format=%B", revRange, "--", ":(top,literal)apps/v[1]", ":(top,literal)Ferry/App.swift",
+			":(top,exclude,literal)apps/v[1]/CHANGELOG.md", ":(top,exclude,literal)apps/v[1]/.mint.toml", `:(top,exclude)apps/v\[1]/*.md`},
 	})
 	if dir := r.Invocations()[1].Dir; dir != releasableRoot {
 		t.Errorf("log ran in %q, want the repo root %q", dir, releasableRoot)

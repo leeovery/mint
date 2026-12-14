@@ -31,8 +31,8 @@ func (a *Assembler) CommitText(ctx context.Context, lastTag string, maxPromptByt
 }
 
 // CommitTextForRange is the commit-text section every AI notes call of one generation
-// over revRange carries: the whole messages of the commits the notes read, oldest
-// first, under their framing, as the account of what each change was for. Mint's own
+// over revRange carries: the whole messages of the commits that touch what the notes'
+// diff reads, through its own pathspecs, exclusions included, oldest first, under their framing, as the account of what each change was for. Mint's own
 // commits are left out (commitMessages). The section takes at most a quarter of
 // maxPromptBytes: past it the subjects alone, and past that nothing, "" (no section).
 // tag is the version a released range ends at, whose bookkeeping commit is left out,
@@ -66,15 +66,16 @@ func commitTextSection(messages []string, maxPromptBytes int) string {
 	return ""
 }
 
-// commitMessages reads the whole messages of the commits over revRange a's notes read,
-// oldest first, each as written less the trailing newlines git adds, an empty one
-// dropped. Mint's own commits are left out: tag's bookkeeping commit at the range's tip,
+// commitMessages reads the whole messages of the commits over revRange that touch what
+// a's diff reads, through the diff's own pathspecs (readLog), so a commit touching only
+// excluded paths is left out, oldest first, each as written less the trailing newlines
+// git adds, an empty one dropped. Mint's own commits are left out too: tag's bookkeeping commit at the range's tip,
 // and every answers, pre_tag artifacts and regenerate changelog commit. They say how
 // releases are made, and a dry run makes none of a release's, so leaving them out keeps
 // a dry run's text identical to the real run's, which the notes cache and
 // --from-preview rely on.
 func commitMessages(ctx context.Context, a *Assembler, revRange, tag string) ([]string, error) {
-	res, err := a.log(ctx, revRange, "--reverse", "-z", "--format=%B")
+	res, err := a.readLog(ctx, revRange, "--reverse", "-z", "--format=%B")
 	if err != nil {
 		return nil, fmt.Errorf("reading the commit messages for %s: %w", revRange, err)
 	}

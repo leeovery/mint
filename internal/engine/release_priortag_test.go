@@ -215,7 +215,8 @@ func TestRelease_PriorTag_NotesGateSaysRelease(t *testing.T) {
 // shared top-level diff_exclude config through the whole spine: a .mint.toml at the
 // repo root carries two globs, and resolveBody must thread them into the Assembler so
 // the AssembleDiff git call AND both Change Map git calls carry each :(exclude)<glob>
-// ON TOP OF the built-in :(exclude)CHANGELOG.md, in config order. git — not Go —
+// ON TOP OF the built-in :(exclude)CHANGELOG.md, in config order, as the commit
+// messages' read does. git — not Go —
 // performs the exclusion, so the assertion is on the exact git argv.
 func TestRelease_PriorTag_DiffExcludeGlobsReachDiffAndChangeMapGitCalls(t *testing.T) {
 	t.Parallel()
@@ -245,6 +246,9 @@ func TestRelease_PriorTag_DiffExcludeGlobsReachDiffAndChangeMapGitCalls(t *testi
 	}
 	if !invokedWith(f, "git", "diff", "--numstat", priorTag+"..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", g1, g2) {
 		t.Errorf("change map numstat did not carry the configured diff_exclude globs; got %v", commandLines(f.Invocations()))
+	}
+	if !invokedWith(f, "git", commitMessagesRead(priorTag+"..HEAD", g1, g2)...) {
+		t.Errorf("the commit messages' read did not carry the configured diff_exclude globs; got %v", commandLines(f.Invocations()))
 	}
 }
 
@@ -286,6 +290,9 @@ func TestRelease_PriorTag_PlainVersionFile_ExcludeReachesDiffAndChangeMapButIsIn
 	}
 	if !invokedWith(f, "git", "diff", "--numstat", priorTag+"..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", vf) {
 		t.Errorf("change map numstat did not carry the plain-mode version_file exclude; got %v", commandLines(f.Invocations()))
+	}
+	if !invokedWith(f, "git", commitMessagesRead(priorTag+"..HEAD", vf)...) {
+		t.Errorf("the commit messages' read did not carry the plain-mode version_file exclude; got %v", commandLines(f.Invocations()))
 	}
 
 	// INERT: the decision changes nothing on the forward path — the unchanged AI body
@@ -333,6 +340,9 @@ func TestRelease_PriorTag_EmbeddedVersionFile_NotExcludedFromDiff(t *testing.T) 
 	}
 	if invokedWith(f, "git", "diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", priorTag+"..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)main.go") {
 		t.Errorf("assemble diff excluded the embedded-mode version_file; embedded source must stay in the notes")
+	}
+	if !invokedWith(f, "git", commitMessagesRead(priorTag+"..HEAD")...) {
+		t.Errorf("the commit messages' read did not read as the diff does, the embedded-mode version_file kept; got %v", commandLines(f.Invocations()))
 	}
 }
 

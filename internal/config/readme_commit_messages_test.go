@@ -40,3 +40,22 @@ func TestREADME_DryRunsSectionTracksTheCommitMessages(t *testing.T) {
 		}
 	}
 }
+
+// The commit messages the AI reads come through the notes diff's own pathspec, so a
+// commit that touched only files the diff leaves out isn't among them, while the
+// subject list keeps every commit that touched the releasable's folder.
+func TestREADME_SaysTheCommitMessagesLeaveOutCommitsTouchingOnlyExcludedFiles(t *testing.T) {
+	t.Parallel()
+
+	readme := readREADME(t, readmePath(t))
+	for heading, want := range map[string]string{
+		"### `release`": "then the AI writes the notes from the diff and the commit messages since the last tag. A commit that touched only files the diff leaves out isn't among them.",
+		"### The notes read only the releasable": "The commit-subject list holds the commits that touched the folder, and those that touched a file at its path outside the folder before it moved in, or after it moved out. " +
+			"The commit messages the AI reads are those of the same commits, less any that touched only files the diff leaves out.",
+	} {
+		flat := strings.Join(strings.Fields(readmeSection(t, readme, heading)), " ")
+		if !strings.Contains(flat, want) {
+			t.Errorf("README section %s does not say %q", heading, want)
+		}
+	}
+}

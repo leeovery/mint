@@ -44,13 +44,14 @@ type ScriptedCall struct {
 // return, and every call is recorded in arrival order for later assertion. It
 // matches on command name (the args are recorded for assertion but not used for
 // matching), which is sufficient for the engine's scripted-tool tests; SeedCall
-// alone matches a whole argv, for a read whose place among a binary's calls varies
-// from run to run. It is safe for concurrent use: each call records itself and
+// alone matches a whole argv, and SeedCallPrefix an argv's opening, for a read whose
+// place among a binary's calls varies from run to run. It is safe for concurrent use: each call records itself and
 // consumes its outcome atomically, so concurrent calls never share a SeedSequence
 // entry.
 type FakeRunner struct {
 	mu          sync.Mutex
 	calls       map[string]ScriptedCall
+	prefixCalls []prefixCall
 	scripts     map[string]scriptedResult
 	fallbacks   map[string]scriptedResult
 	sequences   map[string][]ScriptedCall
@@ -110,6 +111,37 @@ func (f *FakeRunner) SeedFallback(name string, result Result, err error) {
 	f.fallbacks[name] = scriptedResult{result: result, err: err}
 }
 
+// prefixCall is a SeedCallPrefix entry: the outcome of a call to name whose argv opens
+// with args.
+type prefixCall struct {
+	name string
+	args []string
+	call ScriptedCall
+}
+
+// SeedCallPrefix registers the outcome of every call to name whose argv opens with
+// prefix, ahead of any SeedSequence entry, which such a call never consumes, but behind
+// a SeedCall of its exact argv: for a read whose trailing arguments (a pathspec the
+// run's config and answers shape) a test isn't about. The last prefix seeded that
+// matches answers.
+func (f *FakeRunner) SeedCallPrefix(name string, prefix []string, call ScriptedCall) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.prefixCalls = append(f.prefixCalls, prefixCall{name: name, args: slices.Clone(prefix), call: call})
+}
+
+// prefixOutcome is the outcome the last matching SeedCallPrefix entry gives inv. The
+// caller holds f.mu.
+func (f *FakeRunner) prefixOutcome(inv Invocation) (ScriptedCall, bool) {
+	for i := len(f.prefixCalls) - 1; i >= 0; i-- {
+		p := f.prefixCalls[i]
+		if p.name == inv.Name && len(inv.Args) >= len(p.args) && slices.Equal(inv.Args[:len(p.args)], p.args) {
+			return p.call, true
+		}
+	}
+	return ScriptedCall{}, false
+}
+
 func callKey(name string, args []string) string {
 	return strings.Join(append([]string{name}, args...), "\x00")
 }
@@ -166,6 +198,9 @@ func (f *FakeRunner) record(inv Invocation) (Result, error) {
 	defer f.mu.Unlock()
 	f.invocations = append(f.invocations, inv)
 	if call, ok := f.calls[callKey(inv.Name, inv.Args)]; ok {
+		return call.Result, call.Err
+	}
+	if call, ok := f.prefixOutcome(inv); ok {
 		return call.Result, call.Err
 	}
 	return f.outcome(inv.Name)
