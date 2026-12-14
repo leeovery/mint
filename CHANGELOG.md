@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-14
+
+🔧 Changed
+- AI release notes now read only commits that touched files the notes diff covers — commits touching only excluded paths (like tests or tool folders) no longer reach the AI.
+- Pull-request merges are read for notes only when they're on the released branch and brought in changes the diff reads, so merge messages are included or dropped consistently.
+
 ## [0.5.0] - 2026-12-14
 
 The AI now reads commit messages alongside the diff, so release notes capture why each change was made.
