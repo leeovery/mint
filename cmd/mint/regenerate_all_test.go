@@ -421,15 +421,15 @@ func seedFreshExportVersion(f *runner.FakeRunner) {
 	f.Seed("claude", runner.Result{Stdout: "## notes\n"}, nil)
 }
 
-// assertFreshGitCallsExclude fails unless the version's notes diff and both Change Map
-// git calls end with the shared and [release] exclusions, the commit messages' read
-// between them having none, as a whole repo's log has none.
+// assertFreshGitCallsExclude fails unless the version's notes diff, the commit
+// messages' read and both Change Map git calls end with the shared and [release]
+// exclusions.
 func assertFreshGitCallsExclude(t *testing.T, f *runner.FakeRunner, diffRange string) {
 	t.Helper()
 	tail := []string{diffRange, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)*.lock", ":(exclude)specs/"}
 	want := [][]string{
 		append([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, tail...),
-		{"log", "--reverse", "-z", "--format=%B", diffRange},
+		append([]string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B"}, tail...),
 		append([]string{"diff", "--name-status"}, tail...),
 		append([]string{"diff", "--numstat"}, tail...),
 	}
@@ -488,7 +488,7 @@ func TestNewBatchBodyProducer_Fresh_LeavesOutMintConfig(t *testing.T) {
 	tail := []string{"v1.0.0..v1.1.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
 	want := [][]string{
 		append([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, tail...),
-		{"log", "--reverse", "-z", "--format=%B", "v1.0.0..v1.1.0"},
+		append([]string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B"}, tail...),
 		append([]string{"diff", "--name-status"}, tail...),
 		append([]string{"diff", "--numstat"}, tail...),
 	}

@@ -700,6 +700,89 @@ func TestRelease_FromPreview_TheSameCommitMessages_ShipsThePreview(t *testing.T)
 	}
 }
 
+// --from-preview reads the commit messages as the dry run read them, through the
+// notes diff's pathspec with the shared and [release] diff_exclude lists, so the same
+// messages ship the preview.
+func TestRelease_FromPreview_ReadsTheCommitMessagesThroughTheDryRunsPathspec(t *testing.T) {
+	t.Parallel()
+
+	messages := []string{"feat: add login", "chore: bump go to close a security hole"}
+	excludes := []string{":(exclude)*.lock", ":(exclude).ledger/"}
+	repo := newPreviewRepo(t, "diff_exclude = [\"*.lock\"]\n\n[release]\ndiff_exclude = [\".ledger/\"]\n")
+	var dryRun *runner.FakeRunner
+	repo.preview(t, priorTagNormalAIOptions(), &previewAI{body: previewBody}, func(f *runner.FakeRunner) {
+		dryRun = f
+		aiPreview(repo.root)(f)
+		seedCommitMessagesExcluding(f, priorTag+"..HEAD", excludes, messages...)
+	})
+	rec := &presentertest.RecordingPresenter{}
+
+	f, tr, err := repo.release(t, priorTagNormalAIOptions(), rec, realRunClock, func(f *runner.FakeRunner) {
+		releaseAsPreviewed(ScriptedOut(priorTagDiff))(repo.root)(f)
+		seedCommitMessagesExcluding(f, priorTag+"..HEAD", excludes, messages...)
+	})
+	if err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if got := tr.made(); got != 0 {
+		t.Errorf("AI calls = %d, want none", got)
+	}
+	if got := tagAnnotationBody(t, f, nextTag); got != previewBody {
+		t.Errorf("tag annotation body = %q, want the previewed notes %q", got, previewBody)
+	}
+	want := commitMessagesRead(priorTag+"..HEAD", excludes...)
+	for name, run := range map[string]*runner.FakeRunner{"the dry run": dryRun, "--from-preview": f} {
+		if got := commitMessagesReads(run); len(got) != 1 || !slices.Equal(got[0].Args, want) || got[0].Dir != repo.root {
+			t.Errorf("%s's commit-message reads = %+v, want one of %q at %q", name, got, want, repo.root)
+		}
+	}
+}
+
+// A commit touching only excluded paths, made after the dry run, never reaches the
+// commit messages --from-preview reads, so the preview still ships.
+func TestRelease_FromPreview_ACommitTouchingOnlyExcludedPathsSinceThePreview_StillShips(t *testing.T) {
+	t.Parallel()
+
+	messages := []string{"feat: add login", "fix: keep the session on token refresh"}
+	excludes := []string{":(exclude).ledger/"}
+	repo := newPreviewRepo(t, "[release]\ndiff_exclude = [\".ledger/\"]\n")
+	repo.preview(t, priorTagNormalAIOptions(), &previewAI{body: previewBody}, func(f *runner.FakeRunner) {
+		aiPreview(repo.root)(f)
+		seedCommitMessagesExcluding(f, priorTag+"..HEAD", excludes, messages...)
+	})
+	rec := &presentertest.RecordingPresenter{}
+
+	f, tr, err := repo.release(t, priorTagNormalAIOptions(), rec, realRunClock, func(f *runner.FakeRunner) {
+		releaseAsPreviewed(ScriptedOut(priorTagDiff))(repo.root)(f)
+		// Through any pathspec but the notes', git lists the new commit too.
+		f.SeedCallPrefix("git", []string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B", priorTag + "..HEAD", "--"},
+			ScriptedOut("c0\np0\n"+messages[0]+"\n\x00c1\np1\n"+messages[1]+"\n\x00c2\np2\nRecord: the decision on exports\n\x00"))
+		seedCommitMessagesExcluding(f, priorTag+"..HEAD", excludes, messages...)
+	})
+	if err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if got := tr.made(); got != 0 {
+		t.Errorf("AI calls = %d, want none", got)
+	}
+	if got := tagAnnotationBody(t, f, nextTag); got != previewBody {
+		t.Errorf("tag annotation body = %q, want the previewed notes %q", got, previewBody)
+	}
+}
+
+// commitMessagesReads is every read of the commit messages the AI reads that f ran.
+func commitMessagesReads(f *runner.FakeRunner) []runner.Invocation {
+	var reads []runner.Invocation
+	for _, inv := range invocationsNamed(f, "git") {
+		if len(inv.Args) > 4 && slices.Equal(inv.Args[:5], []string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B"}) {
+			reads = append(reads, inv)
+		}
+	}
+	return reads
+}
+
 // A preview record that can't be read is refused saying so, never taken for no preview.
 func TestRelease_FromPreview_UnreadablePreview_RefusesWithItsOwnReason(t *testing.T) {
 	t.Parallel()

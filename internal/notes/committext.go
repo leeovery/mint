@@ -3,6 +3,7 @@ package notes
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"mint/internal/record"
@@ -31,12 +32,12 @@ func (a *Assembler) CommitText(ctx context.Context, lastTag string, maxPromptByt
 }
 
 // CommitTextForRange is the commit-text section every AI notes call of one generation
-// over revRange carries: the whole messages of the commits the notes read, oldest
-// first, under their framing, as the account of what each change was for. Mint's own
-// commits are left out (commitMessages). The section takes at most a quarter of
-// maxPromptBytes: past it the subjects alone, and past that nothing, "" (no section).
-// tag is the version a released range ends at, whose bookkeeping commit is left out,
-// "" for none.
+// over revRange carries: the whole messages of the commits that bring in what the
+// notes' diff reads, read through its own pathspecs, exclusions included, oldest first,
+// under their framing, as the account of what each change was for (commitMessages).
+// The section takes at most a quarter of maxPromptBytes: past it the subjects alone,
+// and past that nothing, "" (no section). tag is the version a released range ends at,
+// whose bookkeeping commit is left out, "" for none.
 func (a *Assembler) CommitTextForRange(ctx context.Context, revRange, tag string, maxPromptBytes int) (string, error) {
 	messages, err := commitMessages(ctx, a, revRange, tag)
 	if err != nil {
@@ -66,30 +67,88 @@ func commitTextSection(messages []string, maxPromptBytes int) string {
 	return ""
 }
 
-// commitMessages reads the whole messages of the commits over revRange a's notes read,
-// oldest first, each as written less the trailing newlines git adds, an empty one
-// dropped. Mint's own commits are left out: tag's bookkeeping commit at the range's tip,
-// and every answers, pre_tag artifacts and regenerate changelog commit. They say how
+// commitMessages reads the whole messages of the commits over revRange that bring in
+// what a's diff reads, oldest first, each as written less the trailing newlines git
+// adds, an empty one dropped. Both reads go through the diff's own pathspecs (readLog),
+// so a commit touching only excluded paths is left out.
+//
+// The first read lists every commit with --full-history, as git's default history
+// simplification keeps or drops a merge by whether the branch it merged into had moved,
+// not by what it brought in. A merge is kept only where it lies on the range's
+// first-parent line and differs from its first parent under the pathspecs, what
+// --first-parent --merges lists (keptMerges): a pull request's merge into the released
+// branch is read, while the merge of a branch that touched only excluded paths, a
+// back-merge of main into a pull request's branch and a pull request merged into a
+// feature branch are not.
+//
+// Mint's own commits are left out too: tag's bookkeeping commit at the range's tip, and
+// every answers, pre_tag artifacts and regenerate changelog commit. They say how
 // releases are made, and a dry run makes none of a release's, so leaving them out keeps
 // a dry run's text identical to the real run's, which the notes cache and
 // --from-preview rely on.
 func commitMessages(ctx context.Context, a *Assembler, revRange, tag string) ([]string, error) {
-	res, err := a.log(ctx, revRange, "--reverse", "-z", "--format=%B")
+	res, err := a.readLog(ctx, revRange, "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B")
 	if err != nil {
 		return nil, fmt.Errorf("reading the commit messages for %s: %w", revRange, err)
 	}
-	records := strings.Split(strings.TrimSuffix(res.Stdout, "\x00"), "\x00")
+	commits := parseCommitRecords(res.Stdout)
+	kept, err := keptMerges(ctx, a, revRange, commits)
+	if err != nil {
+		return nil, err
+	}
 	var messages []string
-	for i, raw := range records {
-		message := strings.TrimRight(raw, "\n")
-		subject := commitSubject(message)
-		tip := i == len(records)-1
-		if message == "" || mintsOwn(subject) || (tip && isBookkeeping(subject, tag)) {
+	for i, c := range commits {
+		subject := commitSubject(c.message)
+		tip := i == len(commits)-1
+		if c.message == "" || (c.merge && !kept[c.hash]) || mintsOwn(subject) || (tip && isBookkeeping(subject, tag)) {
 			continue
 		}
-		messages = append(messages, message)
+		messages = append(messages, c.message)
 	}
 	return messages, nil
+}
+
+// keptMerges is the set of merges among commits that lie on revRange's first-parent
+// line and differ from their first parent under a's pathspecs: the merges
+// `git log --first-parent --merges` lists over revRange. A merge off that line is never
+// in it. It reads nothing where commits hold no merge.
+func keptMerges(ctx context.Context, a *Assembler, revRange string, commits []commitRecord) (map[string]bool, error) {
+	if !slices.ContainsFunc(commits, func(c commitRecord) bool { return c.merge }) {
+		return nil, nil
+	}
+	res, err := a.readLog(ctx, revRange, "--first-parent", "--merges", "--format=%H")
+	if err != nil {
+		return nil, fmt.Errorf("reading the merges for %s: %w", revRange, err)
+	}
+	kept := map[string]bool{}
+	for _, hash := range strings.Fields(res.Stdout) {
+		kept[hash] = true
+	}
+	return kept, nil
+}
+
+// commitRecord is one commit as the commit text's first read lists it.
+type commitRecord struct {
+	hash    string
+	merge   bool
+	message string
+}
+
+// parseCommitRecords reads `git log -z --format=%H%n%P%n%B` output: per NUL-terminated
+// record the hash, the parents on one line split by spaces, then the message, its
+// trailing newlines trimmed.
+func parseCommitRecords(out string) []commitRecord {
+	var commits []commitRecord
+	for _, raw := range strings.Split(strings.TrimSuffix(out, "\x00"), "\x00") {
+		hash, rest, _ := strings.Cut(raw, "\n")
+		parents, message, _ := strings.Cut(rest, "\n")
+		commits = append(commits, commitRecord{
+			hash:    hash,
+			merge:   len(strings.Fields(parents)) > 1,
+			message: strings.TrimRight(message, "\n"),
+		})
+	}
+	return commits
 }
 
 // commitSubject is message's subject as git's %s reads it: its first paragraph, its

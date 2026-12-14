@@ -3,8 +3,10 @@ package engine_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -157,28 +159,40 @@ func seedNoReleasables(f *runner.FakeRunner, root string) {
 	f.SeedCall("git", releasablesRead(root), ScriptedOut(""))
 }
 
-// seedNoCommitMessages answers the AI notes' read of the commit messages over revRange
-// in a repo released whole with none, so the calls carry no commit text. It moves no
-// sequence along, so a sequence scripted around it stays in step.
+// seedNoCommitMessages answers the AI notes' read of the commits over revRange in a
+// repo released whole with none, whatever the run's config and answers exclude, so the
+// calls carry no commit text; the read's pathspec is pinned where a test is about it
+// (seedCommitMessages). As it lists no merge, the read of the merges worth keeping never
+// runs. It moves no sequence along, so a sequence scripted around it stays in step, and
+// an exact answer seeded for the read wins over it.
 func seedNoCommitMessages(f *runner.FakeRunner, revRange string) {
-	seedCommitMessages(f, revRange)
+	f.SeedCallPrefix("git", []string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B", revRange, "--"}, ScriptedOut(""))
 }
 
-// seedCommitMessages answers the AI notes' read of the commit messages over revRange
-// in a repo released whole with messages, oldest first, in place of any answer seeded
-// before. It moves no sequence along.
+// seedCommitMessages answers the AI notes' read of the commits over revRange in a repo
+// released whole with no exclusion beyond the built-ins: commits of one parent each
+// whose messages are messages, oldest first, in place of any answer seeded before. As
+// it lists no merge, the read of the merges worth keeping never runs. It moves no
+// sequence along.
 func seedCommitMessages(f *runner.FakeRunner, revRange string, messages ...string) {
-	var log strings.Builder
-	for _, m := range messages {
-		log.WriteString(m + "\n\x00")
-	}
-	f.SeedCall("git", commitMessagesRead(revRange), ScriptedOut(log.String()))
+	seedCommitMessagesExcluding(f, revRange, nil, messages...)
 }
 
-// commitMessagesRead is the argv of the AI notes' read of the commit messages over
-// revRange in a repo released whole.
-func commitMessagesRead(revRange string) []string {
-	return []string{"log", "--reverse", "-z", "--format=%B", revRange}
+// seedCommitMessagesExcluding is seedCommitMessages where the read also excludes
+// excludes, the configured and answered exclusions in root form, in order.
+func seedCommitMessagesExcluding(f *runner.FakeRunner, revRange string, excludes []string, messages ...string) {
+	var log strings.Builder
+	for i, m := range messages {
+		fmt.Fprintf(&log, "c%d\np%d\n%s\n\x00", i, i, m)
+	}
+	f.SeedCall("git", commitMessagesRead(revRange, excludes...), ScriptedOut(log.String()))
+}
+
+// commitMessagesRead is the argv of the AI notes' read of the commits over revRange in
+// a repo released whole: the diff's own pathspecs, the built-in exclusions, then
+// excludes.
+func commitMessagesRead(revRange string, excludes ...string) []string {
+	return slices.Concat([]string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B", revRange, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}, excludes)
 }
 
 // releasablesRead is the argv of releasable resolution's read of root's tracked

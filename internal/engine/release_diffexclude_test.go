@@ -21,8 +21,8 @@ func seedExportNotes(f *runner.FakeRunner) {
 	)
 }
 
-// assertNotesGitCallsExclude fails unless the notes diff and both Change Map git calls
-// carry exactly pathspecs after `-- .`.
+// assertNotesGitCallsExclude fails unless the notes diff, both Change Map git calls and
+// the read of the commit messages the AI reads carry exactly pathspecs after `-- .`.
 func assertNotesGitCallsExclude(t *testing.T, f *runner.FakeRunner, diffRange string, pathspecs ...string) {
 	t.Helper()
 	tail := append([]string{diffRange, "--", "."}, pathspecs...)
@@ -30,6 +30,7 @@ func assertNotesGitCallsExclude(t *testing.T, f *runner.FakeRunner, diffRange st
 		{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"},
 		{"diff", "--name-status"},
 		{"diff", "--numstat"},
+		{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B"},
 	} {
 		args := append(append([]string{}, head...), tail...)
 		if !invokedWith(f, "git", args...) {

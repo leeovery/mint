@@ -15,26 +15,27 @@ import (
 
 // rangeSubjects lists the commit subjects over revRange of the commits a's notes read,
 // git's stdout verbatim: every commit for a repo released whole, and for a releasable those
-// that touch what its diff reads, its folder and the outside sides of the renames it
-// follows, so an edit made before a file moved into the releasable is listed as the diff
-// shows it.
+// that touch its folder or the outside sides of the renames it follows, so an edit made
+// before a file moved into the releasable is listed as the diff shows it. The exclusions
+// don't apply: a commit is listed for touching the folder, whatever it touched there.
 //
 // The list is the body of the routes that write the notes without the AI: --no-ai, the
-// on_notes_failure fallback and the notes floor's subject list. What the AI reads of the
-// same commits is their whole messages (CommitText).
+// on_notes_failure fallback and the notes floor's subject list. What the AI reads is
+// the whole messages of the commits the diff's own pathspecs read (CommitText), so a
+// commit touching only excluded paths is in this list but not in the commit text.
 func rangeSubjects(ctx context.Context, a *Assembler, revRange string) (string, error) {
-	res, err := a.log(ctx, revRange, "--format=%s")
+	res, err := a.subjectsLog(ctx, revRange, "--format=%s")
 	if err != nil {
 		return "", fmt.Errorf("building commit-subject fallback for %s: %w", revRange, err)
 	}
 	return res.Stdout, nil
 }
 
-// log runs git log over revRange with options, of the commits a's notes read. A
-// releasable's is limited to the selection's paths, root-anchored and run at the repo
-// root as every read with a pathspec is, with no exclusions, as a whole repo's log has
-// none: a commit is listed for touching what the notes read, whatever else it touched.
-func (a *Assembler) log(ctx context.Context, revRange string, options ...string) (runner.Result, error) {
+// subjectsLog runs git log over revRange with options, of the commits the subject list
+// holds. A whole repo's has no pathspec; a releasable's is limited to the selection's
+// paths with no exclusions, root-anchored and run at the repo root as every read with a
+// pathspec is.
+func (a *Assembler) subjectsLog(ctx context.Context, revRange string, options ...string) (runner.Result, error) {
 	args := slices.Concat([]string{"log"}, options, []string{revRange})
 	if a.releasable.IsRoot() {
 		return a.runner.Run(ctx, "git", args...)
@@ -44,6 +45,17 @@ func (a *Assembler) log(ctx context.Context, revRange string, options ...string)
 		return runner.Result{}, err
 	}
 	return a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", slices.Concat(args, []string{"--"}, paths)...)
+}
+
+// readLog runs git log over revRange with options through the pathspecs the notes' diff
+// reads, exclusions and Exclude answers included, at the repo root.
+func (a *Assembler) readLog(ctx context.Context, revRange string, options ...string) (runner.Result, error) {
+	pathspecs, err := a.selection().pathspecs(ctx, revRange)
+	if err != nil {
+		return runner.Result{}, err
+	}
+	args := slices.Concat([]string{"log"}, options, []string{revRange, "--"}, pathspecs)
+	return a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", args...)
 }
 
 // ResolveFailure routes a NORMAL-PATH notes failure to a body or an abort error,

@@ -59,7 +59,7 @@ func railReleasableSteps(root string) []gitStep {
 		{"git rev-parse HEAD", ScriptedOut(startingSHA)},
 		{"git diff -M --name-status -z " + notesRange, ScriptedOut("A\x00" + railReleasable + "/auth/login.go\x00")},
 		{"git diff --src-prefix=a/ --dst-prefix=b/ --no-color --no-ext-diff -M " + notesRange + inReleasable, ScriptedOut(railReleasableDiff)},
-		{"git log --reverse -z --format=%B " + notesRange + " -- :(top,literal)" + railReleasable, ScriptedOut("")},
+		{"git log --full-history --reverse -z --format=%H%n%P%n%B " + notesRange + inReleasable, ScriptedOut("")},
 		{"git diff --name-status -M " + notesRange + inReleasable, ScriptedOut("A\t" + railReleasable + "/auth/login.go\n")},
 		{"git diff --numstat -M " + notesRange + inReleasable, ScriptedOut("20\t0\t" + railReleasable + "/auth/login.go\n")},
 		{userChangesRead(root, railReleasable+"/CHANGELOG.md"), unchangedFiles},

@@ -28,6 +28,27 @@ func TestFakeRunner_SeedCall_AnswersItsArgvAheadOfTheSequenceAndConsumesNoEntry(
 	}
 }
 
+func TestFakeRunner_SeedCallPrefix_AnswersItsOpeningBehindAnExactArgvAndConsumesNoEntry(t *testing.T) {
+	t.Parallel()
+	f := runner.NewFakeRunner()
+	f.SeedSequence("git", runner.ScriptedCall{Result: runner.Result{Stdout: "first"}}, runner.ScriptedCall{Result: runner.Result{Stdout: "second"}})
+	f.SeedCallPrefix("git", []string{"log", "--", "."}, runner.ScriptedCall{Result: runner.Result{Stdout: "older"}})
+	f.SeedCallPrefix("git", []string{"log", "--"}, runner.ScriptedCall{Result: runner.Result{Stdout: "any log"}})
+	f.SeedCall("git", []string{"log", "--", ".", "exact"}, runner.ScriptedCall{Result: runner.Result{Stdout: "exact"}})
+
+	var got []string
+	for _, args := range [][]string{{"log", "--", ".", "x"}, {"log"}, {"log", "--", ".", "exact"}, {"log", "--"}, {"status"}} {
+		res, err := f.RunInDir(context.Background(), "/repo", nil, "git", args...)
+		if err != nil {
+			t.Fatalf("git %v: %v", args, err)
+		}
+		got = append(got, res.Stdout)
+	}
+	if want := []string{"any log", "first", "exact", "any log", "second"}; !slices.Equal(got, want) {
+		t.Errorf("outcomes = %q, want %q", got, want)
+	}
+}
+
 func TestFakeRunner_SeedFallback_AnswersOnlyWhatNothingElseScripts(t *testing.T) {
 	t.Parallel()
 	f := runner.NewFakeRunner()

@@ -21,7 +21,8 @@ const globChars = `*?[\`
 
 // selection is the one owner of which paths a release's notes read over a range: the
 // diff and the Change Map's two reads all end with the arguments it gives, the commit
-// subjects' log reads its paths, and the exclusion check reads the diff they produce.
+// text the AI reads goes through the same pathspecs, the commit subjects' log reads its
+// paths without the exclusions, and the exclusion check reads the diff they produce.
 //
 // For a repo released whole it is the tree at the root less the exclusions: `-- .`
 // and the root-form `:(exclude)` pathspecs, as git has always been given them.
@@ -45,10 +46,25 @@ type selection struct {
 
 // read is the arguments a notes read of diffRange ends with: for a repo released whole
 // the range and its pathspecs; for a releasable, rename detection forced on so the read
-// pairs what the rename pass paired, then the range, its paths and its exclusions.
+// pairs what the rename pass paired, then the range and its pathspecs.
 func (s selection) read(ctx context.Context, diffRange string) ([]string, error) {
+	pathspecs, err := s.pathspecs(ctx, diffRange)
+	if err != nil {
+		return nil, err
+	}
 	if s.releasable.IsRoot() {
-		return slices.Concat([]string{diffRange, "--", "."}, s.excludes), nil
+		return slices.Concat([]string{diffRange, "--"}, pathspecs), nil
+	}
+	return slices.Concat([]string{"-M", diffRange, "--"}, pathspecs), nil
+}
+
+// pathspecs is every pathspec a notes read of diffRange gives git, exclusions included:
+// for a repo released whole `.` and the root-form exclusions; for a releasable its paths
+// and its exclusions anchored at its folder. The diff, the Change Map and the commit
+// text all read through them.
+func (s selection) pathspecs(ctx context.Context, diffRange string) ([]string, error) {
+	if s.releasable.IsRoot() {
+		return slices.Concat([]string{"."}, s.excludes), nil
 	}
 	pathspecs, err := s.paths(ctx, diffRange)
 	if err != nil {
@@ -57,7 +73,7 @@ func (s selection) read(ctx context.Context, diffRange string) ([]string, error)
 	for _, exclude := range s.excludes {
 		pathspecs = append(pathspecs, s.anchored(exclude))
 	}
-	return slices.Concat([]string{"-M", diffRange, "--"}, pathspecs), nil
+	return pathspecs, nil
 }
 
 // paths is what a releasable's reads of diffRange cover before the exclusions, as
@@ -171,8 +187,8 @@ func (r rename) shown(releasable gitrepo.Releasable) (from, to string) {
 // reads the whole repo with no pathspec, so a rename across a releasable's edge shows as
 // one, both its sides named; that makes it the costliest read in a large repo, and as
 // what it finds doesn't depend on the exclusions, every read of a range shares it: the
-// diff's, the Change Map's, each read again after an Exclude answer, and the commit
-// subjects'.
+// diff's, the Change Map's, each read again after an Exclude answer, the commit text's
+// and the commit subjects'.
 //
 // Past diff.renameLimit candidates git pairs only exact renames, so a file both moved
 // and edited reads as deleted and added, its outside side not followed and its inside
