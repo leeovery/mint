@@ -5,7 +5,7 @@
 # Keep mint's agent and workflow meta trees, and its design record, out of
 # every AI diff, release notes and commit messages alike: tracked, but not
 # what a release or a commit is about.
-diff_exclude = ['.workflows', '.ledger', '.ledger.toml', '.claude', '.tick', '.agntc']
+diff_exclude = ['.ledger', '.ledger.toml', '.claude', '.tick', '.agntc']
 
 [release.hooks]
 # No CI runs the tests or builds a release: both happen on this Mac, before
