@@ -48,8 +48,7 @@ func (a *Assembler) subjectsLog(ctx context.Context, revRange string, options ..
 }
 
 // readLog runs git log over revRange with options through the pathspecs the notes' diff
-// reads, exclusions and Exclude answers included, at the repo root: the commits that
-// touch anything the diff reads.
+// reads, exclusions and Exclude answers included, at the repo root.
 func (a *Assembler) readLog(ctx context.Context, revRange string, options ...string) (runner.Result, error) {
 	pathspecs, err := a.selection().pathspecs(ctx, revRange)
 	if err != nil {

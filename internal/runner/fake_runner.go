@@ -45,9 +45,9 @@ type ScriptedCall struct {
 // matches on command name (the args are recorded for assertion but not used for
 // matching), which is sufficient for the engine's scripted-tool tests; SeedCall
 // alone matches a whole argv, and SeedCallPrefix an argv's opening, for a read whose
-// place among a binary's calls varies from run to run. It is safe for concurrent use: each call records itself and
-// consumes its outcome atomically, so concurrent calls never share a SeedSequence
-// entry.
+// place among a binary's calls varies from run to run. It is safe for concurrent use:
+// each call records itself and consumes its outcome atomically, so concurrent calls
+// never share a SeedSequence entry.
 type FakeRunner struct {
 	mu          sync.Mutex
 	calls       map[string]ScriptedCall
@@ -120,10 +120,10 @@ type prefixCall struct {
 }
 
 // SeedCallPrefix registers the outcome of every call to name whose argv opens with
-// prefix, ahead of any SeedSequence entry, which such a call never consumes, but behind
-// a SeedCall of its exact argv: for a read whose trailing arguments (a pathspec the
-// run's config and answers shape) a test isn't about. The last prefix seeded that
-// matches answers.
+// prefix, behind a SeedCall of its exact argv but ahead of any SeedSequence entry,
+// which such a call never consumes, and of Seed and SeedNotFound: for a read whose
+// trailing arguments (a pathspec the run's config and answers shape) a test isn't
+// about. The last prefix seeded that matches answers.
 func (f *FakeRunner) SeedCallPrefix(name string, prefix []string, call ScriptedCall) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

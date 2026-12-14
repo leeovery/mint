@@ -100,10 +100,10 @@ type Assembler struct {
 // sibling engine packages. Every diff, Change Map and commit-text read runs at
 // releasable's repo root, through the paths the selection reads: for a repo released
 // whole git reads their `-- .` and `:(exclude)` pathspecs cwd-relative, and for a
-// releasable they are root-anchored. exclude carries the diff_exclude globs and the version_file strategy
-// inputs, all relative to releasable's folder and excluded ON TOP OF the built-in
-// always-excludes. A zero ExcludeConfig (no globs, no version_file) excludes the
-// built-ins alone.
+// releasable they are root-anchored. exclude carries the diff_exclude globs and the
+// version_file strategy inputs, all relative to releasable's folder and excluded ON TOP
+// OF the built-in always-excludes. A zero ExcludeConfig (no globs, no version_file)
+// excludes the built-ins alone.
 func NewAssembler(r runner.CommandRunner, releasable gitrepo.Releasable, exclude ExcludeConfig) *Assembler {
 	return &Assembler{runner: r, releasable: releasable, exclude: exclude, renames: &renamePass{runner: r, releasable: releasable}}
 }

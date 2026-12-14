@@ -30,7 +30,7 @@ func assertNotesGitCallsExclude(t *testing.T, f *runner.FakeRunner, diffRange st
 		{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"},
 		{"diff", "--name-status"},
 		{"diff", "--numstat"},
-		{"log", "--reverse", "-z", "--format=%B"},
+		{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B"},
 	} {
 		args := append(append([]string{}, head...), tail...)
 		if !invokedWith(f, "git", args...) {

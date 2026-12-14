@@ -193,7 +193,7 @@ func TestGenerator_Generate_AIInputIsExactlyChangeMapCommitTextDiffAndPrompt(t *
 	diff := "diff --git a/core/run.go b/core/run.go\n@@ -1 +1 @@\n-x\n+y\n"
 	const nameStatus = "M\tcore/run.go\n"
 	const numstat = "3\t3\tcore/run.go\n"
-	const log = "fix: stop the run hanging\n\nThe run waited on a closed pipe.\n\x00chore: bump go to 1.27.5\n\nCloses CVE-2026-0001.\n\x00"
+	log := gitLog("fix: stop the run hanging\n\nThe run waited on a closed pipe.", "chore: bump go to 1.27.5\n\nCloses CVE-2026-0001.")
 	r := seedNormalPathGitWithLog(t, diff, log, nameStatus, numstat)
 	transport := &recordingTransport{body: "body"}
 	root := t.TempDir()
