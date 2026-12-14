@@ -1,6 +1,8 @@
 package notes_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"mint/internal/ai"
@@ -12,6 +14,7 @@ import (
 const (
 	pathDiff     = "diff --git a/a.go b/a.go\n@@ -1 +1 @@\n-a\n+b\n"
 	pathSubjects = "Add feature\n"
+	pathMessage  = "Add feature\n\nExports to CSV."
 )
 
 func gitOut(stdout string) runner.ScriptedCall {
@@ -19,13 +22,14 @@ func gitOut(stdout string) runner.ScriptedCall {
 }
 
 // Each path surfaces the inputs its body came from: none for a first release, the
-// diff for the empty diff's stub and --no-ai's subjects, and the diff and the
-// instructions for the AI's notes and its fallback, of which only the AI's are
-// Cacheable for reuse.
+// diff for the empty diff's stub and --no-ai's subjects, and the diff, the
+// instructions and the commit text for the AI's notes and its fallback, of which only
+// the AI's are Cacheable for reuse.
 func TestSelector_CacheInputs_AreWhatEachPathsBodyCameFrom(t *testing.T) {
 	t.Parallel()
 
 	changeMap := []runner.ScriptedCall{gitOut("M\ta.go\n"), gitOut("1\t1\ta.go\n")}
+	aiReads := append([]runner.ScriptedCall{gitOut(pathDiff), gitOut(gitLog(pathMessage))}, changeMap...)
 	for _, tc := range []struct {
 		name      string
 		state     notes.SelectState
@@ -57,18 +61,18 @@ func TestSelector_CacheInputs_AreWhatEachPathsBodyCameFrom(t *testing.T) {
 		{
 			name:  "the AI's",
 			state: notes.SelectState{LastTag: "v1.0.0"},
-			git:   append([]runner.ScriptedCall{gitOut(pathDiff)}, changeMap...),
+			git:   aiReads,
 			kind:  notes.KindNormalAI,
-			want:  notes.CacheInputs{Cacheable: true, Diff: pathDiff, Instructions: notes.DefaultPrompt},
+			want:  notes.CacheInputs{Cacheable: true, Diff: pathDiff, Instructions: notes.DefaultPrompt, CommitText: wantCommitText(pathMessage)},
 		},
 		{
 			name:      "the fallback",
 			state:     notes.SelectState{LastTag: "v1.0.0"},
 			rel:       config.Release{OnNotesFailure: "fallback"},
 			transport: &recordingTransport{err: ai.ErrGenerationFailed},
-			git:       append(append([]runner.ScriptedCall{gitOut(pathDiff)}, changeMap...), gitOut(pathSubjects)),
+			git:       append(slices.Clone(aiReads), gitOut(pathSubjects)),
 			kind:      notes.KindFallback,
-			want:      notes.CacheInputs{Diff: pathDiff, Instructions: notes.DefaultPrompt},
+			want:      notes.CacheInputs{Diff: pathDiff, Instructions: notes.DefaultPrompt, CommitText: wantCommitText(pathMessage)},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -98,21 +102,17 @@ func TestSelector_CacheInputs_AreWhatEachPathsBodyCameFrom(t *testing.T) {
 
 // TestSelector_CacheInputs_NormalAIPath proves the normal-AI path surfaces the
 // EXACT cache-key inputs alongside the body: the post-diff_exclude diff fed to the
-// AI and the resolved prompt/context instructions. These feed the dry-run note
-// cache key (post-diff_exclude diff + version + prompt/context); the version is
-// the caller's, not the selector's.
+// AI, the resolved prompt/context instructions and the commit text its call carried.
+// These feed the note cache key (post-diff_exclude diff + commit text + version +
+// prompt/context); the version is the caller's, not the selector's.
 func TestSelector_CacheInputs_NormalAIPath(t *testing.T) {
 	t.Parallel()
 
 	const diff = "diff --git a/auth/login.go b/auth/login.go\n@@ -0,0 +1 @@\n+package auth\n"
 	const aiBody = "## TL;DR\n\nShipped the auth package.\n"
 	transport := &recordingTransport{body: aiBody}
-	r := runner.NewFakeRunner()
-	r.SeedSequence("git",
-		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "A\tauth/login.go\n"}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "20\t0\tauth/login.go\n"}},
-	)
+	const message = "feat: add the auth package\n\nLogin with SSO."
+	r := seedNormalPathGitWithLog(t, diff, gitLog(message), "A\tauth/login.go\n", "20\t0\tauth/login.go\n")
 	sel := newSelector(t, r, transport)
 
 	state := notes.SelectState{LastTag: "v1.0.0", NoAI: false}
@@ -138,6 +138,10 @@ func TestSelector_CacheInputs_NormalAIPath(t *testing.T) {
 	if inputs.Instructions != notes.DefaultPrompt {
 		t.Errorf("inputs.Instructions = %q, want the resolved default prompt", inputs.Instructions)
 	}
+	// The commit text is the section the AI's call carried, byte for byte.
+	if inputs.CommitText != wantCommitText(message) || !strings.Contains(transport.lastPrompt(t), "\n\n"+inputs.CommitText+"\n\n") {
+		t.Errorf("inputs.CommitText = %q, want the section the call carried, %q", inputs.CommitText, wantCommitText(message))
+	}
 }
 
 // TestSelector_Reuse_KeyMatch_SkipsAI proves the reuse hook short-circuits the AI on
@@ -151,14 +155,15 @@ func TestSelector_Reuse_KeyMatch_SkipsAI(t *testing.T) {
 	const cachedBody = "REUSED previewed body.\n"
 	transport := &recordingTransport{body: "must never be returned (AI was called)"}
 	r := runner.NewFakeRunner()
-	// Only the degenerate-check diff is assembled on reuse — NO Change Map calls, since
-	// the AI is skipped.
-	r.SeedSequence("git", runner.ScriptedCall{Result: runner.Result{Stdout: diff}})
+	// Only the degenerate-check diff and the commit messages are read on reuse — NO
+	// Change Map calls, since the AI is skipped.
+	const message = "feat: add the auth package"
+	r.SeedSequence("git", runner.ScriptedCall{Result: runner.Result{Stdout: diff}}, runner.ScriptedCall{Result: runner.Result{Stdout: gitLog(message)}})
 	sel := newSelector(t, r, transport)
 
-	var gotDiff, gotInstructions string
-	reuse := func(d, instr string) (string, bool, error) {
-		gotDiff, gotInstructions = d, instr
+	var got notes.CacheInputs
+	reuse := func(in notes.CacheInputs) (string, bool, error) {
+		got = in
 		return cachedBody, true, nil
 	}
 
@@ -180,11 +185,14 @@ func TestSelector_Reuse_KeyMatch_SkipsAI(t *testing.T) {
 		t.Errorf("inputs = %+v, want Cacheable with the resolved diff %q", inputs, diff)
 	}
 	// The hook received the exact cache-key inputs the engine hashes.
-	if gotDiff != diff {
-		t.Errorf("reuse hook diff = %q, want the post-exclusion diff %q", gotDiff, diff)
+	if got.Diff != diff {
+		t.Errorf("reuse hook diff = %q, want the post-exclusion diff %q", got.Diff, diff)
 	}
-	if gotInstructions != notes.DefaultPrompt {
-		t.Errorf("reuse hook instructions = %q, want the resolved default prompt", gotInstructions)
+	if got.Instructions != notes.DefaultPrompt {
+		t.Errorf("reuse hook instructions = %q, want the resolved default prompt", got.Instructions)
+	}
+	if got.CommitText != wantCommitText(message) {
+		t.Errorf("reuse hook commit text = %q, want the commit messages' section", got.CommitText)
 	}
 }
 
@@ -197,15 +205,10 @@ func TestSelector_Reuse_KeyMiss_Generates(t *testing.T) {
 	const diff = "diff --git a/auth/login.go b/auth/login.go\n@@ -0,0 +1 @@\n+package auth\n"
 	const freshBody = "FRESH AI body.\n"
 	transport := &recordingTransport{body: freshBody}
-	r := runner.NewFakeRunner()
-	r.SeedSequence("git",
-		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "A\tauth/login.go\n"}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "20\t0\tauth/login.go\n"}},
-	)
+	r := seedNormalPathGit(t, diff, "A\tauth/login.go\n", "20\t0\tauth/login.go\n")
 	sel := newSelector(t, r, transport)
 
-	reuse := func(string, string) (string, bool, error) { return "", false, nil } // a miss.
+	reuse := func(notes.CacheInputs) (string, bool, error) { return "", false, nil } // a miss.
 
 	state := notes.SelectState{LastTag: "v1.0.0"}
 	body, kind, _, err := sel.SelectBodyWithReuse(t.Context(), state, config.Config{Release: abortRel(), MaxPromptBytes: config.DefaultMaxPromptBytes}, reuse)
@@ -232,12 +235,7 @@ func TestSelector_Reuse_NilHook_AlwaysGenerates(t *testing.T) {
 	const diff = "diff --git a/auth/login.go b/auth/login.go\n@@ -0,0 +1 @@\n+package auth\n"
 	const aiBody = "## TL;DR\n\nShipped auth.\n"
 	transport := &recordingTransport{body: aiBody}
-	r := runner.NewFakeRunner()
-	r.SeedSequence("git",
-		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "A\tauth/login.go\n"}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "20\t0\tauth/login.go\n"}},
-	)
+	r := seedNormalPathGit(t, diff, "A\tauth/login.go\n", "20\t0\tauth/login.go\n")
 	sel := newSelector(t, r, transport)
 
 	state := notes.SelectState{LastTag: "v1.0.0"}

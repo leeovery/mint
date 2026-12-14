@@ -244,6 +244,7 @@ func TestNewBatchBodyProducer_Fresh_OverCapVersionIsChunkedOverItsRange(t *testi
 		diff.WriteString(strings.Repeat("+"+strings.Repeat("x", 63)+"\n", 156))
 	}
 	f := runner.NewFakeRunner()
+	seedNoCommitMessages(f, "v1.0.0..v1.1.0")
 	f.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: diff.String()}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: "M\tapi/a.go\nM\tcore/b.go\n"}},
@@ -342,9 +343,10 @@ func (p *partsProgress) Merging(int)               { p.merged++ }
 func (p *partsProgress) Merged(int)                {}
 func (p *partsProgress) CallSucceeded(int)         {}
 
-// seedOverCapFreshVersion scripts a fresh version's two-file range diff, over
-// twoPartCapBytes, and its two chunk calls and merge.
+// seedOverCapFreshVersion scripts v1.1.0's two-file range diff, over twoPartCapBytes,
+// with no commit messages, and its two chunk calls and merge.
 func seedOverCapFreshVersion(f *runner.FakeRunner) {
+	seedNoCommitMessages(f, "v1.0.0..v1.1.0")
 	var diff strings.Builder
 	for _, path := range []string{"api/a.go", "core/b.go"} {
 		diff.WriteString("diff --git a/" + path + " b/" + path + "\n@@ -1 +1,9 @@\n")
@@ -410,6 +412,7 @@ func releaseDiffExcludeCfg() config.Config {
 }
 
 func seedFreshExportVersion(f *runner.FakeRunner) {
+	seedNoCommitMessages(f, "v1.0.0..v1.1.0")
 	f.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: "diff --git a/src/export.go b/src/export.go\n@@ -0,0 +1 @@\n+package src\n"}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: "A\tsrc/export.go\n"}},
@@ -419,12 +422,14 @@ func seedFreshExportVersion(f *runner.FakeRunner) {
 }
 
 // assertFreshGitCallsExclude fails unless the version's notes diff and both Change Map
-// git calls end with the shared and [release] exclusions.
+// git calls end with the shared and [release] exclusions, the commit messages' read
+// between them having none, as a whole repo's log has none.
 func assertFreshGitCallsExclude(t *testing.T, f *runner.FakeRunner, diffRange string) {
 	t.Helper()
 	tail := []string{diffRange, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)*.lock", ":(exclude)specs/"}
 	want := [][]string{
 		append([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, tail...),
+		{"log", "--reverse", "-z", "--format=%B", diffRange},
 		append([]string{"diff", "--name-status"}, tail...),
 		append([]string{"diff", "--numstat"}, tail...),
 	}
@@ -483,6 +488,7 @@ func TestNewBatchBodyProducer_Fresh_LeavesOutMintConfig(t *testing.T) {
 	tail := []string{"v1.0.0..v1.1.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
 	want := [][]string{
 		append([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, tail...),
+		{"log", "--reverse", "-z", "--format=%B", "v1.0.0..v1.1.0"},
 		append([]string{"diff", "--name-status"}, tail...),
 		append([]string{"diff", "--numstat"}, tail...),
 	}

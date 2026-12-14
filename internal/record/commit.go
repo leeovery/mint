@@ -380,6 +380,21 @@ func IsAnswersSubject(subject string) bool {
 	return strings.HasPrefix(subject, answersSubjectPrefix)
 }
 
+const preTagArtifactsSubjectPrefix = "chore(release): pre-tag artifacts for "
+
+// PreTagArtifactsSubject is the subject of the commit holding what the pre_tag hook left
+// in the releasable's folder for tag. Its prefix is fixed, never commit_prefix: the commit
+// is project content (e.g. a rebuilt bundle), distinct from the bookkeeping commit.
+func PreTagArtifactsSubject(tag string) string {
+	return preTagArtifactsSubjectPrefix + tag
+}
+
+// IsPreTagArtifactsSubject reports whether subject is a pre_tag artifacts commit's, for
+// any tag.
+func IsPreTagArtifactsSubject(subject string) bool {
+	return strings.HasPrefix(subject, preTagArtifactsSubjectPrefix)
+}
+
 // BookkeepingWillCommit is the SINGLE commit-or-not predicate for the bookkeeping
 // commit: it reports whether CommitBookkeeping will make a commit for the given
 // net-change signals — exactly when bookkeepingPaths yields something to stage (the

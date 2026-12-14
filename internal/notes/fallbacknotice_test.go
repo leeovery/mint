@@ -10,11 +10,12 @@ import (
 	"mint/internal/runner"
 )
 
-// seedFailingNormalPath scripts a normal-AI run's diff assembly, then subjects as the
-// commit-subject list's git log.
+// seedFailingNormalPath scripts a normal-AI run's diff assembly, commit messages and
+// Change Map, then subjects as the commit-subject list's git log.
 func seedFailingNormalPath(r *runner.FakeRunner, subjects string) {
 	r.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: "diff --git a/a.go b/a.go\n@@ -1 +1 @@\n-a\n+b\n"}},
+		runner.ScriptedCall{Result: runner.Result{Stdout: ""}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: "M\ta.go\n"}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: "1\t1\ta.go\n"}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: subjects}},

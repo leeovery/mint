@@ -191,12 +191,14 @@ prompt. The transport applies a per-attempt timeout (seconds; default ` + wholeS
 release, ` + wholeSeconds(config.DefaultCommitTimeout) + ` for commit; 0 means unbounded), retries bad or empty output exactly
 once, and treats a timeout as FATAL — reported at once, never retried. Every call
 mint makes is capped by max_prompt_bytes (shared top level only; default ` + strconv.Itoa(config.DefaultMaxPromptBytes) + `
-bytes of composed prompt: instructions, Change Map, diff and closing reminder; the
-AI tool's own overhead sits outside it). Release notes whose single prompt would be
-over the cap skip the single call: the diff's files are packed in path order into
-chunk calls that each fit the cap, each carrying the instructions and the
-whole-release Change Map, then one merge call writes the release's notes from every
-chunk's notes. Chunking has no setting and asks nothing. A commit prompt over the
+bytes of composed prompt: instructions, Change Map, the release's commit messages,
+diff and closing reminder; the AI tool's own overhead sits outside it). The commit
+messages take at most a quarter of the cap: past it the calls carry their subjects
+alone, and past that none. Release notes whose single prompt would be over the cap
+skip the single call: the diff's files are packed in path order into chunk calls
+that each fit the cap, each carrying the instructions, the whole-release Change Map
+and the commit messages, then one merge call, carrying the same, writes the
+release's notes from every chunk's notes. Chunking has no setting and asks nothing. A commit prompt over the
 cap opens the editor instead on an attended run, and fails loud on an unattended
 one. When a release-notes call fails with output and does
 not time out, mint asks the model, in one more call through ai_command, whether
@@ -328,9 +330,11 @@ core:
   for {tag}", so its artifacts are in the notes diff unless diff_exclude covers
   them. A pre_tag build runs before anyone reviews the notes: declining at the
   review gate unwinds the commit mint made of its artifacts.
-- notes generates the AI release notes from the diff, reviewed at a gate. First
-  comes the exclusion check: mint asks the AI which changed paths do not belong
-  in release notes. An attended release pauses on each suggestion (exclude or
+- notes generates the AI release notes from the diff, reviewed at a gate. Every
+  call also carries the messages of the commits the diff reads, as the account of
+  why each change was made; the diff decides what shipped, and mint leaves its own
+  release commits out of them. First comes the exclusion check: mint asks the AI
+  which changed paths do not belong in release notes. An attended release pauses on each suggestion (exclude or
   keep) and records the answers itself, appending them to [release].diff_exclude
   and [release].diff_keep in .mint.toml and committing .mint.toml alone as
   "chore(release): release-notes path answers for {tag}"; an unattended release

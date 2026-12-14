@@ -159,6 +159,7 @@ func newRailWorldReading(t *testing.T, cols, rows int, config string, in io.Read
 // --autostash.
 func (w *railWorld) readGates(stash bool) {
 	seedNoReleasables(w.f, w.root)
+	seedNoCommitMessages(w.f, priorTag+"..HEAD")
 	w.f.SeedSequence("git",
 		ScriptedOut(w.root),        // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

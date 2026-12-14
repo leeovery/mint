@@ -106,6 +106,8 @@ func TestRegenerate_FreshAll_MakesNoCheckCallForAnyVersion(t *testing.T) {
 			writeKeepConfig(t, root)
 			f := runner.NewFakeRunner()
 			seedNoReleasables(f, root)
+			seedNoCommitMessages(f, "v1.2.0..v1.3.0")
+			seedNoCommitMessages(f, "v1.3.0..v1.4.0")
 			f.SeedSequence("git",
 				gitOut(root+"\n"),                  // rev-parse --show-toplevel
 				gitOut("origin/main\n"),            // symbolic-ref --short refs/remotes/origin/HEAD

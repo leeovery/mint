@@ -54,15 +54,24 @@ func (rt *recordingTransport) lastPrompt(t *testing.T) string {
 	return rt.prompts[len(rt.prompts)-1]
 }
 
-// seedNormalPathGit scripts the three ordered git calls the normal path makes:
-// AssembleDiff's `git diff` first, then BuildChangeMap's `--name-status`, then
-// `--numstat`, IN THAT ORDER. The FakeRunner matches on command name only, so a
-// SeedSequence is the seam for the three distinct `git` calls.
+// seedNormalPathGit scripts the four ordered git calls the normal path makes over a
+// range with no commit messages: AssembleDiff's `git diff` first, then CommitText's
+// `git log`, then BuildChangeMap's `--name-status`, then `--numstat`, IN THAT ORDER.
+// The FakeRunner matches on command name only, so a SeedSequence is the seam for the
+// four distinct `git` calls.
 func seedNormalPathGit(t *testing.T, diff, nameStatus, numstat string) *runner.FakeRunner {
+	t.Helper()
+	return seedNormalPathGitWithLog(t, diff, "", nameStatus, numstat)
+}
+
+// seedNormalPathGitWithLog is seedNormalPathGit with log as CommitText's `git log`
+// output: NUL-terminated messages, newest last.
+func seedNormalPathGitWithLog(t *testing.T, diff, log, nameStatus, numstat string) *runner.FakeRunner {
 	t.Helper()
 	r := runner.NewFakeRunner()
 	r.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
+		runner.ScriptedCall{Result: runner.Result{Stdout: log}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: nameStatus}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: numstat}},
 	)
@@ -143,13 +152,13 @@ func TestGenerator_Generate_ValidGenerationPassesThroughUnchanged(t *testing.T) 
 func TestGenerator_Generate_InvokesAssembleChangeMapComposeTransportInOrder(t *testing.T) {
 	t.Parallel()
 
-	// ORDER: assemble -> change map -> compose -> size check -> transport. Two
-	// independent assertions prove the sequence:
+	// ORDER: assemble -> commit text -> change map -> compose -> size check ->
+	// transport. Two independent assertions prove the sequence:
 	//   1. The recording transport received a prompt that CONTAINS the diff text,
 	//      the Change Map text, AND the default instructions — proving
 	//      assemble + changemap + compose all ran before the transport.
-	//   2. The FakeRunner recorded the assemble `git diff` BEFORE the change map's
-	//      `--name-status`/`--numstat`.
+	//   2. The FakeRunner recorded the assemble `git diff`, then the commit text's
+	//      `git log`, BEFORE the change map's `--name-status`/`--numstat`.
 	diff := "diff --git a/auth/login.go b/auth/login.go\n@@ -0,0 +1 @@\n+package auth\n"
 	r := seedNormalPathGit(t, diff, "A\tauth/login.go\n", "20\t0\tauth/login.go\n")
 	transport := &recordingTransport{body: "notes body"}
@@ -174,17 +183,18 @@ func TestGenerator_Generate_InvokesAssembleChangeMapComposeTransportInOrder(t *t
 	assertNormalPathGitOrder(t, r, "v1.0.0")
 }
 
-func TestGenerator_Generate_AIInputIsExactlyChangeMapAndDiffAndPrompt(t *testing.T) {
+func TestGenerator_Generate_AIInputIsExactlyChangeMapCommitTextDiffAndPrompt(t *testing.T) {
 	t.Parallel()
 
-	// The AI input is EXACTLY instructions + Change Map + capped diff — and NO
-	// commit messages. The composed prompt equals ComposePrompt over the resolved
-	// instructions, the built Change Map, and the assembled diff; nothing else is
-	// smuggled in (no `git log`, no commit subjects).
+	// The AI input is EXACTLY instructions + Change Map + the commit messages' section +
+	// diff. The composed prompt equals ComposePrompt over the resolved instructions,
+	// the built Change Map, the commit text and the assembled diff; nothing else is
+	// smuggled in.
 	diff := "diff --git a/core/run.go b/core/run.go\n@@ -1 +1 @@\n-x\n+y\n"
 	const nameStatus = "M\tcore/run.go\n"
 	const numstat = "3\t3\tcore/run.go\n"
-	r := seedNormalPathGit(t, diff, nameStatus, numstat)
+	const log = "fix: stop the run hanging\n\nThe run waited on a closed pipe.\n\x00chore: bump go to 1.27.5\n\nCloses CVE-2026-0001.\n\x00"
+	r := seedNormalPathGitWithLog(t, diff, log, nameStatus, numstat)
 	transport := &recordingTransport{body: "body"}
 	root := t.TempDir()
 
@@ -194,8 +204,8 @@ func TestGenerator_Generate_AIInputIsExactlyChangeMapAndDiffAndPrompt(t *testing
 	}
 
 	// Reconstruct the expected prompt from the same building blocks the generator
-	// must use — exact equality proves the AI input is those three parts and only
-	// those three parts.
+	// must use — exact equality proves the AI input is those four parts and only
+	// those four parts.
 	instructions, err := notes.ResolveInstructions(gitrepo.Releasable{Root: root}, config.Release{})
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
@@ -205,20 +215,16 @@ func TestGenerator_Generate_AIInputIsExactlyChangeMapAndDiffAndPrompt(t *testing
 	if err != nil {
 		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
 	}
-	want := notes.ComposePrompt(instructions, changeMap, diff)
+	commitText := commitMessagesFraming + "\n\n" +
+		"fix: stop the run hanging\n\nThe run waited on a closed pipe.\n---\nchore: bump go to 1.27.5\n\nCloses CVE-2026-0001."
+	want := notes.ComposePrompt(instructions, changeMap, commitText, diff)
 
 	if got := transport.lastPrompt(t); got != want {
 		t.Errorf("AI input mismatch:\n got: %q\nwant: %q", got, want)
 	}
-
-	// No commit-message channel: only git calls were made, never `git log` for
-	// subjects, and certainly no other binary.
 	for _, inv := range r.Invocations() {
 		if inv.Name != "git" {
-			t.Errorf("unexpected non-git invocation %q (AI input must be diff-derived only)", inv.Name)
-		}
-		if len(inv.Args) > 0 && inv.Args[0] == "log" {
-			t.Errorf("commit messages leaked into the AI input via %v", inv.Args)
+			t.Errorf("unexpected non-git invocation %q (AI input must be read from git alone)", inv.Name)
 		}
 	}
 }
@@ -385,10 +391,11 @@ func assertNormalPathGitOrder(t *testing.T, r *runner.FakeRunner, lastTag string
 	t.Helper()
 
 	invs := r.Invocations()
-	if len(invs) != 3 {
-		t.Fatalf("git invocations = %d, want 3 (assemble diff, name-status, numstat)", len(invs))
+	if len(invs) != 4 {
+		t.Fatalf("git invocations = %d, want 4 (assemble diff, commit messages, name-status, numstat)", len(invs))
 	}
 	assertGitArgv(t, invs[0], wantArgs(lastTag))
-	assertGitArgv(t, invs[1], wantNameStatusArgs(lastTag))
-	assertGitArgv(t, invs[2], wantNumstatArgs(lastTag))
+	assertGitArgv(t, invs[1], wantCommitTextArgs(lastTag+"..HEAD"))
+	assertGitArgv(t, invs[2], wantNameStatusArgs(lastTag))
+	assertGitArgv(t, invs[3], wantNumstatArgs(lastTag))
 }

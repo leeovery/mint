@@ -28,9 +28,10 @@ type Preview struct {
 	Kind notes.Kind
 	// Version is the bare version the dry run previewed.
 	Version string
-	// diffSum and instructionsSum are the SHA-256 of the diff and the instructions
-	// Body came from, empty where its kind reads neither.
-	diffSum, instructionsSum string
+	// diffSum, instructionsSum and commitTextSum are the SHA-256 of the diff, the
+	// instructions and the commit text Body came from, each empty where its kind reads
+	// none, and commitTextSum where an older mint, which kept none, wrote the record.
+	diffSum, instructionsSum, commitTextSum string
 	// WrittenAt is the store's injected clock at the write.
 	WrittenAt time.Time
 }
@@ -44,6 +45,12 @@ func (p Preview) ReadsDiff() bool {
 // ReadsInstructions reports whether p's notes came from the resolved prompt/context:
 // the AI's, and the fallback the AI's failure shipped.
 func (p Preview) ReadsInstructions() bool {
+	return p.Kind == notes.KindNormalAI || p.Kind == notes.KindFallback
+}
+
+// ReadsCommitText reports whether p's notes came from the commit text the AI's calls
+// carry: the AI's, and the fallback the AI's failure shipped.
+func (p Preview) ReadsCommitText() bool {
 	return p.Kind == notes.KindNormalAI || p.Kind == notes.KindFallback
 }
 
@@ -63,6 +70,17 @@ func (p Preview) SameInstructions(instructions string) bool {
 	return p.instructionsSum == sum(instructions)
 }
 
+// KeptCommitText reports whether p holds the hash of the commit text its notes came
+// from: false where its kind reads none, or an older mint, which kept none, wrote it.
+func (p Preview) KeptCommitText() bool {
+	return p.commitTextSum != ""
+}
+
+// SameCommitText reports whether commitText is the commit text p's notes came from.
+func (p Preview) SameCommitText(commitText string) bool {
+	return p.commitTextSum == sum(commitText)
+}
+
 // previewJSON is a Preview on disk.
 type previewJSON struct {
 	Body            string    `json:"body"`
@@ -70,6 +88,7 @@ type previewJSON struct {
 	Version         string    `json:"version"`
 	DiffSum         string    `json:"diff_sha256,omitempty"`
 	InstructionsSum string    `json:"instructions_sha256,omitempty"`
+	CommitTextSum   string    `json:"commit_text_sha256,omitempty"`
 	WrittenAt       time.Time `json:"written_at"`
 }
 
@@ -90,7 +109,7 @@ func (p Preview) MarshalJSON() ([]byte, error) {
 	}
 	return json.Marshal(previewJSON{
 		Body: p.Body, Kind: kind, Version: p.Version,
-		DiffSum: p.diffSum, InstructionsSum: p.instructionsSum, WrittenAt: p.WrittenAt,
+		DiffSum: p.diffSum, InstructionsSum: p.instructionsSum, CommitTextSum: p.commitTextSum, WrittenAt: p.WrittenAt,
 	})
 }
 
@@ -104,7 +123,7 @@ func (p *Preview) UnmarshalJSON(data []byte) error {
 		if name == doc.Kind {
 			*p = Preview{
 				Body: doc.Body, Kind: kind, Version: doc.Version,
-				diffSum: doc.DiffSum, instructionsSum: doc.InstructionsSum, WrittenAt: doc.WrittenAt,
+				diffSum: doc.DiffSum, instructionsSum: doc.InstructionsSum, commitTextSum: doc.CommitTextSum, WrittenAt: doc.WrittenAt,
 			}
 			return nil
 		}
@@ -113,19 +132,22 @@ func (p *Preview) UnmarshalJSON(data []byte) error {
 }
 
 // WritePreview records p as releasable's preview, in place of any before it, with the
-// hash of diff and of instructions where its kind reads them, stamped with the store's
-// clock.
-func (s *Store) WritePreview(releasable Releasable, p Preview, diff, instructions string) error {
+// hash of diff, of instructions and of commitText where its kind reads them, stamped
+// with the store's clock.
+func (s *Store) WritePreview(releasable Releasable, p Preview, diff, instructions, commitText string) error {
 	dir := s.cacheDir(releasable)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating note cache dir %q: %w", dir, err)
 	}
-	p.diffSum, p.instructionsSum = "", ""
+	p.diffSum, p.instructionsSum, p.commitTextSum = "", "", ""
 	if p.ReadsDiff() {
 		p.diffSum = sum(diff)
 	}
 	if p.ReadsInstructions() {
 		p.instructionsSum = sum(instructions)
+	}
+	if p.ReadsCommitText() {
+		p.commitTextSum = sum(commitText)
 	}
 	p.WrittenAt = s.now()
 	data, err := json.Marshal(p)

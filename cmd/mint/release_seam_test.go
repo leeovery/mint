@@ -61,6 +61,7 @@ const startHead = "4f9c2e1a0b7d3c5e6f8091a2b3c4d5e6f7a8b9c0\nmain\n"
 // on main, with release_branch unset so the branch is read from origin/HEAD.
 func (run *releaseSeamRun) seedReadGates() {
 	seedNoReleasables(run.f, run.root)
+	seedNoCommitMessages(run.f, "v1.2.3..HEAD")
 	run.f.SeedSequence("git",
 		gitOut(run.root),      // rev-parse --show-toplevel
 		gitOut("origin/main"), // symbolic-ref --short refs/remotes/origin/HEAD

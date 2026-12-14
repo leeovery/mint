@@ -25,7 +25,7 @@ func TestStore_LookupOfAChunkedEntry_ReturnsItsMergeInputsWithItsBody(t *testing
 
 	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
-	merge := mergeInputsOf(t, `{"instructions":"PROMPT","change_map":"MAP","part_notes":["- part 1","- part 2","- part 3"]}`)
+	merge := mergeInputsOf(t, `{"instructions":"PROMPT","change_map":"MAP","commit_text":"MESSAGES","part_notes":["- part 1","- part 2","- part 3"]}`)
 
 	if err := store.Write(repo, "chunked", "merged body", &merge); err != nil {
 		t.Fatalf("Write returned unexpected error: %v", err)

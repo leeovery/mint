@@ -98,11 +98,6 @@ func TestGenerator_SinglePass_PromptIsInstructionsChangeMapDiffThenReminder(t *t
 			if prompt != want {
 				t.Errorf("prompt is not instructions, Change Map, diff and reminder alone:\n got: %q\nwant: %q", prompt, want)
 			}
-			for _, inv := range r.Invocations() {
-				if len(inv.Args) > 0 && inv.Args[0] == "log" {
-					t.Errorf("commit history reached the prompt via git %v", inv.Args)
-				}
-			}
 		})
 	}
 }

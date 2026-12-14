@@ -152,10 +152,11 @@ func TestSelector_SelectBody_NormalAIPathRunsOnlyWhenNoEarlierGuardApplies(t *te
 	// Generate assembles the diff once (via GenerateFromDiff over the already-assembled
 	// diff), then BuildChangeMap issues name-status + numstat. SelectBody assembles the
 	// diff first for the degenerate check, so the seeded sequence is: degenerate
-	// assemble, name-status, numstat.
+	// assemble, commit messages, name-status, numstat.
 	r := runner.NewFakeRunner()
 	r.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
+		runner.ScriptedCall{Result: runner.Result{Stdout: ""}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: "A\tauth/login.go\n"}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: "20\t0\tauth/login.go\n"}},
 	)
@@ -194,6 +195,7 @@ func TestSelector_SelectBody_OnNotesFailureGovernsOnlyNormalAIPath_Abort(t *test
 	r := runner.NewFakeRunner()
 	r.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},           // degenerate-check assemble.
+		runner.ScriptedCall{Result: runner.Result{Stdout: ""}},             // commit messages.
 		runner.ScriptedCall{Result: runner.Result{Stdout: "M\ta.go\n"}},    // name-status.
 		runner.ScriptedCall{Result: runner.Result{Stdout: "1\t1\ta.go\n"}}, // numstat.
 	)
@@ -226,6 +228,7 @@ func TestSelector_SelectBody_OnNotesFailureGovernsOnlyNormalAIPath_Fallback(t *t
 	r := runner.NewFakeRunner()
 	r.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},           // degenerate-check assemble.
+		runner.ScriptedCall{Result: runner.Result{Stdout: ""}},             // commit messages.
 		runner.ScriptedCall{Result: runner.Result{Stdout: "M\ta.go\n"}},    // name-status.
 		runner.ScriptedCall{Result: runner.Result{Stdout: "1\t1\ta.go\n"}}, // numstat.
 		runner.ScriptedCall{Result: runner.Result{Stdout: subjects}},       // ResolveFailure's git log.
@@ -316,7 +319,7 @@ func TestSelector_SelectBody_SuppliedBodyWinsOverEveryOtherPath(t *testing.T) {
 		r := runner.NewFakeRunner() // nothing seeded: any git call would error.
 		sel := newSelector(t, r, transport)
 
-		body, kind, inputs, err := sel.SelectBodyWithReuse(t.Context(), state, config.Config{Release: config.Release{OnNotesFailure: "fallback"}}, func(string, string) (string, bool, error) {
+		body, kind, inputs, err := sel.SelectBodyWithReuse(t.Context(), state, config.Config{Release: config.Release{OnNotesFailure: "fallback"}}, func(notes.CacheInputs) (string, bool, error) {
 			t.Errorf("the cache reuse hook was consulted for a supplied body")
 			return "", false, nil
 		})

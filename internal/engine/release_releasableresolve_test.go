@@ -216,7 +216,7 @@ func TestRelease_DryRunInsideAReleasable_ClearsThePreviewOnceTheReleasableIsLoca
 			releasable := gitrepo.Releasable{Root: root, Dir: strings.TrimSuffix(tc.prefix, "/")}
 			store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 			last := notescache.Preview{Body: "## the last preview\n", Kind: notes.KindNoAI, Version: "0.3.5"}
-			if err := store.WritePreview(releasable, last, "", ""); err != nil {
+			if err := store.WritePreview(releasable, last, "", "", ""); err != nil {
 				t.Fatalf("writing the last preview: %v", err)
 			}
 			f := runner.NewFakeRunner()

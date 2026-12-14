@@ -79,7 +79,9 @@ func (mt *mergeTransport) Generate(_ context.Context, prompt string) (string, er
 
 // freshRunOf wires req's body production and `r` to the fresh path over res, the way
 // production does: the regenerator is handed whatever merge inputs the body's run kept.
+// notesGit answers the read of res's commit messages with none.
 func freshRunOf(req *engine.RegenerateRunRequest, notesGit *runner.FakeRunner, tr notes.Transport, cfg config.Config, res version.Resolution) {
+	seedNoCommitMessages(notesGit, res.DiffRange())
 	req.ProduceBody = func(ctx context.Context, _ engine.RegenerateSource, sinks engine.NotesSinks) (string, error) {
 		return engine.RegenerateFreshBody(ctx, notesGit, tr, gitrepo.Releasable{}, cfg, res, sinks)
 	}
@@ -168,8 +170,8 @@ func TestRegenerateRun_RegenOnChunkedFreshNotes_MakesOneMergeCallCarryingTheNudg
 	}
 	assertPartsInOrder(t, remerge, len(fivePartPaths))
 	assertMergeFraming(t, remerge, len(fivePartPaths))
-	if got := len(notesGit.Invocations()); got != 3 {
-		t.Errorf("notes git calls = %d, want the first generation's diff and Change Map only", got)
+	if got := len(notesGit.Invocations()); got != 4 {
+		t.Errorf("notes git calls = %d, want the first generation's diff, commit messages and Change Map only", got)
 	}
 }
 

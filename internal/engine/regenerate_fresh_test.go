@@ -53,17 +53,44 @@ func freshCfg() config.Config {
 	}
 }
 
-// seedFreshGit scripts the three ordered git calls the fresh AI path makes:
-// AssembleRange's `git diff` first, then BuildChangeMapForRange's `--name-status`,
-// then `--numstat`, IN THAT ORDER.
+// seedFreshGit scripts the four ordered git calls the fresh AI path makes over a
+// range with no commit messages: AssembleRange's `git diff` first, then the commit
+// text's `git log`, then BuildChangeMapForRange's `--name-status`, then `--numstat`,
+// IN THAT ORDER.
 func seedFreshGit(diff, nameStatus, numstat string) *runner.FakeRunner {
 	f := runner.NewFakeRunner()
 	f.SeedSequence("git",
 		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
+		runner.ScriptedCall{Result: runner.Result{Stdout: ""}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: nameStatus}},
 		runner.ScriptedCall{Result: runner.Result{Stdout: numstat}},
 	)
 	return f
+}
+
+// The fresh notes read the version's own commit messages over its range, less the
+// bookkeeping commit its tag sits on and its answers commit, as its release read them.
+func TestRegenerateFreshBody_CarriesTheVersionsCommitMessagesLessItsBookkeepingCommit(t *testing.T) {
+	t.Parallel()
+
+	const feat = "feat: add login\n\nLogin with SSO."
+	diff := "diff --git a/auth/login.go b/auth/login.go\n@@ -0,0 +1 @@\n+package auth\n"
+	f := runner.NewFakeRunner()
+	f.SeedSequence("git", ScriptedOut(diff), ScriptedOut("A\tauth/login.go\n"), ScriptedOut("20\t0\tauth/login.go\n"))
+	res := version.Resolution{Tag: "v1.4.0", PreviousTag: "v1.3.0"}
+	seedCommitMessages(f, res.DiffRange(), feat, "chore(release): release-notes path answers for v1.4.0", "🚀 Release v1.4.0")
+	tr := &freshTransport{body: "## notes\n"}
+
+	if _, err := engine.RegenerateFreshBody(t.Context(), f, tr, gitrepo.Releasable{Root: t.TempDir()}, freshCfg(), res, engine.NotesSinks{}); err != nil {
+		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
+	}
+
+	if tr.calls() != 1 {
+		t.Fatalf("AI calls = %d, want one", tr.calls())
+	}
+	if section := "Largest file: auth/login.go (20 lines)\n\n" + commitMessagesSection(feat) + "\n\n" + diff; !strings.Contains(tr.prompts[0], section) {
+		t.Errorf("the notes call does not carry v1.4.0's commit messages, less mint's own, between the Change Map and the diff:\n%s", tr.prompts[0][len(notes.DefaultPrompt):])
+	}
 }
 
 func TestRegenerateFreshBody_DiffsResolvedRangeNotLastTagHEAD(t *testing.T) {

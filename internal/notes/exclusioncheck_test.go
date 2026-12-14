@@ -400,7 +400,7 @@ func TestSelector_ExclusionCheck_RunsBeforeCacheReuseAndTheNotesCall(t *testing.
 	assembler := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{})
 	sel := notes.NewSelector(notes.NewGenerator(assembler, tr, gitrepo.Releasable{Root: root}), assembler, gitrepo.Releasable{Root: root}).
 		WithExclusionCheck(notes.NewExclusionCheck(tr, nil, nil))
-	reuse := func(string, string) (string, bool, error) {
+	reuse := func(notes.CacheInputs) (string, bool, error) {
 		tr.calls = append(tr.calls, "reuse")
 		return "", false, nil
 	}

@@ -73,10 +73,10 @@ func runDryRunNormalAI(t *testing.T, root, cacheBase, diff, aiBody string, opts 
 }
 
 // cachedKey computes the expected cache key for a normal-AI dry run with the given
-// post-exclusion diff and bare version, using the DEFAULT prompt (no override /
-// context configured in these tests).
+// post-exclusion diff and bare version, over a range with no commit messages, using
+// the DEFAULT prompt (no override / context configured in these tests).
 func cachedKey(diff, version string) string {
-	return notescache.Key(diff, version, notes.DefaultPrompt)
+	return notescache.Key(diff, "", version, notes.DefaultPrompt)
 }
 
 // readCacheEntry decodes the on-disk cache entry at the store's path for
@@ -236,6 +236,7 @@ func runDryRunNormalAIWithSha(t *testing.T, root, cacheBase, diff, aiBody, headS
 	f := runner.NewFakeRunner()
 	seedProvider(f)
 	seedNoReleasables(f, root)
+	seedNoCommitMessages(f, priorTag+"..HEAD")
 	f.SeedSequence("git",
 		ScriptedOut(root),                     // rev-parse --show-toplevel
 		ScriptedOut("origin/main"),            // symbolic-ref --short origin/HEAD

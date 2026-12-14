@@ -181,7 +181,7 @@ func (s chunkScenario) instructions(t *testing.T) string {
 // singlePass is the composed single-pass prompt for the scenario.
 func (s chunkScenario) singlePass(t *testing.T) string {
 	t.Helper()
-	return notes.ComposePrompt(s.instructions(t), s.changeMap(t), s.diff())
+	return notes.ComposePrompt(s.instructions(t), s.changeMap(t), "", s.diff())
 }
 
 // withShortPrompt overrides the default prompt with a one-line prompt, so the room a
@@ -196,7 +196,7 @@ func (s chunkScenario) withShortPrompt(t *testing.T) chunkScenario {
 // fixedPart is the single-pass prompt's size without its diff.
 func (s chunkScenario) fixedPart(t *testing.T) int {
 	t.Helper()
-	return len(notes.ComposePrompt(s.instructions(t), s.changeMap(t), ""))
+	return len(notes.ComposePrompt(s.instructions(t), s.changeMap(t), "", ""))
 }
 
 func (s chunkScenario) run(t *testing.T, mergeBody string) (*chunkTransport, string) {
@@ -234,7 +234,7 @@ func TestGenerator_UnderCap_DiffPast50000Lines_MakesOneSinglePassCall(t *testing
 		t.Fatalf("Generate returned unexpected error: %v", err)
 	}
 
-	want := notes.ComposePrompt(s.instructions(t), s.changeMap(t), diff)
+	want := notes.ComposePrompt(s.instructions(t), s.changeMap(t), "", diff)
 	if len(want) > config.DefaultMaxPromptBytes {
 		t.Fatalf("fixture prompt is %d bytes, want it under the default cap", len(want))
 	}
@@ -414,7 +414,7 @@ func TestGenerator_OverCap_QuotedPathPacksInItsPathOrderPlace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
 	}
-	cfg := config.Config{MaxPromptBytes: len(notes.ComposePrompt(notes.DefaultPrompt, changeMap, "")) + 15_000}
+	cfg := config.Config{MaxPromptBytes: len(notes.ComposePrompt(notes.DefaultPrompt, changeMap, "", "")) + 15_000}
 	ct := &chunkTransport{mergeBody: "merged notes"}
 	gen := notes.NewGenerator(notes.NewAssembler(seedNormalPathGit(t, diff, nameStatus, numstat), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), ct, gitrepo.Releasable{Root: root})
 	if _, err := gen.Generate(t.Context(), "v1.0.0", cfg); err != nil {
@@ -445,7 +445,7 @@ func overCapSections(t *testing.T, sections []string) []string {
 	if err != nil {
 		t.Fatalf("BuildChangeMap returned unexpected error: %v", err)
 	}
-	cfg := config.Config{MaxPromptBytes: len(notes.ComposePrompt(notes.DefaultPrompt, changeMap, "")) + 15_000}
+	cfg := config.Config{MaxPromptBytes: len(notes.ComposePrompt(notes.DefaultPrompt, changeMap, "", "")) + 15_000}
 	ct := &chunkTransport{mergeBody: "merged notes"}
 	gen := notes.NewGenerator(notes.NewAssembler(seedNormalPathGit(t, diff, nameStatus, numstat), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), ct, gitrepo.Releasable{Root: t.TempDir()})
 	if _, err := gen.Generate(t.Context(), "v1.0.0", cfg); err != nil {
@@ -591,7 +591,7 @@ func TestGenerator_GenerateFromRange_OverCap_ChunksOverThatRange(t *testing.T) {
 	r := seedNormalPathGit(t, s.diff(), s.nameStatus(), s.numstat())
 
 	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), ct, gitrepo.Releasable{Root: s.root})
-	body, err := gen.GenerateFromRange(t.Context(), "v1.3.0..v1.4.0", s.cfg)
+	body, err := gen.GenerateFromRange(t.Context(), "v1.3.0..v1.4.0", "v1.4.0", s.cfg)
 	if err != nil {
 		t.Fatalf("GenerateFromRange returned unexpected error: %v", err)
 	}
@@ -603,11 +603,12 @@ func TestGenerator_GenerateFromRange_OverCap_ChunksOverThatRange(t *testing.T) {
 		t.Errorf("chunk calls = %d, merge calls = %d; want 3 and 1", len(ct.chunkPrompts()), len(ct.mergePrompts()))
 	}
 	invs := r.Invocations()
-	if len(invs) != 3 {
-		t.Fatalf("git invocations = %d, want 3", len(invs))
+	if len(invs) != 4 {
+		t.Fatalf("git invocations = %d, want 4", len(invs))
 	}
 	assertArgvEqual(t, invs[0].Args, wantRangeArgs("v1.3.0..v1.4.0"))
-	assertArgvEqual(t, invs[1].Args, []string{"diff", "--name-status", "v1.3.0..v1.4.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"})
+	assertArgvEqual(t, invs[1].Args, wantCommitTextArgs("v1.3.0..v1.4.0"))
+	assertArgvEqual(t, invs[2].Args, []string{"diff", "--name-status", "v1.3.0..v1.4.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"})
 }
 
 var _ notes.Transport = (*chunkTransport)(nil)

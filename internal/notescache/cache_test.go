@@ -15,21 +15,21 @@ import (
 // stamp recorded with each entry is exactly assertable.
 var fixedClock = time.Date(2026, 6, 11, 12, 0, 0, 0, time.UTC)
 
-// keyInputs is a representative set of the three cache-key components: the
-// post-diff_exclude diff fed to the AI, the computed next version, and the
-// resolved prompt/context instructions.
-func keyInputs() (diff, version, instructions string) {
-	return "diff --git a/auth.go b/auth.go\n+package auth\n", "1.2.4", "DEFAULT PROMPT + context"
+// keyInputs is a representative set of the four cache-key components: the
+// post-diff_exclude diff fed to the AI, the commit text its calls carried, the computed
+// next version, and the resolved prompt/context instructions.
+func keyInputs() (diff, commitText, version, instructions string) {
+	return "diff --git a/auth.go b/auth.go\n+package auth\n", "Commit messages for this release…\n\nfeat: add auth", "1.2.4", "DEFAULT PROMPT + context"
 }
 
-// TestKey_Deterministic proves the key is a stable function of its three inputs:
-// the same (diff, version, instructions) always hashes to the same key.
+// TestKey_Deterministic proves the key is a stable function of its four inputs:
+// the same (diff, commit text, version, instructions) always hashes to the same key.
 func TestKey_Deterministic(t *testing.T) {
 	t.Parallel()
 
-	diff, version, instructions := keyInputs()
-	first := notescache.Key(diff, version, instructions)
-	second := notescache.Key(diff, version, instructions)
+	diff, commitText, version, instructions := keyInputs()
+	first := notescache.Key(diff, commitText, version, instructions)
+	second := notescache.Key(diff, commitText, version, instructions)
 	if first != second {
 		t.Errorf("Key is not deterministic: %q != %q", first, second)
 	}
@@ -38,23 +38,24 @@ func TestKey_Deterministic(t *testing.T) {
 	}
 }
 
-// TestKey_ChangesWithEachInput proves the key changes when ANY of the three
-// inputs changes — the post-diff_exclude diff, the computed version, or the
-// resolved prompt/context. Each variant must differ from the baseline AND from
+// TestKey_ChangesWithEachInput proves the key changes when ANY of the four
+// inputs changes — the post-diff_exclude diff, the commit text, the computed version,
+// or the resolved prompt/context. Each variant must differ from the baseline AND from
 // every other variant (so no two distinct inputs collide on the same key).
 func TestKey_ChangesWithEachInput(t *testing.T) {
 	t.Parallel()
 
-	diff, version, instructions := keyInputs()
-	base := notescache.Key(diff, version, instructions)
+	diff, commitText, version, instructions := keyInputs()
+	base := notescache.Key(diff, commitText, version, instructions)
 
 	tests := []struct {
 		name string
 		key  string
 	}{
-		{name: "diff changed", key: notescache.Key(diff+"\n+more", version, instructions)},
-		{name: "version changed", key: notescache.Key(diff, "1.3.0", instructions)},
-		{name: "instructions changed", key: notescache.Key(diff, version, instructions+" extra context")},
+		{name: "diff changed", key: notescache.Key(diff+"\n+more", commitText, version, instructions)},
+		{name: "commit message reworded", key: notescache.Key(diff, commitText+" (closes a security hole)", version, instructions)},
+		{name: "version changed", key: notescache.Key(diff, commitText, "1.3.0", instructions)},
+		{name: "instructions changed", key: notescache.Key(diff, commitText, version, instructions+" extra context")},
 	}
 
 	seen := map[string]string{base: "baseline"}
@@ -77,8 +78,8 @@ func TestKey_ChangesWithEachInput(t *testing.T) {
 func TestKey_InvariantToFieldBoundaries(t *testing.T) {
 	t.Parallel()
 
-	a := notescache.Key("ab", "c", "d")
-	b := notescache.Key("a", "bc", "d")
+	a := notescache.Key("ab", "c", "d", "e")
+	b := notescache.Key("a", "bc", "d", "e")
 	if a == b {
 		t.Errorf("ambiguous concatenation: distinct field splits hashed to the same key %q", a)
 	}
@@ -95,8 +96,8 @@ func TestStore_Write_PersistsBodyAndStamp(t *testing.T) {
 	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
-	diff, version, instructions := keyInputs()
-	key := notescache.Key(diff, version, instructions)
+	diff, commitText, version, instructions := keyInputs()
+	key := notescache.Key(diff, commitText, version, instructions)
 	const body = "TL;DR: cached preview body.\n"
 
 	if err := store.Write(repo, key, body, nil); err != nil {
@@ -123,8 +124,8 @@ func TestStore_Write_RepoScoped(t *testing.T) {
 
 	repoA := gitrepo.Releasable{Root: t.TempDir()}
 	repoB := gitrepo.Releasable{Root: t.TempDir()}
-	diff, version, instructions := keyInputs()
-	key := notescache.Key(diff, version, instructions)
+	diff, commitText, version, instructions := keyInputs()
+	key := notescache.Key(diff, commitText, version, instructions)
 
 	if err := store.Write(repoA, key, "body A", nil); err != nil {
 		t.Fatalf("Write repoA: %v", err)
@@ -156,8 +157,8 @@ func TestStore_Lookup_ReturnsTheEntry(t *testing.T) {
 	repo := gitrepo.Releasable{Root: t.TempDir()}
 	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
-	diff, version, instructions := keyInputs()
-	key := notescache.Key(diff, version, instructions)
+	diff, commitText, version, instructions := keyInputs()
+	key := notescache.Key(diff, commitText, version, instructions)
 	const body = "TL;DR: cached preview body.\n"
 	if err := writeStore.Write(repo, key, body, nil); err != nil {
 		t.Fatalf("Write: %v", err)
@@ -189,7 +190,7 @@ func TestStore_Lookup_AbsentKeyNotFound(t *testing.T) {
 	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
-	_, found, err := store.Lookup(repo, notescache.Key("never", "written", "key"))
+	_, found, err := store.Lookup(repo, notescache.Key("never", "", "written", "key"))
 	if err != nil {
 		t.Fatalf("Lookup of an absent key returned an error: %v", err)
 	}
@@ -208,8 +209,8 @@ func TestStore_Lookup_AnEntryNeverExpires(t *testing.T) {
 	repo := gitrepo.Releasable{Root: t.TempDir()}
 	writeStore := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
-	diff, version, instructions := keyInputs()
-	key := notescache.Key(diff, version, instructions)
+	diff, commitText, version, instructions := keyInputs()
+	key := notescache.Key(diff, commitText, version, instructions)
 	if err := writeStore.Write(repo, key, "old body", nil); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -240,8 +241,8 @@ func TestStore_Lookup_CorruptEntry(t *testing.T) {
 	repo := gitrepo.Releasable{Root: t.TempDir()}
 	store := notescache.NewStore(cacheRoot, func() time.Time { return fixedClock })
 
-	diff, version, instructions := keyInputs()
-	key := notescache.Key(diff, version, instructions)
+	diff, commitText, version, instructions := keyInputs()
+	key := notescache.Key(diff, commitText, version, instructions)
 
 	// Pre-write a corrupt (undecodable) entry at the key's path, as a killed write or a
 	// filesystem glitch might leave behind. EntryPath gives the exact location Lookup
@@ -292,11 +293,11 @@ func TestStore_Prune(t *testing.T) {
 	store := notescache.NewStore(t.TempDir(), func() time.Time { return fixedClock })
 
 	// No-op on an untouched store (the cache dir does not exist yet).
-	store.Prune(repo, notescache.Key("d", "1.0.0", "p"))
+	store.Prune(repo, notescache.Key("d", "", "1.0.0", "p"))
 
-	keepKey := notescache.Key("keep-diff", "1.0.0", "prompt")
-	staleA := notescache.Key("stale-A", "1.0.0", "prompt")
-	staleB := notescache.Key("stale-B", "0.9.0", "prompt")
+	keepKey := notescache.Key("keep-diff", "", "1.0.0", "prompt")
+	staleA := notescache.Key("stale-A", "", "1.0.0", "prompt")
+	staleB := notescache.Key("stale-B", "", "0.9.0", "prompt")
 	for _, k := range []string{keepKey, staleA, staleB} {
 		if err := store.Write(repo, k, "body-"+k, nil); err != nil {
 			t.Fatalf("Write(%s): %v", k, err)

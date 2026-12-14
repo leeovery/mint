@@ -101,6 +101,7 @@ func TestRegenerateRun_FreshSourceAndAnR_ReadTheRangeDiffAndChangeMapAtTheRepoRo
 	cfg := freshCfg()
 	cfg.Release.DiffExclude = []string{"sub/tests/"}
 	res := version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}
+	seedNoCommitMessages(notesGit, res.DiffRange())
 
 	f := runner.NewFakeRunner()
 	f.Seed("git", runner.Result{}, nil)

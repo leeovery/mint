@@ -19,31 +19,31 @@ import (
 // follows, so an edit made before a file moved into the releasable is listed as the diff
 // shows it.
 //
-// This metadata is a FALLBACK RECORD ONLY — it is NEVER fed to the AI. The AI ingests
-// ONLY the diff (plus the Change Map and instructions); commit messages are out of
-// scope for the AI input by design. The list exists purely to give the non-AI routes
-// an honest, non-hallucinated record when the AI body is unavailable.
+// The list is the body of the routes that write the notes without the AI: --no-ai, the
+// on_notes_failure fallback and the notes floor's subject list. What the AI reads of the
+// same commits is their whole messages (CommitText).
 func rangeSubjects(ctx context.Context, a *Assembler, revRange string) (string, error) {
-	res, err := logSubjects(ctx, a, revRange)
+	res, err := a.log(ctx, revRange, "--format=%s")
 	if err != nil {
 		return "", fmt.Errorf("building commit-subject fallback for %s: %w", revRange, err)
 	}
 	return res.Stdout, nil
 }
 
-// logSubjects runs the log rangeSubjects reads. A releasable's is limited to the
-// selection's paths, root-anchored and run at the repo root as every read with a pathspec
-// is, with no exclusions, as a whole repo's log has none: a commit is listed for touching
-// what the notes read, whatever else it touched.
-func logSubjects(ctx context.Context, a *Assembler, revRange string) (runner.Result, error) {
+// log runs git log over revRange with options, of the commits a's notes read. A
+// releasable's is limited to the selection's paths, root-anchored and run at the repo
+// root as every read with a pathspec is, with no exclusions, as a whole repo's log has
+// none: a commit is listed for touching what the notes read, whatever else it touched.
+func (a *Assembler) log(ctx context.Context, revRange string, options ...string) (runner.Result, error) {
+	args := slices.Concat([]string{"log"}, options, []string{revRange})
 	if a.releasable.IsRoot() {
-		return a.runner.Run(ctx, "git", "log", "--format=%s", revRange)
+		return a.runner.Run(ctx, "git", args...)
 	}
 	paths, err := a.selection().paths(ctx, revRange)
 	if err != nil {
 		return runner.Result{}, err
 	}
-	return a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", slices.Concat([]string{"log", "--format=%s", revRange, "--"}, paths)...)
+	return a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", slices.Concat(args, []string{"--"}, paths)...)
 }
 
 // ResolveFailure routes a NORMAL-PATH notes failure to a body or an abort error,
@@ -108,7 +108,7 @@ func VersionNoAIBody(ctx context.Context, a *Assembler, revRange, tag string) (s
 // tag sits on.
 func withoutBookkeepingCommit(subjects, tag string) string {
 	first, rest, _ := strings.Cut(subjects, "\n")
-	if strings.HasSuffix(first, record.BookkeepingSubject("", tag)) {
+	if isBookkeeping(first, tag) {
 		return rest
 	}
 	return subjects

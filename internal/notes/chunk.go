@@ -16,8 +16,8 @@ const fileDiffHeader = "diff --git "
 
 // generateChunked writes the notes for a diff that cannot go in one call: the diff's
 // files are cut in path order into chunk calls of at most maxPromptBytes, each
-// carrying the release's instructions and whole-release Change Map and run
-// concurrently, then one merge call of at most maxPromptBytes turns every chunk's
+// carrying head, the release's instructions, whole-release Change Map and commit text,
+// and run concurrently, then one merge call of at most maxPromptBytes turns every chunk's
 // notes, in chunk order, into the body. The merge output is returned byte-identical.
 // promptBytes is the single-pass prompt's size, reported to g.progress with the run's
 // split and advance. No call over its bound is sent: ErrNoRoomForDiff in place of a
@@ -25,8 +25,8 @@ const fileDiffHeader = "diff --git "
 // merge. A merge call whose failure is classified SIZE is never halved: it fails as
 // ErrMergeTooLarge, carrying the call's own failure. A written run also returns the
 // parts' notes it merged, in chunk order.
-func (g *Generator) generateChunked(ctx context.Context, instructions, changeMap, diff string, promptBytes, maxPromptBytes int) (string, []string, error) {
-	cut, parts, err := cutRun(instructions, changeMap, diff, maxPromptBytes)
+func (g *Generator) generateChunked(ctx context.Context, head preamble, diff string, promptBytes, maxPromptBytes int) (string, []string, error) {
+	cut, parts, err := cutRun(head, diff, maxPromptBytes)
 	if err != nil {
 		return "", nil, err
 	}
@@ -38,8 +38,8 @@ func (g *Generator) generateChunked(ctx context.Context, instructions, changeMap
 // with failure, classified SIZE: its chunk calls are at most half its size, counting
 // as the run's first halving, and the re-cut is reported to g.progress in place of the
 // split. A re-cut with no room for diff fails as ErrTooLargeForModel, carrying failure.
-func (g *Generator) generateHalved(ctx context.Context, instructions, changeMap, diff string, failure error, promptBytes, maxPromptBytes int) (string, []string, error) {
-	cut, parts, err := cutRun(instructions, changeMap, diff, promptBytes/2)
+func (g *Generator) generateHalved(ctx context.Context, head preamble, diff string, failure error, promptBytes, maxPromptBytes int) (string, []string, error) {
+	cut, parts, err := cutRun(head, diff, promptBytes/2)
 	if err != nil {
 		return "", nil, fmt.Errorf("%w: %w", ErrTooLargeForModel, failure)
 	}
@@ -47,9 +47,9 @@ func (g *Generator) generateHalved(ctx context.Context, instructions, changeMap,
 	return g.writeParts(ctx, cut, parts, 1, promptBytes, maxPromptBytes)
 }
 
-func cutRun(instructions, changeMap, diff string, target int) (cutter, []chunkPart, error) {
+func cutRun(head preamble, diff string, target int) (cutter, []chunkPart, error) {
 	files := splitFileDiffs(diff)
-	cut := newCutter(instructions, changeMap, files)
+	cut := newCutter(head, files)
 	parts, err := cut.cutParts(files, target)
 	return cut, parts, err
 }
@@ -66,7 +66,7 @@ func (g *Generator) writeParts(ctx context.Context, cut cutter, parts []chunkPar
 }
 
 func (g *Generator) merge(ctx context.Context, cut cutter, partNotes []string, maxPromptBytes int) (string, error) {
-	mergePrompt := composeMergePrompt(cut.instructions, cut.changeMap, partNotes)
+	mergePrompt := composeMergePrompt(cut.head, partNotes)
 	if len(mergePrompt) > maxPromptBytes {
 		return "", ErrMergeTooLarge
 	}
@@ -198,7 +198,7 @@ func (w *wave) canSend(ctx context.Context) bool {
 
 func (w *wave) prompt(slot *waveSlot) string {
 	part := slices.Index(w.slots, slot) + 1
-	return composeChunkPrompt(w.cut.instructions, w.cut.changeMap, slot.part.framing(part, len(w.slots)), slot.part.slice)
+	return w.cut.prompt(slot.part, part, len(w.slots))
 }
 
 // send makes one part's chunk call and records its outcome. part is slot's part as
@@ -363,26 +363,32 @@ type chunkPart struct {
 	piece, pieces int
 }
 
-// cutter cuts a run's diff into chunk calls carrying its instructions and Change Map.
+// cutter cuts a run's diff into chunk calls each opening with its head.
 type cutter struct {
-	instructions, changeMap string
+	head preamble
 	// numberBound bounds the part and piece numbers any of the run's framing names:
 	// the diff's byte length, since every part carries at least one byte of it.
 	numberBound int
 }
 
-func newCutter(instructions, changeMap string, files []string) cutter {
+func newCutter(head preamble, files []string) cutter {
 	diffBytes := 0
 	for _, file := range files {
 		diffBytes += len(file)
 	}
-	return cutter{instructions: instructions, changeMap: changeMap, numberBound: diffBytes}
+	return cutter{head: head, numberBound: diffBytes}
+}
+
+// prompt is p's call as part of parts.
+func (c cutter) prompt(p chunkPart, part, parts int) string {
+	return composeChunkPrompt(c.head, p.framing(part, parts, c.head.commitText != ""), p.slice)
 }
 
 // fixedPart is the size of p's call without its slice, its framing numbered at the
 // bound so the call fits whatever place it takes in the run.
 func (c cutter) fixedPart(p chunkPart) int {
-	return len(composeChunkPrompt(c.instructions, c.changeMap, p.framing(c.numberBound, c.numberBound), ""))
+	p.slice = ""
+	return len(c.prompt(p, c.numberBound, c.numberBound))
 }
 
 // cutParts cuts files, in order, into chunk calls of at most target bytes: whole
@@ -554,8 +560,8 @@ func splitBefore(s, sep string) []string {
 	}
 }
 
-func composeChunkPrompt(instructions, changeMap, framing, slice string) string {
-	return strings.Join([]string{instructions, changeMap, framing, slice, OutputReminder}, "\n\n")
+func composeChunkPrompt(head preamble, framing, slice string) string {
+	return strings.Join(slices.Concat(head.sections(), []string{framing, slice, OutputReminder}), "\n\n")
 }
 
 const chunkFramingOpening = "This release's diff is too large to read in one pass, so it has been split into parts. "
@@ -569,24 +575,31 @@ const (
 	chunkFramingNothingRule = " If this part holds nothing the notes would list, return one line saying this part holds nothing for the notes, in place of an empty reply. That line speaks of this part alone, never of the release."
 )
 
-func (p chunkPart) framing(part, parts int) string {
+// framing is p's framing as part of parts. Where the calls carry commit text, it says
+// the commit messages cover the whole release beside the Change Map, so a part writes
+// notes only for the changes in its slice rather than for every message.
+func (p chunkPart) framing(part, parts int, withCommitText bool) string {
+	wholeRelease := "The Change Map above covers the whole release"
+	if withCommitText {
+		wholeRelease = "The Change Map and the commit messages above cover the whole release"
+	}
 	if p.file == "" {
 		return fmt.Sprintf(chunkFramingOpening+
-			"What follows is part %d of %d. The Change Map above covers the whole release; the diff below covers only this part. "+
+			"What follows is part %d of %d. %s; the diff below covers only this part. "+
 			"Write release notes for the changes in this part, in the format above. They will be merged with the other parts' notes."+
 			chunkFramingSummaryRule+chunkFramingNothingRule,
-			part, parts)
+			part, parts, wholeRelease)
 	}
 	return fmt.Sprintf(chunkFramingOpening+
 		"What follows is part %d of %d: piece %d of %d of the diff for %s, a file too large to read in one part, so its diff has been cut into pieces. "+
-		"The Change Map above covers the whole release; the diff below covers only this piece of that file. "+
+		"%s; the diff below covers only this piece of that file. "+
 		"Write release notes for the changes in this piece, in the format above. They will be merged with the other parts' notes."+
 		chunkFramingSummaryRule+chunkFramingNothingRule,
-		part, parts, p.piece, p.pieces, p.file)
+		part, parts, p.piece, p.pieces, p.file, wholeRelease)
 }
 
-func composeMergePrompt(instructions, changeMap string, partNotes []string) string {
-	sections := []string{instructions, changeMap, mergeFraming(len(partNotes))}
+func composeMergePrompt(head preamble, partNotes []string) string {
+	sections := append(head.sections(), mergeFraming(len(partNotes)))
 	for i, notes := range partNotes {
 		sections = append(sections, fmt.Sprintf("Notes for part %d of %d:\n\n%s", i+1, len(partNotes), notes))
 	}

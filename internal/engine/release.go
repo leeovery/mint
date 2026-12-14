@@ -317,8 +317,8 @@ type NoteCacheReader interface {
 // consumer) per the accept-interfaces convention; notescache.Store satisfies it.
 type PreviewRecord interface {
 	// WritePreview records p as releasable's preview in place of any before it, hashing
-	// diff and instructions where p's kind came from them.
-	WritePreview(releasable notescache.Releasable, p notescache.Preview, diff, instructions string) error
+	// diff, instructions and commitText where p's kind came from them.
+	WritePreview(releasable notescache.Releasable, p notescache.Preview, diff, instructions, commitText string) error
 	// ReadPreview reads releasable's preview, found false where there is none; a record
 	// that can't be read is an error.
 	ReadPreview(releasable notescache.Releasable) (notescache.Preview, bool, error)
@@ -437,7 +437,7 @@ type ReleaseOptions struct {
 	// version is resolved, and before the version question, the autostash and any
 	// hook, it reads the preview record and checks it against the tree as it stands:
 	// the version, then what the preview's kind came from (the diff, the prompt and
-	// context, the commit subjects). A match is the run's body whatever its kind, with
+	// context, the commit text, the commit subjects). A match is the run's body whatever its kind, with
 	// no AI call and no exclusion check, though pre_tag later changes the diff; a
 	// mismatch fails preflight naming what changed, with the move to preview again. The
 	// review gate still shows the body, without `r`, and the cached-notes question is
@@ -787,7 +787,8 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, releasable, tag)
 	answers := &answersCommit{releasable: releasable, tag: tag, keepOut: keepOut}
 	// One Assembler (the single git seam) serves every read of the notes: the
-	// selector's, the generator's and the floor's commit subjects share its rename pass.
+	// selector's, the generator's, the commit text and the floor's commit subjects share
+	// its rename pass.
 	// On the forward path the version_file rule is inert (notes generate at Stage 4
 	// precedes the version write at Stage 5, so the file is unchanged at notes time).
 	assembler := notes.NewAssembler(deps.Runner, releasable, notesExcludeConfig(cfg))
@@ -1294,7 +1295,7 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Relea
 
 	// SelectBodyWithReuse runs the precedence and surfaces the inputs the body came
 	// from: for the normal-AI path, the diff the exclusions and the check's Exclude
-	// answers leave + resolved prompt/context the cache key hashes. After the exclusion
+	// answers leave + resolved prompt/context + the commit text the cache key hashes. After the exclusion
 	// check, it consults a real run's reuse hook BEFORE the notes calls — a cache match
 	// the run chooses to use skips them and reuses the cached body. A dry run has no
 	// hook: it always has the AI write the notes (cacheReuse).
@@ -1316,7 +1317,7 @@ func resolveBody(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Relea
 	// reused is already cached, so it is not re-written; a write failure is warn-only
 	// (reuse is an optimization, never load-bearing).
 	if cacheInputs.Cacheable && deps.NoteCache != nil {
-		key := notescache.Key(cacheInputs.Diff, versionKey, cacheInputs.Instructions)
+		key := notescache.Key(cacheInputs.Diff, cacheInputs.CommitText, versionKey, cacheInputs.Instructions)
 		if !reused {
 			if werr := deps.NoteCache.Write(releasable, key, body, chunkNotes.merged); werr != nil {
 				warnNoteCacheFailed(deps.Presenter, werr)
@@ -1620,8 +1621,8 @@ func describeMatches(m notes.Matches) string {
 // reuses: with no time limit on the cache, running one again is how you ask for new
 // notes for unchanged code, so it always has the AI write them, and caches them for the
 // real run that follows. The hook recomputes the SAME cache key the entry was written
-// under (the post-diff_exclude diff + the bare version + the resolved prompt/context)
-// and Looks it up:
+// under (the post-diff_exclude diff + the commit text + the bare version + the resolved
+// prompt/context) and Looks it up:
 //
 //   - a clean MISS, or a READ/DECODE error (Lookup found=false, or a non-nil err from a
 //     corrupt/partial entry or a permissions glitch) → return reused=false so the
@@ -1640,8 +1641,8 @@ func cacheReuse(deps ReleaseDeps, releasable gitrepo.Releasable, versionKey stri
 	if deps.NoteCache == nil || dryRun {
 		return nil
 	}
-	return func(diff, instructions string) (string, bool, error) {
-		key := notescache.Key(diff, versionKey, instructions)
+	return func(inputs notes.CacheInputs) (string, bool, error) {
+		key := notescache.Key(inputs.Diff, inputs.CommitText, versionKey, inputs.Instructions)
 		entry, found, err := deps.NoteCache.Lookup(releasable, key)
 		if err != nil || !found {
 			return "", false, nil
@@ -2074,7 +2075,7 @@ func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, rel
 	if hookErr != nil {
 		return false, &stageError{stage: stage, err: hookErr}
 	}
-	subject := pretagArtifactSubject(env.VersionTag)
+	subject := record.PreTagArtifactsSubject(env.VersionTag)
 	committed, err := record.CommitDirtyTree(ctx, deps.Mutator, releasable.Root, subject, scope)
 	if err = warnIndexBehind(deps.Presenter, releasable.Root, stagePreTag, err); err != nil {
 		return committed, &stageError{stage: stage, err: err}
@@ -2151,14 +2152,6 @@ func runPostReleaseHook(ctx context.Context, deps ReleaseDeps, cfg config.Config
 // its commands, as the plan did; plain keeps the detail it has always had.
 func hookCompletion(value config.HookValue) presenter.StageSuccess {
 	return presenter.StageSuccess{Detail: "hook completed", Row: hookDetail(value)}
-}
-
-// pretagArtifactSubject builds the FIXED subject for the pre_tag artifact commit. It
-// uses a constant `chore(release):` prefix — NOT the configurable commit_prefix —
-// because the artifact commit is project content (e.g. a rebuilt bundle), distinct
-// from the release bookkeeping commit (`{commit_prefix} Release {tag}`).
-func pretagArtifactSubject(tag string) string {
-	return "chore(release): pre-tag artifacts for " + tag
 }
 
 // buildHookEnv assembles the shared MINT_* hook environment from the run's computed
