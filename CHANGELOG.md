@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-14
+
+The AI now reads commit messages alongside the diff, so release notes capture why each change was made.
+
+✨ Added
+- Release notes are written from the commit messages as well as the diff — the AI sees why each change was made, and leaves out anything a message describes that the code doesn't bear out.
+- Commit messages are trimmed to fit a quarter of `max_prompt_bytes`, falling back to subjects alone and then to none, so large releases still work.
+
+🔧 Changed
+- Cached notes are now keyed on the commit messages too — rewording a commit means fresh notes are written rather than old ones reused.
+- `--from-preview` also checks that commit messages are unchanged since the dry run, and refuses with a clear reason if one changed.
+
+💥 Breaking
+- Dry-run previews saved by an older mint are refused by `--from-preview` for AI notes — run the preview again with `--dry-run`.
+
 ## [0.4.0] - 2026-12-04
 
 Release one folder of a monorepo on its own, with its own tags, notes, changelog and hooks.
