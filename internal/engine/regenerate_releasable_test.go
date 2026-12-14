@@ -218,8 +218,9 @@ func TestRegenerateFreshBody_InAReleasable_ReadsTheRangeWithoutCheckingTheFolder
 	// calls once per version after its one check up front, never checks again.
 	f := runner.NewFakeRunner()
 	f.SeedSequence("git",
-		ScriptedOut(""),
+		ScriptedOut(""), // the rename pass
 		ScriptedOut("diff --git a/apps/v1/a.go b/apps/v1/a.go\n@@ -0,0 +1 @@\n+package a\n"),
+		ScriptedOut(""), // the commit messages
 		ScriptedOut("A\tapps/v1/a.go\n"),
 		ScriptedOut("1\t0\tapps/v1/a.go\n"),
 	)

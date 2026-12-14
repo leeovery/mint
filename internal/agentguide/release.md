@@ -4,7 +4,7 @@
 
 1. checks the repo is ready, and runs the `preflight` hook;
 2. runs the `pre_tag` hook, such as a build;
-3. has the AI write the release notes from the diff since the last tag, or, for a first release, writes "Initial release." with no AI;
+3. has the AI write the release notes from the diff and the commit messages since the last tag, or, for a first release, writes "Initial release." with no AI;
 4. updates the changelog and the version file, and commits;
 5. tags, and pushes the branch and the tag together;
 6. publishes the GitHub release, and runs the `post_release` hook.
@@ -61,7 +61,7 @@ Never edit the version file or `CHANGELOG.md` for a release: mint writes both. A
 
 1. Run `./release -m --dry-run --plain`. It runs mint's checks, except gh's sign-in, and has the AI write the notes, then shows the version, the plan and the notes. It changes nothing, runs no hooks and asks nothing, so it needs no `-y`. `--plain` prints the notes exactly as they would ship: they are the lines between `--- release notes v<version> ---` and `--- end notes ---`, not including those two. Without it, a shell with a terminal gets mint's drawn view, which reshapes the notes for display.
 2. Show the person the version and the notes as mint wrote them. Where they want new notes for the same code, preview again: each preview has the AI write the notes afresh.
-3. On their yes, release with the same bump plus `--from-preview -y`: `./release -m --from-preview -y`. mint ships exactly the notes the preview showed, and calls no AI, so the notes that ship are the notes the person saw. Where there is no preview, or the version, the code, the notes prompt or context, or the commits changed since it, mint refuses before changing anything, says which, and exits 1: preview again, and show the person again. Where it says mint has no cache directory, previewing again can't help, as no preview can be kept: write the notes the person saw to a file outside the repo, and release with the same bump plus `--notes-file <file> -y`, as in step 4.
+3. On their yes, release with the same bump plus `--from-preview -y`: `./release -m --from-preview -y`. mint ships exactly the notes the preview showed, and calls no AI, so the notes that ship are the notes the person saw. Where there is no preview, or the version, the code, the notes prompt or context, a commit message, or the commits changed since it, or an older mint made a preview of the AI's notes or of the commit subjects that stood in for them, mint refuses before changing anything, says which, and exits 1: preview again, and show the person again. Where it says mint has no cache directory, previewing again can't help, as no preview can be kept: write the notes the person saw to a file outside the repo, and release with the same bump plus `--notes-file <file> -y`, as in step 4.
 4. Where the person changed the notes, write their version of those lines to a file outside the repo, and release with the same bump plus `--notes-file <file> -y`: `./release -m --notes-file <file> -y`. mint ships that file's text as it is, and calls no AI.
 
 ### While it runs

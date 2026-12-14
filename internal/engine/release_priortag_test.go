@@ -71,6 +71,7 @@ func seedPriorTagReadGates(f *runner.FakeRunner, root, releaseBranch string) {
 	seedTrees(f, priorTagTree...)
 	seedProvider(f)
 	seedNoReleasables(f, root)
+	seedNoCommitMessages(f, priorTag+"..HEAD")
 	f.SeedSequence("git",
 		ScriptedOut(root),                    // rev-parse --show-toplevel
 		ScriptedOut("origin/"+releaseBranch), // symbolic-ref --short origin/HEAD

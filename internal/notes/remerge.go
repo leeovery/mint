@@ -8,22 +8,23 @@ import (
 )
 
 // MergeInputs is what a re-merge of a chunked run's part notes is composed from: the
-// release's instructions without any one-time context, the Change Map, and every
-// part's notes in chunk order.
+// release's instructions without any one-time context, the Change Map, the commit text
+// the run's calls carried, and every part's notes in chunk order.
 type MergeInputs struct {
-	instructions, changeMap string
-	partNotes               []string
+	head      preamble
+	partNotes []string
 }
 
 type mergeInputsJSON struct {
 	Instructions string   `json:"instructions"`
 	ChangeMap    string   `json:"change_map"`
+	CommitText   string   `json:"commit_text,omitempty"`
 	PartNotes    []string `json:"part_notes"`
 }
 
 // MarshalJSON encodes in so a re-merge can be composed from it after a round trip.
 func (in MergeInputs) MarshalJSON() ([]byte, error) {
-	return json.Marshal(mergeInputsJSON{Instructions: in.instructions, ChangeMap: in.changeMap, PartNotes: in.partNotes})
+	return json.Marshal(mergeInputsJSON{Instructions: in.head.instructions, ChangeMap: in.head.changeMap, CommitText: in.head.commitText, PartNotes: in.partNotes})
 }
 
 // UnmarshalJSON decodes merge inputs MarshalJSON encoded.
@@ -32,7 +33,7 @@ func (in *MergeInputs) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return err
 	}
-	*in = MergeInputs{instructions: doc.Instructions, changeMap: doc.ChangeMap, partNotes: doc.PartNotes}
+	*in = MergeInputs{head: preamble{instructions: doc.Instructions, changeMap: doc.ChangeMap, commitText: doc.CommitText}, partNotes: doc.PartNotes}
 	return nil
 }
 
@@ -50,7 +51,9 @@ func (g *Generator) WithMergeInputs(keep func(MergeInputs)) *Generator {
 // whose failure is classified SIZE. A merge that returns reports Merged over the part
 // notes it merged; the call's start reports nothing, as it never has.
 func (g *Generator) Remerge(ctx context.Context, in MergeInputs, cfg config.Config, oneTimeContext string) (string, error) {
-	mergePrompt := composeMergePrompt(appendOneTimeContext(in.instructions, oneTimeContext), in.changeMap, in.partNotes)
+	head := in.head
+	head.instructions = appendOneTimeContext(head.instructions, oneTimeContext)
+	mergePrompt := composeMergePrompt(head, in.partNotes)
 	if len(mergePrompt) > cfg.MaxPromptBytes {
 		return "", ErrMergeTooLarge
 	}
@@ -63,14 +66,14 @@ func (g *Generator) Remerge(ctx context.Context, in MergeInputs, cfg config.Conf
 }
 
 // chunkedBody passes a chunked run's outcome on, handing keepMergeInputs the run's
-// merge inputs once it is written; instructions are the release's, without the run's
-// one-time context.
-func (g *Generator) chunkedBody(instructions, changeMap, body string, partNotes []string, err error) (string, error) {
+// merge inputs once it is written; head's instructions are the release's, without the
+// run's one-time context.
+func (g *Generator) chunkedBody(head preamble, body string, partNotes []string, err error) (string, error) {
 	if err != nil {
 		return "", err
 	}
 	if g.keepMergeInputs != nil {
-		g.keepMergeInputs(MergeInputs{instructions: instructions, changeMap: changeMap, partNotes: partNotes})
+		g.keepMergeInputs(MergeInputs{head: head, partNotes: partNotes})
 	}
 	return body, nil
 }

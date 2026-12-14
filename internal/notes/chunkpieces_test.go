@@ -72,7 +72,7 @@ func piecesGeneration(t *testing.T, transport notes.Transport, files []pieceFile
 	root := t.TempDir()
 	writeFile(t, root, "short-prompt.md", prompt)
 	cfg := config.Config{
-		MaxPromptBytes: len(notes.ComposePrompt(prompt, changeMap, "")) + pieceRoomOverFixed,
+		MaxPromptBytes: len(notes.ComposePrompt(prompt, changeMap, "", "")) + pieceRoomOverFixed,
 		Release:        config.Release{Prompt: "short-prompt.md"},
 	}
 	r := seedNormalPathGit(t, diff.String(), nameStatus.String(), numstat.String())

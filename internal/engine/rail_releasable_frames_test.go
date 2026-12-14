@@ -39,7 +39,8 @@ func releaseReleasable(t *testing.T) (string, error) {
 
 // railReleasableSteps are git's steps in a release of the releasable from pigeon at root
 // after releasable resolution: the repo-wide gates with the releasable's clean-tree
-// check, the releasable's notes, its CHANGELOG.md committed, then the tag and the push.
+// check, the releasable's notes and the commit messages they read, its CHANGELOG.md
+// committed, then the tag and the push.
 func railReleasableSteps(root string) []gitStep {
 	r := releasableRelease{root: root}
 	inReleasable := " -- :(top,literal)" + railReleasable + " :(top,exclude,literal)" + railReleasable + "/CHANGELOG.md :(top,exclude,literal)" + railReleasable + "/.mint.toml"
@@ -58,6 +59,7 @@ func railReleasableSteps(root string) []gitStep {
 		{"git rev-parse HEAD", ScriptedOut(startingSHA)},
 		{"git diff -M --name-status -z " + notesRange, ScriptedOut("A\x00" + railReleasable + "/auth/login.go\x00")},
 		{"git diff --src-prefix=a/ --dst-prefix=b/ --no-color --no-ext-diff -M " + notesRange + inReleasable, ScriptedOut(railReleasableDiff)},
+		{"git log --reverse -z --format=%B " + notesRange + " -- :(top,literal)" + railReleasable, ScriptedOut("")},
 		{"git diff --name-status -M " + notesRange + inReleasable, ScriptedOut("A\t" + railReleasable + "/auth/login.go\n")},
 		{"git diff --numstat -M " + notesRange + inReleasable, ScriptedOut("20\t0\t" + railReleasable + "/auth/login.go\n")},
 		{userChangesRead(root, railReleasable+"/CHANGELOG.md"), unchangedFiles},

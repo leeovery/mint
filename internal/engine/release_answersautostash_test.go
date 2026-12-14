@@ -101,6 +101,7 @@ func newAutostashedRelease(t *testing.T, rec *presentertest.RecordingPresenter, 
 	seedTrees(f, priorTagTree...)
 	seedProvider(f)
 	seedNoReleasables(f, root)
+	seedNoCommitMessages(f, priorTag+"..HEAD")
 	f.SeedSequence("git",
 		ScriptedOut(root),          // rev-parse --show-toplevel
 		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD

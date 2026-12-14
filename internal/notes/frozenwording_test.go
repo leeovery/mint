@@ -131,7 +131,9 @@ func TestGenerator_SinglePass_FullOverride_AICommandStdinIsThePromptFileAndAsksF
 	root := t.TempDir()
 	cfg := normalCfg()
 	cfg.Release = config.Release{Prompt: writeFile(t, root, ".mint/notes-prompt.md", framingOverride)}
-	gen := notes.NewGenerator(notes.NewAssembler(seedNormalPathGit(t, diff, "M\tcore/run.go\n", "3\t3\tcore/run.go\n"), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root})
+	const message = "fix: stop the run hanging"
+	r := seedNormalPathGitWithLog(t, diff, gitLog(message), "M\tcore/run.go\n", "3\t3\tcore/run.go\n")
+	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root})
 
 	if _, err := gen.Generate(t.Context(), "v1.0.0", cfg); err != nil {
 		t.Fatalf("Generate returned unexpected error: %v", err)
@@ -148,7 +150,10 @@ func TestGenerator_SinglePass_FullOverride_AICommandStdinIsThePromptFileAndAsksF
 	if !strings.HasSuffix(added, "\n\n"+formatNeutralReminder) {
 		t.Errorf("stdin does not end with the format-neutral reminder:\n...%s", tail(added, 300))
 	}
-	lower := strings.ToLower(strings.Replace(added, diff, "", 1))
+	if !strings.Contains(added, wantCommitText(message)) {
+		t.Errorf("stdin does not carry the commit messages under their framing:\n%s", added)
+	}
+	lower := strings.ToLower(strings.Replace(strings.Replace(added, diff, "", 1), message, "", 1))
 	for _, defaultOnly := range []string{"headline", "maintenance"} {
 		if strings.Contains(lower, defaultOnly) {
 			t.Errorf("what mint adds around the prompt file names %q, which belongs to the default prompt alone", defaultOnly)
@@ -166,7 +171,7 @@ func TestGenerator_OverCap_AICommandStdinCarriesTheFrozenFramingsAndReminder(t *
 
 			aiRunner, transport := stdinRecordingAICommand(partBody)
 			root := t.TempDir()
-			run := newFramedRun(t, transport, chunksAndPieces(), tt.release(t, root), root)
+			run := newFramedRun(t, transport, chunksAndPieces(), tt.release(t, root), root, framedMessages...)
 
 			if _, err := run.gen.Generate(t.Context(), "v1.0.0", run.cfg); err != nil {
 				t.Fatalf("Generate returned unexpected error: %v", err)
@@ -190,7 +195,7 @@ func TestGenerator_OverCap_AICommandStdinCarriesTheFrozenFramingsAndReminder(t *
 				t.Fatalf("part calls = %d with %d pieces, want whole-file chunks beside pieces", len(parts), pieces)
 			}
 			for i, p := range parts {
-				assertPartCall(t, fmt.Sprintf("part call %d", i+1), p, run.instructions, run.changeMap)
+				assertPartCall(t, fmt.Sprintf("part call %d", i+1), p, run.head())
 			}
 			if len(merges) != 1 {
 				t.Fatalf("merge calls = %d, want exactly one", len(merges))
@@ -199,10 +204,10 @@ func TestGenerator_OverCap_AICommandStdinCarriesTheFrozenFramingsAndReminder(t *
 			for i := range partNotes {
 				partNotes[i] = partBody
 			}
-			if want := wantMergePrompt(run.instructions, run.changeMap, partNotes); merges[0] != want {
+			if want := wantMergePrompt(run.head(), partNotes); merges[0] != want {
 				t.Errorf("merge stdin:\n got: %q\nwant: %q", merges[0], want)
 			}
-			assertMergeAddsNoHeadlineOrRanking(t, "merge call", merges[0], run.instructions, partNotes)
+			assertMergeAddsNoHeadlineOrRanking(t, "merge call", merges[0], run.head(), partNotes)
 		})
 	}
 }

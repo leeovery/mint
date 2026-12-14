@@ -157,6 +157,30 @@ func seedNoReleasables(f *runner.FakeRunner, root string) {
 	f.SeedCall("git", releasablesRead(root), ScriptedOut(""))
 }
 
+// seedNoCommitMessages answers the AI notes' read of the commit messages over revRange
+// in a repo released whole with none, so the calls carry no commit text. It moves no
+// sequence along, so a sequence scripted around it stays in step.
+func seedNoCommitMessages(f *runner.FakeRunner, revRange string) {
+	seedCommitMessages(f, revRange)
+}
+
+// seedCommitMessages answers the AI notes' read of the commit messages over revRange
+// in a repo released whole with messages, oldest first, in place of any answer seeded
+// before. It moves no sequence along.
+func seedCommitMessages(f *runner.FakeRunner, revRange string, messages ...string) {
+	var log strings.Builder
+	for _, m := range messages {
+		log.WriteString(m + "\n\x00")
+	}
+	f.SeedCall("git", commitMessagesRead(revRange), ScriptedOut(log.String()))
+}
+
+// commitMessagesRead is the argv of the AI notes' read of the commit messages over
+// revRange in a repo released whole.
+func commitMessagesRead(revRange string) []string {
+	return []string{"log", "--reverse", "-z", "--format=%B", revRange}
+}
+
 // releasablesRead is the argv of releasable resolution's read of root's tracked
 // .mint.toml files.
 func releasablesRead(root string) []string {

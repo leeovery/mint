@@ -380,6 +380,41 @@ func IsAnswersSubject(subject string) bool {
 	return strings.HasPrefix(subject, answersSubjectPrefix)
 }
 
+const preTagArtifactsSubjectPrefix = "chore(release): pre-tag artifacts for "
+
+// PreTagArtifactsSubject is the subject of the commit holding what the pre_tag hook left
+// in the releasable's folder for tag. Its prefix is fixed, never commit_prefix: the commit
+// is project content (e.g. a rebuilt bundle), distinct from the bookkeeping commit.
+func PreTagArtifactsSubject(tag string) string {
+	return preTagArtifactsSubjectPrefix + tag
+}
+
+// IsPreTagArtifactsSubject reports whether subject is a pre_tag artifacts commit's, for
+// any tag.
+func IsPreTagArtifactsSubject(subject string) bool {
+	return strings.HasPrefix(subject, preTagArtifactsSubjectPrefix)
+}
+
+const regenerateNotesSubjectPrefix = "docs(changelog): regenerate notes for "
+
+// RegenerateNotesSubject is the subject of the commit a single-version regenerate makes
+// of tag's rewritten CHANGELOG.md section. It is not the bookkeeping subject: nothing is
+// being released.
+func RegenerateNotesSubject(tag string) string {
+	return regenerateNotesSubjectPrefix + tag
+}
+
+// RegenerateAllSubject is the subject of the commit `release regenerate --all` makes of
+// its whole rebuilt CHANGELOG.md, distinct from RegenerateNotesSubject because the batch
+// rebuilds the whole file rather than one version's section.
+const RegenerateAllSubject = "docs(changelog): regenerate release notes"
+
+// IsRegenerateSubject reports whether subject is a regenerate's changelog commit's,
+// single-version for any tag or --all.
+func IsRegenerateSubject(subject string) bool {
+	return subject == RegenerateAllSubject || strings.HasPrefix(subject, regenerateNotesSubjectPrefix)
+}
+
 // BookkeepingWillCommit is the SINGLE commit-or-not predicate for the bookkeeping
 // commit: it reports whether CommitBookkeeping will make a commit for the given
 // net-change signals — exactly when bookkeepingPaths yields something to stage (the

@@ -59,9 +59,4 @@ func TestGenerator_SinglePass_AICommandStdinCarriesTheTruthRulesAndNothingNew(t 
 			t.Errorf("instructions on stdin missing %q", rule)
 		}
 	}
-	for _, inv := range gitRunner.Invocations() {
-		if len(inv.Args) > 0 && inv.Args[0] == "log" {
-			t.Errorf("commit history reached the call via git %v", inv.Args)
-		}
-	}
 }

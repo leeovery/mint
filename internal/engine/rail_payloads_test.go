@@ -718,6 +718,7 @@ func assertFloorMovesLeadTheRail(t *testing.T, moves []presenter.NextMove, comma
 func readGatesUnder(f *runner.FakeRunner, root string, opts engine.ReleaseOptions) {
 	seedProvider(f)
 	seedNoReleasables(f, root)
+	seedNoCommitMessages(f, priorTag+"..HEAD")
 	f.SeedSequence("git", ScriptedOut(root), ScriptedOut("origin/main"), ScriptedOut(priorTag+"\n"), ScriptedHead())
 	if opts.AutoStash && !opts.DryRun {
 		f.SeedSequence("git", stashSaved()) // stash push --include-untracked

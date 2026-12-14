@@ -478,7 +478,7 @@ func TestComposePrompt_OrdersInstructionsThenChangeMapThenDiff(t *testing.T) {
 	changeMap := "CHANGEMAP_SENTINEL"
 	diff := "DIFF_SENTINEL"
 
-	got := notes.ComposePrompt(instructions, changeMap, diff)
+	got := notes.ComposePrompt(instructions, changeMap, "", diff)
 
 	assertOrder(t, got, instructions, changeMap, diff)
 }
@@ -493,7 +493,7 @@ func TestComposePrompt_ContainsOnlyTheThreeParts(t *testing.T) {
 	changeMap := "BBB change map BBB"
 	diff := "CCC diff CCC"
 
-	got := notes.ComposePrompt(instructions, changeMap, diff)
+	got := notes.ComposePrompt(instructions, changeMap, "", diff)
 
 	if !strings.Contains(got, instructions) {
 		t.Errorf("composed prompt missing instructions:\n%s", got)
@@ -620,7 +620,7 @@ func TestResolveInstructions_PromptOverrideStillFlowsThroughComposeWithChangeMap
 
 	changeMap := "THE_CHANGE_MAP"
 	diff := "THE_DIFF"
-	composed := notes.ComposePrompt(instructions, changeMap, diff)
+	composed := notes.ComposePrompt(instructions, changeMap, "", diff)
 
 	assertOrder(t, composed, override, changeMap, diff)
 	if strings.Contains(composed, "✨ Added") {

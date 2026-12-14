@@ -31,6 +31,13 @@ func seedNoReleasables(f *runner.FakeRunner, root string) {
 	f.SeedCall("git", releasablesRead(root), gitOut(""))
 }
 
+// seedNoCommitMessages answers the AI notes' read of the commit messages over revRange
+// in a repo released whole with none, so the calls carry no commit text. It moves no
+// sequence along.
+func seedNoCommitMessages(f *runner.FakeRunner, revRange string) {
+	f.SeedCall("git", []string{"log", "--reverse", "-z", "--format=%B", revRange}, gitOut(""))
+}
+
 // releasablesRead is the argv of releasable resolution's read of root's tracked
 // .mint.toml files.
 func releasablesRead(root string) []string {
@@ -38,9 +45,10 @@ func releasablesRead(root string) []string {
 }
 
 // seedRegenStartup expects root to hold no .mint.toml: with release_branch unset,
-// the release branch is read from origin/HEAD.
+// the release branch is read from origin/HEAD. v1.4.0's commits hold no message.
 func seedRegenStartup(f *runner.FakeRunner, root string, remote runner.ScriptedCall) {
 	seedNoReleasables(f, root)
+	seedNoCommitMessages(f, "v1.3.0..v1.4.0")
 	f.SeedSequence("git",
 		gitOut(root+"\n"),          // rev-parse --show-toplevel
 		gitOut("origin/main\n"),    // symbolic-ref --short refs/remotes/origin/HEAD

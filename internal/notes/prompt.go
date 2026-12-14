@@ -16,7 +16,7 @@ import (
 // configured. A notes-format rule belongs here, never in the text mint adds to every
 // notes call: a full override replaces this prompt, but that text reaches its calls
 // too. It is the "instructions" half of the composed AI input; ComposePrompt appends
-// the Change Map preamble and the diff after it.
+// the Change Map preamble, the commit text and the diff after it.
 const DefaultPrompt = `You are writing the release notes for a software release. You are given a
 Change Map (a summary of where the release's changes landed) followed by the
 actual code diff between the previous release and this one. Read the WHOLE diff
@@ -297,21 +297,51 @@ const OutputReminder = "Now output ONLY the release notes themselves, in the for
 // ComposePrompt assembles the final AI input from its parts, in EXACTLY this
 // order and nothing else:
 //
-//	{instructions} + {Change Map preamble} + {post-exclusion diff} + {OutputReminder}
+//	{instructions} + {Change Map preamble} + {commit text} + {post-exclusion diff} + {OutputReminder}
 //
 // instructions is the resolved prompt (the default prompt, the default plus an
 // injected [release].context, or a full [release].prompt override — see
 // ResolveInstructions). changeMap is the coverage preamble from BuildChangeMap —
-// where the release's changes landed, never a measure of importance. diff is the
-// post-exclusion diff from AssembleDiff. The function is PURE: it only orders and
-// joins, performing no IO and no transport — it produces the AI INPUT, never
+// where the release's changes landed, never a measure of importance. commitText is the
+// commit-text section from CommitText, left out, separator and all, where it is empty.
+// diff is the post-exclusion diff from AssembleDiff. The function is PURE: it only
+// orders and joins, performing no IO and no transport — it produces the AI INPUT, never
 // parses the AI output.
 //
 // The parts are separated by a blank line so the AI sees clearly delimited
 // blocks; no labels or machine-parseable wrappers are added (the AI returns the
 // presentation format directly).
-func ComposePrompt(instructions, changeMap, diff string) string {
-	return strings.Join([]string{instructions, changeMap, diff, OutputReminder}, "\n\n")
+func ComposePrompt(instructions, changeMap, commitText, diff string) string {
+	head := preamble{instructions: instructions, changeMap: changeMap, commitText: commitText}
+	return strings.Join(append(head.sections(), diff, OutputReminder), "\n\n")
+}
+
+// preamble is what every call of one generation opens with, whatever part of the
+// release it then carries: the instructions, the whole release's Change Map, and its
+// commit text, "" where the calls carry none.
+type preamble struct {
+	instructions, changeMap, commitText string
+}
+
+// sections is p's parts in order, the commit text left out where it is empty.
+func (p preamble) sections() []string {
+	if p.commitText == "" {
+		return []string{p.instructions, p.changeMap}
+	}
+	return []string{p.instructions, p.changeMap, p.commitText}
+}
+
+// wholeRelease is what a part's framing says covers the whole release: the Change Map,
+// with the commit text named as its section names itself, messages or subjects alone.
+func (p preamble) wholeRelease() string {
+	switch {
+	case p.commitText == "":
+		return "The Change Map above covers the whole release"
+	case strings.HasPrefix(p.commitText, commitSubjectsFraming):
+		return "The Change Map and the commit subjects above cover the whole release"
+	default:
+		return "The Change Map and the commit messages above cover the whole release"
+	}
 }
 
 // contextHeader labels the injected [release].context block appended to the

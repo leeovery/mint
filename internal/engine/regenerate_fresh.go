@@ -17,7 +17,10 @@ package engine
 // diff cannot subtract a commit. The :(exclude) pathspecs (CHANGELOG.md +
 // plain-mode version_file) drop exactly the bookkeeping PATHS, which is what
 // reproduces the forward path's source view — so the fresh re-diff matches what the
-// forward run originally fed the AI. No commit surgery is attempted.
+// forward run originally fed the AI. No commit surgery is attempted on the diff. The
+// commit text beside it reads the range commit by commit, so there the bookkeeping
+// commit the tag sits on, and any answers or pre_tag artifacts commit, is left out by
+// its subject, as the forward run's text never held them.
 //
 // The oldest release (5-3's FirstRelease) mirrors the forward first-release rule:
 // the fixed `record.FirstReleaseBody` ("Initial release.") is returned with NO AI and
@@ -68,7 +71,7 @@ func RegenerateFreshBody(ctx context.Context, r runner.CommandRunner, transport 
 		return record.FirstReleaseBody, nil
 	}
 
-	body, err := sinks.wire(freshGenerator(r, transport, releasable, cfg)).GenerateFromRange(ctx, res.DiffRange(), cfg)
+	body, err := sinks.wire(freshGenerator(r, transport, releasable, cfg)).GenerateFromRange(ctx, res.DiffRange(), res.Tag, cfg)
 	if err != nil {
 		return "", fmt.Errorf("regenerating fresh notes for %s: %w", res.Tag, err)
 	}
@@ -175,7 +178,7 @@ func (s NotesSinks) wire(generator *notes.Generator) *notes.Generator {
 // first-release fresh gate is well-defined and never breaks.
 func RegenerateFreshRegenerator(r runner.CommandRunner, transport notes.Transport, releasable gitrepo.Releasable, cfg config.Config, res version.Resolution, run RegenRun) Regenerator {
 	regenerate := run.regenerator(freshGenerator(r, transport, releasable, cfg), cfg, func(ctx context.Context, generator *notes.Generator, oneTimeContext string) (string, error) {
-		return generator.GenerateFromRangeWithContext(ctx, res.DiffRange(), cfg, oneTimeContext)
+		return generator.GenerateFromRangeWithContext(ctx, res.DiffRange(), res.Tag, cfg, oneTimeContext)
 	})
 	return regeneratorFunc(func(ctx context.Context, oneTimeContext string) (string, error) {
 		if res.FirstRelease {

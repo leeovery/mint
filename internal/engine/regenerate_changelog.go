@@ -72,7 +72,7 @@ func RegenerateChangelog(ctx context.Context, m *git.Mutator, releasable gitrepo
 		return false, nil
 	}
 
-	if err := stageAndCommitChangelog(ctx, m, releasable, regenerateChangelogSubject(tag), writeResult.Created, keepOut); err != nil {
+	if err := stageAndCommitChangelog(ctx, m, releasable, record.RegenerateNotesSubject(tag), writeResult.Created, keepOut); err != nil {
 		var behind *record.IndexBehindError
 		return errors.As(err, &behind), fmt.Errorf("regenerating changelog for %s: %w", tag, err)
 	}
@@ -93,9 +93,3 @@ type uncommittedChangelog struct {
 func (e *uncommittedChangelog) Error() string { return e.err.Error() }
 
 func (e *uncommittedChangelog) Unwrap() error { return e.err }
-
-// regenerateChangelogSubject is the subject of the commit a single-version regenerate
-// makes of tag's rewritten CHANGELOG.md section.
-func regenerateChangelogSubject(tag string) string {
-	return fmt.Sprintf("docs(changelog): regenerate notes for %s", tag)
-}

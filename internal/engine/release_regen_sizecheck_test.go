@@ -54,12 +54,13 @@ func newNearCapRelease(t *testing.T, paths []string, promptBytes int) nearCapRel
 	if err != nil {
 		t.Fatalf("building the Change Map: %v", err)
 	}
-	overhead := len(notes.ComposePrompt(notes.DefaultPrompt, changeMap, ""))
+	overhead := len(notes.ComposePrompt(notes.DefaultPrompt, changeMap, "", ""))
 	return nearCapRelease{diff: diffOfSize(paths, promptBytes-overhead), nameStatus: nameStatus.String(), numstat: numstat.String()}
 }
 
 // seedGeneration scripts one full notes generation's git calls: the diff, then the
-// Change Map's name-status and numstat.
+// Change Map's name-status and numstat. The commit messages' read between them is
+// answered by its argv (seedNoCommitMessages), so it moves no sequence along.
 func (r nearCapRelease) seedGeneration(f *runner.FakeRunner) {
 	f.SeedSequence("git", ScriptedOut(r.diff), ScriptedOut(r.nameStatus), ScriptedOut(r.numstat))
 }

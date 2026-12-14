@@ -24,54 +24,92 @@ const (
 	framingNothing   = "If this part holds nothing the notes would list, return one line saying this part holds nothing for the notes, in place of an empty reply. That line speaks of this part alone, never of the release."
 )
 
-func wantChunkFraming(part, parts int) string {
-	return fmt.Sprintf(framingOpening+
-		"What follows is part %d of %d. The Change Map above covers the whole release; the diff below covers only this part. "+
-		"Write release notes for the changes in this part, in the format above. They will be merged with the other parts' notes. "+
-		framingSummaryTo+" "+framingNothing, part, parts)
+// wholeRelease is what a part's framing says covers the whole release under the calls'
+// commitText: the Change Map, with the commit messages, or the subjects where those are
+// all the calls carry.
+func wholeRelease(commitText string) string {
+	switch {
+	case commitText == "":
+		return "The Change Map above covers the whole release"
+	case strings.HasPrefix(commitText, commitSubjectsFraming):
+		return "The Change Map and the commit subjects above cover the whole release"
+	default:
+		return "The Change Map and the commit messages above cover the whole release"
+	}
 }
 
-func wantPieceFraming(part, parts, piece, pieces int, file string) string {
+func wantChunkFraming(part, parts int, commitText string) string {
+	return fmt.Sprintf(framingOpening+
+		"What follows is part %d of %d. %s; the diff below covers only this part. "+
+		"Write release notes for the changes in this part, in the format above. They will be merged with the other parts' notes. "+
+		framingSummaryTo+" "+framingNothing, part, parts, wholeRelease(commitText))
+}
+
+func wantPieceFraming(part, parts, piece, pieces int, file, commitText string) string {
 	return fmt.Sprintf(framingOpening+
 		"What follows is part %d of %d: piece %d of %d of the diff for %s, a file too large to read in one part, so its diff has been cut into pieces. "+
-		"The Change Map above covers the whole release; the diff below covers only this piece of that file. "+
+		"%s; the diff below covers only this piece of that file. "+
 		"Write release notes for the changes in this piece, in the format above. They will be merged with the other parts' notes. "+
-		framingSummaryTo+" "+framingNothing, part, parts, piece, pieces, file)
+		framingSummaryTo+" "+framingNothing, part, parts, piece, pieces, file, wholeRelease(commitText))
 }
 
-// wantFraming is the framing a chunk or piece call must carry, read from the part,
-// piece and file it names.
-func wantFraming(t *testing.T, prompt string) string {
+// wantFraming is the framing a chunk or piece call carrying commitText must carry, read
+// from the part, piece and file it names.
+func wantFraming(t *testing.T, prompt, commitText string) string {
 	t.Helper()
 	part, parts := partOf(t, prompt)
 	if piece, pieces, ok := pieceOf(prompt); ok {
-		return wantPieceFraming(part, parts, piece, pieces, firstPath(sliceOf(prompt)))
+		return wantPieceFraming(part, parts, piece, pieces, firstPath(sliceOf(prompt)), commitText)
 	}
-	return wantChunkFraming(part, parts)
+	return wantChunkFraming(part, parts, commitText)
 }
 
-// assertPartCall fails unless prompt is the release's instructions, the
-// whole-release Change Map, the framing naming its part, its slice and the closing
-// reminder, in that order and nothing else, with no headline, maintenance line,
-// users-meet test or doubt rule in what mint adds.
-func assertPartCall(t *testing.T, label, prompt, instructions, changeMap string) {
+// callHead is what every call of a run opens with: the release's instructions, the
+// whole-release Change Map, and the commit text, "" where the calls carry none.
+type callHead struct {
+	instructions, changeMap, commitText string
+}
+
+// opening is the calls' text up to what each call carries of its own.
+func (h callHead) opening() string {
+	if h.commitText == "" {
+		return h.instructions + "\n\n" + h.changeMap
+	}
+	return h.instructions + "\n\n" + h.changeMap + "\n\n" + h.commitText
+}
+
+// withoutAuthored is text less the commit messages the commit text quotes, which are
+// their authors' words, not mint's.
+func (h callHead) withoutAuthored(text string) string {
+	if _, messages, ok := strings.Cut(h.commitText, "\n\n"); ok {
+		return strings.Replace(text, messages, "", 1)
+	}
+	return text
+}
+
+// assertPartCall fails unless prompt is head (the release's instructions, the
+// whole-release Change Map and any commit text), the framing naming its part, its
+// slice and the closing reminder, in that order and nothing else, with no headline,
+// maintenance line, users-meet test or doubt rule in what mint adds, the commit text's
+// framing included.
+func assertPartCall(t *testing.T, label, prompt string, head callHead) {
 	t.Helper()
 	framing := framingOf(prompt)
-	if want := wantFraming(t, prompt); framing != want {
+	if want := wantFraming(t, prompt, head.commitText); framing != want {
 		t.Errorf("%s framing:\n got: %q\nwant: %q", label, framing, want)
 	}
 	if strings.Contains(strings.ToLower(framing), "headline") {
 		t.Errorf("%s framing names a headline:\n%s", label, framing)
 	}
-	want := instructions + "\n\n" + changeMap + "\n\n" + framing + "\n\n" + sliceOf(prompt) + "\n\n" + formatNeutralReminder
+	want := head.opening() + "\n\n" + framing + "\n\n" + sliceOf(prompt) + "\n\n" + formatNeutralReminder
 	if prompt != want {
-		t.Errorf("%s is not instructions, Change Map, framing, slice and reminder alone, in that order", label)
+		t.Errorf("%s is not instructions, Change Map, commit text, framing, slice and reminder alone, in that order", label)
 	}
-	added, ok := strings.CutPrefix(prompt, instructions+"\n\n")
+	added, ok := strings.CutPrefix(prompt, head.instructions+"\n\n")
 	if !ok {
 		t.Fatalf("%s does not open with the release's instructions verbatim", label)
 	}
-	addedText := strings.ToLower(strings.Replace(added, sliceOf(prompt), "", 1))
+	addedText := strings.ToLower(head.withoutAuthored(strings.Replace(added, sliceOf(prompt), "", 1)))
 	for _, defaultOnly := range []string{"headline", "maintenance", "users meet", "unsure", "in doubt"} {
 		if strings.Contains(addedText, defaultOnly) {
 			t.Errorf("%s: what mint adds around the instructions carries %q, which belongs to the default prompt alone", label, defaultOnly)
@@ -86,9 +124,31 @@ type framedRun struct {
 	cfg          config.Config
 	instructions string
 	changeMap    string
+	commitText   string
 }
 
-func newFramedRun(t *testing.T, transport notes.Transport, files []pieceFile, release config.Release, root string) framedRun {
+func (r framedRun) head() callHead {
+	return callHead{instructions: r.instructions, changeMap: r.changeMap, commitText: r.commitText}
+}
+
+// framedMessages are the commit messages of a framed run whose calls carry commit text.
+var framedMessages = []string{"feat: add export\n\nExports every table to CSV.", "fix: stop the run hanging"}
+
+// framedLongMessages are commit messages too long for a quarter of a framed run's cap,
+// so its calls carry their subjects alone.
+var framedLongMessages = []string{"feat: add export\n\n" + strings.Repeat("Exports every table to CSV.\n", 4_000), "fix: stop the run hanging"}
+
+// wantCommitSubjects is the section over messages' subjects alone, each a single line.
+func wantCommitSubjects(messages ...string) string {
+	subjects := make([]string, len(messages))
+	for i, m := range messages {
+		subjects[i], _, _ = strings.Cut(m, "\n\n")
+	}
+	return commitSubjectsFraming + "\n\n" + strings.Join(subjects, "\n")
+}
+
+// newFramedRun is a framed run over files whose range holds messages, oldest first.
+func newFramedRun(t *testing.T, transport notes.Transport, files []pieceFile, release config.Release, root string, messages ...string) framedRun {
 	t.Helper()
 	var diff, nameStatus, numstat strings.Builder
 	for _, f := range files {
@@ -105,16 +165,26 @@ func newFramedRun(t *testing.T, transport notes.Transport, files []pieceFile, re
 	if err != nil {
 		t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
 	}
-	cfg := config.Config{
-		MaxPromptBytes: len(notes.ComposePrompt(instructions, changeMap, "")) + pieceRoomOverFixed,
-		Release:        release,
+	var commitText string
+	if len(messages) > 0 {
+		commitText = wantCommitText(messages...)
 	}
-	r := seedNormalPathGit(t, diff.String(), nameStatus.String(), numstat.String())
+	maxPromptBytes := len(notes.ComposePrompt(instructions, changeMap, commitText, "")) + pieceRoomOverFixed
+	if len(commitText) > maxPromptBytes/4 {
+		commitText = wantCommitSubjects(messages...)
+		maxPromptBytes = len(notes.ComposePrompt(instructions, changeMap, commitText, "")) + pieceRoomOverFixed
+		if len(commitText) > maxPromptBytes/4 {
+			t.Fatalf("the subjects of %d messages are over a quarter of the cap", len(messages))
+		}
+	}
+	cfg := config.Config{MaxPromptBytes: maxPromptBytes, Release: release}
+	r := seedNormalPathGitWithLog(t, diff.String(), gitLog(messages...), nameStatus.String(), numstat.String())
 	return framedRun{
 		gen:          notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root}),
 		cfg:          cfg,
 		instructions: instructions,
 		changeMap:    changeMap,
+		commitText:   commitText,
 	}
 }
 
@@ -128,25 +198,43 @@ func chunksAndPieces() []pieceFile {
 
 const framingOverride = "Write a terse bullet list of what changed. Nothing else."
 
+// framedRelease is a framed run's instructions and the commit messages its range holds.
+type framedRelease struct {
+	name     string
+	release  func(t *testing.T, root string) config.Release
+	messages []string
+}
+
+// framedReleases are the default prompt and a full override, each over a range with no
+// commit messages, one whose calls carry them, and one whose calls carry their subjects
+// alone.
+func framedReleases() []framedRelease {
+	var out []framedRelease
+	for _, ranged := range []struct {
+		suffix   string
+		messages []string
+	}{{"", nil}, {", with commit messages", framedMessages}, {", with commit subjects alone", framedLongMessages}} {
+		suffix, messages := ranged.suffix, ranged.messages
+		out = append(out,
+			framedRelease{name: "default prompt" + suffix, release: func(*testing.T, string) config.Release { return config.Release{} }, messages: messages},
+			framedRelease{name: "full [release].prompt override" + suffix, release: func(t *testing.T, root string) config.Release {
+				return config.Release{Prompt: writeFile(t, root, ".mint/notes-prompt.md", framingOverride)}
+			}, messages: messages},
+		)
+	}
+	return out
+}
+
 func TestGenerator_OverCap_EveryChunkAndPieceFramingLeavesTheReleaseSummaryToTheMerge(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name    string
-		release func(t *testing.T, root string) config.Release
-	}{
-		{name: "default prompt", release: func(*testing.T, string) config.Release { return config.Release{} }},
-		{name: "full [release].prompt override", release: func(t *testing.T, root string) config.Release {
-			return config.Release{Prompt: writeFile(t, root, ".mint/notes-prompt.md", framingOverride)}
-		}},
-	}
-	for _, tt := range tests {
+	for _, tt := range framedReleases() {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			root := t.TempDir()
 			ct := &chunkTransport{mergeBody: "merged notes"}
-			run := newFramedRun(t, ct, chunksAndPieces(), tt.release(t, root), root)
+			run := newFramedRun(t, ct, chunksAndPieces(), tt.release(t, root), root, tt.messages...)
 			if run.cfg.Release.Prompt != "" && run.instructions != framingOverride {
 				t.Fatalf("override instructions = %q, want the prompt file verbatim", run.instructions)
 			}
@@ -163,7 +251,7 @@ func TestGenerator_OverCap_EveryChunkAndPieceFramingLeavesTheReleaseSummaryToThe
 				t.Fatalf("chunk calls = %d, want whole-file chunks beside the pieces", len(chunks))
 			}
 			for i, p := range chunks {
-				assertPartCall(t, fmt.Sprintf("part call %d", i+1), p, run.instructions, run.changeMap)
+				assertPartCall(t, fmt.Sprintf("part call %d", i+1), p, run.head())
 			}
 		})
 	}
@@ -184,7 +272,7 @@ func TestGenerator_SinglePassClassifiedSize_EveryHalvedCallCarriesTheSummaryFram
 		t.Fatalf("chunk calls = %d, want the single call re-sent as smaller calls", len(chunks))
 	}
 	for i, p := range chunks {
-		assertPartCall(t, fmt.Sprintf("halved call %d", i+1), p, s.instructions(t), s.changeMap(t))
+		assertPartCall(t, fmt.Sprintf("halved call %d", i+1), p, callHead{instructions: s.instructions(t), changeMap: s.changeMap(t)})
 	}
 }
 
@@ -206,7 +294,7 @@ func TestGenerator_ChunkClassifiedSize_EveryHalvedCallCarriesTheSummaryFraming(t
 		t.Fatalf("calls re-cut from part 2 = %d, want its slice re-sent in smaller calls", len(halved))
 	}
 	for i, p := range inPartOrder(t, halved) {
-		assertPartCall(t, fmt.Sprintf("halved call %d", i+1), p, s.instructions(t), s.changeMap(t))
+		assertPartCall(t, fmt.Sprintf("halved call %d", i+1), p, callHead{instructions: s.instructions(t), changeMap: s.changeMap(t)})
 	}
 }
 
@@ -228,7 +316,7 @@ func TestGenerator_PieceClassifiedSize_EveryRecutPieceCarriesTheSummaryFraming(t
 	run := newFramedRun(t, ht, []pieceFile{
 		{"alpha/a.go", fileDiff("alpha/a.go", 5_000)},
 		{"big/huge.go", hunkedFileDiff("big/huge.go", 12, 5_000)},
-	}, config.Release{Prompt: writeFile(t, root, "short-prompt.md", framingOverride)}, root)
+	}, config.Release{Prompt: writeFile(t, root, "short-prompt.md", framingOverride)}, root, framedMessages...)
 
 	if _, err := run.gen.Generate(t.Context(), "v1.0.0", run.cfg); err != nil {
 		t.Fatalf("Generate returned unexpected error: %v", err)
@@ -245,7 +333,7 @@ func TestGenerator_PieceClassifiedSize_EveryRecutPieceCarriesTheSummaryFraming(t
 		if _, _, ok := pieceOf(p); !ok {
 			t.Errorf("re-cut call %d is not a piece", i+1)
 		}
-		assertPartCall(t, fmt.Sprintf("re-cut piece %d", i+1), p, run.instructions, run.changeMap)
+		assertPartCall(t, fmt.Sprintf("re-cut piece %d", i+1), p, run.head())
 	}
 }
 

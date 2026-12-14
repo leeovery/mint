@@ -20,7 +20,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - The atomic push is the one point of no return. Before it, an unwind takes back only what mint made, keeping every change of the user's and the exclusion check's answers commit; after it, mint only warns (D15, D16, D103, D915, D624).
 - The tag is the record of what shipped and is never rewritten; the changelog and the GitHub release are projections a regenerate can rewrite (D87, D88, D90, D129, D130).
 - Publishing goes through a provider driver, GitHub's alone so far; an unknown or undetected provider warns and the release goes out tag and push only (D105, D106, D107, D108, D109).
-- A dry run asks nothing, runs no hook and changes nothing. `--from-preview` ships exactly the notes it showed, or refuses; a real run offers notes cached for the same diff, version and prompt (D121, D122, D914).
+- A dry run asks nothing, runs no hook and changes nothing. `--from-preview` ships exactly the notes it showed, or refuses; a real run offers notes cached for the same diff, commit text, version and prompt (D121, D122, D914, D926 (Claude's call)).
 - `mint release regenerate` rewrites a released version's notes on the GitHub release, the changelog or both, from a source: fresh, the tag, the release, or a notes file. `--all` runs every version oldest first, skipping one it can't regenerate (D133, D143, D144, D912, D736).
 - A folder of a monorepo with its own `.mint.toml` is a releasable, released on its own with its own tags, notes, changelog and hooks (D917).
 - `.mint.toml` is optional and strict: shared keys at the top, a table for each verb, every default compiled in (D160, D162, D163, D404, D910).
@@ -30,7 +30,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 ## Notes
 
 - One notes body serves the tag, the changelog and the GitHub release, byte for byte (D52, D363, D232).
-- The notes come from the diff since the last release alone, by path, with exclusions taken out; no commit text goes in (D53, D55, D63, D334).
+- The notes come from the diff since the last release, by path, with exclusions taken out (D53, D55, D63), and the commit text over the same range as the account of what each change was for, the diff deciding what shipped (D922). Every call carries it after the Change Map, at most a quarter of the cap, mint's own commits left out (D923 (Claude's call), D924 (Claude's call), D925 (Claude's call)).
 - The body comes from the first that applies: `--notes-file`, `Initial release.`, the maintenance line for an empty diff, the commit-subject list under `--no-ai`, then the AI (D908, D640).
 - The default format is headline-first: a one-sentence headline where one body of work leads, then sections in a fixed order from 💥 Breaking to 🔒 Security, a bullet for each change users meet (D906, D815, D827, D853, D857, D864).
 - A release with nothing users meet gets one maintenance line (D868).

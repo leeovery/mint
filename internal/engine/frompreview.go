@@ -25,7 +25,9 @@ const (
 	errLastReleaseChanged  previewRefusal = "the last release changed since the preview"
 	errCodeChanged         previewRefusal = "the code, or what the notes leave out of it, changed since the preview"
 	errInstructionsChanged previewRefusal = "the notes prompt or context changed since the preview"
+	errCommitTextChanged   previewRefusal = "a commit message changed since the preview"
 	errCommitsChanged      previewRefusal = "the commits changed since the preview"
+	errOlderPreview        previewRefusal = "the preview came from an older mint, which kept no record of the commit messages"
 )
 
 // errNoPreviewStore is a --from-preview release where mint has no cache directory: no
@@ -83,11 +85,16 @@ func matchPreview(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Rele
 
 // checkInputs reads, without writing anything, each input preview's kind came from
 // since lastTag, and refuses the first that changed: the diff for every kind but a
-// first release's, the prompt and context for the AI's notes and the fallback, and the
-// commit subjects for --no-ai's and the fallback's, which an amended message changes
-// though the diff doesn't. Each is read in releasable, as the notes read it, the diff and
-// the subjects through one Assembler sharing its rename pass.
+// first release's, the prompt and context and the commit text for the AI's notes and
+// the fallback, and the commit subjects for --no-ai's and the fallback's, which an
+// amended message changes though the diff doesn't. Each is read in releasable, as the
+// notes read it, the diff, the commit text and the subjects through one Assembler
+// sharing its rename pass. A preview whose kind reads the commit text but that kept no
+// hash of it, as an older mint wrote it, is refused before anything is read.
 func checkInputs(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Releasable, cfg config.Config, lastTag string, preview notescache.Preview) error {
+	if preview.ReadsCommitText() && !preview.KeptCommitText() {
+		return errOlderPreview
+	}
 	assembler := notes.NewAssembler(deps.Runner, releasable, notesExcludeConfig(cfg))
 	if preview.ReadsDiff() {
 		diff, err := assembler.AssembleDiff(ctx, lastTag)
@@ -105,6 +112,15 @@ func checkInputs(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Relea
 		}
 		if !preview.SameInstructions(instructions) {
 			return errInstructionsChanged
+		}
+	}
+	if preview.ReadsCommitText() {
+		commitText, err := assembler.CommitText(ctx, lastTag, cfg.MaxPromptBytes)
+		if err != nil {
+			return err
+		}
+		if !preview.SameCommitText(commitText) {
+			return errCommitTextChanged
 		}
 	}
 	if preview.ReadsCommits() {

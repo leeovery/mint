@@ -192,16 +192,11 @@ func TestGenerator_GenerateFromRange_AssemblesRangePrependsChangeMapRunsAI(t *te
 	// the prepend ordering matches the forward path.
 	diff := "diff --git a/auth/login.go b/auth/login.go\n@@ -0,0 +1 @@\n+package auth\n"
 	body := "## TL;DR\n\nShipped auth.\n"
-	r := runner.NewFakeRunner()
-	r.SeedSequence("git",
-		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "A\tauth/login.go\n"}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "20\t0\tauth/login.go\n"}},
-	)
+	r := seedNormalPathGit(t, diff, "A\tauth/login.go\n", "20\t0\tauth/login.go\n")
 	transport := &recordingTransport{body: body}
 
 	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: t.TempDir()})
-	got, err := gen.GenerateFromRange(t.Context(), "v1.3.0..v1.4.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes})
+	got, err := gen.GenerateFromRange(t.Context(), "v1.3.0..v1.4.0", "v1.4.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes})
 	if err != nil {
 		t.Fatalf("GenerateFromRange returned unexpected error: %v", err)
 	}
@@ -228,6 +223,36 @@ func TestGenerator_GenerateFromRange_AssemblesRangePrependsChangeMapRunsAI(t *te
 	assertArgvEqual(t, firstArgs, wantRangeArgs("v1.3.0..v1.4.0"))
 }
 
+func TestGenerator_GenerateFromRange_CarriesTheVersionsOwnMessagesWithoutItsBookkeepingCommit(t *testing.T) {
+	t.Parallel()
+
+	// Regenerate's fresh source reads the commit messages over the version's own
+	// range, leaving out mint's commits there: its answers commit and the bookkeeping
+	// commit its tag sits on.
+	diff := "diff --git a/auth/login.go b/auth/login.go\n@@ -0,0 +1 @@\n+package auth\n"
+	const nameStatus, numstat = "A\tauth/login.go\n", "20\t0\tauth/login.go\n"
+	const feat = "feat: add auth\n\nLogin with SSO."
+	log := gitLog(feat, "chore(release): release-notes path answers for v1.4.0", "🌿 Release v1.4.0")
+	r := seedNormalPathGitWithLog(t, diff, log, nameStatus, numstat)
+	transport := &recordingTransport{body: "notes"}
+	root := t.TempDir()
+
+	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root})
+	if _, err := gen.GenerateFromRange(t.Context(), "v1.3.0..v1.4.0", "v1.4.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}); err != nil {
+		t.Fatalf("GenerateFromRange returned unexpected error: %v", err)
+	}
+
+	assertArgvEqual(t, r.Invocations()[1].Args, wantCommitTextArgs("v1.3.0..v1.4.0"))
+	changeMap, err := notes.NewAssembler(seedChangeMapGit(t, nameStatus, numstat), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}).
+		BuildChangeMapForRange(t.Context(), "v1.3.0..v1.4.0", config.DefaultMaxPromptBytes)
+	if err != nil {
+		t.Fatalf("BuildChangeMapForRange returned unexpected error: %v", err)
+	}
+	if got, want := transport.lastPrompt(t), notes.ComposePrompt(notes.DefaultPrompt, changeMap, wantCommitText(feat), diff); got != want {
+		t.Errorf("prompt:\n got: %q\nwant: %q", got, want)
+	}
+}
+
 // indexOf returns the byte index of sub in s, or -1.
 func indexOf(s, sub string) int {
 	for i := 0; i+len(sub) <= len(s); i++ {
@@ -245,16 +270,11 @@ func TestGenerator_GenerateFromRange_SurfacesTransportFailure(t *testing.T) {
 	// surfaced (wrapped, errors.Is still matches) rather than swallowed. The fresh
 	// single-mode path keeps the failure SURFACED so 5-12 can intercept for --all.
 	diff := "diff --git a/x.go b/x.go\n@@ -1 +1 @@\n-a\n+b\n"
-	r := runner.NewFakeRunner()
-	r.SeedSequence("git",
-		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "M\tx.go\n"}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "1\t1\tx.go\n"}},
-	)
+	r := seedNormalPathGit(t, diff, "M\tx.go\n", "1\t1\tx.go\n")
 	transport := &recordingTransport{err: errTransportFailure}
 
 	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: t.TempDir()})
-	_, err := gen.GenerateFromRange(t.Context(), "v1.0.0..v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes})
+	_, err := gen.GenerateFromRange(t.Context(), "v1.0.0..v1.1.0", "v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes})
 	if err == nil {
 		t.Fatal("GenerateFromRange returned nil error, want the transport failure surfaced")
 	}
@@ -273,16 +293,11 @@ func TestGenerator_GenerateFromRangeWithContext_AppendsOneTimeContextOverRange(t
 	// to the instructions — the range counterpart of GenerateWithContext.
 	const oneTime = "Lead with the new auth package; downplay the refactor."
 	diff := "diff --git a/auth/login.go b/auth/login.go\n@@ -0,0 +1 @@\n+package auth\n"
-	r := runner.NewFakeRunner()
-	r.SeedSequence("git",
-		runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "A\tauth/login.go\n"}},
-		runner.ScriptedCall{Result: runner.Result{Stdout: "20\t0\tauth/login.go\n"}},
-	)
+	r := seedNormalPathGit(t, diff, "A\tauth/login.go\n", "20\t0\tauth/login.go\n")
 	transport := &recordingTransport{body: "regenerated body"}
 
 	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: t.TempDir()})
-	got, err := gen.GenerateFromRangeWithContext(t.Context(), "v1.3.0..v1.4.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, oneTime)
+	got, err := gen.GenerateFromRangeWithContext(t.Context(), "v1.3.0..v1.4.0", "v1.4.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, oneTime)
 	if err != nil {
 		t.Fatalf("GenerateFromRangeWithContext returned unexpected error: %v", err)
 	}
@@ -311,7 +326,7 @@ func TestGenerator_GenerateFromRange_DegenerateRangeReturnsStubNoAI(t *testing.T
 	transport := &recordingTransport{body: "must never be produced"}
 
 	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: t.TempDir()})
-	got, err := gen.GenerateFromRange(t.Context(), "v1.0.0..v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes})
+	got, err := gen.GenerateFromRange(t.Context(), "v1.0.0..v1.1.0", "v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes})
 	if err != nil {
 		t.Fatalf("GenerateFromRange returned unexpected error: %v", err)
 	}
@@ -336,7 +351,7 @@ func TestGenerator_GenerateFromRangeWithContext_DegenerateRangeReturnsStubNoAI(t
 	transport := &recordingTransport{body: "must never be produced"}
 
 	gen := notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: t.TempDir()})
-	got, err := gen.GenerateFromRangeWithContext(t.Context(), "v1.0.0..v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, "lead with auth")
+	got, err := gen.GenerateFromRangeWithContext(t.Context(), "v1.0.0..v1.1.0", "v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, "lead with auth")
 	if err != nil {
 		t.Fatalf("GenerateFromRangeWithContext returned unexpected error: %v", err)
 	}
@@ -356,25 +371,20 @@ func TestGenerator_GenerateFromRangeWithContext_EmptyContextMatchesGenerateFromR
 	// so the no-context path is exactly the plain range path.
 	diff := "diff --git a/core/run.go b/core/run.go\n@@ -1 +1 @@\n-x\n+y\n"
 	seed := func() *runner.FakeRunner {
-		r := runner.NewFakeRunner()
-		r.SeedSequence("git",
-			runner.ScriptedCall{Result: runner.Result{Stdout: diff}},
-			runner.ScriptedCall{Result: runner.Result{Stdout: "M\tcore/run.go\n"}},
-			runner.ScriptedCall{Result: runner.Result{Stdout: "3\t3\tcore/run.go\n"}},
-		)
+		r := seedNormalPathGit(t, diff, "M\tcore/run.go\n", "3\t3\tcore/run.go\n")
 		return r
 	}
 	root := t.TempDir()
 
 	plainTransport := &recordingTransport{body: "body"}
 	plainGen := notes.NewGenerator(notes.NewAssembler(seed(), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), plainTransport, gitrepo.Releasable{Root: root})
-	if _, err := plainGen.GenerateFromRange(t.Context(), "v1.0.0..v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}); err != nil {
+	if _, err := plainGen.GenerateFromRange(t.Context(), "v1.0.0..v1.1.0", "v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}); err != nil {
 		t.Fatalf("GenerateFromRange returned unexpected error: %v", err)
 	}
 
 	emptyTransport := &recordingTransport{body: "body"}
 	emptyGen := notes.NewGenerator(notes.NewAssembler(seed(), gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), emptyTransport, gitrepo.Releasable{Root: root})
-	if _, err := emptyGen.GenerateFromRangeWithContext(t.Context(), "v1.0.0..v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, ""); err != nil {
+	if _, err := emptyGen.GenerateFromRangeWithContext(t.Context(), "v1.0.0..v1.1.0", "v1.1.0", config.Config{MaxPromptBytes: config.DefaultMaxPromptBytes}, ""); err != nil {
 		t.Fatalf("GenerateFromRangeWithContext returned unexpected error: %v", err)
 	}
 

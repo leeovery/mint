@@ -37,6 +37,7 @@ func regenChoices(nudges []string) []presenter.Choice {
 func regenerateAllV140(t *testing.T, notesGit *runner.FakeRunner, tr notes.Transport, nudges ...string) *fakePublisher {
 	t.Helper()
 	res := version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}
+	seedNoCommitMessages(notesGit, res.DiffRange())
 	f := runner.NewFakeRunner()
 	f.Seed("git", runner.Result{}, nil)
 	f.Seed("gh", runner.Result{}, nil)
@@ -111,7 +112,7 @@ func TestRegenerateRun_RegenAfterAnRegenTheLadderChunked_ReMergesThatRegensParts
 	regen := tr.regenPrompts()
 	assertChunkedRegen(t, regen[:len(regen)-1], overCapNudge)
 	assertReMergeWithOnlyTheNewNudge(t, regen[len(regen)-2], regen[len(regen)-1], overCapNudge, fixesNudge)
-	if got := len(notesGit.Invocations()); got != 6 {
+	if got := len(notesGit.Invocations()); got != 8 {
 		t.Errorf("notes git calls = %d, want the first generation's and the chunked r's only", got)
 	}
 	if got, want := dispatchedBodies(run.pub), []string{regenRemergeBody}; !slices.Equal(got, want) {

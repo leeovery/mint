@@ -372,7 +372,7 @@ func writeAndPushChangelog(ctx context.Context, deps ReleaseDeps, releasable git
 	if err := pushChangelogCommit(ctx, deps, start, node); err != nil {
 		return false, err
 	}
-	node.succeeded(presenter.StageSuccess{Detail: "rewritten · committed and pushed", Commit: regenerateChangelogSubject(req.Tag)})
+	node.succeeded(presenter.StageSuccess{Detail: "rewritten · committed and pushed", Commit: record.RegenerateNotesSubject(req.Tag)})
 	return true, nil
 }
 

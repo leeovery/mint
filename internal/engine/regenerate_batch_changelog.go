@@ -38,11 +38,6 @@ import (
 	"mint/internal/version"
 )
 
-// batchRebuildSubject is the `--all` whole-file rebuild commit subject — distinct from
-// the single-version `docs(changelog): regenerate notes for {tag}` because the batch
-// rebuilds the whole file rather than one version's section.
-const batchRebuildSubject = "docs(changelog): regenerate release notes"
-
 // rebuildBatchChangelog performs the end-of-batch whole-file CHANGELOG rebuild for a
 // changelog/both `--all` run: it composes the file from every real version's section
 // (regenerated bodies rendered under their historical date; skipped-but-real sections
@@ -95,7 +90,7 @@ func rebuildBatchChangelog(ctx context.Context, deps ReleaseDeps, req BatchRegen
 	if err := commitAndPushRebuild(ctx, deps, releasable, startingHEAD, result.Created, node); err != nil {
 		return err
 	}
-	node.succeeded(presenter.StageSuccess{Detail: rebuilt + " · committed and pushed", Commit: batchRebuildSubject})
+	node.succeeded(presenter.StageSuccess{Detail: rebuilt + " · committed and pushed", Commit: record.RegenerateAllSubject})
 	return nil
 }
 
@@ -171,7 +166,7 @@ func regeneratedByTag(collected []RegeneratedVersion) map[string]string {
 // folder.
 func commitAndPushRebuild(ctx context.Context, deps ReleaseDeps, releasable gitrepo.Releasable, startingHEAD string, created bool, node *blockingStage) error {
 	start := resetTarget{HEAD: startingHEAD, Root: releasable.Root}
-	if err := warnIndexBehind(deps.Presenter, releasable.Root, stageRecord, stageAndCommitChangelog(ctx, deps.Mutator, releasable, batchRebuildSubject, created, "")); err != nil {
+	if err := warnIndexBehind(deps.Presenter, releasable.Root, stageRecord, stageAndCommitChangelog(ctx, deps.Mutator, releasable, record.RegenerateAllSubject, created, "")); err != nil {
 		cause := fmt.Errorf("batch rebuild: %w", err)
 		return resetAndAbort(ctx, deps, start, false, stageFailure(stageRecord, cause), cause)
 	}

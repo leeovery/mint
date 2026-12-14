@@ -4,10 +4,10 @@
 // The REUSE CACHE holds the AI's notes: Write persists the notes the AI wrote on a dry
 // or real run, and Lookup lets a later real run for the same inputs reuse the exact
 // bytes, so a real run that follows a dry run can offer what was previewed. Its KEY is a hash
-// of (the post-diff_exclude diff fed to the AI + the computed next version + the
-// resolved prompt/[release].context) — deliberately NOT the HEAD sha, because a
-// pre_tag hook can move HEAD between the dry run and the real run without changing
-// what would ship. Each entry stores the note body, with what its merge was composed
+// of (the post-diff_exclude diff fed to the AI + the commit text its calls carried + the
+// computed next version + the resolved prompt/[release].context) — deliberately NOT the
+// HEAD sha, because a pre_tag hook can move HEAD between the dry run and the real run
+// without changing what would ship (the commit text leaves mint's own commits out). Each entry stores the note body, with what its merge was composed
 // from when a chunked run wrote it, and its write time. An entry never expires: the
 // key already says whether anything that shapes the notes changed, and Prune keeps one
 // entry per releasable.
@@ -55,18 +55,19 @@ type Entry struct {
 	WrittenAt time.Time `json:"written_at"`
 }
 
-// Key computes the cache key from the three canonical inputs: the
+// Key computes the cache key from the four canonical inputs: the
 // post-diff_exclude diff (the filtered diff fed to the AI, NOT the HEAD sha), the
+// commit text the AI's calls carried (after the filter and the size rule), the
 // computed next version, and the resolved prompt/context (the [release].prompt
 // override contents OR the default prompt plus the injected [release].context).
 //
-// It hashes a LENGTH-PREFIXED concatenation of the three fields so the boundaries
+// It hashes a LENGTH-PREFIXED concatenation of the four fields so the boundaries
 // are unambiguous — shifting bytes across a field boundary (e.g. "ab"+"c" vs
 // "a"+"bc") yields a different key, never a collision. The result is the hex
 // SHA-256 digest, safe to use as a filename.
-func Key(diff, version, instructions string) string {
+func Key(diff, commitText, version, instructions string) string {
 	h := sha256.New()
-	for _, field := range []string{diff, version, instructions} {
+	for _, field := range []string{diff, commitText, version, instructions} {
 		// Length-prefix each field so the concatenation is injective: a change in
 		// where one field ends and the next begins always changes the digest.
 		h.Write([]byte(strconv.Itoa(len(field))))

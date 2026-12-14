@@ -51,7 +51,7 @@ func (noProgress) Merged(int)              {}
 func (noProgress) CallSucceeded(int)       {}
 
 // Generator is the NORMAL AI release-notes path: it orchestrates the assembly
-// pieces (diff, Change Map, prompt compose, size check) and hands the finished
+// pieces (diff, commit text, Change Map, prompt compose, size check) and hands the finished
 // prompt — or, over the cap, the chunk and merge prompts — to the transport. It
 // holds the git-aware Assembler, the AI Transport, and the releasable (for
 // ResolveInstructions, which reads context/prompt files from its folder);
@@ -99,10 +99,12 @@ func (g *Generator) WithProgress(progress Progress) *Generator {
 // the engine pieces in EXACTLY this order:
 //
 //  1. AssembleDiff — the post-exclusion diff.
-//  2. BuildChangeMap — the coverage preamble.
-//  3. ResolveInstructions + ComposePrompt — the single-pass AI input (instructions +
-//     Change Map + diff + closing reminder, nothing else; no commit messages).
-//  4. The size check — a single-pass prompt within max_prompt_bytes goes to
+//  2. CommitText — the commit messages of the commits the diff's pathspec reads,
+//     sized once for every call the generation makes.
+//  3. BuildChangeMap — the coverage preamble.
+//  4. ResolveInstructions + ComposePrompt — the single-pass AI input (instructions +
+//     Change Map + commit text + diff + closing reminder, nothing else).
+//  5. The size check — a single-pass prompt within max_prompt_bytes goes to
 //     transport.Generate as one call; one over it skips that call and is written by
 //     chunk calls and one merge call instead (generateChunked). A single-pass or
 //     chunk call whose failure is classified SIZE has its slice re-sent as chunk
@@ -136,22 +138,24 @@ func (g *Generator) GenerateWithContext(ctx context.Context, lastTag string, cfg
 	if err != nil {
 		return "", fmt.Errorf("assembling diff for notes: %w", err)
 	}
-	return g.generateFromDiffWithContext(ctx, forwardRange(lastTag), diff, cfg, oneTimeContext)
+	diffRange := forwardRange(lastTag)
+	return g.generateFromDiffWithContext(ctx, diffRange, diff, g.commitTextOver(diffRange, ""), cfg, oneTimeContext)
 }
 
 // GenerateFromRange is the REGENERATE FRESH SOURCE path (task 5-6): it produces the AI
 // release-notes body for an ARBITRARY git range — 5-3's `{PreviousTag}..{Tag}` —
-// instead of the forward `{lastTag}..HEAD`. It REUSES the forward orchestration end to
-// end: AssembleRange (the post-exclusion range diff with the SAME exclusion tiers) ->
-// BuildChangeMapForRange (the Change Map computed AFTER exclusion, prepended to the AI
+// instead of the forward `{lastTag}..HEAD`. tag is the version the range ends at, whose
+// bookkeeping commit its commit text leaves out. It REUSES the forward orchestration end
+// to end: AssembleRange (the post-exclusion range diff with the SAME exclusion tiers) ->
+// CommitText over the range -> BuildChangeMapForRange (the Change Map computed AFTER exclusion, prepended to the AI
 // input) -> ComposePrompt -> the size check -> transport.Generate as one call, or
 // chunk calls and a merge over the cap (the SAME AI validation/retry either way).
 //
 // The failure is SURFACED (wrapped, errors.Is still matches) exactly as the forward
 // generator, never swallowed: routing it is the caller's. The body is returned WHOLE
 // (no parsing/splitting) for the downstream provider/changelog write.
-func (g *Generator) GenerateFromRange(ctx context.Context, diffRange string, cfg config.Config) (string, error) {
-	return g.GenerateFromRangeWithContext(ctx, diffRange, cfg, "")
+func (g *Generator) GenerateFromRange(ctx context.Context, diffRange, tag string, cfg config.Config) (string, error) {
+	return g.GenerateFromRangeWithContext(ctx, diffRange, tag, cfg, "")
 }
 
 // GenerateFromRangeWithContext is GenerateFromRange with a ONE-TIME context line
@@ -167,52 +171,71 @@ func (g *Generator) GenerateFromRange(ctx context.Context, diffRange string, cfg
 // oneTimeContext appends nothing, so GenerateFromRange is exactly
 // GenerateFromRangeWithContext(..., "") and the existing no-context behaviour is
 // byte-identical.
-func (g *Generator) GenerateFromRangeWithContext(ctx context.Context, diffRange string, cfg config.Config, oneTimeContext string) (string, error) {
+func (g *Generator) GenerateFromRangeWithContext(ctx context.Context, diffRange, tag string, cfg config.Config, oneTimeContext string) (string, error) {
 	diff, err := g.assembler.AssembleRange(ctx, diffRange)
 	if err != nil {
 		return "", fmt.Errorf("assembling range diff for notes: %w", err)
 	}
-	return g.generateFromDiffWithContext(ctx, diffRange, diff, cfg, oneTimeContext)
+	return g.generateFromDiffWithContext(ctx, diffRange, diff, g.commitTextOver(diffRange, tag), cfg, oneTimeContext)
 }
 
 // GenerateFromDiff is Generate's body over an ALREADY-ASSEMBLED post-exclusion
-// diff: it runs the change map, prompt compose, size check, and transport on the
-// supplied diff instead of assembling it itself. It exists so the notes-path
-// precedence (SelectBody), which already assembles the diff for the degenerate
-// check, can pass that same diff straight into the AI path — assembling ONCE
-// rather than twice. Generate is the thin wrapper that assembles then calls this,
+// diff and the commit text already read for it (CommitText over the same range): it
+// runs the change map, prompt compose, size check, and transport on them instead of
+// reading them itself. It exists so the notes-path precedence (SelectBody), which
+// already assembles the diff for the degenerate check and reads the commit text for
+// the cache key, can pass both straight into the AI path — reading each ONCE rather
+// than twice. Generate is the thin wrapper that assembles then calls this,
 // so its behaviour is byte-identical to before; callers needing the assemble +
 // generate in one step keep using Generate.
 //
-// Steps 2-4 of Generate's documented order run here unchanged. The diff IS NOT
-// re-assembled, so the caller is responsible for passing the same
-// post-exclusion diff AssembleDiff would have produced for lastTag.
-func (g *Generator) GenerateFromDiff(ctx context.Context, lastTag, diff string, cfg config.Config) (string, error) {
-	return g.generateFromDiffWithContext(ctx, forwardRange(lastTag), diff, cfg, "")
+// Steps 3-5 of Generate's documented order run here unchanged. Neither the diff nor
+// the commit text is re-read, so the caller is responsible for passing what
+// AssembleDiff and CommitText would have produced for lastTag.
+func (g *Generator) GenerateFromDiff(ctx context.Context, lastTag, diff, commitText string, cfg config.Config) (string, error) {
+	given := func(context.Context, int) (string, error) { return commitText, nil }
+	return g.generateFromDiffWithContext(ctx, forwardRange(lastTag), diff, given, cfg, "")
+}
+
+// commitTextRead yields the commit text every call of a generation carries.
+type commitTextRead func(ctx context.Context, maxPromptBytes int) (string, error)
+
+// commitTextOver reads the commit text over diffRange, which ends at tag, "" for none.
+func (g *Generator) commitTextOver(diffRange, tag string) commitTextRead {
+	return func(ctx context.Context, maxPromptBytes int) (string, error) {
+		return g.assembler.CommitTextForRange(ctx, diffRange, tag, maxPromptBytes)
+	}
 }
 
 // generateFromDiffWithContext is the shared body of GenerateFromDiff,
-// GenerateWithContext, and GenerateFromRange: it runs steps 2-4 of Generate's
-// documented order over the supplied diff (BuildChangeMapForRange ->
+// GenerateWithContext, and GenerateFromRange: it runs steps 2-5 of Generate's
+// documented order over the supplied diff (readCommitText -> BuildChangeMapForRange ->
 // ResolveInstructions + appendOneTimeContext + ComposePrompt -> the size check ->
-// transport.Generate or generateChunked). diffRange is the git range the Change Map is
-// computed over — `{lastTag}..HEAD` on the forward path, `{PreviousTag}..{Tag}` on the
-// regenerate fresh path — so the map matches the diff exactly. The one-time context is
-// appended to the resolved instructions ONLY for this generation, so it rides in every
-// call a chunked run makes; an empty context appends nothing.
-func (g *Generator) generateFromDiffWithContext(ctx context.Context, diffRange, diff string, cfg config.Config, oneTimeContext string) (string, error) {
+// transport.Generate or generateChunked). The commit text is read, and sized, once, so
+// every call of the generation (one pass, each chunk, piece and halving, and the
+// merge) carries the same. diffRange is the git range the Change Map is computed over
+// — `{lastTag}..HEAD` on the forward path, `{PreviousTag}..{Tag}` on the regenerate
+// fresh path — so the map matches the diff exactly. The one-time context is appended
+// to the resolved instructions ONLY for this generation, so it rides in every call a
+// chunked run makes; an empty context appends nothing.
+func (g *Generator) generateFromDiffWithContext(ctx context.Context, diffRange, diff string, readCommitText commitTextRead, cfg config.Config, oneTimeContext string) (string, error) {
 	// Degenerate guard, shared by EVERY range producer that reaches this core: an
 	// empty/whitespace-only post-exclusion diff returns StubBody with NO AI call —
 	// the same short-circuit the forward path enforces in SelectBody. An empty diff
 	// is the one input the AI reliably hallucinates on, so the rule is path-agnostic.
 	// The fresh `vX-1..vX` range always carries mint's release-bookkeeping commit, so
 	// a version whose only non-excluded change was that bookkeeping lands here with an
-	// empty diff; this guard catches it before the change map, size check, and
-	// transport. GenerateFromDiff (the forward AI path) reaches this core ONLY after
+	// empty diff; this guard catches it before the commit text, change map, size check,
+	// and transport. GenerateFromDiff (the forward AI path) reaches this core ONLY after
 	// SelectBody has already excluded degenerate diffs, so re-asserting it here is a
 	// harmless, never-true check on that path — the rule lives in ONE place.
 	if IsDegenerate(diff) {
 		return StubBody(), nil
+	}
+
+	commitText, err := readCommitText(ctx, cfg.MaxPromptBytes)
+	if err != nil {
+		return "", err
 	}
 
 	changeMap, err := g.assembler.BuildChangeMapForRange(ctx, diffRange, cfg.MaxPromptBytes)
@@ -225,11 +248,13 @@ func (g *Generator) generateFromDiffWithContext(ctx context.Context, diffRange, 
 		return "", fmt.Errorf("resolving notes instructions: %w", err)
 	}
 
-	instructions := appendOneTimeContext(releaseInstructions, oneTimeContext)
-	prompt := ComposePrompt(instructions, changeMap, diff)
+	release := preamble{instructions: releaseInstructions, changeMap: changeMap, commitText: commitText}
+	head := release
+	head.instructions = appendOneTimeContext(releaseInstructions, oneTimeContext)
+	prompt := ComposePrompt(head.instructions, changeMap, commitText, diff)
 	if len(prompt) > cfg.MaxPromptBytes {
-		body, partNotes, err := g.generateChunked(ctx, instructions, changeMap, diff, len(prompt), cfg.MaxPromptBytes)
-		return g.chunkedBody(releaseInstructions, changeMap, body, partNotes, err)
+		body, partNotes, err := g.generateChunked(ctx, head, diff, len(prompt), cfg.MaxPromptBytes)
+		return g.chunkedBody(release, body, partNotes, err)
 	}
 
 	body, code, err := g.generate(ctx, prompt, cfg.MaxPromptBytes)
@@ -238,8 +263,8 @@ func (g *Generator) generateFromDiffWithContext(ctx context.Context, diffRange, 
 		return body, nil
 	}
 	if code == codeSize {
-		body, partNotes, err := g.generateHalved(ctx, instructions, changeMap, diff, err, len(prompt), cfg.MaxPromptBytes)
-		return g.chunkedBody(releaseInstructions, changeMap, body, partNotes, err)
+		body, partNotes, err := g.generateHalved(ctx, head, diff, err, len(prompt), cfg.MaxPromptBytes)
+		return g.chunkedBody(release, body, partNotes, err)
 	}
 	return "", fmt.Errorf("generating notes: %w", err)
 }

@@ -514,6 +514,7 @@ func regenerateAllWithRegens(t *testing.T, tr notes.Transport, nudges ...string)
 	notesGit := runner.NewFakeRunner()
 	seedTwoFileGenerations(notesGit, 10_000, 1+len(nudges))
 	res := version.Resolution{Tag: regenRunTag, PreviousTag: "v1.3.0"}
+	seedNoCommitMessages(notesGit, res.DiffRange())
 	f := runner.NewFakeRunner()
 	f.Seed("git", runner.Result{}, nil)
 	pub := newFakePublisher()

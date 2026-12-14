@@ -15,6 +15,7 @@ import (
 const (
 	previewDiff         = "diff --git a/a.go b/a.go\n+x\n"
 	previewInstructions = "the prompt"
+	previewCommitText   = "Commit messages for this release…\n\nfix: close a hole"
 )
 
 func previewStore(t *testing.T) *notescache.Store {
@@ -36,7 +37,7 @@ func TestPreview_RoundTripsWhatTheDryRunShowed(t *testing.T) {
 
 	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 	want := notescache.Preview{Body: "## Notes\n", Kind: notes.KindNormalAI, Version: "1.2.4"}
-	if err := store.WritePreview(repo, want, previewDiff, previewInstructions); err != nil {
+	if err := store.WritePreview(repo, want, previewDiff, previewInstructions, previewCommitText); err != nil {
 		t.Fatalf("WritePreview: %v", err)
 	}
 
@@ -50,36 +51,42 @@ func TestPreview_RoundTripsWhatTheDryRunShowed(t *testing.T) {
 }
 
 // Each kind keeps the hash of what it came from and nothing else: a first release
-// neither, the empty diff's stub and --no-ai's subjects the diff, the AI's notes and the
-// fallback both.
+// none, the empty diff's stub and --no-ai's subjects the diff, the AI's notes and the
+// fallback the diff, the instructions and the commit text.
 func TestPreview_HashesWhatItsKindCameFrom(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		kind                             notes.Kind
-		diff, instructions, readsCommits bool
+		kind                                         notes.Kind
+		diff, instructions, commitText, readsCommits bool
 	}{
 		{kind: notes.KindFirstRelease},
 		{kind: notes.KindDegenerate, diff: true},
 		{kind: notes.KindNoAI, diff: true, readsCommits: true},
-		{kind: notes.KindNormalAI, diff: true, instructions: true},
-		{kind: notes.KindFallback, diff: true, instructions: true, readsCommits: true},
+		{kind: notes.KindNormalAI, diff: true, instructions: true, commitText: true},
+		{kind: notes.KindFallback, diff: true, instructions: true, commitText: true, readsCommits: true},
 	} {
 		store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
-		if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: tc.kind, Version: "1.2.4"}, previewDiff, previewInstructions); err != nil {
+		if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: tc.kind, Version: "1.2.4"}, previewDiff, previewInstructions, previewCommitText); err != nil {
 			t.Fatalf("WritePreview of kind %v: %v", tc.kind, err)
 		}
 		p := readPreview(t, store, repo)
 
-		if p.ReadsDiff() != tc.diff || p.ReadsInstructions() != tc.instructions || p.ReadsCommits() != tc.readsCommits {
-			t.Errorf("kind %v reads (diff %v, instructions %v, commits %v), want (%v, %v, %v)",
-				tc.kind, p.ReadsDiff(), p.ReadsInstructions(), p.ReadsCommits(), tc.diff, tc.instructions, tc.readsCommits)
+		if p.ReadsDiff() != tc.diff || p.ReadsInstructions() != tc.instructions || p.ReadsCommitText() != tc.commitText || p.ReadsCommits() != tc.readsCommits {
+			t.Errorf("kind %v reads (diff %v, instructions %v, commit text %v, commits %v), want (%v, %v, %v, %v)",
+				tc.kind, p.ReadsDiff(), p.ReadsInstructions(), p.ReadsCommitText(), p.ReadsCommits(), tc.diff, tc.instructions, tc.commitText, tc.readsCommits)
+		}
+		if p.KeptCommitText() != tc.commitText {
+			t.Errorf("kind %v kept a commit-text hash %v, want %v", tc.kind, p.KeptCommitText(), tc.commitText)
 		}
 		if tc.diff && (!p.SameDiff(previewDiff) || p.SameDiff(previewDiff+"y")) {
 			t.Errorf("kind %v: SameDiff doesn't tell its diff from another", tc.kind)
 		}
 		if tc.instructions && (!p.SameInstructions(previewInstructions) || p.SameInstructions("another prompt")) {
 			t.Errorf("kind %v: SameInstructions doesn't tell its instructions from others", tc.kind)
+		}
+		if tc.commitText && (!p.SameCommitText(previewCommitText) || p.SameCommitText(previewCommitText+" (reworded)")) {
+			t.Errorf("kind %v: SameCommitText doesn't tell its commit text from another", tc.kind)
 		}
 
 		raw, err := os.ReadFile(store.PreviewPath(repo))
@@ -96,6 +103,9 @@ func TestPreview_HashesWhatItsKindCameFrom(t *testing.T) {
 		if _, has := doc["instructions_sha256"]; has != tc.instructions {
 			t.Errorf("kind %v records an instructions hash %v, want %v", tc.kind, has, tc.instructions)
 		}
+		if _, has := doc["commit_text_sha256"]; has != tc.commitText {
+			t.Errorf("kind %v records a commit-text hash %v, want %v", tc.kind, has, tc.commitText)
+		}
 	}
 }
 
@@ -104,7 +114,7 @@ func TestPreview_ANewOneReplacesTheLast(t *testing.T) {
 
 	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
 	for _, body := range []string{"first", "second"} {
-		if err := store.WritePreview(repo, notescache.Preview{Body: body, Kind: notes.KindNoAI, Version: "1.2.4"}, previewDiff, ""); err != nil {
+		if err := store.WritePreview(repo, notescache.Preview{Body: body, Kind: notes.KindNoAI, Version: "1.2.4"}, previewDiff, "", ""); err != nil {
 			t.Fatalf("WritePreview: %v", err)
 		}
 	}
@@ -121,7 +131,7 @@ func TestPreview_ClearLeavesNone_AndClearingNoneIsNoError(t *testing.T) {
 	if err := store.ClearPreview(repo); err != nil {
 		t.Fatalf("ClearPreview with no preview: %v", err)
 	}
-	if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: notes.KindNormalAI, Version: "1.2.4"}, previewDiff, previewInstructions); err != nil {
+	if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: notes.KindNormalAI, Version: "1.2.4"}, previewDiff, previewInstructions, previewCommitText); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.ClearPreview(repo); err != nil {
@@ -158,7 +168,7 @@ func TestPreview_ASuppliedBodyIsNeverRecorded(t *testing.T) {
 	t.Parallel()
 
 	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
-	if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: notes.KindSupplied, Version: "1.2.4"}, "", ""); err == nil {
+	if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: notes.KindSupplied, Version: "1.2.4"}, "", "", ""); err == nil {
 		t.Fatal("WritePreview of a supplied body returned no error")
 	}
 	if _, found, _ := store.ReadPreview(repo); found {
@@ -171,12 +181,36 @@ func TestPreview_PruneNeverRemovesIt(t *testing.T) {
 	t.Parallel()
 
 	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
-	if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: notes.KindNoAI, Version: "1.2.4"}, previewDiff, ""); err != nil {
+	if err := store.WritePreview(repo, notescache.Preview{Body: "b", Kind: notes.KindNoAI, Version: "1.2.4"}, previewDiff, "", ""); err != nil {
 		t.Fatal(err)
 	}
-	store.Prune(repo, notescache.Key("other", "1.2.4", ""))
+	store.Prune(repo, notescache.Key("other", "", "1.2.4", ""))
 
 	if got := readPreview(t, store, repo); got.Body != "b" {
 		t.Errorf("preview body after a prune = %q, want it kept", got.Body)
+	}
+}
+
+// A record an older mint wrote, before the AI's calls carried commit text, holds no
+// commit-text hash, which KeptCommitText tells apart, so --from-preview can refuse it.
+func TestPreview_AnOlderMintsRecordKeptNoCommitText(t *testing.T) {
+	t.Parallel()
+
+	store, repo := previewStore(t), gitrepo.Releasable{Root: t.TempDir()}
+	path := store.PreviewPath(repo)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const older = `{"body":"b","kind":"ai","version":"1.2.4","diff_sha256":"d","instructions_sha256":"i","written_at":"2026-06-11T12:00:00Z"}`
+	if err := os.WriteFile(path, []byte(older), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	p := readPreview(t, store, repo)
+	if !p.ReadsCommitText() || p.KeptCommitText() {
+		t.Errorf("older AI preview reads commit text %v, kept it %v; want read but not kept", p.ReadsCommitText(), p.KeptCommitText())
+	}
+	if p.SameCommitText("") {
+		t.Error("an older preview matched an empty commit text")
 	}
 }

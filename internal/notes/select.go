@@ -100,9 +100,9 @@ func (s *Selector) WithExclusionCheck(check *ExclusionCheck) *Selector {
 }
 
 // CacheInputs carries the inputs a body came from: the post-diff_exclude diff for
-// every path that assembled one, and the resolved prompt/context instructions for the
-// AI path, its fallback included. For the AI's notes, these with the caller's
-// computed version are exactly the three fields the reuse cache key hashes
+// every path that assembled one, and the resolved prompt/context instructions and the
+// commit text for the AI path, its fallback included. For the AI's notes, these with
+// the caller's computed version are exactly the four fields the reuse cache key hashes
 // (notescache.Key); a dry run's preview record hashes whichever its kind came from.
 // Cacheable is true ONLY for the AI's notes — the one stochastic body worth reusing.
 type CacheInputs struct {
@@ -118,18 +118,23 @@ type CacheInputs struct {
 	// path that never resolved them. A prompt or context change changes it, so the
 	// cache key correctly invalidates.
 	Instructions string
+	// CommitText is the commit-text section the AI path's calls carry (CommitText), after
+	// the filter and the size rule, empty on a path that never read it or where the
+	// calls carry none. A reworded commit message changes it.
+	CommitText string
 }
 
 // ReuseFunc is the real-run note-cache reuse hook (task 4-8) the selector consults
-// on the NORMAL-AI path AFTER the cache-key inputs (the post-diff_exclude diff and
-// the resolved prompt/context instructions) are known but BEFORE the notes call.
+// on the NORMAL-AI path AFTER the cache-key inputs (the post-diff_exclude diff, the
+// resolved prompt/context instructions and the commit text) are known but BEFORE the
+// notes call.
 // Given those inputs it returns a cached body to reuse INSTEAD of generating, with
 // reused=true; reused=false means no cache match (regenerate via the AI). A
 // non-nil error aborts. The selector knows nothing of the cache, the version, or the
 // clock — the engine closes over those and the selector merely offers the pre-AI
-// interception point so the precedence (and the single diff/instructions resolution)
-// is not duplicated. Returning false is byte-identical to having no hook at all.
-type ReuseFunc func(diff, instructions string) (body string, reused bool, err error)
+// interception point so the precedence (and the single resolution of each input) is
+// not duplicated. Returning false is byte-identical to having no hook at all.
+type ReuseFunc func(inputs CacheInputs) (body string, reused bool, err error)
 
 // SelectBody resolves the notes body via the STRICT precedence (each branch
 // returns immediately; on_notes_failure is consulted ONLY in branch 4):
@@ -142,15 +147,16 @@ type ReuseFunc func(diff, instructions string) (body string, reused bool, err er
 //  2. DEGENERATE (prior tag, empty/whitespace post-exclusion diff) → StubBody,
 //     KindDegenerate, no AI. Wins over --no-ai.
 //  3. --no-ai → NoAIBody, KindNoAI, no AI, never aborts.
-//  4. NORMAL AI PATH → the exclusion check when one is wired, then the reuse hook,
-//     then the Generator over the already-assembled diff. Exclude answers at the
+//  4. NORMAL AI PATH → the exclusion check when one is wired, then the commit text,
+//     then the reuse hook, then the Generator over the already-assembled diff and the
+//     commit text. Exclude answers at the
 //     check re-assemble the diff without their globs; one they leave empty gives
 //     StubBody, KindDegenerate, no AI. On success → body, KindNormalAI. On failure →
 //     ResolveFailure: an abort error propagates (no body, KindNormalAI), a fallback
 //     body returns as KindFallback.
 //
 // The diff is assembled once (branch 2), and again only after Exclude answers, and
-// reused by branch 4 via GenerateFromDiff.
+// reused by branch 4 via GenerateFromDiff with the commit text, read once there.
 func (s *Selector) SelectBody(ctx context.Context, state SelectState, cfg config.Config) (string, Kind, error) {
 	body, kind, _, err := s.SelectBodyWithCacheInputs(ctx, state, cfg)
 	return body, kind, err
@@ -167,11 +173,11 @@ func (s *Selector) SelectBodyWithCacheInputs(ctx context.Context, state SelectSt
 
 // SelectBodyWithReuse runs the identical precedence as SelectBodyWithCacheInputs and,
 // on the NORMAL-AI path ONLY, consults the optional reuse hook AFTER the cache-key
-// inputs (the post-diff_exclude diff + resolved prompt/context instructions) are
-// resolved but BEFORE the notes call. When the hook reports a cache match the cached
-// body is returned as KindNormalAI and no notes call is made; otherwise (a miss, or a
-// nil hook) the AI generates as before. Either way the returned CacheInputs carry the
-// resolved diff + instructions.
+// inputs (the post-diff_exclude diff + resolved prompt/context instructions + commit
+// text) are resolved but BEFORE the notes call. When the hook reports a cache match the
+// cached body is returned as KindNormalAI and no notes call is made; otherwise (a miss,
+// or a nil hook) the AI generates as before. Either way the returned CacheInputs carry
+// the resolved diff, instructions and commit text.
 //
 // A nil reuse hook makes this byte-identical to the always-generate path.
 func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, cfg config.Config, reuse ReuseFunc) (string, Kind, CacheInputs, error) {
@@ -213,13 +219,18 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 		return StubBody(), KindDegenerate, CacheInputs{Diff: diff}, nil
 	}
 
-	cacheInputs := CacheInputs{Cacheable: true, Diff: diff, Instructions: instructions}
+	commitText, err := s.assembler.CommitText(ctx, state.LastTag, cfg.MaxPromptBytes)
+	if err != nil {
+		return "", KindNormalAI, CacheInputs{}, err
+	}
+
+	cacheInputs := CacheInputs{Cacheable: true, Diff: diff, Instructions: instructions, CommitText: commitText}
 
 	// Reuse: with a cache match the cached body is reused and no notes call is made. The
 	// hook is consulted ONLY here (the one cacheable path) and only when wired; the
 	// engine wires it for dry and real runs alike.
 	if reuse != nil {
-		body, reused, err := reuse(diff, instructions)
+		body, reused, err := reuse(cacheInputs)
 		if err != nil {
 			return "", KindNormalAI, CacheInputs{}, err
 		}
@@ -228,13 +239,15 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 		}
 	}
 
-	body, err := s.generator.GenerateFromDiff(ctx, state.LastTag, diff, cfg)
+	body, err := s.generator.GenerateFromDiff(ctx, state.LastTag, diff, commitText, cfg)
 	if err != nil {
 		body, kind, ferr := s.resolveNormalPathFailure(ctx, err, state.LastTag, cfg.Release)
 		if ferr != nil {
 			return body, kind, CacheInputs{}, ferr
 		}
-		return body, kind, CacheInputs{Diff: diff, Instructions: instructions}, nil
+		fallback := cacheInputs
+		fallback.Cacheable = false
+		return body, kind, fallback, nil
 	}
 	return body, KindNormalAI, cacheInputs, nil
 }

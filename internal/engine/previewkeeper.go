@@ -64,7 +64,7 @@ func (k *previewKeeper) record(p presenter.Presenter, preview notescache.Preview
 	if k == nil || k.store == nil {
 		return
 	}
-	err := k.store.WritePreview(k.releasable, preview, from.Diff, from.Instructions)
+	err := k.store.WritePreview(k.releasable, preview, from.Diff, from.Instructions, from.CommitText)
 	switch {
 	case err == nil:
 	case k.clearErr == nil:

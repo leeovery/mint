@@ -2,6 +2,7 @@ package notes_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -29,11 +30,11 @@ func wantMergeFraming(parts int) string {
 const mergeFramingNothing = "Leave out every line in which a part said it holds nothing for the notes. " +
 	"Only where every part returned such a line, write what the format above gives a release with nothing to list; never do so while any part listed a change."
 
-// wantMergePrompt is the merge call over partNotes: the instructions, the
-// whole-release Change Map, the framing, every part's notes in part order and the
-// closing reminder, in that order and nothing else.
-func wantMergePrompt(instructions, changeMap string, partNotes []string) string {
-	sections := []string{instructions, changeMap, wantMergeFraming(len(partNotes))}
+// wantMergePrompt is the merge call over partNotes: head (the instructions, the
+// whole-release Change Map and any commit text), the framing, every part's notes in
+// part order and the closing reminder, in that order and nothing else.
+func wantMergePrompt(head callHead, partNotes []string) string {
+	sections := []string{head.opening(), wantMergeFraming(len(partNotes))}
 	for i, n := range partNotes {
 		sections = append(sections, fmt.Sprintf("Notes for part %d of %d:\n\n%s", i+1, len(partNotes), n))
 	}
@@ -52,14 +53,16 @@ func partNotesOf(t *testing.T, ct *chunkTransport) []string {
 }
 
 // assertMergeAddsNoHeadlineOrRanking fails if what mint adds around the
-// instructions and the part notes names a headline, asks for a ranking, or carries
-// the default prompt's maintenance line, users-meet test or doubt rule.
-func assertMergeAddsNoHeadlineOrRanking(t *testing.T, label, prompt, instructions string, partNotes []string) {
+// instructions, the commit messages and the part notes, the commit text's framing
+// included, names a headline, asks for a ranking, or carries the default prompt's
+// maintenance line, users-meet test or doubt rule.
+func assertMergeAddsNoHeadlineOrRanking(t *testing.T, label, prompt string, head callHead, partNotes []string) {
 	t.Helper()
-	added, ok := strings.CutPrefix(prompt, instructions+"\n\n")
+	added, ok := strings.CutPrefix(prompt, head.instructions+"\n\n")
 	if !ok {
 		t.Fatalf("%s does not open with the release's instructions verbatim", label)
 	}
+	added = head.withoutAuthored(added)
 	for _, n := range partNotes {
 		added = strings.Replace(added, n, "", 1)
 	}
@@ -79,19 +82,8 @@ func assertMergeAddsNoHeadlineOrRanking(t *testing.T, label, prompt, instruction
 
 const maintenanceLine = "Maintenance release — no notable source changes"
 
-func mergeFramingReleases() []struct {
-	name    string
-	release func(t *testing.T, root string) config.Release
-} {
-	return []struct {
-		name    string
-		release func(t *testing.T, root string) config.Release
-	}{
-		{name: "default prompt", release: func(*testing.T, string) config.Release { return config.Release{} }},
-		{name: "full [release].prompt override", release: func(t *testing.T, root string) config.Release {
-			return config.Release{Prompt: writeFile(t, root, ".mint/notes-prompt.md", framingOverride)}
-		}},
-	}
+func mergeFramingReleases() []framedRelease {
+	return framedReleases()
 }
 
 func TestGenerator_OverCap_MergeFramingLeavesRankingAndTheHeadlineToTheGoverningFormat(t *testing.T) {
@@ -103,7 +95,7 @@ func TestGenerator_OverCap_MergeFramingLeavesRankingAndTheHeadlineToTheGoverning
 
 			root := t.TempDir()
 			ct := &chunkTransport{mergeBody: "merged notes"}
-			run := newFramedRun(t, ct, chunksAndPieces(), tt.release(t, root), root)
+			run := newFramedRun(t, ct, chunksAndPieces(), tt.release(t, root), root, tt.messages...)
 
 			if _, err := run.gen.Generate(t.Context(), "v1.0.0", run.cfg); err != nil {
 				t.Fatalf("Generate returned unexpected error: %v", err)
@@ -117,10 +109,10 @@ func TestGenerator_OverCap_MergeFramingLeavesRankingAndTheHeadlineToTheGoverning
 			if len(partNotes) < 2 {
 				t.Fatalf("parts = %d, want a chunked run", len(partNotes))
 			}
-			if want := wantMergePrompt(run.instructions, run.changeMap, partNotes); merges[0] != want {
+			if want := wantMergePrompt(run.head(), partNotes); merges[0] != want {
 				t.Errorf("merge prompt:\n got: %q\nwant: %q", merges[0], want)
 			}
-			assertMergeAddsNoHeadlineOrRanking(t, "merge call", merges[0], run.instructions, partNotes)
+			assertMergeAddsNoHeadlineOrRanking(t, "merge call", merges[0], run.head(), partNotes)
 		})
 	}
 }
@@ -136,7 +128,7 @@ func TestGenerator_Remerge_CarriesTheNudgeAndTheSameMergeFraming(t *testing.T) {
 			root := t.TempDir()
 			ct := &chunkTransport{mergeBody: "merged notes"}
 			var kept []notes.MergeInputs
-			run := newFramedRun(t, ct, chunksAndPieces(), tt.release(t, root), root)
+			run := newFramedRun(t, ct, chunksAndPieces(), tt.release(t, root), root, tt.messages...)
 			gen := run.gen.WithMergeInputs(func(in notes.MergeInputs) { kept = append(kept, in) })
 			if _, err := gen.Generate(t.Context(), "v1.0.0", run.cfg); err != nil {
 				t.Fatalf("Generate returned unexpected error: %v", err)
@@ -158,12 +150,47 @@ func TestGenerator_Remerge_CarriesTheNudgeAndTheSameMergeFraming(t *testing.T) {
 			if isChunkPrompt(remerge) || strings.Contains(remerge, "diff --git ") {
 				t.Errorf("the re-merge is not a merge call over the part notes")
 			}
-			nudged := run.instructions + "\n\n" + nudge
-			if want := wantMergePrompt(nudged, run.changeMap, partNotes); remerge != want {
+			nudged := run.head()
+			nudged.instructions += "\n\n" + nudge
+			if want := wantMergePrompt(nudged, partNotes); remerge != want {
 				t.Errorf("re-merge prompt:\n got: %q\nwant: %q", remerge, want)
 			}
 			assertMergeAddsNoHeadlineOrRanking(t, "re-merge call", remerge, nudged, partNotes)
 		})
+	}
+}
+
+// A cached chunked entry's merge inputs go through JSON; the re-merge they compose
+// still carries the commit text the run's calls carried.
+func TestGenerator_Remerge_FromRoundTrippedInputs_CarriesTheRunsCommitText(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	ct := &chunkTransport{mergeBody: "merged notes"}
+	var kept []notes.MergeInputs
+	run := newFramedRun(t, ct, chunksAndPieces(), config.Release{}, root, framedMessages...)
+	gen := run.gen.WithMergeInputs(func(in notes.MergeInputs) { kept = append(kept, in) })
+	if _, err := gen.Generate(t.Context(), "v1.0.0", run.cfg); err != nil {
+		t.Fatalf("Generate returned unexpected error: %v", err)
+	}
+	if len(kept) != 1 {
+		t.Fatalf("merge inputs kept = %d, want the chunked run's one", len(kept))
+	}
+	doc, err := json.Marshal(kept[0])
+	if err != nil {
+		t.Fatalf("encoding merge inputs: %v", err)
+	}
+	var cached notes.MergeInputs
+	if err := json.Unmarshal(doc, &cached); err != nil {
+		t.Fatalf("decoding merge inputs: %v", err)
+	}
+
+	if _, err := gen.Remerge(t.Context(), cached, run.cfg, ""); err != nil {
+		t.Fatalf("Remerge returned unexpected error: %v", err)
+	}
+
+	if want := wantMergePrompt(run.head(), partNotesOf(t, ct)); ct.prompts[len(ct.prompts)-1] != want {
+		t.Errorf("re-merge prompt:\n got: %q\nwant: %q", ct.prompts[len(ct.prompts)-1], want)
 	}
 }
 
