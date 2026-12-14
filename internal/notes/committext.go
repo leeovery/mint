@@ -74,9 +74,12 @@ func commitTextSection(messages []string, maxPromptBytes int) string {
 //
 // The first read lists every commit with --full-history, as git's default history
 // simplification keeps or drops a merge by whether the branch it merged into had moved,
-// not by what it brought in. A merge is kept where it differs from its first parent
-// under the pathspecs, what --first-parent lists (keptMerges), so a pull request's merge
-// commit is read and the merge of a branch that touched only excluded paths is not.
+// not by what it brought in. A merge is kept only where it lies on the range's
+// first-parent line and differs from its first parent under the pathspecs, what
+// --first-parent --merges lists (keptMerges): a pull request's merge into the released
+// branch is read, while the merge of a branch that touched only excluded paths, a
+// back-merge of main into a pull request's branch and a pull request merged into a
+// feature branch are not.
 //
 // Mint's own commits are left out too: tag's bookkeeping commit at the range's tip, and
 // every answers, pre_tag artifacts and regenerate changelog commit. They say how
@@ -105,9 +108,10 @@ func commitMessages(ctx context.Context, a *Assembler, revRange, tag string) ([]
 	return messages, nil
 }
 
-// keptMerges is the set of merges among commits that differ from their first parent
-// under a's pathspecs: the merges `git log --first-parent --merges` lists over
-// revRange. It reads nothing where commits hold no merge.
+// keptMerges is the set of merges among commits that lie on revRange's first-parent
+// line and differ from their first parent under a's pathspecs: the merges
+// `git log --first-parent --merges` lists over revRange. A merge off that line is never
+// in it. It reads nothing where commits hold no merge.
 func keptMerges(ctx context.Context, a *Assembler, revRange string, commits []commitRecord) (map[string]bool, error) {
 	if !slices.ContainsFunc(commits, func(c commitRecord) bool { return c.merge }) {
 		return nil, nil

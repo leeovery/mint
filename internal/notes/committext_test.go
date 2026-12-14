@@ -1,6 +1,7 @@
 package notes_test
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -177,6 +178,107 @@ func TestCommitText_WholeRepo_KeepsAMergeOnlyWhereItBroughtInWhatTheDiffReads(t 
 		if inv.Dir != "/repo" {
 			t.Errorf("%q ran in %q, want the repo root", inv.Args, inv.Dir)
 		}
+	}
+}
+
+// Each record's parents line tells a merge, two parents or more, from the rest, and a
+// merge stands only where the first-parent read lists it.
+func TestCommitText_ReadsEachRecordsParentsAndKeepsOnlyListedMerges(t *testing.T) {
+	t.Parallel()
+
+	const revRange = "v1.0.0..HEAD"
+	tests := []struct {
+		name   string
+		log    string
+		merges string
+		want   string
+		reads  [][]string
+	}{
+		{
+			name:  "a root commit's empty parents line is no merge",
+			log:   gitLogOf(logCommit{hash: "r0", parents: "", message: "feat: the first cut"}),
+			want:  wantCommitText("feat: the first cut"),
+			reads: [][]string{wantCommitTextArgs(revRange)},
+		},
+		{
+			name:   "an octopus merge the first-parent read lists is kept",
+			log:    gitLogOf(logCommit{hash: "m0", parents: "b0 c0 d0", message: "Merge branches 'a', 'b' and 'c'"}),
+			merges: "m0\n",
+			want:   wantCommitText("Merge branches 'a', 'b' and 'c'"),
+			reads:  [][]string{wantCommitTextArgs(revRange), wantMergesArgs(revRange)},
+		},
+		{
+			name:   "a listed merge with an empty message is dropped",
+			log:    gitLogOf(logCommit{hash: "c0", parents: "b0", message: "feat: add export"}, logCommit{hash: "m1", parents: "c0 x1", message: ""}),
+			merges: "m1\n",
+			want:   wantCommitText("feat: add export"),
+			reads:  [][]string{wantCommitTextArgs(revRange), wantMergesArgs(revRange)},
+		},
+		{
+			name:   "a merge the first-parent read doesn't list is dropped",
+			log:    gitLogOf(logCommit{hash: "c0", parents: "b0", message: "feat: add export"}, logCommit{hash: "m1", parents: "c0 x1", message: "Merge branch 'main' into export"}),
+			merges: "",
+			want:   wantCommitText("feat: add export"),
+			reads:  [][]string{wantCommitTextArgs(revRange), wantMergesArgs(revRange)},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := runner.NewFakeRunner()
+			r.SeedCall("git", wantCommitTextArgs(revRange), runner.ScriptedCall{Result: runner.Result{Stdout: tt.log}})
+			r.SeedCall("git", wantMergesArgs(revRange), runner.ScriptedCall{Result: runner.Result{Stdout: tt.merges}})
+			got, err := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}).CommitText(t.Context(), "v1.0.0", 1_000_000)
+			if err != nil {
+				t.Fatalf("CommitText returned unexpected error: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("commit text:\n got: %q\nwant: %q", got, tt.want)
+			}
+			assertReads(t, r, tt.reads)
+		})
+	}
+}
+
+// A failing read fails the commit text naming which, never reading as no commit or no
+// merge worth keeping.
+func TestCommitText_AFailingReadFailsItNamingTheRead(t *testing.T) {
+	t.Parallel()
+
+	const revRange = "v1.0.0..HEAD"
+	errGit := errors.New("git exited 128")
+	merged := runner.ScriptedCall{Result: runner.Result{Stdout: gitLogOf(logCommit{hash: "m0", parents: "b0 c0", message: "Merge pull request #3"})}}
+	tests := []struct {
+		name    string
+		commits runner.ScriptedCall
+		merges  runner.ScriptedCall
+		want    string
+	}{
+		{
+			name:    "the commits' read",
+			commits: runner.ScriptedCall{Err: errGit},
+			want:    "reading the commit messages for v1.0.0..HEAD: git exited 128",
+		},
+		{
+			name:    "the merges' read",
+			commits: merged,
+			merges:  runner.ScriptedCall{Err: errGit},
+			want:    "reading the merges for v1.0.0..HEAD: git exited 128",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := runner.NewFakeRunner()
+			r.SeedCall("git", wantCommitTextArgs(revRange), tt.commits)
+			r.SeedCall("git", wantMergesArgs(revRange), tt.merges)
+			got, err := notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}).CommitText(t.Context(), "v1.0.0", 1_000_000)
+			if !errors.Is(err, errGit) || err.Error() != tt.want {
+				t.Fatalf("CommitText = %q, %v; want the error %q wrapping git's", got, err, tt.want)
+			}
+		})
 	}
 }
 
