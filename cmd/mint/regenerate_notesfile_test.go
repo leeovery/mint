@@ -31,11 +31,12 @@ func seedNoReleasables(f *runner.FakeRunner, root string) {
 	f.SeedCall("git", releasablesRead(root), gitOut(""))
 }
 
-// seedNoCommitMessages answers the AI notes' read of the commit messages over revRange
-// in a repo released whole with none, so the calls carry no commit text. It moves no
-// sequence along.
+// seedNoCommitMessages answers the AI notes' read of the commits over revRange in a
+// repo released whole with none, whatever the run's config excludes, so the calls carry
+// no commit text. As it lists no merge, the read of the merges worth keeping never
+// runs. It moves no sequence along.
 func seedNoCommitMessages(f *runner.FakeRunner, revRange string) {
-	f.SeedCall("git", []string{"log", "--reverse", "-z", "--format=%B", revRange}, gitOut(""))
+	f.SeedCallPrefix("git", []string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B", revRange, "--"}, gitOut(""))
 }
 
 // releasablesRead is the argv of releasable resolution's read of root's tracked
