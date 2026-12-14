@@ -381,7 +381,7 @@ func newCutter(head preamble, files []string) cutter {
 
 // prompt is p's call as part of parts.
 func (c cutter) prompt(p chunkPart, part, parts int) string {
-	return composeChunkPrompt(c.head, p.framing(part, parts, c.head.commitText != ""), p.slice)
+	return composeChunkPrompt(c.head, p.framing(part, parts, c.head), p.slice)
 }
 
 // fixedPart is the size of p's call without its slice, its framing numbered at the
@@ -575,14 +575,12 @@ const (
 	chunkFramingNothingRule = " If this part holds nothing the notes would list, return one line saying this part holds nothing for the notes, in place of an empty reply. That line speaks of this part alone, never of the release."
 )
 
-// framing is p's framing as part of parts. Where the calls carry commit text, it says
-// the commit messages cover the whole release beside the Change Map, so a part writes
-// notes only for the changes in its slice rather than for every message.
-func (p chunkPart) framing(part, parts int, withCommitText bool) string {
-	wholeRelease := "The Change Map above covers the whole release"
-	if withCommitText {
-		wholeRelease = "The Change Map and the commit messages above cover the whole release"
-	}
+// framing is p's framing as part of parts under head. Where the calls carry commit
+// text, it says the commit messages, or the subjects where those are all the calls
+// carry, cover the whole release beside the Change Map, so a part writes notes only for
+// the changes in its slice rather than for every commit.
+func (p chunkPart) framing(part, parts int, head preamble) string {
+	wholeRelease := head.wholeRelease()
 	if p.file == "" {
 		return fmt.Sprintf(chunkFramingOpening+
 			"What follows is part %d of %d. %s; the diff below covers only this part. "+

@@ -69,9 +69,10 @@ func commitTextSection(messages []string, maxPromptBytes int) string {
 // commitMessages reads the whole messages of the commits over revRange a's notes read,
 // oldest first, each as written less the trailing newlines git adds, an empty one
 // dropped. Mint's own commits are left out: tag's bookkeeping commit at the range's tip,
-// and every answers and pre_tag artifacts commit. They say how releases are made, and a
-// dry run makes none of them, so leaving them out keeps a dry run's text identical to
-// the real run's, which the notes cache and --from-preview rely on.
+// and every answers, pre_tag artifacts and regenerate changelog commit. They say how
+// releases are made, and a dry run makes none of a release's, so leaving them out keeps
+// a dry run's text identical to the real run's, which the notes cache and
+// --from-preview rely on.
 func commitMessages(ctx context.Context, a *Assembler, revRange, tag string) ([]string, error) {
 	res, err := a.log(ctx, revRange, "--reverse", "-z", "--format=%B")
 	if err != nil {
@@ -98,10 +99,11 @@ func commitSubject(message string) string {
 	return strings.ReplaceAll(paragraph, "\n", " ")
 }
 
-// mintsOwn reports whether subject is one of the commits mint makes on any release
-// before its bookkeeping commit.
+// mintsOwn reports whether subject is one of the commits mint makes other than a
+// release's bookkeeping commit: a release's answers and pre_tag artifacts commits, and a
+// regenerate's changelog commit.
 func mintsOwn(subject string) bool {
-	return record.IsAnswersSubject(subject) || record.IsPreTagArtifactsSubject(subject)
+	return record.IsAnswersSubject(subject) || record.IsPreTagArtifactsSubject(subject) || record.IsRegenerateSubject(subject)
 }
 
 // isBookkeeping reports whether subject is tag's bookkeeping commit's, under any

@@ -27,7 +27,7 @@ const (
 	errInstructionsChanged previewRefusal = "the notes prompt or context changed since the preview"
 	errCommitTextChanged   previewRefusal = "a commit message changed since the preview"
 	errCommitsChanged      previewRefusal = "the commits changed since the preview"
-	errOlderPreview        previewRefusal = "the preview came from an older mint, which kept no record of the commit messages: run the dry run again"
+	errOlderPreview        previewRefusal = "the preview came from an older mint, which kept no record of the commit messages"
 )
 
 // errNoPreviewStore is a --from-preview release where mint has no cache directory: no

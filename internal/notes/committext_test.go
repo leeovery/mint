@@ -110,6 +110,8 @@ func TestCommitText_LeavesOutMintsOwnCommits(t *testing.T) {
 
 	const answers = "chore(release): release-notes path answers for v1.3.0"
 	const artifacts = "chore(release): pre-tag artifacts for v1.3.0"
+	const regenerated = "docs(changelog): regenerate notes for v1.2.0"
+	const regeneratedAll = "docs(changelog): regenerate release notes"
 	const feat = "feat: add export\n\nExports to CSV."
 	tests := []struct {
 		name     string
@@ -121,6 +123,12 @@ func TestCommitText_LeavesOutMintsOwnCommits(t *testing.T) {
 		{
 			name:     "the answers and pre_tag artifacts commits of a real run since the last tag",
 			log:      gitLog(feat, answers, artifacts),
+			revRange: "v1.2.0..HEAD",
+			want:     wantCommitText(feat),
+		},
+		{
+			name:     "a regenerate's changelog commits, one version's and --all's",
+			log:      gitLog(regenerated, feat, regeneratedAll),
 			revRange: "v1.2.0..HEAD",
 			want:     wantCommitText(feat),
 		},
@@ -147,13 +155,13 @@ func TestCommitText_LeavesOutMintsOwnCommits(t *testing.T) {
 		},
 		{
 			name:     "mint's prefixes only at the start of a subject",
-			log:      gitLog("revert: " + answers),
+			log:      gitLog("revert: "+answers, "revert: "+regenerated),
 			revRange: "v1.2.0..HEAD",
-			want:     wantCommitText("revert: " + answers),
+			want:     wantCommitText("revert: "+answers, "revert: "+regenerated),
 		},
 		{
 			name:     "nothing but mint's own commits",
-			log:      gitLog(answers, artifacts),
+			log:      gitLog(answers, artifacts, regenerated),
 			revRange: "v1.2.0..HEAD",
 			want:     "",
 		},

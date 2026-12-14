@@ -333,7 +333,7 @@ core:
 - notes generates the AI release notes from the diff, reviewed at a gate. Every
   call also carries the messages of the commits the diff reads, as the account of
   why each change was made; the diff decides what shipped, and mint leaves its own
-  release commits out of them. First comes the exclusion check: mint asks the AI
+  commits out of them. First comes the exclusion check: mint asks the AI
   which changed paths do not belong in release notes. An attended release pauses on each suggestion (exclude or
   keep) and records the answers itself, appending them to [release].diff_exclude
   and [release].diff_keep in .mint.toml and committing .mint.toml alone as

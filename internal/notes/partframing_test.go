@@ -24,39 +24,44 @@ const (
 	framingNothing   = "If this part holds nothing the notes would list, return one line saying this part holds nothing for the notes, in place of an empty reply. That line speaks of this part alone, never of the release."
 )
 
-// wholeRelease is what a part's framing says covers the whole release: the Change Map,
-// with the commit messages where the calls carry them.
-func wholeRelease(withCommitText bool) string {
-	if withCommitText {
+// wholeRelease is what a part's framing says covers the whole release under the calls'
+// commitText: the Change Map, with the commit messages, or the subjects where those are
+// all the calls carry.
+func wholeRelease(commitText string) string {
+	switch {
+	case commitText == "":
+		return "The Change Map above covers the whole release"
+	case strings.HasPrefix(commitText, commitSubjectsFraming):
+		return "The Change Map and the commit subjects above cover the whole release"
+	default:
 		return "The Change Map and the commit messages above cover the whole release"
 	}
-	return "The Change Map above covers the whole release"
 }
 
-func wantChunkFraming(part, parts int, withCommitText bool) string {
+func wantChunkFraming(part, parts int, commitText string) string {
 	return fmt.Sprintf(framingOpening+
 		"What follows is part %d of %d. %s; the diff below covers only this part. "+
 		"Write release notes for the changes in this part, in the format above. They will be merged with the other parts' notes. "+
-		framingSummaryTo+" "+framingNothing, part, parts, wholeRelease(withCommitText))
+		framingSummaryTo+" "+framingNothing, part, parts, wholeRelease(commitText))
 }
 
-func wantPieceFraming(part, parts, piece, pieces int, file string, withCommitText bool) string {
+func wantPieceFraming(part, parts, piece, pieces int, file, commitText string) string {
 	return fmt.Sprintf(framingOpening+
 		"What follows is part %d of %d: piece %d of %d of the diff for %s, a file too large to read in one part, so its diff has been cut into pieces. "+
 		"%s; the diff below covers only this piece of that file. "+
 		"Write release notes for the changes in this piece, in the format above. They will be merged with the other parts' notes. "+
-		framingSummaryTo+" "+framingNothing, part, parts, piece, pieces, file, wholeRelease(withCommitText))
+		framingSummaryTo+" "+framingNothing, part, parts, piece, pieces, file, wholeRelease(commitText))
 }
 
-// wantFraming is the framing a chunk or piece call must carry, read from the part,
-// piece and file it names.
-func wantFraming(t *testing.T, prompt string, withCommitText bool) string {
+// wantFraming is the framing a chunk or piece call carrying commitText must carry, read
+// from the part, piece and file it names.
+func wantFraming(t *testing.T, prompt, commitText string) string {
 	t.Helper()
 	part, parts := partOf(t, prompt)
 	if piece, pieces, ok := pieceOf(prompt); ok {
-		return wantPieceFraming(part, parts, piece, pieces, firstPath(sliceOf(prompt)), withCommitText)
+		return wantPieceFraming(part, parts, piece, pieces, firstPath(sliceOf(prompt)), commitText)
 	}
-	return wantChunkFraming(part, parts, withCommitText)
+	return wantChunkFraming(part, parts, commitText)
 }
 
 // callHead is what every call of a run opens with: the release's instructions, the
@@ -90,7 +95,7 @@ func (h callHead) withoutAuthored(text string) string {
 func assertPartCall(t *testing.T, label, prompt string, head callHead) {
 	t.Helper()
 	framing := framingOf(prompt)
-	if want := wantFraming(t, prompt, head.commitText != ""); framing != want {
+	if want := wantFraming(t, prompt, head.commitText); framing != want {
 		t.Errorf("%s framing:\n got: %q\nwant: %q", label, framing, want)
 	}
 	if strings.Contains(strings.ToLower(framing), "headline") {
@@ -129,6 +134,19 @@ func (r framedRun) head() callHead {
 // framedMessages are the commit messages of a framed run whose calls carry commit text.
 var framedMessages = []string{"feat: add export\n\nExports every table to CSV.", "fix: stop the run hanging"}
 
+// framedLongMessages are commit messages too long for a quarter of a framed run's cap,
+// so its calls carry their subjects alone.
+var framedLongMessages = []string{"feat: add export\n\n" + strings.Repeat("Exports every table to CSV.\n", 4_000), "fix: stop the run hanging"}
+
+// wantCommitSubjects is the section over messages' subjects alone, each a single line.
+func wantCommitSubjects(messages ...string) string {
+	subjects := make([]string, len(messages))
+	for i, m := range messages {
+		subjects[i], _, _ = strings.Cut(m, "\n\n")
+	}
+	return commitSubjectsFraming + "\n\n" + strings.Join(subjects, "\n")
+}
+
 // newFramedRun is a framed run over files whose range holds messages, oldest first.
 func newFramedRun(t *testing.T, transport notes.Transport, files []pieceFile, release config.Release, root string, messages ...string) framedRun {
 	t.Helper()
@@ -151,10 +169,15 @@ func newFramedRun(t *testing.T, transport notes.Transport, files []pieceFile, re
 	if len(messages) > 0 {
 		commitText = wantCommitText(messages...)
 	}
-	cfg := config.Config{
-		MaxPromptBytes: len(notes.ComposePrompt(instructions, changeMap, commitText, "")) + pieceRoomOverFixed,
-		Release:        release,
+	maxPromptBytes := len(notes.ComposePrompt(instructions, changeMap, commitText, "")) + pieceRoomOverFixed
+	if len(commitText) > maxPromptBytes/4 {
+		commitText = wantCommitSubjects(messages...)
+		maxPromptBytes = len(notes.ComposePrompt(instructions, changeMap, commitText, "")) + pieceRoomOverFixed
+		if len(commitText) > maxPromptBytes/4 {
+			t.Fatalf("the subjects of %d messages are over a quarter of the cap", len(messages))
+		}
 	}
+	cfg := config.Config{MaxPromptBytes: maxPromptBytes, Release: release}
 	r := seedNormalPathGitWithLog(t, diff.String(), gitLog(messages...), nameStatus.String(), numstat.String())
 	return framedRun{
 		gen:          notes.NewGenerator(notes.NewAssembler(r, gitrepo.Releasable{Root: "/repo"}, notes.ExcludeConfig{}), transport, gitrepo.Releasable{Root: root}),
@@ -183,14 +206,15 @@ type framedRelease struct {
 }
 
 // framedReleases are the default prompt and a full override, each over a range with no
-// commit messages and one whose calls carry them.
+// commit messages, one whose calls carry them, and one whose calls carry their subjects
+// alone.
 func framedReleases() []framedRelease {
 	var out []framedRelease
-	for _, messages := range [][]string{nil, framedMessages} {
-		suffix := ""
-		if messages != nil {
-			suffix = ", with commit messages"
-		}
+	for _, ranged := range []struct {
+		suffix   string
+		messages []string
+	}{{"", nil}, {", with commit messages", framedMessages}, {", with commit subjects alone", framedLongMessages}} {
+		suffix, messages := ranged.suffix, ranged.messages
 		out = append(out,
 			framedRelease{name: "default prompt" + suffix, release: func(*testing.T, string) config.Release { return config.Release{} }, messages: messages},
 			framedRelease{name: "full [release].prompt override" + suffix, release: func(t *testing.T, root string) config.Release {

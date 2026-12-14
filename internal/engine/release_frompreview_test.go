@@ -531,6 +531,9 @@ func TestRelease_FromPreview_RefusesWhatChangedBeforeChangingAnything(t *testing
 		bind     []runner.ScriptedCall // the tree's reads at the release
 		messages []string              // the commit messages at the release
 		want     string
+		// readsNothing is a refusal made before the diff or the commit messages are
+		// read, though both would read cleanly.
+		readsNothing bool
 	}{
 		{
 			name:    "no preview",
@@ -597,14 +600,20 @@ func TestRelease_FromPreview_RefusesWhatChangedBeforeChangingAnything(t *testing
 			preview: func(t *testing.T, repo previewRepo) {
 				repo.recordAsAnOlderMint(t, `{"body":"b","kind":"ai","version":"1.2.4","diff_sha256":"d","instructions_sha256":"i","written_at":"2026-06-11T12:00:00Z"}`)
 			},
-			want: "the preview came from an older mint, which kept no record of the commit messages: run the dry run again",
+			bind:         []runner.ScriptedCall{ScriptedOut(priorTagDiff), ScriptedOut(commitSubjects)},
+			messages:     []string{"feat: add login"},
+			want:         "the preview came from an older mint, which kept no record of the commit messages",
+			readsNothing: true,
 		},
 		{
 			name: "an older mint's preview of the fallback",
 			preview: func(t *testing.T, repo previewRepo) {
 				repo.recordAsAnOlderMint(t, `{"body":"b","kind":"fallback","version":"1.2.4","diff_sha256":"d","instructions_sha256":"i","written_at":"2026-06-11T12:00:00Z"}`)
 			},
-			want: "the preview came from an older mint, which kept no record of the commit messages: run the dry run again",
+			bind:         []runner.ScriptedCall{ScriptedOut(priorTagDiff), ScriptedOut(commitSubjects)},
+			messages:     []string{"feat: add login"},
+			want:         "the preview came from an older mint, which kept no record of the commit messages",
+			readsNothing: true,
 		},
 		{
 			name: "a commit message amended under --no-ai",
@@ -641,7 +650,14 @@ func TestRelease_FromPreview_RefusesWhatChangedBeforeChangingAnything(t *testing
 			repo := newPreviewRepo(t, tc.config+previewHooksConfig)
 			tc.preview(t, repo)
 
-			repo.refusalReading(t, priorTagNormalAIOptions(), previewAgain, tc.want, tc.messages, tc.bind...)
+			f := repo.refusalReading(t, priorTagNormalAIOptions(), previewAgain, tc.want, tc.messages, tc.bind...)
+			if tc.readsNothing {
+				for _, inv := range invocationsNamed(f, "git") {
+					if slices.Contains(inv.Args, "diff") || slices.Contains(inv.Args, "log") {
+						t.Errorf("the refusal read the tree first: %q", commandLine(inv))
+					}
+				}
+			}
 		})
 	}
 }

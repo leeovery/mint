@@ -33,7 +33,7 @@ func TestREADME_DryRunsSectionTracksTheCommitMessages(t *testing.T) {
 		"keyed on the diff, the commit messages, the version and the prompt",
 		"the notes prompt and context and the commit messages for the AI's notes",
 		"a commit message, or the commits have changed since it",
-		"So does a preview of the AI's notes made by an older mint, which kept no record of the commit messages.",
+		"So does an older mint's preview of the AI's notes, or of the commit-subject list that stood in for them under `fallback`, as it kept no record of the commit messages.",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("README dry-runs section does not say %q", want)

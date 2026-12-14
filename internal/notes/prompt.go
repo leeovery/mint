@@ -331,6 +331,19 @@ func (p preamble) sections() []string {
 	return []string{p.instructions, p.changeMap, p.commitText}
 }
 
+// wholeRelease is what a part's framing says covers the whole release: the Change Map,
+// with the commit text named as its section names itself, messages or subjects alone.
+func (p preamble) wholeRelease() string {
+	switch {
+	case p.commitText == "":
+		return "The Change Map above covers the whole release"
+	case strings.HasPrefix(p.commitText, commitSubjectsFraming):
+		return "The Change Map and the commit subjects above cover the whole release"
+	default:
+		return "The Change Map and the commit messages above cover the whole release"
+	}
+}
+
 // contextHeader labels the injected [release].context block appended to the
 // default prompt so the AI reads it as supplementary project guidance, not as part
 // of the diff.
