@@ -118,7 +118,7 @@ func TestRelease_ExclusionCheck_ListsNoPathAnExclusionOrTheKeepListCovers(t *tes
 		"A\tdocs/api/export.md\nM\tsrc/export.go\n", "1\t0\tdocs/api/export.md\n1\t1\tsrc/export.go\n", "none")
 
 	assertNotesGitCallsExclude(t, f, priorTag+"..HEAD",
-		":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)*.lock", ":(exclude)specs/", ":(exclude)VERSION")
+		":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)*.lock", ":(exclude)specs/", ":(exclude)VERSION")
 	checks := checkInvocations(f, "claude")
 	if len(checks) != 1 {
 		t.Fatalf("check calls = %d, want one", len(checks))

@@ -278,7 +278,7 @@ func TestNewBatchBodyProducer_Fresh_OverCapVersionIsChunkedOverItsRange(t *testi
 	if aiCalls != 3 {
 		t.Errorf("AI calls = %d, want two chunk calls and one merge", aiCalls)
 	}
-	if got := f.Invocations()[0].Args; !slices.Equal(got, []string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", "v1.0.0..v1.1.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}) {
+	if got := f.Invocations()[0].Args; !slices.Equal(got, []string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", "v1.0.0..v1.1.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}) {
 		t.Errorf("first git call = %v, want the version's own range diff", got)
 	}
 }
@@ -426,7 +426,7 @@ func seedFreshExportVersion(f *runner.FakeRunner) {
 // exclusions.
 func assertFreshGitCallsExclude(t *testing.T, f *runner.FakeRunner, diffRange string) {
 	t.Helper()
-	tail := []string{diffRange, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)*.lock", ":(exclude)specs/"}
+	tail := []string{diffRange, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)*.lock", ":(exclude)specs/"}
 	want := [][]string{
 		append([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, tail...),
 		append([]string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B"}, tail...),
@@ -485,7 +485,7 @@ func TestNewBatchBodyProducer_Fresh_LeavesOutMintConfig(t *testing.T) {
 		t.Fatalf("produce returned unexpected error: %v", err)
 	}
 
-	tail := []string{"v1.0.0..v1.1.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
+	tail := []string{"v1.0.0..v1.1.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}
 	want := [][]string{
 		append([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, tail...),
 		append([]string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B"}, tail...),

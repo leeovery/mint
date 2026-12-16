@@ -5,9 +5,9 @@
 // quality work on the diff/context changes only this side, never transport.
 //
 // The diff base and exclusion tiers are layered in: the last_tag..HEAD diff with
-// the built-in CHANGELOG.md and .mint.toml always-excludes, the configurable diff_exclude
-// globs, and the strategy-aware version_file exclusion (plain mode excludes the
-// bookkeeping file; embedded mode keeps the real source).
+// the built-in CHANGELOG.md, .mint.toml and release shim always-excludes, the
+// configurable diff_exclude globs, and the strategy-aware version_file exclusion (plain
+// mode excludes the bookkeeping file; embedded mode keeps the real source).
 package notes
 
 import (
@@ -17,19 +17,38 @@ import (
 
 	"mint/internal/config"
 	"mint/internal/gitrepo"
+	"mint/internal/initgen"
 	"mint/internal/record"
 	"mint/internal/runner"
 )
 
 // builtinExcludePathspecs are the NON-configurable always-excludes, dropped from the
 // diff in both the forward and regenerate paths: CHANGELOG.md is pure mint output, and
-// .mint.toml is about how releases are made, not what a release holds. The exclusion is
-// performed by GIT via the :(exclude) pathspecs — mint does no Go-side text stripping —
-// so a change set touching only these paths yields an empty post-exclusion diff
-// straight from git.
+// .mint.toml and the release shim `mint init` writes beside it are about how releases are
+// made, not what a release holds. After init the shim is the project's and may hold steps
+// of its own, such as a keychain unlock, but it stays release tooling whatever it holds.
+// Its pathspec is fileOnly's, so a folder named release keeps its files in the notes. The
+// exclusion is performed by GIT via the :(exclude) pathspecs — mint does no Go-side text
+// stripping — so a change set touching only these paths yields an empty post-exclusion
+// diff straight from git.
 var builtinExcludePathspecs = []string{
 	":(exclude)" + record.ChangelogFileName,
 	":(exclude)" + config.FileName,
+	":(exclude)" + fileOnly(initgen.ShimFileName),
+}
+
+// fileOnly is name as a pathspec matching a path of that name but nothing beneath a
+// folder of it. Git matches a pathspec without a wildcard as the path itself or as a
+// leading folder of a path, so :(exclude)release would take a folder named release out
+// whole; it matches one with a wildcard against the whole path alone. name with its last
+// character bracketed, a wildcard matching only that character, is that second kind: a
+// file, a symlink or a submodule of the name matches, a folder's files never do, and a
+// release that turns a folder named release into the shim still reads the folder going.
+// It stays default magic, anchored where the selection anchors any exclusion: at the
+// root, and at a releasable's folder with the folder's own glob characters escaped.
+func fileOnly(name string) string {
+	last := len(name) - 1
+	return name[:last] + "[" + name[last:] + "]"
 }
 
 // versionFileExcludePathspec is the STRATEGY-AWARE decision for the configured
@@ -165,8 +184,8 @@ func forwardRange(lastTag string) string {
 // glob excludes it; that path-based (never commit-based) behaviour is git's and is NOT
 // special-cased.
 //
-// A normal EMPTY diff (e.g. the only change was CHANGELOG.md or .mint.toml, now
-// excluded) is NOT an error — the empty string is returned for the degenerate path downstream.
+// A normal EMPTY diff (e.g. the only change was CHANGELOG.md, .mint.toml or the release
+// shim, now excluded) is NOT an error — the empty string is returned for the degenerate path downstream.
 // A missing git binary is surfaced as a condition matching runner.ErrCommandNotFound
 // (via errors.Is); any other non-zero git exit is surfaced as a wrapped error so an
 // unexpected failure is never mistaken for an empty diff.
@@ -188,7 +207,7 @@ func (a *Assembler) AssembleDiff(ctx context.Context, lastTag string) (string, e
 //
 // Exclusion is PATH-based (the :(exclude) pathspecs), NOT commit-based: a range that
 // carries mint's release-bookkeeping commit is diffed in full and the bookkeeping
-// PATHS (CHANGELOG.md + plain-mode version_file) and .mint.toml are dropped by the pathspecs — the
+// PATHS (CHANGELOG.md + plain-mode version_file), .mint.toml and the release shim are dropped by the pathspecs — the
 // commit is never subtracted as a commit. The returned text is git's stdout verbatim;
 // an empty post-exclusion diff is NOT an error. A missing git binary matches
 // runner.ErrCommandNotFound via errors.Is; any other non-zero exit is wrapped.

@@ -192,7 +192,7 @@ func seedCommitMessagesExcluding(f *runner.FakeRunner, revRange string, excludes
 // a repo released whole: the diff's own pathspecs, the built-in exclusions, then
 // excludes.
 func commitMessagesRead(revRange string, excludes ...string) []string {
-	return slices.Concat([]string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B", revRange, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}, excludes)
+	return slices.Concat([]string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B", revRange, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}, excludes)
 }
 
 // releasablesRead is the argv of releasable resolution's read of root's tracked

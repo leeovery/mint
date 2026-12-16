@@ -22,7 +22,7 @@ import (
 // wantRangeArgs is the exact `git diff` argv AssembleRange must issue for a full git
 // range, the range substituted verbatim (NOT a tag with `..HEAD` appended).
 func wantRangeArgs(rng string) []string {
-	return []string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", rng, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
+	return []string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", rng, "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}
 }
 
 func TestAssembler_AssembleRange_DiffsArbitraryRange(t *testing.T) {
@@ -164,8 +164,8 @@ func TestAssembler_BuildChangeMapForRange_RidesSameExcludesOverRange(t *testing.
 	if len(invs) != 2 {
 		t.Fatalf("recorded %d git calls, want 2 (name-status then numstat)", len(invs))
 	}
-	wantNameStatus := []string{"diff", "--name-status", "v1.3.0..v1.4.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)release.txt"}
-	wantNumstat := []string{"diff", "--numstat", "v1.3.0..v1.4.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)release.txt"}
+	wantNameStatus := []string{"diff", "--name-status", "v1.3.0..v1.4.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)release.txt"}
+	wantNumstat := []string{"diff", "--numstat", "v1.3.0..v1.4.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)release.txt"}
 	assertArgvEqual(t, invs[0].Args, wantNameStatus)
 	assertArgvEqual(t, invs[1].Args, wantNumstat)
 }

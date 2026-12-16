@@ -18,13 +18,13 @@ import (
 // must issue. The built-in :(exclude) pathspecs are load-bearing — the map is computed
 // AFTER the built-in exclusions, so excluded churn can never appear.
 func wantNameStatusArgs(lastTag string) []string {
-	return []string{"diff", "--name-status", lastTag + "..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
+	return []string{"diff", "--name-status", lastTag + "..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}
 }
 
 // wantNumstatArgs is the exact argv of the numstat git call: same range and same
 // exclusion as name-status, differing only in the --numstat selector.
 func wantNumstatArgs(lastTag string) []string {
-	return []string{"diff", "--numstat", lastTag + "..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
+	return []string{"diff", "--numstat", lastTag + "..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}
 }
 
 // seedChangeMapGit scripts the two ordered git calls BuildChangeMap makes:

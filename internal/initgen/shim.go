@@ -2,6 +2,11 @@ package initgen
 
 import "os"
 
+// ShimFileName is the name `mint init` writes the shim under, in the folder holding the
+// `.mint.toml`: `./release`. The release notes leave a regular file of this name there
+// out of their reads, as they leave out the `.mint.toml`.
+const ShimFileName = "release"
+
 // ShimMode is the executable file mode the `release` shim must be written with so
 // `./release` is runnable straight after clone. The actual write/chmod lives in the
 // `mint init` writer task; this generator owns the content and the documented mode.

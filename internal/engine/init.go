@@ -96,8 +96,6 @@ type initTarget struct {
 	never string
 }
 
-const shimFileName = "release"
-
 // initStage names init's StageFailed line.
 const initStage = "init"
 
@@ -202,9 +200,9 @@ const noShimReason = "this repo has releasables, each with its own release scrip
 // initTargets are the scaffolding files init sets up in releasable's folder: its .mint.toml
 // and its release shim, which at the root of a repo with releasables it never writes.
 func initTargets(releasable gitrepo.Releasable, releasables gitrepo.Releasables) []initTarget {
-	shim := initTarget{Name: shimFileName, Content: initgen.ReleaseShim(), Mode: initgen.ShimMode}
+	shim := initTarget{Name: initgen.ShimFileName, Content: initgen.ReleaseShim(), Mode: initgen.ShimMode}
 	if releasable.IsRoot() && !releasables.None() {
-		shim = initTarget{Name: shimFileName, never: noShimReason}
+		shim = initTarget{Name: initgen.ShimFileName, never: noShimReason}
 	}
 	return []initTarget{{Name: config.FileName, Content: initgen.MintTOML(), Mode: configFileMode}, shim}
 }

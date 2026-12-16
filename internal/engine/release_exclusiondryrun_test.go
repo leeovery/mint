@@ -130,7 +130,7 @@ func TestRelease_AttendedDryRun_TheNotesCarryTheSuggestedFiles(t *testing.T) {
 			t.Errorf("the notes call does not carry %s's diff", path)
 		}
 	}
-	assertNotesGitCallsExclude(t, run.f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml")
+	assertNotesGitCallsExclude(t, run.f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]")
 }
 
 // unattendedDryRuns are the two ways a dry run runs unattended.

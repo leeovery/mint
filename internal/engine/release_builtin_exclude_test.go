@@ -28,7 +28,7 @@ func TestRelease_MintConfigIsLeftOutOfTheNotesDiffAndChangeMap(t *testing.T) {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
-	assertNotesGitCallsExclude(t, f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml")
+	assertNotesGitCallsExclude(t, f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]")
 	prompt := notesStdinOf(t, f, "claude", leanClaudeArgs...)
 	if !strings.Contains(prompt, exportDiff) {
 		t.Errorf("notes call does not carry the src/export.go diff; got:\n%s", prompt)
@@ -54,12 +54,45 @@ func TestRelease_MintConfigOnlyRangeGetsTheMaintenanceBody(t *testing.T) {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
-	if !invokedWith(f, "git", "diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", priorTag+"..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml") {
+	if !invokedWith(f, "git", "diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", priorTag+"..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]") {
 		t.Errorf("notes diff does not exclude .mint.toml; got %v", commandLines(f.Invocations()))
 	}
 	for _, inv := range f.Invocations() {
 		if inv.Name == "claude" {
 			t.Errorf("claude was invoked for a range whose only change is .mint.toml: %q", commandLine(inv))
+		}
+	}
+	const want = "Maintenance release — no notable source changes"
+	if got := tagAnnotationBody(t, f, nextTag); got != terminatedAnnotationBody(want) {
+		t.Errorf("tag annotation body = %q, want the maintenance-release body %q", got, terminatedAnnotationBody(want))
+	}
+}
+
+// The release shim mint init writes is release tooling, as the .mint.toml is, whatever
+// steps the project has added to it: a range whose only change is the shim reads as no
+// change, the notes call never made.
+func TestRelease_ReleaseShimOnlyRangeGetsTheMaintenanceBody(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writeConfig(t, root, "")
+	f := runner.NewFakeRunner()
+	seedPriorTagReadGates(f, root, "main")
+	f.SeedSequence("git", ScriptedOut("")) // diff priorTag..HEAD: the only change is ./release
+	seedRecordTagPush(f, root)
+	f.Seed("gh", runner.Result{}, nil)
+	rec := &presentertest.RecordingPresenter{}
+
+	if err := engine.Release(t.Context(), newDeps(rec, f), priorTagNormalAIOptions()); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if !invokedWith(f, "git", "diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", priorTag+"..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]") {
+		t.Errorf("notes diff does not exclude the release shim; got %v", commandLines(f.Invocations()))
+	}
+	for _, inv := range f.Invocations() {
+		if inv.Name == "claude" {
+			t.Errorf("claude was invoked for a range whose only change is the release shim: %q", commandLine(inv))
 		}
 	}
 	const want = "Maintenance release — no notable source changes"
@@ -79,7 +112,7 @@ func TestRegenerateFreshBody_MintConfigIsLeftOutOfTheNotesDiffAndChangeMap(t *te
 		t.Fatalf("RegenerateFreshBody returned unexpected error: %v", err)
 	}
 
-	assertNotesGitCallsExclude(t, f, "v1.3.0..v1.4.0", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml")
+	assertNotesGitCallsExclude(t, f, "v1.3.0..v1.4.0", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]")
 	if tr.calls() != 1 {
 		t.Fatalf("transport calls = %d, want 1", tr.calls())
 	}
@@ -98,12 +131,12 @@ func TestRegenerateFreshBody_VersionFileExclusionBesideTheBuiltIns(t *testing.T)
 	}{
 		{
 			name:      "plain mode leaves the version file out",
-			pathspecs: []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)VERSION"},
+			pathspecs: []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)VERSION"},
 		},
 		{
 			name:           "embedded mode keeps the version file in",
 			versionPattern: `{version}`,
-			pathspecs:      []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml"},
+			pathspecs:      []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"},
 		},
 	}
 	for _, tt := range tests {

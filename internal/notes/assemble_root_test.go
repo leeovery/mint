@@ -90,7 +90,7 @@ func TestAssembler_GitReads_RunAtRepoRoot(t *testing.T) {
 // changeMapArgv is the two Change Map reads' exact argv over diffRange, with the
 // built-in always-excludes then the given globs.
 func changeMapArgv(diffRange string, globs ...string) [][]string {
-	tail := []string{"--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
+	tail := []string{"--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}
 	for _, g := range globs {
 		tail = append(tail, ":(exclude)"+g)
 	}

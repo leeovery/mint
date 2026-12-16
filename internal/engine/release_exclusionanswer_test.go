@@ -97,7 +97,7 @@ func notesDiffArgs(pathspecs ...string) []string {
 	return append([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", priorTag + "..HEAD", "--", "."}, pathspecs...)
 }
 
-var builtinExcludes = []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
+var builtinExcludes = []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}
 
 // assertNoNotesCallCarries fails if any notes call names path.
 func assertNoNotesCallCarries(t *testing.T, f *runner.FakeRunner, path string) {
