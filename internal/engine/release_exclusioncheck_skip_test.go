@@ -112,17 +112,17 @@ func TestRelease_RangeChangingOnlyExcludedPaths_MakesNoCheckCallAndShipsTheMaint
 	}{
 		{
 			name:      "CHANGELOG.md and .mint.toml",
-			pathspecs: []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml"},
+			pathspecs: []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"},
 		},
 		{
 			name:      "shared diff_exclude",
 			config:    "diff_exclude = [\"*.lock\"]\n",
-			pathspecs: []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)*.lock"},
+			pathspecs: []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)*.lock"},
 		},
 		{
 			name:      "[release] diff_exclude",
 			config:    "[release]\ndiff_exclude = [\"specs/\"]\n",
-			pathspecs: []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)specs/"},
+			pathspecs: []string{":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)specs/"},
 		},
 	}
 	for _, tt := range tests {
@@ -182,7 +182,7 @@ func TestRelease_EveryChangedPathKeptOrExcluded_MakesNoCheckCallAndWritesTheNote
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
 
-	assertNotesGitCallsExclude(t, f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)*.lock")
+	assertNotesGitCallsExclude(t, f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)*.lock")
 	assertNoCheck(t, f, rec)
 	assertCheckSkipped(t, rec, "every changed path is on the keep list")
 	notesCalls := notesInvocations(f, "claude")

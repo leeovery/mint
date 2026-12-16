@@ -47,9 +47,10 @@ func diffReadArgs(tail []string) []string {
 	return slices.Concat([]string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff"}, tail)
 }
 
-// builtinReleasableExcludes are the built-in exclusions anchored at apps/v1, literal as
-// neither holds a wildcard.
-var builtinReleasableExcludes = []string{":(top,exclude,literal)apps/v1/CHANGELOG.md", ":(top,exclude,literal)apps/v1/.mint.toml"}
+// builtinReleasableExcludes are the built-in exclusions anchored at apps/v1: the changelog
+// and the config literal, as neither holds a wildcard, and the release shim in default
+// magic, its bracketed last character a wildcard matching only itself.
+var builtinReleasableExcludes = []string{":(top,exclude,literal)apps/v1/CHANGELOG.md", ":(top,exclude,literal)apps/v1/.mint.toml", ":(top,exclude)apps/v1/releas[e]"}
 
 func TestAssembleRange_InAReleasable_FollowsTheRenamesThatCrossTheFoldersEdge(t *testing.T) {
 	t.Parallel()
@@ -96,6 +97,15 @@ func TestAssembleRange_InAReleasable_FollowsTheRenamesThatCrossTheFoldersEdge(t 
 		{
 			name: "the root config moving to the releasable's stays out, both sides",
 			pass: nulFields("R100", ".mint.toml", "apps/v1/.mint.toml"),
+		},
+		{
+			name: "the root release shim moving to the releasable's stays out, both sides",
+			pass: nulFields("R100", "release", "apps/v1/release"),
+		},
+		{
+			name:    "a folder named release moving into the releasable keeps both sides",
+			pass:    nulFields("R100", "tools/release/build.sh", "apps/v1/release/build.sh"),
+			outside: []string{"tools/release/build.sh"},
 		},
 		{
 			name:     "an excluded side inside the releasable drops a rename out of it",
@@ -234,7 +244,7 @@ func TestAssembleRange_AtTheRoot_KeepsEachSpecAsWritten(t *testing.T) {
 
 	assertReads(t, r, [][]string{diffReadArgs([]string{
 		diffRange, "--", ".",
-		":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)./vendor", ":(exclude)docs//sub", ":(exclude)vendor/",
+		":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)./vendor", ":(exclude)docs//sub", ":(exclude)vendor/",
 	})})
 }
 
@@ -271,7 +281,7 @@ func TestNotesReads_InAFolderWithAGlobCharacter_AnchorEachExclusionAsGitMatchesI
 		":(top,literal)apps/v[1]",
 		":(top,literal)Ferry/App.swift",
 		":(top,exclude,literal)apps/v[1]/CHANGELOG.md",
-		":(top,exclude,literal)apps/v[1]/.mint.toml",
+		":(top,exclude,literal)apps/v[1]/.mint.toml", `:(top,exclude)apps/v\[1]/releas[e]`,
 		`:(top,exclude)apps/v\[1]/*.md`,
 		":(top,exclude,literal)apps/v[1]/build/",
 		":(top,exclude,literal)apps/v[1]/release.txt",

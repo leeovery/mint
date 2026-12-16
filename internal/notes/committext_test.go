@@ -38,7 +38,7 @@ func wantMergesArgs(revRange string, excludes ...string) []string {
 // wholeRepoPathspecs is a repo released whole's notes pathspec: `-- .` less the
 // built-in exclusions, then excludes.
 func wholeRepoPathspecs(excludes ...string) []string {
-	return slices.Concat([]string{"--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}, excludes)
+	return slices.Concat([]string{"--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}, excludes)
 }
 
 // gitLog is messages, oldest first, as `git log --reverse -z --format=%H%n%P%n%B`
@@ -292,7 +292,7 @@ func TestCommitText_InAReleasable_ReadsTheCommitsThatTouchWhatItsDiffReads(t *te
 	releasable := gitrepo.Releasable{Root: releasableRoot, Dir: "apps/v[1]"}
 	const revRange = "apps/v[1]/v0.3.3..HEAD"
 	pathspecs := []string{"--", ":(top,literal)apps/v[1]", ":(top,literal)Ferry/App.swift",
-		":(top,exclude,literal)apps/v[1]/CHANGELOG.md", ":(top,exclude,literal)apps/v[1]/.mint.toml", `:(top,exclude)apps/v\[1]/*.md`}
+		":(top,exclude,literal)apps/v[1]/CHANGELOG.md", ":(top,exclude,literal)apps/v[1]/.mint.toml", `:(top,exclude)apps/v\[1]/releas[e]`, `:(top,exclude)apps/v\[1]/*.md`}
 	commitsRead := slices.Concat([]string{"log", "--full-history", "--reverse", "-z", "--format=%H%n%P%n%B", revRange}, pathspecs)
 	mergesRead := slices.Concat([]string{"log", "--first-parent", "--merges", "--format=%H", revRange}, pathspecs)
 	r := runner.NewFakeRunner()

@@ -175,7 +175,7 @@ func TestRelease_Unattended_PausesOnNothingAndTheNotesCarryTheFlaggedFiles(t *te
 			t.Errorf("the notes call does not carry %s's diff", path)
 		}
 	}
-	assertNotesGitCallsExclude(t, run.f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml")
+	assertNotesGitCallsExclude(t, run.f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]")
 }
 
 func TestRelease_Unattended_PrintsEachSuggestionAfterTheNotesWithTheLineThatExcludesIt(t *testing.T) {

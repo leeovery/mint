@@ -44,7 +44,7 @@ func TestRelease_APause_ShowsHowManyFilesTheNotesCarryTheirSizeAndTheKeptOnes(t 
 	}
 
 	assertNotesGitCallsExclude(t, f, priorTag+"..HEAD",
-		":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)docs/old/", ":(exclude)docs/VERSION")
+		":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)docs/old/", ":(exclude)docs/VERSION")
 	want := []string{"Exclude docs/ from the notes? (documentation; 3 files, 17 KB; on the keep list: docs/api.md)"}
 	if got := pauseQuestions(pauseGates(rec)); !slices.Equal(got, want) {
 		t.Errorf("pauses = %q, want %q", got, want)

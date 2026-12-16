@@ -14,7 +14,7 @@ import (
 // config. CHANGELOG.md and .mint.toml are the built-in non-configurable always-excludes,
 // applied by git via the :(exclude) pathspecs — mint does no Go-side text stripping.
 func wantArgs(lastTag string) []string {
-	return []string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", lastTag + "..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"}
+	return []string{"diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff", lastTag + "..HEAD", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}
 }
 
 // wantArgsWithExcludes is wantArgs plus one :(exclude)<glob> entry per configured

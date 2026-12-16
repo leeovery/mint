@@ -438,7 +438,7 @@ An absolute path, one with a `..` segment, or one written from the repo root fai
 
 ### The notes read only the releasable
 
-The notes diff covers the releasable's folder and nothing else. It follows files moved into or out of the folder, so they read as moves. Say an app moved into `apps/web/` just before a release. The notes read the renames, not the whole app added. The commit-subject list holds the commits that touched the folder, and those that touched a file at its path outside the folder before it moved in, or after it moved out. The commit messages the AI reads are those of the commits that touched what the diff reads, and of the merges on the branch you release that brought in changes it reads. The diff leaves out the `CHANGELOG.md` and `.mint.toml` in the folder, even if one was moved in from the root.
+The notes diff covers the releasable's folder and nothing else. It follows files moved into or out of the folder, so they read as moves. Say an app moved into `apps/web/` just before a release. The notes read the renames, not the whole app added. The commit-subject list holds the commits that touched the folder, and those that touched a file at its path outside the folder before it moved in, or after it moved out. The commit messages the AI reads are those of the commits that touched what the diff reads, and of the merges on the branch you release that brought in changes it reads. The diff leaves out the `CHANGELOG.md`, `.mint.toml` and `release` shim in the folder, even if one was moved in from the root.
 
 A `fresh` regenerate refuses a version tagged before the folder existed, since a diff of the folder can't read it. It names each such version and says to use the `tag` or `release` source. Under `--all` it refuses the whole run before writing anything. The releasable's oldest version is never refused: as its first release it gets `Initial release.` and reads no diff.
 
@@ -500,7 +500,7 @@ The tables below are the config reference: every key, its level, and its default
 | `max_prompt_bytes` | `1500000` | cap, in bytes, on the composed prompt of any single AI call: no call mint makes is bigger. Must be positive: `0` is rejected, never "no cap" |
 | `diff_exclude` | `[]` | pathspec globs kept out of every AI diff: what neither release notes nor commit messages should read (lockfiles, build output); relative to the folder holding the `.mint.toml` (the repo root, or a [releasable](#releasing-one-folder-of-a-monorepo)'s folder) |
 
-The release-notes diff always leaves out `CHANGELOG.md`, `.mint.toml`, and `version_file` when it holds nothing but the version (no `version_pattern`). Commit messages read all three.
+The release-notes diff always leaves out `CHANGELOG.md`, `.mint.toml`, the `release` shim beside it, and `version_file` when it holds nothing but the version (no `version_pattern`). The shim stays out whatever steps you add to it, as it's about how releases are made, not what one holds; a folder named `release` stays in. Commit messages read all of them.
 
 ### `[release]`
 

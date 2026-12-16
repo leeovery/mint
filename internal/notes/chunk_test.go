@@ -608,7 +608,7 @@ func TestGenerator_GenerateFromRange_OverCap_ChunksOverThatRange(t *testing.T) {
 	}
 	assertArgvEqual(t, invs[0].Args, wantRangeArgs("v1.3.0..v1.4.0"))
 	assertArgvEqual(t, invs[1].Args, wantCommitTextArgs("v1.3.0..v1.4.0"))
-	assertArgvEqual(t, invs[2].Args, []string{"diff", "--name-status", "v1.3.0..v1.4.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml"})
+	assertArgvEqual(t, invs[2].Args, []string{"diff", "--name-status", "v1.3.0..v1.4.0", "--", ".", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"})
 }
 
 var _ notes.Transport = (*chunkTransport)(nil)

@@ -100,7 +100,7 @@ func TestRelease_ReleaseDiffKeep_NeverOverridesAnExclusion(t *testing.T) {
 				t.Fatalf("Release returned unexpected error: %v", err)
 			}
 
-			assertNotesGitCallsExclude(t, f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)docs/")
+			assertNotesGitCallsExclude(t, f, priorTag+"..HEAD", ":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]", ":(exclude)docs/")
 			prompt := notesStdinOf(t, f, "claude", leanClaudeArgs...)
 			if strings.Contains(prompt, "docs/api/export.md") {
 				t.Errorf("notes call names the excluded, kept path docs/api/export.md; got:\n%s", prompt)

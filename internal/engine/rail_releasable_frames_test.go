@@ -43,7 +43,7 @@ func releaseReleasable(t *testing.T) (string, error) {
 // committed, then the tag and the push.
 func railReleasableSteps(root string) []gitStep {
 	r := releasableRelease{root: root}
-	inReleasable := " -- :(top,literal)" + railReleasable + " :(top,exclude,literal)" + railReleasable + "/CHANGELOG.md :(top,exclude,literal)" + railReleasable + "/.mint.toml"
+	inReleasable := " -- :(top,literal)" + railReleasable + " :(top,exclude,literal)" + railReleasable + "/CHANGELOG.md :(top,exclude,literal)" + railReleasable + "/.mint.toml :(top,exclude)" + railReleasable + "/releas[e]"
 	notesRange := railReleasablePrev + "..HEAD"
 	return []gitStep{
 		{"git symbolic-ref --short refs/remotes/origin/HEAD", ScriptedOut("origin/main")},
