@@ -38,7 +38,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - `[release].context` adds to mint's prompt, and `[release].prompt` replaces it (D85, D839).
 - Every call's prompt is capped by `max_prompt_bytes`. A release over it is written in parts and merged, at most four calls at once, a part the model finds too large halved (D907, D572, D578, D645, D652, D683).
 - Before the AI writes, an exclusion check asks it which changed paths don't belong in the notes, and at a terminal asks about each; the answers go into `[release]`'s `diff_exclude` or `diff_keep`, committed (D598, D599, D611, D614, D615, D620, D920).
-- Exclusions are git pathspec globs: release notes leave out the shared and `[release]` lists, `CHANGELOG.md`, `.mint.toml`, the `release` shim but never a folder of that name, and a plain `version_file`, and nothing else (D591, D60, D595, D910, D928, D929 (Claude's call)).
+- Exclusions are git pathspec globs: release notes leave out the shared and `[release]` lists, `CHANGELOG.md`, `.mint.toml`, the `release` shim but never a folder of that name, and a plain `version_file`, and nothing else (D591, D60, D595, D910, D928, D929).
 - When the AI fails, mint asks it whether the call was too large. Then `on_notes_failure` decides: `abort` offers the commit-subject list, the editor or an abort at a terminal, and next moves otherwise; `fallback` ships the commit-subject list (D661, D671, D703, D704, D705, D907).
 - A chunked run that fails saves its finished part notes outside the repo, to release with `--notes-file` (D697, D698, D725).
 - At the review gate `r` writes the notes again with a nudge; on chunked notes it runs only the merge again (D117, D761).
