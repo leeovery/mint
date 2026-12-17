@@ -424,11 +424,16 @@ func about(x ExclusionSuggestion) string {
 }
 
 // ExclusionAnswersRecorded hangs where the answers went under the exclusion check's
-// node, below the answers.
+// node, below the answers, and keeps each line to land, where mint wrote none, for
+// next, so it is on screen once the run is over, landed or not.
 func (p *RailPresenter) ExclusionAnswersRecorded(a ExclusionAnswers) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.run.hang(a.Key, rail.Hang{Kind: rail.Did, Text: exclusionAnswersText(a)})
+	if len(a.Land) > 0 {
+		lead := landLead(a)
+		p.run.keep(&p.run.suggested, rail.Move{Lead: strings.ToUpper(lead[:1]) + lead[1:], Command: a.Land[0], More: a.Land[1:]})
+	}
 	p.redraw()
 }
 

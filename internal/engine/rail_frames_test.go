@@ -155,9 +155,15 @@ func newRailWorldReading(t *testing.T, cols, rows int, config string, in io.Read
 }
 
 // readGates scripts git from the repo's root to the starting commit's capture: pigeon
-// at v1.2.3 on main, every preflight gate passing, its work stashed first under
-// --autostash.
+// at v1.2.3 on main, a commit ahead of origin, every preflight gate passing, its work
+// stashed first under --autostash.
 func (w *railWorld) readGates(stash bool) {
+	w.readGatesSynced(stash, "0\t1")
+}
+
+// readGatesSynced is readGates with the remote sync check answering sync, its behind
+// and ahead counts.
+func (w *railWorld) readGatesSynced(stash bool, sync string) {
 	seedNoReleasables(w.f, w.root)
 	seedNoCommitMessages(w.f, priorTag+"..HEAD")
 	w.f.SeedSequence("git",
@@ -175,7 +181,7 @@ func (w *railWorld) readGates(stash bool) {
 		ScriptedOut(""),          // status --porcelain (clean)
 		ScriptedOut("main"),      // rev-parse --abbrev-ref HEAD (on branch)
 		ScriptedNonZero(),        // rev-parse -q --verify refs/tags/v1.3.0 (absent)
-		ScriptedOut("0\t1"),      // rev-list left-right count (ahead only)
+		ScriptedOut(sync),        // rev-list left-right count
 		ScriptedOut(""),          // ls-remote --tags (tag free remote)
 		ScriptedOut(startingSHA), // rev-parse HEAD (capture the clean start)
 	)
@@ -337,6 +343,23 @@ func (w *railWorld) designNotes(calls ...runner.ScriptedCall) {
 		ScriptedOut("M\tsrc/export.go\nA\tdocs/design/export.md\n"),       // diff --name-status
 		ScriptedOut("1\t1\tsrc/export.go\n1\t0\tdocs/design/export.md\n"), // diff --numstat
 	})...)
+}
+
+// answeredTagAlone scripts a release whose branch takes no pushes, in sync with origin,
+// its check asking about the design document, answered exclude, through its notes
+// without it, the tag pushed alone and the release published.
+func (w *railWorld) answeredTagAlone() {
+	w.readGatesSynced(false, "0\t0")
+	w.f.SeedSequence("git", append([]runner.ScriptedCall{
+		ScriptedOut(exportGoDiff + designDocDiff), // diff, the check asking about docs/design/
+		ScriptedOut(exportGoDiff),                 // diff, docs/design/ excluded
+	}, exportOnlyChangeMap...)...)
+	w.f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(railNotes))
+	w.f.SeedSequence("git",
+		ScriptedOut(""), // tag -a v1.3.0 -F -
+		ScriptedOut(""), // push origin v1.3.0
+	)
+	w.published(ScriptedOut(railURL + "\n"))
 }
 
 // railRun is one golden run: the run it draws, and whether it ends in an abort.
@@ -563,6 +586,53 @@ var railRuns = map[string]railRun{
 			ScriptedOut(stagedArtifacts),  // unwind: diff --cached --name-only
 			ScriptedOut(""),               // unwind: restore bundle.js
 		)
+		return w.release(t, nil)
+	}},
+	// A release whose branch takes no pushes, a commit ahead of origin: preflight
+	// refuses it, saying to land the commit by pull request.
+	"release-ahead-refused-100": {aborted: true, run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\n", "y\n", false)
+		w.readGates(false)
+		return w.release(t, nil)
+	}},
+	// A release whose branch takes no pushes, its pre_tag hook leaving a change and a
+	// new file the release can't commit: pre-tag fails naming them, and nothing is
+	// committed or pushed.
+	"release-pre-tag-leftovers-100": {aborted: true, run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\n\n"+preTagHookConfig, "", true)
+		w.readGatesSynced(false, "0\t0")
+		w.f.SeedSequence("gh", ScriptedOut("")) // auth status
+		w.f.Seed("sh", runner.Result{}, nil)
+		w.f.SeedSequence("git", ScriptedOut(" M bundle.js\x00?? dist/app.js\x00")) // status of what the hook left
+		return w.release(t, nil)
+	}},
+	// A release whose branch takes no pushes, accepted: no commit, and the tag pushed
+	// alone.
+	"release-tag-alone-100": {run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\n", "y\ny\n", false)
+		w.readGatesSynced(false, "0\t0")
+		w.notes()
+		w.f.SeedSequence("git",
+			ScriptedOut(""), // tag -a v1.3.0 -F -
+			ScriptedOut(""), // push origin v1.3.0
+		)
+		w.published(ScriptedOut(railURL + "\n"))
+		return w.release(t, nil)
+	}},
+	// A release whose branch takes no pushes, its check's pause answered exclude: the
+	// answers apply to this release alone, nothing is written or committed, and the
+	// line to land by pull request waits under the end station.
+	"release-answers-tag-alone-100": {run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\n", "y\ne\ny\n", false)
+		w.answeredTagAlone()
+		return w.release(t, nil)
+	}},
+	// The same, its [release] list holding an entry that matches no file: the entry is
+	// named as matching no file, and the line to land leaves it out.
+	"release-answers-dropped-tag-alone-100": {run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"old/\"]\n", "y\ne\ny\n", false)
+		seedTrees(w.f, "src/export.go", "docs/design/export.md")
+		w.answeredTagAlone()
 		return w.release(t, nil)
 	}},
 	// The version answered and preflight fetching: preflight runs on the rail while

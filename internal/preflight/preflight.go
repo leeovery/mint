@@ -8,7 +8,7 @@
 // release branch, and the target tag free locally. RunLocalGates runs them in
 // that order and aborts on the first failure. The network half — Fetch (read-only
 // `git fetch --tags`, never a pull), CheckRemoteSync (abort if behind/diverged
-// from upstream), and CheckTagFreeRemote — runs after the local gates; the
+// from upstream, or ahead of a branch that takes no pushes), and CheckTagFreeRemote — runs after the local gates; the
 // orchestrator fetches first, then runs the remote checks. The escape hatches
 // (--autostash, --any-branch) live elsewhere; nothing here mutates.
 //
@@ -186,17 +186,20 @@ func Fetch(ctx context.Context, r runner.CommandRunner) error {
 // It runs `git rev-list --left-right --count @{u}...HEAD`, whose output is
 // "<behind>\t<ahead>": behind counts upstream-only commits, ahead counts
 // HEAD-only commits. Behind (>0 behind) or diverged (>0 behind AND >0 ahead)
-// fails with a *GateError naming the behind count and upstream; up-to-date or
-// purely ahead — the expected release state, those being the commits released —
-// passes. A branch with no tracking remote yields ErrNoUpstream (a distinguishable
-// condition, not a gate abort); a missing git binary surfaces as ErrCommandNotFound,
-// and a cancel as context.Canceled, each wrapped.
+// fails with a *GateError naming the behind count and upstream. Up-to-date passes,
+// and so does purely ahead, those being the commits released, where
+// branchTakesPushes says the push may carry them; where the branch takes no pushes
+// (push_branch = false) the release pushes its tag alone and nothing would ever land
+// them, so ahead fails too, saying to land them by pull request. Behind wins where
+// both hold, as pulling comes first. A branch with no tracking remote yields
+// ErrNoUpstream (a distinguishable condition, not a gate abort); a missing git binary
+// surfaces as ErrCommandNotFound, and a cancel as context.Canceled, each wrapped.
 //
 // releaseBranch names the upstream in the abort message (origin/{releaseBranch});
 // the comparison itself uses @{u}, which resolves HEAD's upstream — HEAD is
 // already guaranteed to be on the release branch by the on-branch gate that runs
 // before this one.
-func CheckRemoteSync(ctx context.Context, r runner.CommandRunner, releaseBranch string) error {
+func CheckRemoteSync(ctx context.Context, r runner.CommandRunner, releaseBranch string, branchTakesPushes bool) error {
 	res, err := r.Run(ctx, "git", "rev-list", "--left-right", "--count", "@{u}...HEAD")
 	if err != nil {
 		if errors.Is(err, runner.ErrCommandNotFound) || errors.Is(err, context.Canceled) {
@@ -208,21 +211,42 @@ func CheckRemoteSync(ctx context.Context, r runner.CommandRunner, releaseBranch 
 		return fmt.Errorf("%w: %s", ErrNoUpstream, strings.TrimSpace(res.Stderr))
 	}
 
-	behind, _, err := parseLeftRightCount(res.Stdout)
+	behind, ahead, err := parseLeftRightCount(res.Stdout)
 	if err != nil {
 		return fmt.Errorf("parsing remote sync count: %w", err)
 	}
 
 	// Any commits behind aborts: behind-only and diverged (also ahead) are both
-	// unsafe to auto-integrate and share the same behind-count message. behind == 0
-	// — up-to-date or purely ahead — passes; ahead is the commits being released.
+	// unsafe to auto-integrate and share the same behind-count message.
 	if behind > 0 {
 		return newGateError(
-			"%d commits behind origin/%s — pull and review, then re-run",
-			behind, releaseBranch,
+			"%s behind origin/%s — pull and review, then re-run",
+			commits(behind), releaseBranch,
+		)
+	}
+	if ahead > 0 && !branchTakesPushes {
+		return newGateError(
+			"%s ahead of origin/%s, which takes no pushes (push_branch = false) — land %s by pull request, then re-run",
+			commits(ahead), releaseBranch, themOrIt(ahead),
 		)
 	}
 	return nil
+}
+
+// commits is n commits, singular at one.
+func commits(n int) string {
+	if n == 1 {
+		return "1 commit"
+	}
+	return strconv.Itoa(n) + " commits"
+}
+
+// themOrIt is how a message names n commits again: "it" for one.
+func themOrIt(n int) string {
+	if n == 1 {
+		return "it"
+	}
+	return "them"
 }
 
 // parseLeftRightCount parses the "<behind>\t<ahead>" output of

@@ -944,6 +944,42 @@ func TestGuide_ProcedureStepFourRoutesNoiseByLevel(t *testing.T) {
 	}
 }
 
+// A repo whose release branch takes changes only by pull request sets push_branch =
+// false beside changelog = false and no version_file: step 4 says so, and the pipeline
+// says what such a release pushes and what its answers become. Load refuses the
+// setting beside the changelog, so the guide's pairing is the one that loads.
+func TestGuide_SaysHowToSetUpABranchThatTakesNoPushes(t *testing.T) {
+	t.Parallel()
+
+	guide := setupguide.Guide()
+	step := numberedStep(guide, "4.")
+	if want := "a release branch that takes changes only by pull request (an org ruleset or branch protection that blocks pushes but lets tags through) -> [release].push_branch = false, with [release].changelog = false and no version_file"; !strings.Contains(step, want) {
+		t.Errorf("procedure step 4 does not say %q; got:\n%s", want, step)
+	}
+	if want := "Its pre_tag hook must leave nothing in the releasable's folder that git would commit, writing its outputs where git ignores: whatever it leaves fails the release"; !strings.Contains(step, want) {
+		t.Errorf("procedure step 4 does not say %q; got:\n%s", want, step)
+	}
+	flat := strings.Join(strings.Fields(guide), " ")
+	for _, want := range []string{
+		"the annotated tag and the branch go up together in one `git push --atomic`, or, where [release].push_branch = false, the tag alone.",
+		"Where [release].push_branch = false, mint writes and commits none of this: the answers apply to that release's notes only",
+		"land by pull request replacing that key, never beside it (a key set twice stops .mint.toml loading).",
+		"Where [release].push_branch = false there is no artifacts commit: whatever pre_tag leaves that git would commit fails the release",
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("the guide does not say %q", want)
+		}
+	}
+
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, config.FileName), []byte("[release]\npush_branch = false\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := config.Load(root); err == nil {
+		t.Error("Load took push_branch = false beside the changelog: the guide's pairing with changelog = false is stale")
+	}
+}
+
 // A set ai_command replaces the shipped default whole, lean flags included, so
 // step 4 must say so and name the copy-it-and-edit-`--model` remedy: an agent
 // that writes a model-only command silently drops the lean flags on that verb.

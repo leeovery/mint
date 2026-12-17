@@ -116,7 +116,7 @@ func TestMetadataSoT_BijectsSchemaLeafKeys(t *testing.T) {
 func TestMetadataSoT_BijectionPairCount(t *testing.T) {
 	t.Parallel()
 
-	const wantPairs = 27
+	const wantPairs = 28
 	if got := len(sotLeafKeys()); got != wantPairs {
 		t.Errorf("SoT projected to %d (level, key) pairs, want %d", got, wantPairs)
 	}

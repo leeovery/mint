@@ -11,6 +11,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -19,6 +20,7 @@ import (
 	"mint/internal/git"
 	"mint/internal/gitrepo"
 	"mint/internal/notes"
+	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/record"
 	"mint/internal/runner"
@@ -122,7 +124,7 @@ func TestAnswersCommit_InAReleasable_RecordsTheAnswersInTheReleasablesConfigAndC
 			rec := &presentertest.RecordingPresenter{}
 			deps := ReleaseDeps{Presenter: rec, Runner: f, Mutator: git.NewMutator(f)}
 			answers := &answersCommit{releasable: gitrepo.Releasable{Root: root, Dir: tt.dir}, tag: releasableAnswersTag}
-			release := config.Release{DiffExclude: []string{"gone/"}, DiffKeep: []string{"src/"}}
+			release := config.Release{PushBranch: true, DiffExclude: []string{"gone/"}, DiffKeep: []string{"src/"}}
 
 			if err := answers.record(deps, release, releasableAnswersLastTag)(t.Context(), notes.Answers{Exclude: []string{"docs/design/"}}); err != nil {
 				t.Fatalf("recording the answers returned unexpected error: %v", err)
@@ -195,7 +197,7 @@ func TestAnswersCommit_InAReleasable_TheUnwindRevertsAndRecommitsTheReleasablesC
 			deps := ReleaseDeps{Presenter: rec, Runner: f, Mutator: git.NewMutator(f)}
 			answers := &answersCommit{releasable: gitrepo.Releasable{Root: root, Dir: tt.dir}, tag: releasableAnswersTag}
 
-			err := answers.record(deps, config.Release{DiffKeep: []string{"src/"}}, releasableAnswersLastTag)(t.Context(), notes.Answers{Exclude: []string{"docs/design/"}})
+			err := answers.record(deps, config.Release{PushBranch: true, DiffKeep: []string{"src/"}}, releasableAnswersLastTag)(t.Context(), notes.Answers{Exclude: []string{"docs/design/"}})
 			var recordingErr *answersRecordingError
 			if !errors.As(err, &recordingErr) {
 				t.Fatalf("recording the answers returned %v, want the failed commit", err)
@@ -241,5 +243,44 @@ func TestAnswersCommit_InAReleasable_TheUnwindRevertsAndRecommitsTheReleasablesC
 				t.Error("the re-commit didn't write the answers to the releasable's .mint.toml")
 			}
 		})
+	}
+}
+
+// Where the release branch takes no pushes, a releasable's answers read its files for
+// the entries matching none and nothing more: no guard, write, ignore check or commit,
+// the releasable's file as it was, nothing for an unwind to keep, and the lines to land
+// naming the releasable's file.
+func TestAnswersCommit_InAReleasable_WhereTheBranchTakesNoPushes_WritesNothing(t *testing.T) {
+	t.Parallel()
+
+	const dir, file = "apps/v1", "apps/v1/.mint.toml"
+	releasableConfig := "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"gone/\"]\ndiff_keep = [\"src/\"]\n"
+	root, f := releasableAnswersRepo(t, dir, releasableConfig)
+	rec := &presentertest.RecordingPresenter{}
+	deps := ReleaseDeps{Presenter: rec, Runner: f, Mutator: git.NewMutator(f)}
+	answers := &answersCommit{releasable: gitrepo.Releasable{Root: root, Dir: dir}, tag: releasableAnswersTag}
+	release := config.Release{PushBranch: false, DiffExclude: []string{"gone/"}, DiffKeep: []string{"src/"}}
+
+	if err := answers.record(deps, release, releasableAnswersLastTag)(t.Context(), notes.Answers{Exclude: []string{"docs/design/"}}); err != nil {
+		t.Fatalf("recording the answers returned unexpected error: %v", err)
+	}
+
+	assertGitCalls(t, f, []gitCall{{args: deadEntryScan("HEAD")}, {args: deadEntryScan(releasableAnswersLastTag)}})
+	if got := readTestFile(t, filepath.Join(root, filepath.FromSlash(file))); got != releasableConfig {
+		t.Errorf("the releasable's .mint.toml =\n%s\nwant it as it was\n%s", got, releasableConfig)
+	}
+	if answers.wrote || answers.landed || answers.leftInPlace || answers.edit != nil {
+		t.Errorf("wrote, landed, leftInPlace, edit = %v, %v, %v, %v, want nothing for the unwind", answers.wrote, answers.landed, answers.leftInPlace, answers.edit)
+	}
+	var lines []presenter.ExclusionAnswers
+	for _, e := range rec.Events {
+		if e.Kind == presentertest.KindExclusionAnswersRecorded {
+			lines = append(lines, e.ExclusionAnswers)
+		}
+	}
+	want := presenter.ExclusionAnswers{Stage: "notes", Key: stageCheck, File: file, Table: "[release]", Answered: true,
+		Dropped: []string{"gone/"}, Land: []string{`diff_exclude = ["docs/design/"]`}}
+	if len(lines) != 1 || !reflect.DeepEqual(lines[0], want) {
+		t.Errorf("answers narrations = %+v, want one: %+v", lines, want)
 	}
 }

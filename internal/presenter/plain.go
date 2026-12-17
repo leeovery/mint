@@ -61,6 +61,8 @@ type PlainPresenter struct {
 	// presenter instance is constructed per run via NewPlainPresenter, so this
 	// per-run state is sound; tests construct a fresh presenter per scenario.
 	terminalFailure bool
+	// land is the answers whose lines to land Close prints, mint having written none.
+	land []ExclusionAnswers
 }
 
 // Compile-time proof the plain presenter satisfies the seam it renders.
@@ -256,13 +258,30 @@ func (p *PlainPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 }
 
 // ExclusionAnswersRecorded prints, as its own line, where the answers were recorded
-// and which entries the edit dropped.
+// and which entries the edit dropped. Lines to land, where mint wrote none, wait for
+// Close, so they come last whatever the run's end.
 func (p *PlainPresenter) ExclusionAnswersRecorded(a ExclusionAnswers) {
 	if a.droppedOnly() {
 		p.writef("%s: %s\n", a.Stage, exclusionAnswersText(a))
-		return
+	} else {
+		p.writef("%s: answers %s\n", a.Stage, exclusionAnswersText(a))
 	}
-	p.writef("%s: answers %s\n", a.Stage, exclusionAnswersText(a))
+	if len(a.Land) > 0 {
+		p.land = append(p.land, a)
+	}
+}
+
+// Close ends the run's output with the lines to land it kept, each as its own
+// "{stage}: LAND - …" line after their lead, on a run that landed and on one that
+// failed alike.
+func (p *PlainPresenter) Close() {
+	for _, a := range p.land {
+		p.writef("%s: LAND - %s\n", a.Stage, landLead(a))
+		for _, line := range a.Land {
+			p.writef("%s: LAND - %s\n", a.Stage, line)
+		}
+	}
+	p.land = nil
 }
 
 // PreviewGate prints the gate's question as Prompt would, the key hint replaced by

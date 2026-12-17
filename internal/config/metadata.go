@@ -128,6 +128,7 @@ func MetadataRows() []MetadataRow {
 		{Key: "release_branch", Level: LevelRelease, Default: "auto", Description: "branch releases must run on (empty auto-derives from origin/HEAD)"},
 		{Key: "publish", Level: LevelRelease, Default: "true", Description: "publish a provider (GitHub) release, or stop at tag + push when false"},
 		{Key: "changelog", Level: LevelRelease, Default: "true", Description: "write the CHANGELOG.md projection, or skip it when false (the tag still carries the full body)"},
+		{Key: "push_branch", Level: LevelRelease, Default: "true", Description: "whether mint may push commits to the release branch; false makes no commit on it and pushes the tag alone (publishing is untouched), and needs changelog = false and no version_file"},
 		{Key: "provider", Level: LevelRelease, Default: "auto", Description: "publishing-driver override (empty auto-detects from the release remote's host)"},
 		{Key: "context", Level: LevelRelease, Description: "project guidance injected into the default release-notes prompt: the text itself, or the path of a file inside the folder holding the .mint.toml (the repo root, or a releasable's folder), given relative to it; ignored when prompt is set"},
 		{Key: "prompt", Level: LevelRelease, Description: "path, relative to the folder holding the .mint.toml (the repo root, or a releasable's folder), to a file whose contents fully override the default release-notes prompt"},

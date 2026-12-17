@@ -447,8 +447,10 @@ func (n Next) draw(l Layout) []line {
 		for _, c := range wrap([]span{s(m.Lead, plain)}, room, room) {
 			lines = append(lines, append(line{}.to(leadCol), c...))
 		}
-		if m.Command != "" {
-			lines = append(lines, append(line{}.to(commandCol), s(m.Command, accent)))
+		for _, command := range append([]string{m.Command}, m.More...) {
+			if command != "" {
+				lines = append(lines, append(line{}.to(commandCol), s(command, accent)))
+			}
 		}
 	}
 	return lines
