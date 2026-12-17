@@ -109,8 +109,9 @@ type Presenter interface {
 	// no failure state.
 	ExclusionSuggestions(s ExclusionSuggestions)
 	// ExclusionAnswersRecorded renders one line saying the exclusion check's answers
-	// were written to a table of the config file, and whether they were committed, to
-	// out only.
+	// were written to a table of the config file, and whether they were committed, or,
+	// where mint wrote nothing, that they apply to this release only, with the lines to
+	// land, to out only.
 	ExclusionAnswersRecorded(a ExclusionAnswers)
 	// PreviewGate renders the question gate would ask, without its choices, for a dry
 	// run that shows where a real run would stop to ask. It reads no input and sets no
@@ -765,6 +766,12 @@ type ExclusionSuggestions struct {
 // file. Answered reports whether the run answered any pause; with no Dropped the
 // line tells of answers whatever it says. Key names the check's plan stage, which
 // plain doesn't read.
+//
+// Land, where set, says nothing was written, as the release branch takes no pushes
+// (push_branch = false): the answers apply to this release alone, Dropped are entries
+// matching no file still in Table, and Land is each list the answers or the drops
+// change, as a whole key line reading as the edit would have left it, for the person
+// to land under Table in File by pull request.
 type ExclusionAnswers struct {
 	Stage    string
 	Key      string
@@ -773,6 +780,7 @@ type ExclusionAnswers struct {
 	Ignored  bool
 	Answered bool
 	Dropped  []string
+	Land     []string
 }
 
 // droppedOnly reports whether the edit took entries out and recorded no answers.
@@ -781,6 +789,9 @@ func (a ExclusionAnswers) droppedOnly() bool {
 }
 
 func exclusionAnswersText(a ExclusionAnswers) string {
+	if len(a.Land) > 0 {
+		return unwrittenAnswersText(a)
+	}
 	table := a.File + "'s " + a.Table + " table"
 	var did string
 	switch {
@@ -804,6 +815,37 @@ func droppedEntries(entries []string) string {
 		return entries[0]
 	}
 	return strings.Join(entries[:last], ", ") + " and " + entries[last]
+}
+
+// unwrittenAnswersText is the line for answers and drops mint wrote nothing of, as the
+// release branch takes no pushes.
+func unwrittenAnswersText(a ExclusionAnswers) string {
+	const noPushes = "with push_branch = false the release branch takes no pushes, so "
+	land := "the line to land by pull request follows"
+	if len(a.Land) > 1 {
+		land = "the lines to land by pull request follow"
+	}
+	switch {
+	case len(a.Dropped) == 0:
+		return "apply to this release only: " + noPushes + land
+	case a.Answered:
+		return "apply to this release only, and " + droppedStill(a) + "; " + noPushes + land
+	}
+	return droppedStill(a) + "; " + noPushes + land
+}
+
+// droppedStill names a's dropped entries as still in its table though matching no file.
+func droppedStill(a ExclusionAnswers) string {
+	verb := "match"
+	if len(a.Dropped) == 1 {
+		verb = "matches"
+	}
+	return droppedEntries(a.Dropped) + " in " + a.File + "'s " + a.Table + " table " + verb + " no file"
+}
+
+// landWhere is where a's lines go, by pull request.
+func landWhere(a ExclusionAnswers) string {
+	return "under " + a.Table + " in " + a.File
 }
 
 func matchingNoFile(entries []string) string {

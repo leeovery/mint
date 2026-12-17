@@ -2,6 +2,7 @@ package presenter_test
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -165,6 +166,14 @@ func TestRailPresenter_ExclusionAnswersRecorded_HangsWhereTheAnswersWent(t *test
 				" │                no file, and committed",
 			},
 		},
+		{
+			name:    "nothing written, as the branch takes no pushes",
+			answers: unwrittenAnswers,
+			want: []string{
+				" │                apply to this release only: with push_branch = false the release branch takes no",
+				" │                pushes, so the line to land by pull request follows",
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -210,4 +219,82 @@ func hungUnder(screen []string, node, next string) []string {
 		}
 	}
 	return rows
+}
+
+// unwrittenAnswers are answers mint wrote nothing of, as the release branch takes no
+// pushes, with the one line to land.
+var unwrittenAnswers = presenter.ExclusionAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]",
+	Answered: true, Land: []string{`diff_exclude = ["docs/design/"]`}}
+
+// TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_PrintsTheLinesToLand
+// pins the plain lines where the release branch takes no pushes: the answers apply to
+// this release only, the entries matching no file are named, and each line to land is
+// a LAND line naming where it goes.
+func TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_PrintsTheLinesToLand(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name    string
+		answers presenter.ExclusionAnswers
+		want    string
+	}{
+		{
+			name:    "answered",
+			answers: unwrittenAnswers,
+			want: "notes: answers apply to this release only: with push_branch = false the release branch takes no pushes, so the line to land by pull request follows\n" +
+				"notes: LAND - diff_exclude = [\"docs/design/\"] under [release] in .mint.toml\n",
+		},
+		{
+			name: "answered and dropped, in a releasable",
+			answers: presenter.ExclusionAnswers{Stage: "notes", File: "apps/v1/.mint.toml", Table: "[release]", Answered: true,
+				Dropped: []string{"old/"}, Land: []string{`diff_exclude = ["specs/", "docs/design/"]`, `diff_keep = ["test/fixtures/"]`}},
+			want: "notes: answers apply to this release only, and old/ in apps/v1/.mint.toml's [release] table matches no file; with push_branch = false the release branch takes no pushes, so the lines to land by pull request follow\n" +
+				"notes: LAND - diff_exclude = [\"specs/\", \"docs/design/\"] under [release] in apps/v1/.mint.toml\n" +
+				"notes: LAND - diff_keep = [\"test/fixtures/\"] under [release] in apps/v1/.mint.toml\n",
+		},
+		{
+			name: "dropped, nothing answered",
+			answers: presenter.ExclusionAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]",
+				Dropped: []string{".github/workflows/", ".goreleaser.yaml"}, Land: []string{`diff_exclude = ["specs/"]`, `diff_keep = []`}},
+			want: "notes: .github/workflows/ and .goreleaser.yaml in .mint.toml's [release] table match no file; with push_branch = false the release branch takes no pushes, so the lines to land by pull request follow\n" +
+				"notes: LAND - diff_exclude = [\"specs/\"] under [release] in .mint.toml\n" +
+				"notes: LAND - diff_keep = [] under [release] in .mint.toml\n",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			out, errBuf := drive(func(p *presenter.PlainPresenter) { p.ExclusionAnswersRecorded(tt.answers) })
+			if got := out.String(); got != tt.want {
+				t.Errorf("output =\n%s\nwant\n%s", got, tt.want)
+			}
+			if errBuf.Len() != 0 {
+				t.Errorf("err = %q, want nothing", errBuf.String())
+			}
+		})
+	}
+}
+
+// TestRail_TheLinesToLandStayUnderARunThatFailed pins that answers mint wrote nothing
+// of leave their lines to land under the end station of a run that failed after them,
+// as they do under one that landed.
+func TestRail_TheLinesToLandStayUnderARunThatFailed(t *testing.T) {
+	t.Parallel()
+	r := newRailTerm(t, 100, 24, answers())
+	commitRun(r)
+	r.ExclusionAnswersRecorded(presenter.ExclusionAnswers{Key: "check", File: "apps/v1/.mint.toml", Table: "[release]", Answered: true,
+		Land: []string{`diff_exclude = ["docs/design/"]`, `diff_keep = ["test/fixtures/"]`}})
+	r.StageFailed(presenter.StageFailure{Name: "tag", Key: "push", Message: "push rejected"})
+	r.RunFinished(presenter.RunResult{Outcome: presenter.OutcomeUnwound, End: presenter.Station{Name: "main", Detail: "back where it started · nothing pushed"}, Elapsed: secs(4.9)})
+	r.Close()
+
+	screen := r.screen(t)
+	want := []string{
+		" next",
+		"   Land by pull request, under [release] in apps/v1/.mint.toml:",
+		`     diff_exclude = ["docs/design/"]`,
+		"   Land by pull request, under [release] in apps/v1/.mint.toml:",
+		`     diff_keep = ["test/fixtures/"]`,
+	}
+	if got := screen[len(screen)-len(want):]; !slices.Equal(got, want) {
+		t.Errorf("next ends\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
 }

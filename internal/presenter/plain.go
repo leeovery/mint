@@ -256,13 +256,17 @@ func (p *PlainPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 }
 
 // ExclusionAnswersRecorded prints, as its own line, where the answers were recorded
-// and which entries the edit dropped.
+// and which entries the edit dropped, then each line to land, where mint wrote none,
+// as its own "{stage}: LAND - …" line.
 func (p *PlainPresenter) ExclusionAnswersRecorded(a ExclusionAnswers) {
 	if a.droppedOnly() {
 		p.writef("%s: %s\n", a.Stage, exclusionAnswersText(a))
-		return
+	} else {
+		p.writef("%s: answers %s\n", a.Stage, exclusionAnswersText(a))
 	}
-	p.writef("%s: answers %s\n", a.Stage, exclusionAnswersText(a))
+	for _, line := range a.Land {
+		p.writef("%s: LAND - %s %s\n", a.Stage, line, landWhere(a))
+	}
 }
 
 // PreviewGate prints the gate's question as Prompt would, the key hint replaced by

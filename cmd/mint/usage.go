@@ -30,7 +30,8 @@ Run 'mint <command> --help' for that command's options.
 const releaseUsage = `usage: mint release [-p | -m | -M | --set-version X.Y.Z] [options]
 
 Cut a release: bump the version, generate the AI release notes, update the
-changelog, commit, tag, push atomically, and publish the provider release.
+changelog, commit, tag, push the branch and the tag atomically (the tag alone
+where [release].push_branch = false), and publish the provider release.
 
   -p, --patch          patch bump (default)
   -m, --minor          minor bump

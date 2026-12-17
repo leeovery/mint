@@ -148,9 +148,10 @@ tool. You configure FILES, not flags — nothing in this guide depends on a
 command's flags.
 
 - ` + "`mint release`" + ` — cut a release: preflight gates, AI release notes reviewed at
-  a gate, the annotated tag, one atomic push, then the provider release, with the
-  three hook phases bracketing the core. The full stage model and where each hook
-  fires is the pipeline section below.
+  a gate, the annotated tag, one push (the branch and the tag atomically, or
+  the tag alone where [release].push_branch = false), then the provider
+  release, with the three hook phases bracketing the core. The full stage model
+  and where each hook fires is the pipeline section below.
 - ` + "`mint release regenerate`" + ` — rewrite the notes for an EXISTING release (the
   provider release body, CHANGELOG.md, or both), sourced from a fresh diff, the
   tag annotation, the published release, or a finished notes file. It rides on
@@ -260,6 +261,11 @@ func procedure() string {
      what neither verb should read (lockfiles, build output) -> the shared
      diff_exclude (see diff_exclude scope below);
    - a version file the release bumps -> version_file / version_pattern;
+   - a release branch that takes changes only by pull request (an org ruleset or
+     branch protection that blocks pushes but lets tags through) ->
+     [release].push_branch = false, with [release].changelog = false and no
+     version_file, as mint refuses it beside either: a release then makes no
+     commit on the branch and pushes its tag alone, publishing as usual;
    - the AI model the project wants per verb -> ai_command. Ask in natural
      language which model each verb should use. SAME model for both verbs ->
      write the shared top-level ai_command. DIFFERENT models -> write
@@ -341,12 +347,16 @@ core:
   only prints the suggestions. Keep the entries mint recorded: they are the
   user's answers. In that same commit mint itself drops a [release] entry once it
   matches no file at HEAD or at the last tag; the shared and [commit] lists it
-  never touches. The changelog and version file are then updated and committed,
-  before the tag.
-- tag + atomic push is the POINT OF NO RETURN (PONR): the annotated tag and the
-  branch go up together in one ` + "`git push --atomic`" + `. Everything before it is
+  never touches. Where [release].push_branch = false, mint writes and commits
+  none of this: the answers apply to that release's notes only, and mint prints
+  each changed [release] list's whole line for the user to land by pull request.
+  The changelog and version file are then updated and committed, before the
+  tag.
+- tag + push is the POINT OF NO RETURN (PONR): the annotated tag and the branch
+  go up together in one ` + "`git push --atomic`" + `, or, where
+  [release].push_branch = false, the tag alone. Everything before it is
   unwindable; nothing after it is. The one exception: after an abort or failure
-  before the push, the exclusion check's answers stay: their commit is
+  before the push, the exclusion check's committed answers stay: their commit is
   re-committed on the starting commit, and where git ignores an untracked
   .mint.toml, their uncommitted write is left in place.
 - publish creates the provider (e.g. GitHub) release.

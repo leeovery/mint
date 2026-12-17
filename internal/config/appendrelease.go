@@ -73,6 +73,28 @@ func readForAppend(path string) ([]byte, fs.FileMode, error) {
 	return src, info.Mode().Perm(), nil
 }
 
+// EditedReleaseLines is the key line of each [release] list EditReleaseGlobs would
+// change, given have, the lists as loaded: the list's entries less every one drop
+// names for it, then add's globs, as the edit leaves them. A list add and drop leave
+// alone has no line.
+func EditedReleaseLines(have, add, drop ReleaseGlobs) []string {
+	var lines []string
+	for _, l := range []struct {
+		key             string
+		have, add, drop []string
+	}{
+		{diffExcludeKey, have.DiffExclude, add.DiffExclude, drop.DiffExclude},
+		{diffKeepKey, have.DiffKeep, add.DiffKeep, drop.DiffKeep},
+	} {
+		if len(l.add) == 0 && len(l.drop) == 0 {
+			continue
+		}
+		kept := slices.DeleteFunc(slices.Clone(l.have), func(e string) bool { return slices.Contains(l.drop, e) })
+		lines = append(lines, ListLine(l.key, append(kept, l.add...)))
+	}
+	return lines
+}
+
 // ListLine is the TOML key/value line setting key to entries, each a basic string.
 func ListLine(key string, entries []string) string {
 	quoted := make([]string, len(entries))

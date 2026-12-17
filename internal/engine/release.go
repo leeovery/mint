@@ -986,8 +986,9 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// together with the tag — the one point of no return for the whole graph. Where the
 	// release branch takes no pushes (push_branch = false) the push is `git push origin
 	// {tag}`, the tag alone: Load refuses the changelog and a version file beside that
-	// setting, so no bookkeeping commit is made, and pre_tag's leftovers fail the release
-	// rather than being committed (preTagLeftovers).
+	// setting, so no bookkeeping commit is made, pre_tag's leftovers fail the release
+	// rather than being committed (preTagLeftovers), and the exclusion answers are
+	// handed over as lines to land rather than committed (answersCommit.record).
 	//
 	// A nil error means the push succeeded and PointOfNoReturnCrossed is set:
 	// from here the tag is public, so any later failure is warn-only and the run must
@@ -1392,7 +1393,11 @@ func (a *answersCommit) file() string {
 // record is the exclusion check's recorder: once the check is over, it finds the
 // entries of release's diff_exclude and diff_keep lists that match no file
 // (unmatchedEntries), and where the run answered a pause or found any, writes the
-// answers and drops those entries in one edit, commits it, and narrates it.
+// answers and drops those entries in one edit, commits it, and narrates it. Where the
+// release branch takes no pushes (push_branch = false) no commit can reach it, so it
+// writes and commits nothing, leaving the unwind nothing to keep: the answers shape this
+// release's notes alone, and the narration hands over the lines the edit would have
+// written, for the person to land by pull request.
 func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag string) func(context.Context, notes.Answers) error {
 	return func(ctx context.Context, answers notes.Answers) error {
 		dropped, output, err := unmatchedEntries(ctx, deps.Runner, a.releasable, lastTag, release)
@@ -1401,6 +1406,16 @@ func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag
 		}
 		answered := len(answers.Exclude) > 0 || len(answers.Keep) > 0
 		if !answered && len(dropped.DiffExclude) == 0 && len(dropped.DiffKeep) == 0 {
+			return nil
+		}
+		line := a.line(answered, dropped)
+		if !release.PushBranch {
+			line.Land = config.EditedReleaseLines(
+				config.ReleaseGlobs{DiffExclude: release.DiffExclude, DiffKeep: release.DiffKeep},
+				config.ReleaseGlobs{DiffExclude: answers.Exclude, DiffKeep: answers.Keep},
+				dropped,
+			)
+			narrateAnswers(deps.Presenter, line)
 			return nil
 		}
 		const writing = "recording the exclusion answers"
@@ -1433,7 +1448,8 @@ func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag
 		}
 		a.leftInPlace = ignored
 		a.edit = nil
-		narrateAnswers(deps.Presenter, a.file(), answered, dropped, ignored)
+		line.Ignored = ignored
+		narrateAnswers(deps.Presenter, line)
 		return nil
 	}
 }
@@ -1473,19 +1489,23 @@ func unmatchedEntries(ctx context.Context, r runner.CommandRunner, releasable gi
 	}, "", nil
 }
 
-// narrateAnswers says where the answers went, file, answered telling whether the run
-// answered any pause, and which [release] entries dropped took out, each named once.
-func narrateAnswers(p presenter.Presenter, file string, answered bool, dropped config.ReleaseGlobs, ignored bool) {
-	p.SuspendSpinner()
-	p.ExclusionAnswersRecorded(presenter.ExclusionAnswers{
+// line is the line saying where the answers went, answered telling whether the run
+// answered any pause, naming the [release] entries dropped matching no file, each once.
+func (a *answersCommit) line(answered bool, dropped config.ReleaseGlobs) presenter.ExclusionAnswers {
+	return presenter.ExclusionAnswers{
 		Stage:    "notes",
 		Key:      stageCheck,
-		File:     file,
+		File:     a.file(),
 		Table:    releaseTable,
-		Ignored:  ignored,
 		Answered: answered,
 		Dropped:  eachOnce(slices.Concat(dropped.DiffExclude, dropped.DiffKeep)),
-	})
+	}
+}
+
+// narrateAnswers says where the answers went, as line tells.
+func narrateAnswers(p presenter.Presenter, line presenter.ExclusionAnswers) {
+	p.SuspendSpinner()
+	p.ExclusionAnswersRecorded(line)
 	p.ResumeSpinner()
 }
 
