@@ -1,6 +1,8 @@
 package notes_test
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -578,6 +580,59 @@ func TestResolveInstructions_ContextFile_FileContentsInjected(t *testing.T) {
 	}
 	if !strings.Contains(got, "✨ Added") {
 		t.Errorf("default prompt rules absent after context-file inject:\n%s", got)
+	}
+}
+
+func TestResolveInstructions_AContextNoPathCanName_IsTheLiteralString(t *testing.T) {
+	t.Parallel()
+
+	// A context that can name no file is literal text, whatever error stat gives for it:
+	// a component past NAME_MAX, a whole past PATH_MAX (4096 on linux, so past darwin's
+	// 1024 too), or a path running on past a file (ENOTDIR).
+	dir := t.TempDir()
+	writeFile(t, dir, "README.md", "the readme")
+	tests := []struct {
+		name    string
+		context string
+	}{
+		{name: "a component past NAME_MAX", context: strings.Repeat("Prose about the project. ", 12)},
+		{name: "a path past PATH_MAX", context: strings.Repeat(strings.Repeat("word ", 19)+"x/", 42)},
+		{name: "a path running on past a file", context: "README.md/and more words"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := notes.ResolveInstructions(gitrepo.Releasable{Root: dir}, config.Release{Context: tt.context})
+			if err != nil {
+				t.Fatalf("ResolveInstructions returned unexpected error: %v", err)
+			}
+			if !strings.HasSuffix(got, "\n\n"+tt.context) {
+				t.Errorf("instructions = %q, want %q injected as a literal string", got, tt.context)
+			}
+		})
+	}
+}
+
+func TestResolveInstructions_AContextFileStatCannotReach_IsAnError(t *testing.T) {
+	t.Parallel()
+
+	if os.Geteuid() == 0 {
+		t.Skip("root reads past a folder's permissions")
+	}
+	// A stat fault other than the value naming no file, here a folder the run may not
+	// search, is surfaced rather than read as literal text.
+	dir := t.TempDir()
+	writeFile(t, dir, "locked/context.md", "unreachable")
+	locked := filepath.Join(dir, "locked")
+	if err := os.Chmod(locked, 0o000); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o700) })
+
+	_, err := notes.ResolveInstructions(gitrepo.Releasable{Root: dir}, config.Release{Context: "locked/context.md"})
+	if !errors.Is(err, fs.ErrPermission) {
+		t.Errorf("err = %v, want a permission error", err)
 	}
 }
 
