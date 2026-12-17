@@ -1,0 +1,24 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.2.3        main @ 4f9c2e1
+ │
+ ●  version       v1.3.0 (minor bump)
+ ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+ ●  check         1 flagged                                                                     0.7s
+ │                ✓ docs/design/ excluded · design documents
+ │                apply to this release only: with push_branch = false the release branch takes no
+ │                pushes, so the line to land by pull request follows
+ ●  notes         generated · accepted                                                          0.7s
+ ●  record        nothing to record
+ │
+ ┿━━ point of no return ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ │
+ ●  push          v1.3.0 pushed                                                                 0.7s
+ ●  publish       release published
+ │
+ ◆  v1.3.0        released                                                                      9.1s
+                  https://github.com/acme/pigeon/releases/tag/v1.3.0
+
+ next
+   Land by pull request, under [release] in .mint.toml:
+     diff_exclude = ["docs/design/"]

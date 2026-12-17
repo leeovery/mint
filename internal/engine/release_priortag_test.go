@@ -68,6 +68,12 @@ func seedTrees(f *runner.FakeRunner, paths ...string) {
 // the first-release read gates, but `git tag --list` returns priorTag so the run
 // is NOT a first release and the diff base is priorTag..HEAD.
 func seedPriorTagReadGates(f *runner.FakeRunner, root, releaseBranch string) {
+	seedPriorTagReadGatesSynced(f, root, releaseBranch, "0\t1")
+}
+
+// seedPriorTagReadGatesSynced is seedPriorTagReadGates with the remote sync check
+// answering sync, its behind and ahead counts.
+func seedPriorTagReadGatesSynced(f *runner.FakeRunner, root, releaseBranch, sync string) {
 	seedTrees(f, priorTagTree...)
 	seedProvider(f)
 	seedNoReleasables(f, root)
@@ -81,7 +87,7 @@ func seedPriorTagReadGates(f *runner.FakeRunner, root, releaseBranch string) {
 		ScriptedOut(""),                      // status --porcelain (clean)
 		ScriptedOut(releaseBranch),           // rev-parse --abbrev-ref HEAD (on branch)
 		ScriptedNonZero(),                    // rev-parse -q --verify refs/tags/v1.2.4 (absent)
-		ScriptedOut("0\t1"),                  // rev-list left-right count (ahead only)
+		ScriptedOut(sync),                    // rev-list left-right count
 		ScriptedOut(""),                      // ls-remote --tags (tag free remote)
 		ScriptedOut(startingSHA),             // rev-parse HEAD (capture the clean start)
 	)

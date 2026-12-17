@@ -201,15 +201,17 @@ func TestRelease_QuotesTheFirstReleaseBody(t *testing.T) {
 	}
 }
 
-// The remote check refuses only a branch behind its remote: the release pushes
-// the agent's unpushed commits with the tag.
+// The remote check refuses a branch behind its remote: the release pushes the
+// agent's unpushed commits with the tag, unless push_branch = false, where it refuses
+// one ahead too, so the agent lands them by pull request first.
 func TestRelease_NeedsABranchNotBehindItsRemote(t *testing.T) {
 	t.Parallel()
 
 	body := guide(t, agentguide.TopicRelease)
 	for _, want := range []string{
 		"on the release branch, not behind its remote.",
-		"Your commits needn't be pushed: the release pushes them with the tag.",
+		"Your commits needn't be pushed: the release pushes them with the tag, unless the release branch takes no pushes.",
+		"Where `.mint.toml` sets `push_branch = false` under `[release]`, the release branch takes changes only by pull request. Land your commits there by pull request before a release: mint refuses a branch ahead of its remote.",
 		`Being behind the remote is the person's to settle: mint says "` + pullAndReview + `"`,
 	} {
 		if !strings.Contains(body, want) {

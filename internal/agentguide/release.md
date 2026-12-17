@@ -5,8 +5,8 @@
 1. checks the repo is ready, and runs the `preflight` hook;
 2. runs the `pre_tag` hook, such as a build;
 3. has the AI write the release notes from the diff and the commit messages since the last tag, or, for a first release, writes "Initial release." with no AI;
-4. updates the changelog and the version file, and commits;
-5. tags, and pushes the branch and the tag together;
+4. updates the changelog and the version file, where the repo keeps them, and commits;
+5. tags, and pushes the branch and the tag together, or the tag alone where the release branch takes no pushes;
 6. publishes the GitHub release, and runs the `post_release` hook.
 
 The hooks are the repo's own commands, in `.mint.toml` under `[release.hooks]`.
@@ -47,7 +47,11 @@ Choose the bump from what landed since the last tag, and say which you chose and
 
 `--set-version X.Y.Z` pins an exact version, only when the person names one. Never work out the next version and pass it: the bump flags do that. A pinned version must be greater than the latest tag, and mint has no pre-release versions.
 
-Never edit the version file or `CHANGELOG.md` for a release: mint writes both. A release needs a clean tree, untracked files included, on the release branch, not behind its remote. Commit your own work first. Your commits needn't be pushed: the release pushes them with the tag.
+Never edit the version file or `CHANGELOG.md` for a release: mint writes both. A release needs a clean tree, untracked files included, on the release branch, not behind its remote. Commit your own work first. Your commits needn't be pushed: the release pushes them with the tag, unless the release branch takes no pushes.
+
+### A release branch that takes no pushes
+
+Where `.mint.toml` sets `push_branch = false` under `[release]`, the release branch takes changes only by pull request. Land your commits there by pull request before a release: mint refuses a branch ahead of its remote. A release then makes no commit and pushes only its tag, and a `pre_tag` hook that leaves changes fails it. Where an attended release asks which paths to keep out of the notes, the answers apply to that release only: mint writes nothing, and prints the lines to set in `.mint.toml`. Pass them on to the person to land by pull request.
 
 ### Releasing straight through
 
@@ -72,7 +76,7 @@ mint may suggest paths to keep out of the notes. A release with `-y` only prints
 
 ## When mint refuses
 
-Before it changes anything, mint checks that the tree is clean, the branch is the release branch and not behind its remote, the tag is free, and gh is signed in. A refusal exits 1, saying why. Uncommitted work of yours is yours to commit. Being behind the remote is the person's to settle: mint says "pull and review", and pulling brings in commits nobody has reviewed for this release. Take everything else to the person.
+Before it changes anything, mint checks that the tree is clean, the branch is the release branch and not behind its remote, nor ahead of it where it takes no pushes, the tag is free, and gh is signed in. A refusal exits 1, saying why. Uncommitted work of yours is yours to commit. Being behind the remote is the person's to settle: mint says "pull and review", and pulling brings in commits nobody has reviewed for this release. Take everything else to the person.
 
 These flags step past a check or the AI, and only the person adds them:
 
@@ -84,7 +88,7 @@ These flags step past a check or the AI, and only the person adds them:
 
 A failure before the push is unwound: mint takes back what it made, and leaves everyone else's changes as they were. Fix the cause, or take it to the person, then release again. Where the unwind can't finish, such as when someone changed a file mint's commits also changed, mint warns that its recovery failed and lists the steps that finish it. Take those steps to the person, and never run them yourself.
 
-Pushing the branch and the tag together is the point of no return. A failure after it, in the GitHub release or the `post_release` hook, only warns: the release stands, and the run still exits 0. So read the output for a warning, not only the exit code, and pass the warning and any next move mint gives on to the person, as mint said them. Never release again to fix it, as that cuts the next version.
+The push is the point of no return: the branch and the tag together, or the tag alone. A failure after it, in the GitHub release or the `post_release` hook, only warns: the release stands, and the run still exits 0. So read the output for a warning, not only the exit code, and pass the warning and any next move mint gives on to the person, as mint said them. Never release again to fix it, as that cuts the next version.
 
 When the AI can't write the notes, the release either stops before the push and lists the next moves, such as `--no-ai` or `--notes-file`, or uses a list of the commit subjects, as `.mint.toml` says. Take the next moves to the person.
 

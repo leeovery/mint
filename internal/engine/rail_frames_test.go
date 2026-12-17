@@ -345,6 +345,23 @@ func (w *railWorld) designNotes(calls ...runner.ScriptedCall) {
 	})...)
 }
 
+// answeredTagAlone scripts a release whose branch takes no pushes, in sync with origin,
+// its check asking about the design document, answered exclude, through its notes
+// without it, the tag pushed alone and the release published.
+func (w *railWorld) answeredTagAlone() {
+	w.readGatesSynced(false, "0\t0")
+	w.f.SeedSequence("git", append([]runner.ScriptedCall{
+		ScriptedOut(exportGoDiff + designDocDiff), // diff, the check asking about docs/design/
+		ScriptedOut(exportGoDiff),                 // diff, docs/design/ excluded
+	}, exportOnlyChangeMap...)...)
+	w.f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(railNotes))
+	w.f.SeedSequence("git",
+		ScriptedOut(""), // tag -a v1.3.0 -F -
+		ScriptedOut(""), // push origin v1.3.0
+	)
+	w.published(ScriptedOut(railURL + "\n"))
+}
+
 // railRun is one golden run: the run it draws, and whether it ends in an abort.
 type railRun struct {
 	run     func(t *testing.T) (string, error)
@@ -600,6 +617,22 @@ var railRuns = map[string]railRun{
 			ScriptedOut(""), // push origin v1.3.0
 		)
 		w.published(ScriptedOut(railURL + "\n"))
+		return w.release(t, nil)
+	}},
+	// A release whose branch takes no pushes, its check's pause answered exclude: the
+	// answers apply to this release alone, nothing is written or committed, and the
+	// line to land by pull request waits under the end station.
+	"release-answers-tag-alone-100": {run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\n", "y\ne\ny\n", false)
+		w.answeredTagAlone()
+		return w.release(t, nil)
+	}},
+	// The same, its [release] list holding an entry that matches no file: the entry is
+	// named as matching no file, and the line to land leaves it out.
+	"release-answers-dropped-tag-alone-100": {run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"old/\"]\n", "y\ne\ny\n", false)
+		seedTrees(w.f, "src/export.go", "docs/design/export.md")
+		w.answeredTagAlone()
 		return w.release(t, nil)
 	}},
 	// The version answered and preflight fetching: preflight runs on the rail while
