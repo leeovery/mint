@@ -32,12 +32,16 @@ func (e *preTagLeftoversError) output() string {
 
 // refusePreTagLeftovers reads, read-only, what the pre_tag artifacts commit would
 // stage in scope, the repo at root, and fails with a *preTagLeftoversError where
-// anything shows. It reads what `git add -A` would take: the folder's tracked changes
-// and its untracked files each by name, whatever the user's status.showUntrackedFiles,
-// the notes file left out; a file git ignores shows nothing. Nothing is staged or
-// committed, and the index is left as it was.
+// anything shows. It reads as the clean-tree check and the artifacts commit's own probe
+// do, under the user's status.showUntrackedFiles: a stray file of the user's the check
+// let through is never blamed on the hook, and under `no` an untracked file the hook
+// left goes unseen, as the artifacts commit would never have made a commit for it. A
+// submodule whose content alone is dirty shows nothing, as `git add -A` stages nothing
+// for it; one whose checked-out commit moved shows, as add would stage it. The notes
+// file is left out, and a file git ignores shows nothing. Each entry is named as git
+// lists it. Nothing is staged or committed, and the index is left as it was.
 func refusePreTagLeftovers(ctx context.Context, r runner.CommandRunner, root string, scope git.Scope) error {
-	args := append([]string{"--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"}, scope.Pathspec()...)
+	args := append([]string{"--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--ignore-submodules=dirty"}, scope.Pathspec()...)
 	res, err := r.RunInDir(ctx, root, nil, "git", args...)
 	if err != nil {
 		return fmt.Errorf("reading what the pre_tag hook left: %w", record.NewGitError(res.Stderr, err))

@@ -220,17 +220,33 @@ func CheckRemoteSync(ctx context.Context, r runner.CommandRunner, releaseBranch 
 	// unsafe to auto-integrate and share the same behind-count message.
 	if behind > 0 {
 		return newGateError(
-			"%d commits behind origin/%s — pull and review, then re-run",
-			behind, releaseBranch,
+			"%s behind origin/%s — pull and review, then re-run",
+			commits(behind), releaseBranch,
 		)
 	}
 	if ahead > 0 && !branchTakesPushes {
 		return newGateError(
-			"%d commits ahead of origin/%s, which takes no pushes (push_branch = false) — land them by pull request, then re-run",
-			ahead, releaseBranch,
+			"%s ahead of origin/%s, which takes no pushes (push_branch = false) — land %s by pull request, then re-run",
+			commits(ahead), releaseBranch, themOrIt(ahead),
 		)
 	}
 	return nil
+}
+
+// commits is n commits, singular at one.
+func commits(n int) string {
+	if n == 1 {
+		return "1 commit"
+	}
+	return strconv.Itoa(n) + " commits"
+}
+
+// themOrIt is how a message names n commits again: "it" for one.
+func themOrIt(n int) string {
+	if n == 1 {
+		return "it"
+	}
+	return "them"
 }
 
 // parseLeftRightCount parses the "<behind>\t<ahead>" output of

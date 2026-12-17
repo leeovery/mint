@@ -146,7 +146,7 @@ func TestLoad_PushBranchNotABoolean(t *testing.T) {
 			t.Parallel()
 
 			_, err := loadAt(t, where.dir, "[release]\npush_branch = \"no\"\n")
-			want := "invalid " + path.Join(where.dir, ".mint.toml") + ": release.push_branch must be a boolean"
+			want := "invalid " + path.Join(where.dir, ".mint.toml") + ": push_branch must be a boolean"
 			if err == nil || err.Error() != want {
 				t.Errorf("load error = %v, want %q", err, want)
 			}

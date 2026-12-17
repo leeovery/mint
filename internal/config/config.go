@@ -503,7 +503,7 @@ var typeErrorMessages = map[string]string{
 	"fileShape.DiffExclude":    "diff_exclude must be an array of strings",
 	"releaseShape.Publish":     "publish must be a boolean",
 	"releaseShape.Changelog":   "changelog must be a boolean",
-	"releaseShape.PushBranch":  "release.push_branch must be a boolean",
+	"releaseShape.PushBranch":  "push_branch must be a boolean",
 	"releaseShape.AICommand":   "release.ai_command must be a string",
 	"releaseShape.Timeout":     "release.timeout must be an integer (seconds)",
 	"releaseShape.DiffExclude": "release.diff_exclude must be an array of strings",

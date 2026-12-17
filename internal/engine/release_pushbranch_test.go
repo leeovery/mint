@@ -24,9 +24,10 @@ const tagAloneConfig = "[release]\npush_branch = false\nchangelog = false\n"
 const tagAloneHooksConfig = tagAloneConfig + "\n[release.hooks]\npre_tag = \"build.sh\"\n"
 
 // leftoversRead is the step reading what the pre_tag artifacts commit would stage in the
-// releasable, untracked files each by name.
+// releasable: under the user's status.showUntrackedFiles, as the clean-tree check reads,
+// and blind to a submodule whose content alone is dirty, which `git add -A` never stages.
 func (r releasableRelease) leftoversRead(status string) gitStep {
-	return gitStep{"git --no-optional-locks status --porcelain -z --no-renames --untracked-files=all" + r.inReleasable(), ScriptedOut(status)}
+	return gitStep{"git --no-optional-locks status --porcelain -z --no-renames --ignore-submodules=dirty" + r.inReleasable(), ScriptedOut(status)}
 }
 
 // tagAloneGates are the releasable's gates where the branch is in sync with origin, as
@@ -92,6 +93,7 @@ func TestRelease_BranchTakesNoPushes_PreTagLeftoversFailTheRelease(t *testing.T)
 	}{
 		{name: "a tracked change", status: " M apps/v1/bundle.js\x00", output: "apps/v1/bundle.js\n"},
 		{name: "a new untracked file", status: "?? apps/v1/dist/app.js\x00", output: "apps/v1/dist/app.js\n"},
+		{name: "a submodule moved to another commit", status: " M apps/v1/sub\x00", output: "apps/v1/sub\n"},
 		{name: "both", status: " M apps/v1/bundle.js\x00?? apps/v1/dist/app.js\x00", output: "apps/v1/bundle.js\napps/v1/dist/app.js\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -129,7 +131,7 @@ func TestRelease_BranchTakesNoPushes_ReadsTheLeftoversAtTheRoot(t *testing.T) {
 
 	var dirs []string
 	for _, inv := range invocationsNamed(f, "git") {
-		if slices.Contains(inv.Args, "--untracked-files=all") && !slices.Contains(inv.Args, "-C") {
+		if slices.Contains(inv.Args, "--ignore-submodules=dirty") && !slices.Contains(inv.Args, "-C") {
 			dirs = append(dirs, inv.Dir)
 		}
 	}
@@ -340,7 +342,7 @@ func TestRelease_BranchTakesNoPushes_LeftoversInARepoReleasedWhole(t *testing.T)
 		t.Errorf("failure = %q %q, want %q %q", failure.Message, failure.Output, want, "dist/app.js\n")
 	}
 	read := invocationsNamed(f, "git")[len(invocationsNamed(f, "git"))-1]
-	if wantArgs := strings.Fields("--no-optional-locks status --porcelain -z --no-renames --untracked-files=all"); read.Dir != root || !slices.Equal(read.Args, wantArgs) {
+	if wantArgs := strings.Fields("--no-optional-locks status --porcelain -z --no-renames --ignore-submodules=dirty"); read.Dir != root || !slices.Equal(read.Args, wantArgs) {
 		t.Errorf("leftovers read = %q in %q, want %q in %q", read.Args, read.Dir, wantArgs, root)
 	}
 	assertNothingStagedOrCommitted(t, f)
@@ -398,4 +400,83 @@ func TestRelease_BranchTakesNoPushes_ABranchAheadOfOriginIsRefused(t *testing.T)
 			}
 		})
 	}
+}
+
+// Under the user's status.showUntrackedFiles = no, a file of the user's untracked in the
+// releasable passed the clean-tree check, and the leftovers read, under the same
+// setting, never blames it on the hook: its argv carries no untracked override, git
+// lists nothing, and the release tags and pushes the tag alone, as one whose branch
+// takes pushes would release with no artifacts commit.
+func TestRelease_BranchTakesNoPushes_ReadsUntrackedFilesUnderTheUsersSetting(t *testing.T) {
+	t.Parallel()
+
+	r := newReleasableRelease(t, tagAloneHooksConfig, "")
+	writeFile(t, r.root, "apps/v1/scratch.txt", "the user's own\n")
+	r.hook.writes = map[string]string{}
+	steps := r.tagAloneReleased(otherReleasablesWork, otherReleasablesWork)
+
+	rec, f, err := r.run(t, steps)
+	if err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	for _, inv := range invocationsNamed(f, "git") {
+		for _, arg := range inv.Args {
+			if strings.HasPrefix(arg, "--untracked-files") && !slices.Contains(inv.Args, "-C") {
+				t.Errorf("the leftovers read %q overrides the user's status.showUntrackedFiles", commandLine(inv))
+			}
+		}
+	}
+	assertGitSteps(t, f, r.root, commandLinesOf(steps))
+	assertRunFinished(t, rec)
+}
+
+// A tag-alone push the remote rejects unwinds as the atomic push's rejection does: the
+// local tag is deleted, no commit having been made to reset, and the run ends having
+// pushed nothing.
+func TestRelease_BranchTakesNoPushes_ARejectedPushDeletesTheTag(t *testing.T) {
+	t.Parallel()
+
+	const rejected = " ! [remote rejected] v0.0.1 -> v0.0.1 (tag creation restricted)\n"
+	root := t.TempDir()
+	writeConfig(t, root, tagAloneConfig)
+	f := runner.NewFakeRunner()
+	seedProvider(f)
+	seedNoReleasables(f, root)
+	steps := []gitStep{
+		{"git symbolic-ref --short refs/remotes/origin/HEAD", ScriptedOut("origin/main")},
+		{"git tag --list", ScriptedOut("")},
+		{"git rev-parse HEAD --abbrev-ref HEAD", ScriptedHead()},
+		{"git fetch --tags", ScriptedOut("")},
+		{"git status --porcelain", ScriptedOut("")},
+		{"git rev-parse --abbrev-ref HEAD", ScriptedOut("main")},
+		{"git rev-parse -q --verify refs/tags/v0.0.1", ScriptedNonZero()},
+		{"git rev-list --left-right --count @{u}...HEAD", ScriptedOut("0\t0")},
+		{"git ls-remote --tags origin refs/tags/v0.0.1", ScriptedOut("")},
+		{"git remote get-url origin", ScriptedOut(githubRemoteURL)},
+		{"git rev-parse HEAD", ScriptedOut(startingSHA)},
+		{"git tag -a --cleanup=verbatim v0.0.1 -F -", ScriptedOut("")},
+		{"git push origin v0.0.1", gitFailing(rejected)},
+		{"git tag -d v0.0.1", ScriptedOut("")},
+	}
+	f.SeedSequence("git", ScriptedOut(root)) // rev-parse --show-toplevel
+	for _, step := range steps {
+		if step.line != "git remote get-url origin" { // seedProvider answers it outside the sequence
+			f.SeedSequence("git", step.call)
+		}
+	}
+	rec := &presentertest.RecordingPresenter{}
+
+	err := engine.Release(t.Context(), newDeps(rec, f), patchOptions())
+
+	assertAbortNonZero(t, err)
+	assertGitSteps(t, f, root, commandLinesOf(steps))
+	failure := stageFailure(t, rec)
+	if want := `pushing tag "v0.0.1": push rejected: exit status 1`; failure.Key != "push" || failure.Message != want || failure.Output != rejected {
+		t.Errorf("failure = %q %q %q, want push %q %q", failure.Key, failure.Message, failure.Output, want, rejected)
+	}
+	if got, want := unwoundText(t, rec), "deleted tag v0.0.1; repo clean"; got != want {
+		t.Errorf("Unwound.Text() = %q, want %q", got, want)
+	}
+	assertClosesUnwound(t, rec, "back where it started · nothing pushed")
 }
