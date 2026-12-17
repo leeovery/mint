@@ -71,13 +71,11 @@ func (g *gracefulStop) run(ctx context.Context, cmd *exec.Cmd) (err error) {
 		return nil
 	}
 	cmd.WaitDelay = g.grace
-	startErr := cmd.Start()
-	out.started()
+	c, startErr := g.start(cmd, out, ctx.Done())
 	if startErr != nil {
 		out.drain(time.Now())
 		return startErr
 	}
-	c := g.track(&runningCommand{process: cmd.Process, out: out, ended: ctx.Done()})
 	defer func() {
 		// A kill that lands in the instant after the command exits, before it is
 		// reaped, succeeds, so that command reads as forced though it exited on its
@@ -97,11 +95,22 @@ func (g *gracefulStop) run(ctx context.Context, cmd *exec.Cmd) (err error) {
 	return err
 }
 
-func (g *gracefulStop) track(c *runningCommand) *runningCommand {
+// start starts cmd, whose output is out and whose run's context ends with ended, and
+// tracks it, both under one hold of mu. Cancel can send the SIGTERM and the stop notice
+// the moment Start has the process, before start returns; holding mu until the command
+// is tracked makes a killStopping that notice prompts wait for it, so it always finds
+// the command, never an empty set.
+func (g *gracefulStop) start(cmd *exec.Cmd, out *output, ended <-chan struct{}) (*runningCommand, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	err := cmd.Start()
+	out.started()
+	if err != nil {
+		return nil, err
+	}
+	c := &runningCommand{process: cmd.Process, out: out, ended: ended}
 	g.running[c] = struct{}{}
-	return c
+	return c, nil
 }
 
 // untrack forgets c, reporting whether killStopping killed it. Once c is untracked

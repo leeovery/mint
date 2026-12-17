@@ -35,6 +35,7 @@ var expectedLeafKeys = []leafKey{
 	{LevelRelease, "release_branch"},
 	{LevelRelease, "publish"},
 	{LevelRelease, "changelog"},
+	{LevelRelease, "push_branch"},
 	{LevelRelease, "provider"},
 	{LevelRelease, "context"},
 	{LevelRelease, "prompt"},

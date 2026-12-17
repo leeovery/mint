@@ -632,3 +632,33 @@ func TestExecRunner_ACommandIsKilledAtOnceWithNoSIGTERM(t *testing.T) {
 		t.Errorf("ExitCode = %d, want -1 for a command killed by a signal", got.res.ExitCode)
 	}
 }
+
+// A second press that comes as soon as the first has sent a hook its SIGTERM finds it
+// stopping, however soon after its start the first press came: the stop notice can
+// fire the moment the hook starts, and a KillStopping it prompts still finds the hook.
+// The notice here calls KillStopping itself, a second press as fast as can be.
+func TestGracefulExecRunner_KillStoppingFindsAHookStoppedAsItStarts(t *testing.T) {
+	t.Parallel()
+
+	for i := range 50 {
+		r := runner.NewGracefulExecRunner(helperLife)
+		ctx, cancel := context.WithCancel(t.Context())
+		var noticed, found atomic.Bool
+		ctx = runner.WithStopNotice(ctx, func() {
+			noticed.Store(true)
+			found.Store(r.KillStopping())
+		})
+		go func() {
+			time.Sleep(time.Duration(i%10) * 100 * time.Microsecond)
+			cancel()
+		}()
+		_, err := r.RunInDir(ctx, t.TempDir(), nil, "sh", "-c", `trap "" TERM; while :; do sleep 0.05; done`)
+		cancel()
+		if !noticed.Load() {
+			continue // cancelled before the hook started: no SIGTERM, no notice
+		}
+		if !found.Load() {
+			t.Fatalf("run %d: KillStopping found no hook stopping as its stop notice fired (err %v)", i, err)
+		}
+	}
+}

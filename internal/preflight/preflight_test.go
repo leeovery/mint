@@ -509,7 +509,7 @@ func TestCheckRemoteSync_UpToDate_Passes(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: "0\t0\n"}, nil)
 
-	if err := preflight.CheckRemoteSync(t.Context(), r, "main"); err != nil {
+	if err := preflight.CheckRemoteSync(t.Context(), r, "main", true); err != nil {
 		t.Fatalf("CheckRemoteSync returned unexpected error: %v", err)
 	}
 
@@ -533,7 +533,7 @@ func TestCheckRemoteSync_AheadOnly_Passes(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: "0\t3\n"}, nil)
 
-	if err := preflight.CheckRemoteSync(t.Context(), r, "main"); err != nil {
+	if err := preflight.CheckRemoteSync(t.Context(), r, "main", true); err != nil {
 		t.Fatalf("CheckRemoteSync returned unexpected error for ahead-only: %v", err)
 	}
 }
@@ -547,7 +547,7 @@ func TestCheckRemoteSync_Behind_AbortsWithCount(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: "2\t0\n"}, nil)
 
-	err := preflight.CheckRemoteSync(t.Context(), r, "main")
+	err := preflight.CheckRemoteSync(t.Context(), r, "main", true)
 	if err == nil {
 		t.Fatalf("CheckRemoteSync returned nil error, want a behind-upstream abort")
 	}
@@ -574,7 +574,7 @@ func TestCheckRemoteSync_Diverged_Aborts(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: "1\t4\n"}, nil)
 
-	err := preflight.CheckRemoteSync(t.Context(), r, "main")
+	err := preflight.CheckRemoteSync(t.Context(), r, "main", true)
 	if err == nil {
 		t.Fatalf("CheckRemoteSync returned nil error, want a diverged abort")
 	}
@@ -596,7 +596,7 @@ func TestCheckRemoteSync_NeverPulls(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.Seed("git", runner.Result{Stdout: "0\t0\n"}, nil)
 
-	if err := preflight.CheckRemoteSync(t.Context(), r, "main"); err != nil {
+	if err := preflight.CheckRemoteSync(t.Context(), r, "main", true); err != nil {
 		t.Fatalf("CheckRemoteSync returned unexpected error: %v", err)
 	}
 
@@ -622,7 +622,7 @@ func TestCheckRemoteSync_NoUpstream_IsDistinguishable(t *testing.T) {
 		ExitCode: 128,
 	}, errExit)
 
-	err := preflight.CheckRemoteSync(t.Context(), r, "main")
+	err := preflight.CheckRemoteSync(t.Context(), r, "main", true)
 	if err == nil {
 		t.Fatalf("CheckRemoteSync returned nil error, want a no-upstream condition")
 	}
@@ -645,7 +645,7 @@ func TestCheckRemoteSync_CommandNotFound_IsHardError(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.SeedNotFound("git")
 
-	err := preflight.CheckRemoteSync(t.Context(), r, "main")
+	err := preflight.CheckRemoteSync(t.Context(), r, "main", true)
 	if err == nil {
 		t.Fatalf("CheckRemoteSync returned nil error, want the missing-binary error to surface")
 	}
@@ -746,7 +746,7 @@ func TestFetchThenRemoteGates_FetchPrecedesChecks(t *testing.T) {
 	if err := preflight.Fetch(t.Context(), r); err != nil {
 		t.Fatalf("Fetch returned unexpected error: %v", err)
 	}
-	if err := preflight.CheckRemoteSync(t.Context(), r, "main"); err != nil {
+	if err := preflight.CheckRemoteSync(t.Context(), r, "main", true); err != nil {
 		t.Fatalf("CheckRemoteSync returned unexpected error: %v", err)
 	}
 	if err := preflight.CheckTagFreeRemote(t.Context(), r, "v1.2.3"); err != nil {
@@ -880,7 +880,7 @@ func TestGates_ACancelReachesTheCallerWrapped(t *testing.T) {
 	}{
 		"gh's sign-in": {name: "gh", check: preflight.CheckGhAuth},
 		"remote sync": {name: "git", check: func(ctx context.Context, r runner.CommandRunner) error {
-			return preflight.CheckRemoteSync(ctx, r, "main")
+			return preflight.CheckRemoteSync(ctx, r, "main", true)
 		}},
 		"tag free locally": {name: "git", check: func(ctx context.Context, r runner.CommandRunner) error {
 			return preflight.CheckTagFreeLocal(ctx, r, "v1.2.3")
@@ -949,4 +949,49 @@ func (a *argRunner) RunInteractive(_ context.Context, _ string, _ ...string) err
 // (that is the hooks seam), so a call here signals a wiring mistake.
 func (a *argRunner) RunInDir(_ context.Context, _ string, _ []string, _ string, _ ...string) (runner.Result, error) {
 	panic("argRunner.RunInDir: not expected")
+}
+
+// Where the release branch takes no pushes, the sync check refuses a branch ahead of
+// origin as it refuses one behind, behind winning where both hold, and passes one in
+// sync; where it takes pushes, ahead passes as it always has. The argv is the same
+// either way.
+func TestCheckRemoteSync_ABranchThatTakesNoPushes(t *testing.T) {
+	t.Parallel()
+
+	const (
+		ahead  = "2 commits ahead of origin/main, which takes no pushes (push_branch = false) — land them by pull request, then re-run"
+		behind = "1 commits behind origin/main — pull and review, then re-run"
+	)
+	cases := []struct {
+		name              string
+		counts            string
+		branchTakesPushes bool
+		want              string
+	}{
+		{"ahead, no pushes", "0\t2\n", false, ahead},
+		{"ahead, pushes", "0\t2\n", true, ""},
+		{"in sync, no pushes", "0\t0\n", false, ""},
+		{"behind, no pushes", "1\t0\n", false, behind},
+		{"diverged, no pushes", "1\t2\n", false, behind},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := runner.NewFakeRunner()
+			r.SeedCall("git", []string{"rev-list", "--left-right", "--count", "@{u}...HEAD"}, runner.ScriptedCall{Result: runner.Result{Stdout: tc.counts}})
+
+			err := preflight.CheckRemoteSync(t.Context(), r, "main", tc.branchTakesPushes)
+			if tc.want == "" {
+				if err != nil {
+					t.Fatalf("CheckRemoteSync = %v, want it to pass", err)
+				}
+				return
+			}
+			var gateErr *preflight.GateError
+			if !errors.As(err, &gateErr) || gateErr.Message() != tc.want {
+				t.Errorf("CheckRemoteSync = %v, want the gate refusing %q", err, tc.want)
+			}
+		})
+	}
 }

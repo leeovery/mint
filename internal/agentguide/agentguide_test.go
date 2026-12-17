@@ -229,7 +229,7 @@ func TestRelease_QuotesTheBehindRemoteRefusal(t *testing.T) {
 	r := runner.NewFakeRunner()
 	r.SeedCall("git", []string{"rev-list", "--left-right", "--count", "@{u}...HEAD"}, runner.ScriptedCall{Result: runner.Result{Stdout: "1\t0\n"}})
 
-	err := preflight.CheckRemoteSync(t.Context(), r, "main")
+	err := preflight.CheckRemoteSync(t.Context(), r, "main", true)
 	if err == nil {
 		t.Fatal("CheckRemoteSync passed a branch one commit behind its remote")
 	}

@@ -1,0 +1,9 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.2.3        main @ 4f9c2e1
+ │
+ ●  version       v1.3.0 (minor bump)
+ ✗  preflight     1 commits ahead of origin/main, which takes no pushes (push_branch = false) —
+ │                land them by pull request, then re-run
+ │
+ ◇  v1.2.3        nothing changed                                                               1.4s

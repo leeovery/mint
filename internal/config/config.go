@@ -52,6 +52,7 @@ const (
 	defaultCommitPrefix = "🌿"
 	defaultPublish      = true
 	defaultChangelog    = true
+	defaultPushBranch   = true
 )
 
 // defaultOnNotesFailure is the notes-failure policy an absent on_notes_failure key
@@ -206,12 +207,19 @@ type Config struct {
 // DiffKeep is the [release] keep list: glob pathspecs, in diff_exclude's form, whose paths
 // the exclusion check never raises. It does nothing else — it adds nothing to the diff and
 // never overrides an exclusion, so a path both kept and excluded stays out of the notes.
+//
+// PushBranch says whether mint may push commits to the release branch (default true): a
+// fact about the repo, such as a branch an org ruleset takes changes into only by pull
+// request. With it false a release makes no commit on the branch and pushes its tag
+// alone; publishing is untouched. It is never inferred from Changelog: Load refuses it
+// false beside the changelog or a version file, each of which needs a commit.
 type Release struct {
 	TagPrefix      string
 	CommitPrefix   string
 	ReleaseBranch  string
 	Publish        bool
 	Changelog      bool
+	PushBranch     bool
 	Provider       string
 	Context        string
 	Prompt         string
@@ -294,6 +302,7 @@ func defaults() Config {
 			ReleaseBranch:  "",
 			Publish:        defaultPublish,
 			Changelog:      defaultChangelog,
+			PushBranch:     defaultPushBranch,
 			Provider:       "",
 			Context:        "",
 			Prompt:         "",
@@ -307,7 +316,7 @@ func defaults() Config {
 }
 
 // fileShape mirrors the on-disk TOML so absent keys can be told apart from
-// present-but-zero ones. Publish and Changelog are *bool because their zero value
+// present-but-zero ones. Publish, Changelog and PushBranch are *bool because their zero value
 // (false) is a meaningful, explicit choice: nil means "key absent, apply default
 // true" while a non-nil false means the surface is disabled. MaxPromptBytes is a *int for
 // the same reason, so an explicit 0 reaches Load's positive-value check rather than
@@ -355,6 +364,7 @@ type releaseShape struct {
 	ReleaseBranch  string     `toml:"release_branch"`
 	Publish        *bool      `toml:"publish"`
 	Changelog      *bool      `toml:"changelog"`
+	PushBranch     *bool      `toml:"push_branch"`
 	Provider       string     `toml:"provider"`
 	Context        string     `toml:"context"`
 	Prompt         string     `toml:"prompt"`
@@ -440,6 +450,9 @@ func LoadReleasable(root, dir string) (Config, error) {
 	if err := validateOnNotesFailure(name, shape.Release.OnNotesFailure); err != nil {
 		return Config{}, err
 	}
+	if err := validatePushBranch(name, shape.Release); err != nil {
+		return Config{}, err
+	}
 	if err := validateAICommands(name, shape); err != nil {
 		return Config{}, err
 	}
@@ -490,6 +503,7 @@ var typeErrorMessages = map[string]string{
 	"fileShape.DiffExclude":    "diff_exclude must be an array of strings",
 	"releaseShape.Publish":     "publish must be a boolean",
 	"releaseShape.Changelog":   "changelog must be a boolean",
+	"releaseShape.PushBranch":  "release.push_branch must be a boolean",
 	"releaseShape.AICommand":   "release.ai_command must be a string",
 	"releaseShape.Timeout":     "release.timeout must be an integer (seconds)",
 	"releaseShape.DiffExclude": "release.diff_exclude must be an array of strings",
@@ -729,6 +743,7 @@ func resolveRelease(shape releaseShape, dir string) Release {
 		ReleaseBranch:  shape.ReleaseBranch,
 		Publish:        boolOrDefault(shape.Publish, defaultPublish),
 		Changelog:      boolOrDefault(shape.Changelog, defaultChangelog),
+		PushBranch:     boolOrDefault(shape.PushBranch, defaultPushBranch),
 		Provider:       shape.Provider,
 		Context:        shape.Context,
 		Prompt:         shape.Prompt,
@@ -853,6 +868,37 @@ func validateOnNotesFailure(name, value string) error {
 	return fmt.Errorf(
 		"invalid %s: on_notes_failure must be one of: %s",
 		name, strings.Join(onNotesFailureValues, ", "),
+	)
+}
+
+// validatePushBranch refuses push_branch = false beside what needs a commit on the
+// release branch: the changelog, on unless the file turns it off, and a version file.
+// push_branch never turns the changelog off itself, so the repo says so in writing.
+func validatePushBranch(name string, release releaseShape) error {
+	if boolOrDefault(release.PushBranch, defaultPushBranch) {
+		return nil
+	}
+	var needs, files []string
+	if boolOrDefault(release.Changelog, defaultChangelog) {
+		needs = append(needs, "release.changelog = false")
+		files = append(files, "the changelog")
+	}
+	if release.VersionFile != "" {
+		needs = append(needs, "no release.version_file")
+		files = append(files, "the version file")
+	}
+	switch len(files) {
+	case 0:
+		return nil
+	case 1:
+		return fmt.Errorf(
+			"invalid %s: release.push_branch = false needs %s — %s needs a commit on the release branch, which takes no pushes",
+			name, needs[0], files[0],
+		)
+	}
+	return fmt.Errorf(
+		"invalid %s: release.push_branch = false needs %s — %s each need a commit on the release branch, which takes no pushes",
+		name, strings.Join(needs, " and "), strings.Join(files, " and "),
 	)
 }
 

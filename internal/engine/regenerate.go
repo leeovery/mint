@@ -148,7 +148,10 @@ func RegeneratePreflight(ctx context.Context, deps ReleaseDeps, releaseBranch st
 		if err := preflight.Fetch(ctx, deps.Runner); err != nil {
 			return surface(p, regeneratePreflightStage, err)
 		}
-		if err := preflight.CheckRemoteSync(ctx, deps.Runner, releaseBranch); err != nil {
+		// Ahead of origin is refused only where the release branch takes no pushes, and
+		// a regenerate that commits needs changelog = true, which Load refuses beside
+		// push_branch = false: here the branch always takes pushes.
+		if err := preflight.CheckRemoteSync(ctx, deps.Runner, releaseBranch, true); err != nil {
 			return surface(p, regeneratePreflightStage, err)
 		}
 	}

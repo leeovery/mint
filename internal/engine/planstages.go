@@ -40,7 +40,7 @@ const (
 type releasePlan struct {
 	cfg config.Config
 	tag string
-	// branch is what the atomic push sends with the tag.
+	// branch is what the atomic push sends with the tag, where the branch takes pushes.
 	branch string
 	// version and preflight are the details those settled stages showed.
 	version, preflight string
@@ -72,7 +72,7 @@ func (r releasePlan) stages() presenter.Plan {
 	stages = append(stages,
 		presenter.PlanStage{Key: stageNotes, Name: stageNotes, Detail: r.notes.detail},
 		presenter.PlanStage{Key: stageRecord, Name: stageRecord, Detail: recordPlanDetail(rel)},
-		presenter.PlanStage{Key: stagePush, Name: stagePush, Detail: r.branch + " + " + r.tag + " → origin, atomic"},
+		presenter.PlanStage{Key: stagePush, Name: stagePush, Detail: pushNarration(r.branch, r.tag, rel.PushBranch).plan},
 	)
 	if rel.Publish {
 		stages = append(stages, presenter.PlanStage{Key: stagePublish, Name: stagePublish, Detail: providerRelease(r.cfg)})
@@ -81,6 +81,32 @@ func (r releasePlan) stages() presenter.Plan {
 		stages = append(stages, presenter.PlanStage{Key: stagePostRelease, Name: namePostRelease, Detail: hookDetail(rel.Hooks.PostRelease)})
 	}
 	return presenter.Plan{Stages: stages, PointOfNoReturn: stagePush, Quiet: true}
+}
+
+// pushLines is how a release's push is narrated: what it sends to origin.
+type pushLines struct {
+	// plan is the push stage's detail in the plan, running the text while it runs, and
+	// detail and row what plain's line and the rail's row say once it has.
+	plan, running, detail, row string
+}
+
+// pushNarration is the narration of a push of tag, with branch where pushBranch says
+// the release branch takes pushes, atomically, else of the tag alone.
+func pushNarration(branch, tag string, pushBranch bool) pushLines {
+	if !pushBranch {
+		return pushLines{
+			plan:    tag + " → origin",
+			running: "pushing tag to origin…",
+			detail:  tag + " pushed",
+			row:     tag + " pushed",
+		}
+	}
+	return pushLines{
+		plan:    branch + " + " + tag + " → origin, atomic",
+		running: "pushing branch and tag to origin…",
+		detail:  "branch + " + tag + " pushed atomically",
+		row:     branch + " + " + tag + " pushed atomically",
+	}
 }
 
 // notesRoute is the notes path a release will take, as far as it is known before the

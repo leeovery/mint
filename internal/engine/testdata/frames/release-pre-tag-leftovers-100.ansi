@@ -1,0 +1,13 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.2.3        main @ 4f9c2e1
+ │
+ ●  version       v1.3.0 (minor bump) · accepted (-y)
+ ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+ ✗  pre-tag       the pre_tag hook left changes in the repo that the release can't commit, as   0.7s
+ │                the release branch takes no pushes (push_branch = false); have the hook write
+ │                only where git ignores
+ │                │ bundle.js
+ │                │ dist/app.js
+ │
+ ◇  v1.2.3        nothing pushed                                                                2.8s
