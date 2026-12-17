@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"mint/internal/config"
 	"mint/internal/gitrepo"
@@ -396,9 +397,11 @@ func readPromptOverride(dir, path string) (string, error) {
 // value names a file that exists under releasable's folder, its contents are returned;
 // otherwise value is returned as the literal context string. In a releasable, a value whose
 // path climbs out of the folder is a literal string too: a releasable reads no file it does
-// not own. A stat error other than not-exist (e.g. a permission problem) is surfaced
-// rather than silently treated as a literal string, so a genuine IO fault is not
-// masked.
+// not own. A value no path can name is literal text as well: stat's not-exist, a name or
+// path too long (prose of a few hundred bytes passes NAME_MAX), and not-a-directory (a
+// value running on past a file, "README.md/and more"). Any other stat error (e.g. a
+// permission problem) is surfaced rather than silently treated as a literal string, so a
+// genuine IO fault is not masked.
 func resolveContext(releasable gitrepo.Releasable, value string) (string, error) {
 	path := filepath.Join(releasable.Abs(), value)
 	if !releasable.IsRoot() && !within(releasable.Abs(), path) {
@@ -406,7 +409,7 @@ func resolveContext(releasable gitrepo.Releasable, value string) (string, error)
 	}
 	info, err := os.Stat(path)
 	switch {
-	case errors.Is(err, fs.ErrNotExist):
+	case namesNoPath(err):
 		return value, nil // not a file — literal string.
 	case err != nil:
 		return "", fmt.Errorf("resolving release context %q: %w", value, err)
@@ -419,6 +422,12 @@ func resolveContext(releasable gitrepo.Releasable, value string) (string, error)
 		return "", fmt.Errorf("reading release context file %q: %w", value, err)
 	}
 	return string(data), nil
+}
+
+// namesNoPath reports whether a stat error says the path names nothing, rather than
+// failing to reach a file that may be there.
+func namesNoPath(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENAMETOOLONG) || errors.Is(err, syscall.ENOTDIR)
 }
 
 // within reports whether path, joined lexically, lies in dir or beneath it.

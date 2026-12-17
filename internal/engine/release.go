@@ -839,7 +839,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		}
 	}
 
-	p.ShowPlan(buildPlan(tag, cfg.Release.Publish))
+	p.ShowPlan(buildPlan(tag, cfg.Release))
 	p.ShowNotes(presenter.Notes{Version: versionKey, Body: body})
 	hintLowerCap(p, stage.lowerCap(), releasable)
 	stage.showSuggestions(releasable, cfg.Release.DiffExclude)
@@ -2274,15 +2274,16 @@ func hookBump(bump version.Bump) hooks.Bump {
 	}
 }
 
-// buildPlan assembles the Phase 1 plan steps in execution order — commit, tag,
-// push, and publish when publishing. The presenter renders these verbatim; the
-// engine owns the verbs and targets.
-func buildPlan(tag string, publish bool) presenter.Plan {
-	steps := []presenter.PlanStep{
-		{Verb: "commit", Target: "bookkeeping"},
-		{Verb: "tag", Target: tag},
+// buildPlan assembles plain's plan steps in execution order: the bookkeeping commit
+// where rel can record a file, the tag, and publish when publishing. The presenter
+// renders these verbatim; the engine owns the verbs and targets.
+func buildPlan(tag string, rel config.Release) presenter.Plan {
+	var steps []presenter.PlanStep
+	if len(recordedFiles(rel)) > 0 {
+		steps = append(steps, presenter.PlanStep{Verb: "commit", Target: "bookkeeping"})
 	}
-	if publish {
+	steps = append(steps, presenter.PlanStep{Verb: "tag", Target: tag})
+	if rel.Publish {
 		steps = append(steps, presenter.PlanStep{Verb: "publish", Target: tag})
 	}
 	return presenter.Plan{Steps: steps}

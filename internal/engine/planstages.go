@@ -153,6 +153,16 @@ func hookDetail(value config.HookValue) string {
 
 // recordPlanDetail names the files the record stage will write.
 func recordPlanDetail(rel config.Release) string {
+	files := recordedFiles(rel)
+	if len(files) == 0 {
+		return "nothing to record"
+	}
+	return strings.Join(files, " + ")
+}
+
+// recordedFiles is the files the record stage may write, and so the paths the
+// bookkeeping commit may hold: with none, the release makes no bookkeeping commit.
+func recordedFiles(rel config.Release) []string {
 	var files []string
 	if rel.Changelog {
 		files = append(files, record.ChangelogFileName)
@@ -160,10 +170,7 @@ func recordPlanDetail(rel config.Release) string {
 	if rel.VersionFile != "" {
 		files = append(files, rel.VersionFile)
 	}
-	if len(files) == 0 {
-		return "nothing to record"
-	}
-	return strings.Join(files, " + ")
+	return files
 }
 
 // providerRelease names the release a publish writes: GitHub's when the config
