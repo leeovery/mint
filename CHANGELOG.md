@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-17
+
+✨ Added
+- `[release] push_branch = false` for a release branch that takes changes only by pull request — a release makes no commit on the branch and pushes just the tag, then publishes as usual.
+- With `push_branch = false`, exclusion-check answers apply to that release only and mint prints each changed `[release]` key at the end, to set by pull request.
+
+🔧 Changed
+- With `push_branch = false`, preflight refuses a branch ahead of origin, and a `pre_tag` hook that leaves committable files in the releasable's folder fails the release, naming them.
+- The release plan lists `commit bookkeeping` only when the release can record a file — with the changelog off and no version file it reads `plan: tag vX.Y.Z`.
+- "1 commit behind/ahead" messages now read in the singular.
+
+🐛 Fixed
+- A literal `[release].context` that is very long, or runs on past a file such as `README.md/and more`, no longer fails with "file name too long" — it is read as text.
+- A second Ctrl-C right as a hook starts can no longer miss the hook and leave it running.
+
 ## [0.5.2] - 2026-12-16
 
 🔧 Changed
