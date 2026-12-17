@@ -16,6 +16,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"mint/internal/engine"
@@ -177,6 +178,52 @@ func TestRelease_DryRun_PrintsFullPlan(t *testing.T) {
 	}
 	for verb := range wantSteps {
 		t.Errorf("dry-run plan missing step %q", verb)
+	}
+}
+
+// TestRelease_DryRun_PlansTheCommitOnlyWhereOneCanBeMade proves the plan lists the
+// bookkeeping commit only where the record can write a file: the changelog on, or a
+// version file set. With neither, no commit is ever made, so the plan opens with the tag.
+func TestRelease_DryRun_PlansTheCommitOnlyWhereOneCanBeMade(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		config string
+		want   []string
+	}{
+		{name: "the default", config: "", want: []string{"commit bookkeeping", "tag v0.0.1", "publish v0.0.1"}},
+		{name: "changelog off", config: "[release]\nchangelog = false\n", want: []string{"tag v0.0.1", "publish v0.0.1"}},
+		{
+			name:   "changelog off with a version file",
+			config: "[release]\nchangelog = false\nversion_file = \"VERSION\"\n",
+			want:   []string{"commit bookkeeping", "tag v0.0.1", "publish v0.0.1"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			if tt.config != "" {
+				writeConfig(t, root, tt.config)
+			}
+			f := runner.NewFakeRunner()
+			seedDryRunFirstRelease(f, root, "main", "v0.0.1", false)
+			rec := &presentertest.RecordingPresenter{}
+
+			if err := engine.Release(t.Context(), newDeps(rec, f), dryRunOptions()); err != nil {
+				t.Fatalf("dry-run Release returned unexpected error: %v", err)
+			}
+
+			var got []string
+			for _, step := range lastPlan(t, rec).Steps {
+				got = append(got, step.Verb+" "+step.Target)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("plan steps = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 
