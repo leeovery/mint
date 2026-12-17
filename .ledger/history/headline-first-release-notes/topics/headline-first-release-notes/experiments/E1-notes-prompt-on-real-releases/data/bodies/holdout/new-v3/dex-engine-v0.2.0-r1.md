@@ -1,21 +1,21 @@
-Every dex now reads what you share through a lens you write, instead of filtering shares against a scope list.
-
-💥 Breaking
-- CLAUDE.md is now engine-owned and identical in every instance, so scope written there moves to `lens.md` — the first run after upgrading does this for you through a directive, and `bin/dex sync` leaves a CLAUDE.md that git history does not hold alone until you commit it.
-- Content commands (`dex-inbox`, `dex-normalize`, `dex-enrich`, `dex-exclude`) refuse while an engine directive is pending — run `bin/dex directive list` and follow it, then re-run.
-- The scope check at the door is gone: every capture now becomes an item, and only content that yields nothing through the lens is dropped later.
-
-✨ Added
-- `lens.md`, a free-form note of what an instance reads for — it steers what facts are taken, how topics are split and what the wiki says, and an instance with no lens is a general knowledge dex.
-- Engine directives (`dex-directive list`, `show`, `done`) for judgment work on an instance's own files, performed by the run after the pull and recorded only once each check passes.
-- Two directives that bring older instances up to shape: one rehomes the old CLAUDE.md scope into `lens.md` and its Discord facts into config, the other rewrites README.md from the template.
-- Discord server and channels now live in a validated `discord` key in `state/config.json`, and the run walks you through setting it up when it is missing.
-- Lint and the sync report carry a Lens note when `lens.md` still holds the seed's placeholders or can't be read — informational, never a failure.
-- `dex-new` seeds a `lens.md` and a README named for the instance, and records every shipped directive as done.
-
-🔧 Changed
-- Dropping an item at the lens verdict through `dex-exclude` now also removes its media files and pass records, not just its corpus file, enrichment, digest and ledger entries.
-- Chat connections now present each instance's lens, and saving from a chat goes where you say, asking which instance when several are connected, never choosing from the content.
-- Setup asks what a dex should read for instead of interviewing for a scope list.
-- The describe queue in run reports now points at `bin/dex enrich item describe` for each missing description.
-- The inbox release checks read the stored `origin` URL, so a git `insteadOf` rewrite no longer hides the GitHub repository.
+L1:9b947fe8:qoPz6lwf3Q696VbVeS7g2M48W3Fm0jB7yppm5nCXjR4IG77uWRPJLM1YfwtjHHJz3QWpXAsKnnFjptIlLE0fahtrvIztAzFfydSND27qSnxtl5HBzmjSGGUNjtxouks5UVXL3dziW1s-d2-sAAUzpBQFbXbIxaBTbdZIjV5H
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:DDb6aHlGBWQs8gZjtjUYfft-lOP03oXah-7NkensJ1Vq9WC83z-Zo416LLZU0MMhULLg2rjOlBga0ehr0_G3Y0h4sNTzW1IJtkOLnRkw-qhVhGFD6SyLOO4S1nrJGcE8pZq0GW3f9a26ngNimw4rftPRyl46VJBxZGCq5Cl4j_oIO5TPV1cbCzBVkcoB99AHUu-VicJP0gqhAxQXpeiMxxmmCFkN4IERCO_NqJOu7nOOPUH0_mdMibrjpVKYFGNTgz7Nv8tsNrgsxtUIMt4A2XOO2OZo6n-ZCWvKa3t0NQwm770q-HBkloXBh5oMjIlRvqAl3D3e55vHUanYwfYdLaQBVhhKSZ33lgJa2I7dO0Wi6w8lqBxcZbwb_ppdOAd0vNao
+L1:9b947fe8:bboec2gobxIA_L5AH3q5dQYWM6iTyszN_FF-nY12mZZDVUcCOFKj3Q9miFI-IP5AsNFr6oyNOaxQGUQzxuixztpH1i19qJr3tcYrPGcJHdh8ZZWtfAHZA_Z4t3TK9I0AXx2YZHwWJT8NJazRlxSxOswb_Esh-t5djbGZtFWhvbDtO8tFU5VNPWH-mq21nL_tMRSCyK98hq3bHXvYDDBLL5y8euCdrIAYitTDvUSs7mWg1ZXElmwE4j0gdRsdZG4tfvWdNgyGxw
+L1:9b947fe8:vKqJWxoooqMtYig73Ub7V9lLL-BD3Fws_CbzTrOp6OoP5KlCCjhd-qMz3_8JvjN4-G8sWmKaZUatcI7Z9A6c_CdwEeAtqFQdE7EUny2TTJRuc9BF2UqNxJxuiLXnNmUNKW56W7VqcR7Rtu3fP8dBNrXFJaHafKJTGaHkOfQYakp7pak91YlIoNwW4AiMNnTHTjGUaNHderE-8_oFQafNjZ4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:BgThHu5ufJebzz3FuzmGkZpZylf3WSFR02UF8tnxGL78CWYGaW-xDB7EDr2KioUYgNqqMpxZIFNo-evUi2AJe6S3XscKyxiAmahdf5CuqGZcq9GxZSNKlKPBTaR0y4LEaEGA6EvdBhZHJ-j24F1sq-nVQ_K3IaOZCDjRDNK-PcuO9n82whMR7wRLrXQiF2AsZrW3Fm-pF3DNWMkGjHDI9EN2DGh9YLKK98g3oxGN2tYNISbJa68smoqsT8MnqGOxiGBag5pUFUNPUEM3bUYHGfUsGwcZ
+L1:9b947fe8:r5-64Hq0c1AdOyJOxQXcG_OGClYUM7H8DkMOlWFeLXx_iIapgLDbkvhBfGcsYDznmea4fbu9nvx8JVKF-xCVpA6lnhkHAZAeXl9WlKW_vtXJlJB58nqvP5QZRkg-fuYmktMnfke32vbMvnXc98wTL53X6m60fQVq2yLX5uadI-xSlgpOjpa8z-MrP_wr6VRAafPqFibJNARirqiEsLGqnujb922E5TPOJymMf0PBBWakaFpidUCsc6uGDy-ABMA3L1P8wUV7
+L1:9b947fe8:XAV7eyjqKgUvfK_nNljOU_eYfJGCLEbq4qbEOJkoBOmBcxgYM1yAwV3pXszX6rR-NKT9jj16ghzhc6upKow1rbbfsEC2vOjO55RkcjL0ZekOMpaDKinVHpooW7NMaLdixjLsLJTyfCGOjQh1dVNJ3Li8onkjYiw7Z1DrRK53Iv1SL6JWifAgm7hnrXGIHQek-z9ge2SCdG_OmrflaRwrbUy-9xiYJ2Fma2TEnO0KQYSeF6A9So506rB1-REe_dFXiMNQLHByRbaZfe2tNBs
+L1:9b947fe8:KdLzIevskmJxzDiJW0dRopTZ7j5F-RiEHNdZiGkesd4L0rwTHzlgEiu7RGLKsuzuD92YHPEKcPzypI7pQLt6sp8oqm54roLYbpniu8zPwPCoEcBCIkJg57ndCUyNTDKMpQTvYJUxO1FPN8ek1fXt2kx21BMIlW_5_-DO2a8GJBR9isLf7pk0ynfPMqViQKTYiLRLx6CBPZNwDGKg8sPy49H2gCv8HvBatyC0
+L1:9b947fe8:dTIRJO_RdH_thlnN38LK8QkfZSzxFsyHqHwj9_1bLpmL0p9NmL1ZcGDhVvTlHBeI5uCFifF-XKgEQHRgmO75aQRAotMm5CPrbBC50rHP8Ohm_wUdMhY9KJzZw_TrBKbUud_onADn--oKj7ub7ZNM3aWlSMmcLWkW265GanPVuDxu89I2m14nRKDRhYXbVB-u3BRWtHTBZpXa324_slKCjPOmrfA
+L1:9b947fe8:Z7TPd4PNyhLE87b5GH1ABNAH11lsD3kmSIzwknOh-7iviM0BRZm_hiEdCRLMBAEVpebQnINl-QSyCNN1DQcfc8c6CFBJm6yV9MZkHoVEBlEdcgzVKjP0WM2T8MDUeHCW1l6JIGFJ516augP5Z15Z9e7n6eUDLMjjSBxlF8wP_w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:OgLble-pIAj19rlFyH0kV3FSLauwAmynOJja4xV_pJ5V-49oJGt1ccqrgxdwmnqUIRuLLMVZS_aUn_uX0c1YkOW96U5v8Uy4P-rcS4sxTIRi2yODlbDAkTm82u0h0Sy5TfE7NZTDnoEafE1AfNaHz2hxwPPPXPMMjSHIOrGmNSY5qJagLuXy7S5BK9KRFJD-Nm14zl2FxwlupNi5leAp1nKC05PBZ7Z-qzFqGWfyBKEuxNeg1MY-OVfTbQu93lBS
+L1:9b947fe8:Xe5ZN-WpBuOZ1bsoF7iIrmXkErTE-PlS0U_TblWusvb2tYsKVAFCDIZmCHc-ycTo2FoYwk3xx7fONj7z7vC7qLPMBIR7t55jtF0ohu3S2-UsXNFiWxo7mMFAIX8SM9OpGtaE15XYgSlgLIWv7ZaRpXpcPGvPDE9ZZvfDORAB1jIl6BIwWCVBOHEngQ2aXQBycZK3Mu-9def06JatJLBsjX60S4R_wKwcDBftS1JVjFEb0Bv4QF7xMfpHI4bUQGb0qGg
+L1:9b947fe8:Ji7T-b4Yrbs0ekhymdBDSGvQvUnBS0nbXxuoWn9IwVyDoNe7MXvE5cJ440oq8bpIDCLe9ziZ4OlzhfH38L71DpK31_FJR_dOXuouxxIJ2fPNwVDPBkAt6yPhIqnTlgrqEw
+L1:9b947fe8:lglCO7SC9YjAusydOfeG5Oe5hBNuce5Jw9DMf036gTsTHjqBpMnY_b_32LQY9HF93L8erXPTzaoLdPRXPrBcZeBXuVdqsdHLXTJWAsMoxVSZhwBuUnMUQ4oBgamd24HNNZuXw7bjSfQqi0MnkjU8TgC3wFEYv7Bt_R-JBcYa
+L1:9b947fe8:7lb86ztbuJaB1S1n5VhPHXVTPlRrTAV5F00Twh1FV0qH09oKAcrm3590V23EcCqNFaIOHNZwHNUI3lHKjSTQQK9WXyVbgD-gofkjyPss79FFczF6QDgvzmOig6ZNBM3G4i6wFQ24qP9QMvG1AtOmU4vU45pJ-_6Zhx5KIPrIpMVnm1ta5iOWmw5u01M

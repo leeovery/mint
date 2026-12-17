@@ -1,18 +1,18 @@
-Tasks with very long lines in the store now work everywhere, and doctor checks the store the same way every other command loads it.
-
-✨ Added
-- Descriptions are capped at 50,000 characters on `create` and `update` — over-long ones are refused with a clear error and nothing is saved.
-
-🔧 Changed
-- `tick doctor` JSONL syntax check now flags every line the store cannot load as a task, with the loader's reason — not just malformed JSON.
-- `tick doctor` points you at the failing lines instead of `tick rebuild` when a rebuild would fail anyway.
-- `tick doctor` reports a failed read of tasks.jsonl as a read error instead of "not found".
-- `tick migrate` from beads now skips issues with titles over 500 characters, multi-line titles, or descriptions over 50,000 characters, listing each as a failure.
-
-🐛 Fixed
-- Tasks whose stored line exceeds 64 KiB no longer break list, show, update, remove, rebuild or doctor.
-- Large descriptions, notes and dependency changes that push a task past 64 KiB now save and read back correctly.
-- `tick migrate` from beads no longer fails on issue lines over 64 KiB.
-- `tick doctor` no longer misreports line numbers or relationships around whitespace-only, CRLF or very long lines.
-- `tick rebuild` leaves the existing cache untouched when tasks.jsonl cannot be parsed, instead of deleting it first.
-- Parse errors for tasks.jsonl now name the line and task ID with the reason for the failure.
+L1:9b947fe8:QBcjegF9__QlCmigA-eFS2RC0SBvACJeHLiiwKOgEtFGTydWcgmr9b3jPeah9chG-3_h7DF82MQeBqwabSA3zcPrw35wzUpLx4LA03SZPt2MsMSVk8OFLuCKtabKA2t-hr8_G-SQlelIztsEo7Xt9d5eq0OHGVljtSmhPmYvao-R6-L8BkAp54MA4asP4x0V_EV0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:EvyXc89-9BzbeECTTzXBiAjbrBqM7Sn-mEGm3cSuPX5zbP9GyLqeYjy0Ke-GmYfIrJqkndKZ9FuSGQah-mC9qg3CMe7cUer9Bdv3ijdKQhQ_c2sY44b7x-nrO6V7LaStxyGWdNZmNNrEPCe6qpHA_pOZM5CenIE7JTEEORIVQg2He5ExkBpmhe7jEdQbdUQK5VdSFldpObZ4Af4CYDp8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Ufiy8trIE3mRtB2laODGCk19L8hlKUV6kM8XTj8Hi8Wu2W1ZpM-PLNlG02eTTpl9uoXQrqIogzA8qyZR3YB2OOIsTB9fD0se_mcABZlMSFGrVtv0U9zDZ9zxaGtbU_CPr4iCpb8bQE7EjzIFW2I4ex-wCoyISJpzkZcnKt3U4drlKqtHeXHrCW7v6HutmjWgaPH2WrBW7UjGQSktZDo
+L1:9b947fe8:8zU7IRAuFC3XJMV9wseCUEIWX1e79w4j8VDvUHzt7SUUjBoawJUkbQRwAL8lw51tOAUX_U8cX8sHr8c9yNj5HJ3zBjVt-cw2HHX_y8V2NeiLZZUvZKsGYIsAs0GfX24-mC0JJK3n2O4vKFEJefBW62a4s9xtsC35EUBH
+L1:9b947fe8:inMzISIElD3OvMsG8U-PrFAzyTNXs3Ry4VczOsX5jP_EA-lUpBXcm46-7nFcY7wEhKkfOk3KBAvE4YUXAsv0gy1nAJurB2yv3QKmRgIabd7nYPD00FGVYSuq2xU4v7XAYvHzHxXjUurAI1cu
+L1:9b947fe8:nlrRrOd9TwchkBt077yoKBT6qW1fV3lHb5-LDyZUdL6wL1bxSkRVXqqRkyUUcz-i2DySU7zcTZ58BGCWkpIUUgS2OyqvWEkqWlJqau6YMpjcM3_0Jumv9_iVSPX8YT6WItLnLs7Vh6r8eZLDELUeCEomMquZHaMmS7Kp4BrcKQJSMKrcCB3ldPd1MVQ15J0Bph-sP92P8vxvhW6Odkogrdl95C1xOYh02QMiw2q4mIhJ39E
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:A6wWQXeHHEkeQJuZpv2y50eeWpYNL8As0OE86DFYn5TK3S-762JwFmTCSNm9kauSzFZ1TlU5q5H44fBJGoz9ui4txiLNBXNSTlqF3vxSIVrbyD7Y28pJXFqAKXR1zuaa8DCQTCOwXlfau0uMo8TCehlEfq0wkL8
+L1:9b947fe8:uO462aAKaKe-blyAXb2Wzj87Pp2eE3Bhm2NRCISG-6mp5pOiMbnqcDNAYbSRON6tktR6XQQArx5GfEQdL_ejJF5p8_dYnoZVzIlyIt0MXm1tBQXpQpd5k5JhnEpNPblRrAczdtQmIcqn5gd_roKuS4KOgNugxPobEyhwG-FGxXjT
+L1:9b947fe8:uq29LYRvYftosOs7bULz2vGgwfZrPhMkHlM0pR8UhaW9K15BZQO0WaHmTwiLgw9ha5zh9H1ISdcUxGGXUsROecSKmCnpZxOvgY1qa234zFwQc-raofPL
+L1:9b947fe8:4oCGUkayLKUf7QtFhwlF-cUzM0lYsVPZRF_Fe77t9Qe28arYez_gk165JJIMw6KxaxeCYtLDu88vJQVrbVs_nim785tovk3ldNEKjj3yvN9eFf2HV9bECEdaA3JFkdHFtbpBKURYuH7P4ltqSkfXVNZrIzBWrWUv0OFIbtnFaBAKhuA
+L1:9b947fe8:LnI8PM-x-3PRb44Zf_HHMMFtmRToc1bfFxSU2HriyFDyjCGwtNwqICnCQH7QHm5NbTWgEb6p6plT_fo4nFpvGguSMMZwmDl4VAH5Gd8ts-uT7Cynp4uhyS3Qm6HXxEAIMz1lwT2YvRNk6j9Q0DQTPa-eFwKvApgq0IJQ8zDvRf6LH5NsSQ
+L1:9b947fe8:NCBZjDo1LIQae0ILZKicCODy5eX1cE4rBp88mmC-sFKXxO99p-BoJmisYo47n2gjLp4xIGQa4HjMYDhrCbkntANmWiFsC-CEiQhUYjc2g4Y0be3_LxmnZRvic4kNDxrT8EH_xXczIXnrTRqwjw

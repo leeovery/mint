@@ -1,55 +1,55 @@
-## Discovery Session 001
-
-Date: 2026-06-18
-Work unit: dry-run-autostash-mutation
-
-### Description (as of session)
-
-Gate the autostash on dry-run so `--dry-run --autostash` no longer briefly
-mutates the working tree via a real git stash, keeping a dry run provably
-mutation-free. The skip-vs-accept decision (skip the stash in dry-run, or
-accept the transient stash/pop given the net-unchanged outcome) is small and
-binary, to be settled in scoping.
-
-### Seed
-
-- seeds/2026-06-11-dry-run-autostash-mutation.md (inbox:idea)
-
-### Imports
-
-(none)
-
-### Map State at Start
-
-(n/a — single-topic work)
-
-### Exploration
-
-Origin is an inbox idea from the mint-release-tool review (Recommendation #30).
-At `internal/engine/release.go:345-349` the `--autostash` path is not gated on
-`!opts.DryRun`, so `--dry-run --autostash` against a dirty working tree briefly
-mutates the tree via a real `git stash push` / `pop`. The net result is
-unchanged, but the transient mutation is in tension with the spec guarantee
-that a dry run never reaches the Mutator and the repo is unchanged after a dry
-run.
-
-Shaping settled the work type quickly. There is nothing to investigate — the
-location and mechanism are already pinned — and no malfunction in observable
-behaviour, so neither bugfix nor feature fits. The change is small, targeted,
-and mechanical (gate the autostash on `!opts.DryRun`), which makes it a
-quick-fix. The one open question — skip the stash entirely in dry-run (making
-dry-run provably mutation-free) vs. accept the transient stash/pop — is binary
-and small enough to settle in the scoping phase rather than reshaping the work.
-No further topics surfaced; single-topic.
-
-### Edits
-
-(none)
-
-### Topics Identified
-
-(none)
-
-### Conclusion
-
-Routed to scoping.
+L1:9b947fe8:_P1HQqaCS3iJgkhFvz5xSKbuAtAsWrW0SnibCXHpSxAKW3kDeIOLvQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aLYT4X2AnbSnf6l44uFSlyADC_7y8MYWk0CBEC1i13U
+L1:9b947fe8:l4HcGJgllnL5UPVS3EmjHBUyDM0VVZllwWkzS_r2pu5aSr9rClg5Zk-m-FN3cphzC5WV66w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BICT0744MUAdN-Fwvzzk4vvf91pnngvccdmp_bE9U8MLqbAYlBA1x2FNpDPd3co
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Bbx4B2pWwaMCe3rn01rnnfDHXasU3qi4Hw2IRLRTJlcAqSVMXM8_9NW8_QbXybkbm8CqvARkC3ik9XJr4m3V-Nnl5VlqzGbHcrI9r0syXHag33sXspN994C_
+L1:9b947fe8:JE-5FcK2nlQ18XZ3-Ymdy7XE8mjbmlGwrJARwO9O2ZrB3ImJxCYzhujTm0iG3uwhibdnSYI7TqJJGFpOTkW48DjFt-ClgWHiejYEvE_2ccCxyWRqHtNmbw8
+L1:9b947fe8:xbaQ3SU6tmtW2mNqS4EzIISDO4b7VF4YFXuov5I3A1O1Nn4XPHFq9QDXlp-L7I_gPeerzkW2tshKminNEbEdKk-AmEjbA9-dbw9vvDOWg1uTCYSI7RgyB-s
+L1:9b947fe8:npXg-D5vCeD-T9Cf4T-L6vr2U5WjWLdJHDKcUjRgFgdBQSLA92crGwo3g7bwvIx-yEHtqlGiXvAWdF5bKKyi7p3taycYGzsm4pQuY8SV1nBrKBfvdM8Okqq9DsU
+L1:9b947fe8:F3G62t0w7rleSU6NqIQ_mzMZVY1Fp4ohqJcym_ZFF5NQm5lQ0FDUbTetdPSCwAyPuw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8LxELIeli4oNF4TGdBBSrDxN7lOBkTdH
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:7zdsS5BMC8Jw1vMqXUdIryNyLVbd3LkAB8pm3PLq37rXZ5854yMGmePRoHS0WbIHcDeJtaDCXrZ3lfKa7y7dBOIXzsGU5HrItNtA1D8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:GZm2m9vwACl2PMTqvlBmspS0qAOOAgYheCtc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:46c5gKMHZwX-xHk8Cs4-qjd2Ug6p_SGhyXtGGrL0H-VGuxhwN3o
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:MRrDU4Zj9O0N6wGsEBO-3gfnxF87jxMCf7gvz0qexUDZyi0lO-9a1Dx7Lg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:YwuVhyRhWePB55PvUMRTbvQ2NpKxJ6KKMpHpgljdbQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XXsoMKJWmJdbgPzp2knFOzQPaSmnfZ2YgBlV5lQWWdJhXJ0cs7DkcLAmnk-FcoWAzHyul-9CMxOiVBY9tiSUmPl-tLIdRhZcftay3rE1Hr8lmyjZZLbcdxtK0dVtrZ0
+L1:9b947fe8:EpnqQOPDUruX0g1j35oVEzmluSnhjGF350ZJbS6PJEIhlzfNPFSxyawU_FKpK6g9-4O5-eY358C52ND1zb24CruY7k363VhTsJuumf02000FDC9sJGjlviSycnfH8Q
+L1:9b947fe8:z5ISZTtT2sEkJWfciWeRVvX-42MLc6kUMdwlD0u--bxpbZRdc8EIysePmBSH0SSrAUooTvCHkWKYSsmuBspr9ayTe15AMwQVn9G-cuTRz1GIQC5nNNHNc9EW807zAGc
+L1:9b947fe8:L9rBFVG8m5TLkyKyXws8PmQ2tDGolNSFOkRRgwQCxeavzwlnqYNlApWN4YHqIgwJsPGVlkzCplGnJaWOhKbzJAHKR1JxOaVTna8ooUnawhCgGBmwtCLW
+L1:9b947fe8:sTglPPIinazIYS8zP_aNCawa9uLzb_BB1dVzASB8f3ubCaveqVebsf1FI078mzukrsUB7WR6cFa4xflu-1sieENScCm1g2OSDYz3SgUAwNA_tR3kJBR3spi8Ig
+L1:9b947fe8:NuNx0q_KrTOyGFtDdMZfCsr_t17vgXRlWz1v_VdldUzl8mHu5ddjhQ4pXxWMu1XFmTP8_nOlWxExOumhmlz_BAtIFDlSJ9O01H8Yyj-6BLGZ_pZkVw3BR-2EJaf5Cg
+L1:9b947fe8:W4rtRRE245gFzjja7lhdBWfCc0c
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ILcPzJ_qtQ6M24CPDeFRXvEj3Wix1LTYK7MMVWVY-BgNKjwg6h5ylmvkT40qWvIEQq3oSGGogiVGA2554gXh3kI-PPkPb8ifFq_CbGoe9Jj0e0A1U3_Kw_2x3df4jw
+L1:9b947fe8:xQ0bt6OC213g1gKdPsuPuPZLul7otEFsMlMhJ1Bcv7OFohsTsr82iGeEEjsUToanQFE9pLWB4go8dDc4HWtBWjaa_vT5GrU_F4cIakWvQGde49hyoZZlCRQu2xpy5g
+L1:9b947fe8:lc3DjL9uUZNZKsCeMa5vArSriYYvfdzG2Mb7ZPMFU53xwMWTIlgGe1RhgmQ22fBI0uXb3MWEWDiKpkTHg8EAe-r75Hm0nORp4YMEqLbVxtkqFetk_JsEpsWxo-CR
+L1:9b947fe8:Bub6UnVHVRjYNwgdcJ3ZtMSmOY70YtifAQXN4fxeUibotPA_4Aru3MLN5Hog9sNyDS84hPhu_M0R1Tej83nE4SyYsPk1_nlMqYxPtJeMwDIKEpM_RFSB
+L1:9b947fe8:W0234HNsYSXUfRPckM6U-uPF9eG3AWplYG2QULmwtxyp5AZYRG5SJqjWsDBJxun5Uik0ps_WVdRR1IvJsvrA4QiLa-v1ppq8Uc95DS7O0KDDp3VMat0YZnvjH_zNpR4
+L1:9b947fe8:j7lxdTkB823ZBoSC5VYyyIaJsaBf95SFd-2_Jb6iWAsZfTVe4DXpFEU4oBK5fquJRtm8dT3vVkhdGDMvcwQeBntNydLU6yRLRf7HQlAR3IssW1HG8c91eayvdfj4hKer
+L1:9b947fe8:ALqPlm_WgGT0iKlAd9Bh1PcceDGsYpD5-CQh1odKjqWXbodr0Ow7tylKSSc4xyS0QxoidOi71HaX0NqWLWU8S1GKYEtdwvYnAXkE7A4npy8vBxtm4vVY4v8VKe1uy8M
+L1:9b947fe8:EclbR0tHLwbPUapBBRjsva8v9-NpBkvcNBZwtrKb3c3KuY3sJ7JW4Aq-zrhQNHIq4_VSktvZjMPd
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2zdEq_2AlevA4LeoZogyqxrpC-mlGhHCJA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:A1hBXJ6uIAlsjEYlAlCXZPVbh3gBn-AgcwCRB4d3T5a9FE4w9A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:RW1KEA41h4DVsS5HrFY3fOxdDkOutvvzX4fILjBi
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:a021Lb9VxJv2ACgKe5taEIZS0m-Ej9bRVHvtvl2Zhj-RCQ

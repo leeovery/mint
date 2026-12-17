@@ -1,30 +1,30 @@
-✨ Added
-- Background vector fill — a start or phase completion saves keyword search immediately and gives chunks their meaning-search vectors moments later, so nothing waits on the embedding service.
-- `engine knowledge` is now the single door to the knowledge base (`index`, `query`, `check`, `status`, `remove`, `compact`, `rebuild`, `fill`, `setup`), replacing the separate bundled CLI.
-- Local embedding models are documented as an unsupported-but-open route, with guidance on which models held up in testing.
-- `commit --migrations` records everything a migration changed, including files it untracked, in one reviewed commit.
-- A mistaken knowledge setting (unknown key or out-of-range tuning value) is ignored and named in search notes, `status` and start-up warnings instead of breaking anything.
-- Discovery topic proposals now carry a short description of what each topic covers and why it surfaced.
-
-🔧 Changed
-- Starting a session no longer waits on embedding — boot brings keyword search in line with your files and hands vectors to the background fill.
-- Changing embedding provider in setup keeps your tuning overrides and every other key in the config file.
-- Failed vector fills are reported in the next search note, `status` and start-up warnings, and retried at the next start.
-- The knowledge base no longer needs a build step — it ships as plain engine modules.
-- Gates set aside by a question are now put back only after asking in conversation whether you're ready to move on.
-- Cancelling or postponing a topic records what the sitting discussed first, and takes the request as said without asking again.
-- Discovery briefs and topic summaries keep undecided points as open questions rather than promoting them to decisions.
-- Resumed discussion and research sessions open with a "picking back up" message instead of the first-start intro.
-- Implementation setup now asks about linters and project skills until you confirm, even if the answer is none.
-- The knowledge query-failure gate now shows the failed query's error output and how to diagnose it.
-- The migration summary is now rendered by the engine.
-- Agent and reference paths handed to agents are written as installed paths from the project root.
-- Roadmap sources must exist on disk and be written relative to `.workflows/`.
-
-🐛 Fixed
-- Discovery no longer opens a second session log over an already-installed one when resuming or after epic creation.
-- Parking an idea on the roadmap before a session record exists no longer fails on a missing source.
-- Migrations that remove tracked files from git are now committed correctly instead of being silently left behind.
-
-🗑️ Removed
-- The `workflow-knowledge` skill and its bundled CLI, the esbuild build step, and `npm run build`.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:olliOZX_I2KY6EQApq3dOA-kQq0UymYT-nsQBoVK5epCpf1E4wZ78rWPizSPm3KRH3mvnBvGG6tdSubqcx9U_NwwH6NDfYOodB18oZtsM_KMuEq4uAgvBSbLJYG7fh1z6roB0DojDAGktX_xvf6X3w4AfnLjwwVtk6xC1_YCJA61nUAuWi1vAnCJ5J6IQeOjIQ8foyri2cYMbk9hBXwvDNUvIv7WvbzLsTcnr368o5Uu1BTYgnlyPNZoK8FM82lOM-hieXkn5befPQnH3U579RY
+L1:9b947fe8:bGKWBg6lwTsKR8nvzzZUsr8EahJxg14D0vEC7ZkNggh1MrWJazTugn6isk8eJVoURDkQfJWYjU13s61tfBnELvfRRhMaBC-nV9MqQn6OwTnuD73MgXiF7JSTMxaZKtJJPmjVjTmOidJRzkqHnDwI9bL69RXN1WTqGGGaRqxJHao24Ug2mglAnywVTnZV4yKeyoo3McMiO7NRc8zWpxAO9JLwO8HRUDd7faOCM6ZV_ZJxUS2COUDa5i-WbvIMOf7IF0UuncXPfTlSZwvbxA
+L1:9b947fe8:ypqWnz6nZLuPpX-LrClsWR5hE8D91JJWOnC6HbpAmUy0u4w69NZeZV8JagJ0gG9uu1Jd4ASmJ0f1fcdsUJm_h-7ofnENwCHvpy4CS148PIxU2GNIMn3Q7H57aLV2T6dkcWlgEhNrIOKu6oJ1kvYXg_6yAXnowViUtx_cOhwiCahkcg6XGPJNu441cg
+L1:9b947fe8:AweutNYGbjuvzsCtXrz0J7omhTKCklT2bcOQPcZkE0OB6mvaDVoEeMVX-dExqSoahGFt18EFZV2yVfIRYnWuIAntai1E4Af4F2ibliizStfEeUXZmUX78hiUoyYTIIx5ovEdA94EIIAW8z6JXHqiK0eULRida2_ooo2OQV3Pwqsi54SSgA
+L1:9b947fe8:4bAHwAgVUQ_3Dwn186F1ytkPMv1qRSCCPOGqvCBNFxx4bsdu-ZRLRwSWFixTkuo0D8q6_JZARLD3JDNDuMx722T4v3gq1BLxVmVOtZVEdi_WXT6sAchV4Mvec_c722QhkZ4BkqYOVxEtYwpnP4HmCd9EnFg-u-zOLxItUEveqdr1TSahO4wyVvClr8KeNPvuoaXgfM-a4p-vdcDhlt5TBWuTxNwSazopZJpkRHPW3d72ArQhh_C0C1z9OLE
+L1:9b947fe8:gBYyXfku0aMG9cbJzN4hUCJs9Xg0pfZ9nsCPHCQDd1ceHwrErvytbELt5vqvMuS0PR69QSmdWGxRyi_0yCZ9WoJ_xZnrH9jhYBsJ9gby-UJpnLkL4ZE2GSnvDuhB4lUXC0s96ddfJj8KcJa7nIFUPazF7hIX0_je
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:TsXvaQu7iHiWLSHi1mJqwOBg9RhdRS6SPSp0tRypXYJ8Zjpn2AfHd2KsYSwI0X9dftViauv_tG1jQu2g8FEetUSmfaItUZ7WT32E5fE_9JBYM0E3pOq5dS8feyYxEpbHrW5BJH-O_hiZ5ctE0-pgdPNdOoUGievHHwUmI6nyDYS-pEfGl4dMRthTePV368U_AoEo6vbhleBIOZV4JBFvQe71
+L1:9b947fe8:0wQInYWA2Tl1CQ--LYEuZ4hV7oKXFqiU-KAKfTMjWO6uKsqtYxlduq-HM6m7ngCy-9S9iozsgdALGKCFawzdrps114U7SlJqcogJyQA7_U047vFc7j2wB62RP33pMwe5hL7qvtmJlGWDXc9bIxE1QgifesnQhP3GlNg
+L1:9b947fe8:nUNAN-aQDYZiq_9Mv-34UQO1QeRa4juoPRo5CJFO-05q1HCWQP7cnFLQREbE5NdULTGtLVclKzvAFa1C8T9WAEkwRZ4AmlBLGKYP1gBek7967JPM282G5HyLx8LGv6-DKi_rdEaT6pwYI-2kRpuug0W1uSshL4TcDf0Ww1UgEc8lazxkYxdRWRqo
+L1:9b947fe8:GN97DjUXxwSeoICOXcHzT0aRNrqknm_2vuoRmle--saJTnDJm11l-oUyod1E4G8rFB4MWar4keE0c-yOYIpm_4z5Id57baKGlNsBypLI6d8X3OE8zAk9PvKogc-Q2vRlmz8kShuxvQ
+L1:9b947fe8:wB3azGMmDAcsqvpuR1LMNz89yPliL8DCufMNF1NuKSZQ2GchAc-i7ySuSJ_kUuG1DifcDO1fccgt2rs2etQbQ3aZDwcL6Q7A4RGLDV3XJWXAv1U8M1N6Bg_GSTeKhOAqd19b_knYY9ZrjIHGn_QXpM73J7r4VWf-6tt-rEeZkvlZk68
+L1:9b947fe8:TWtICQFy5XEzbRy5JyFJ1HoK9vP4_7ErXK-_NQWuLKd4DhP3X5-XkLmlgglPDY_Q11LtGb72eGwU_xQP25C2gXZuBb2OIsvNl8fm1lk3lEvqpW5Y5zh3LAS7cHlU4djUEHYTLMaQJHAZYzHQFVne3QvEf7IpBMrrbCcnPT4SxXNcA5VtjB23Shwkre77clkZ
+L1:9b947fe8:8i8EpVAFgmcDJImuvrcQnulRQbSU--OIj4Zr9ijDhV1s8Ury9xjWK1esoRBoSdMGblkaVr3rYqKZONJsfkOXfl0dKvDLn86zClJnrMaQ50VgE-HTbgsB2EVH-g68D-fJWtEIo8CeGTMv_UARLmJ4FII4F5DAcRzxWTRpYAD7uJU3pC5DccuH
+L1:9b947fe8:Py0xxJPjQToS4q86ePrlhEyCAWtIeFSm9i5R5GgBRHnzl5knlUMVsD2ZSxsIlilRvZU7y61rdz-sOr59qKxnZxkxUc0fmEX18_2VbcMS7_SE8YlV118GUBVdmACB7CqxEz6YAdNRALxyyPMhCWTpOrq2JvzddXRRzCx90WnyCWmqTg
+L1:9b947fe8:BrqnjvREtC9boDXsSm_-OqqhmGRXJsr-Lo5PUO36i25-sE_UG_nAGhAxG1GkGUzoQdYYFaePN-PYjq_s51yswZcg0sFSzHwu_PvDnB74UhjRWZb7S1yHVLv-jiWNH0kfqb6tnGLu55YJUTyIXeBGFo3zzZfgVyXgs4oY5NzioA
+L1:9b947fe8:N_2irNq5j6T1kf9sw_BqGzybKA2WsFyQzX6EalMiExwbpkorHsFAPG7LbSdaFgXPRpaGqQ1dlMMSy0um703nfVOdUHdZShZQBdyv7o-quzsjbVJ0xgPLXDKePY02mzjvz-NU3HsitiAIE1unfsyPa4tjXtE
+L1:9b947fe8:f9APJDNhn3YZtDDHIIDosuV7kW9BU7I7ejhq8SQ7L7gbCh7LvjV0bxcUXnrtx5Q4mTzopuqMO2wDnM_WsyzJTFkVanrD9g
+L1:9b947fe8:Oq74970B-2W7_DSivnQ9J3-efbHaygb3UYCDqitmCjbTi-ARWopm-fvk5OWTk6r1CazpHfgrR9owSbG-blKV4j8q7AGoOU50QnyFzndUiGALDz_2ZuAgcIEmwnH_aFn1n07zHj6sjfH37-V_B2WSlmlx
+L1:9b947fe8:VuUFWZTFIac9YG07jn_wonbQFy5LJ7OMAVVTfvyULvZVL1RBBfOblLPM3Eq-MP8sFIIOM2xK5eBRl8_4rMckiekaf7P3NAPsnThELw4XllpVk-JIXqChR2DyTxautQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:b3zW6o5az_qeoH9pFGbRU8RXCy1254vdsJH8FVCrCIkywzgMWZTI6bzSN0j9g51RmFEnr-e8ruhl3uVEVV3T3k7d9IluYbFnTId7-dPNAIB-4z6Va_DU2pz-15vazGa7AqW2kbbJcgYf22rhZuwWcjX2ju7av6gEG15yAMs3-wI_LDoP
+L1:9b947fe8:u7vRQm-UsqVZdueRKMvOzkGh4F6m_MPtSG0WwkK0kbfSmqs_ZrB9GZOhfCHYNH8xA6KwtmxkH3fo12MPva9tqwak6fOnPE50I4EVFHQ-IDggl8VjNqFODaMldoj-i_iA-zqjHnn43lwfRKc7PONaGWJ2Q_g
+L1:9b947fe8:_fjVkZhLYAUd9E5tr4hb5odd40T1csP4OfOX_ukCqVjjI3j3RVjTmwUn60LztV5hcGAmWRpt54-vpl9D0m9oAdPfNQQ97m3n9hOwmE4LhOzt8dfpwg4Q7pESnXiHJYoF0-zr8Qi6_hjFpk5tjwMBDjZWGAOxdFjXR8uOV6fJIKm1zg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:eXE3fTuju7VHpwW6HzWJ6UIJaEq6_G8j9QqP89MbreSlQdwthCk3ijXPYJ60GwHvFd3-gD_S41dd8KUofw-wHPv99WncluNFYJWPQICyk_QyCN8_tqvTcMvtbakNVs0dBzQVbajJ86P81yiVpj5c9JDL

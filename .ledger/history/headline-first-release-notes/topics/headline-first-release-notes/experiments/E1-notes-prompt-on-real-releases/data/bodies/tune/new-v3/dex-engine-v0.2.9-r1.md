@@ -1,10 +1,10 @@
-🐛 Fixed
-
-- Articles on pages with no recognisable body container now keep their headings and lists — previously only the paragraphs were stored.
-- A renamed item's shared enrichment is no longer moved to a co-owner and duplicated there, and lint no longer reports it as misfiled.
-- Fetching a URL already held by another item now requeues it under its owner when it closed dead, skipped or done with nothing landed — previously it was refused as "already enriches".
-
-🔧 Changed
-
-- Fetching a URL whose enrichment is still queued or blocked under another item now says it is already owed, rather than claiming it already enriches.
-- Parked bad fetch URLs report the underlying cause in the parked reason.
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:SEiSmib7bZIIpX25csQP2_4bpWw01GTfJD9aRY1siuDVr6QglnUBA00NgtdY_girD5HFwvg8Dp6ozIpDexioftpCTMKT2EnW36AAlRGTbFDAIEpLN_29sbz_AN-2M38rG4vyBohrRWx_9KX4ArJHU_qG3g3krOV6-WeAexR4T6TWmf6PrdpK25t_R7WN2WscAF1hg2VOLGPi
+L1:9b947fe8:fdg85Jrb0c0S5ddTEJCIbeKWaFSiHqdZ2f7CxSmIoBpzqXDxSsVXV4sREy9jYqspQwfEdVKJlfT31OZHJ1_V4JxuouhBickQxzWDhhBSjFwBcfFFQ1f1RHz10p9afejdarTY8T791HVf8Fq8oZPdPqF-7cF7HPXaxPbpzD-uvRd7Mb17HWezVstL1J_1QEAmL_INHh3P
+L1:9b947fe8:1Gl2XAthx9nlFmltvbYrBCSSEcFx45vAGvkiPw1imE-wOSrHvNcpJPQXNw802L6jXkC2BqilmJBmSupRQg-ox3CL35Hs0amWWytesk3P8Be5ECs3kWhOnsl_-9oHJiqfOUwCX8suX3SwLBMZKNaUCDkI44pkMo5k8w-PSaxw9JLru_iwPDpH7IqIPxwb9OZyTRXkXgQAh4-e2o3PPY2ZKqGz7KwOFGyKoTM7HOMtmGVaa5YHuVBa0e9mq733SX3CKOnruN6JbhJcWQE
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:fUIP1ThkPb6VzTxAF5MY0esG8OqH4fweD9v6BGVhm7R9ncAaA0xtJKmRz0P728tK4TlArs5n5RnxuhBd8R78fv-jjsT6Q-R-qF5Wv4J9VdcYul3Ps-mWjwmnxi0pnnIA4uyjTQUS8BZ5mvpQs7DRC6Ex7Ack96X8yK0R7La6Fb_IonkFWSMt5GvHLX95AWk8JJ2mGSUpZQm9IGSwVw5N0diAm6RRIQ
+L1:9b947fe8:f6kiQ9fG_EUDye4b254DsST6DhwTBzlDnnyj_YHYCz_1hozZ8CNEm_n9HRiAZJJe7y2W9uLPU5FKuaIKa1xY3x_OvaT_7ohwE1yFchWPfdHnqW_ykrBxUs4

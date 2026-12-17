@@ -1,9 +1,9 @@
-Laravel plugin now guides event-sourced models and long-running workflows.
-
-✨ Added
-- `laravel-event-sourcing` skill — aggregates that act as their own state machine, with projectors and reactors on spatie/laravel-event-sourcing.
-- `laravel-workflows` skill — long-running processes on Durable Workflow that only sequence, with each step an activity calling an action.
-
-🔧 Changed
-- The actions, architecture, enums, jobs and state-machines skills now point to event sourcing and workflows, including where the guard lives on an event-sourced model.
-- The `laravel-state-machines` skill now applies only to models that aren't event-sourced.
+L1:9b947fe8:j9aZtRjgz3Z3WTV72tivFeS9jQF4YYfGRAhx0364mGCAnD505zvt_ZvqhnN8sCl-ouUyLb-2kFDhN0nEAtpoXc8SG6knH8eLflothCpCsQ_D75220uKGN8E7
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:Ve5NrVIHbN1CKnfnX86S8nnJh1i1GRKtxlplxnliINoSw-3mQ_NHKsf4Kk1ZLbVz4GHW6VmL2uWBmk-JvgnJ6-lX70b2KaVTDpdE9ZLE-kAhj96GWxFAkb5kmE0KGibi_ia_ZDgxmO97eYLnJHaklSfC8fvlMgrQ8XE2Y5u8mLYV1l2AOuimYyZe3kMcL-ulty53lorLEGNcVwpbr5SKuZvlLQ
+L1:9b947fe8:m3zkuTUgMrJSBltVAChMmMRRykpnHWNY-aBqYsSAU2WKqY19C9s41kQdmvwYvMy-bUAAAhw_0rRNVN8jGk2opKZ2A4qHeaOdxwtPuScYxmOBPy9hScBHi_DLxeSZzM-jKIscgIITka4L028dWTlLYFwDyunrAPsb-St4iBs4xnxJMV71cyRU5GLx3KG4d4jrkkWuVPXjPDv5hXI5
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:MzOQYGPHukVybxbbmuowiX9Eu46lX24TvF8othuxpYEtkSEeUseq2vuSevWdNUYTqhJQZLbEKK7NP0QY43Q2FB6zSftkzKEkUyMOpQP2TLMfeuDNjYdHNNroVobZvBXUOsxgUl5pJYh2AVGgTQbw_mvEvE3PaHwRztBZTP5xwdT5to5ZRbS6W5ryNGWV9Ts1wfBR_2yxFWGxZgxdRK1c-Nuu9w78Hap20cwPQSIIVYsjlXw8iqz9sA
+L1:9b947fe8:RoCPuR98uqF8EJZyr4uVZtlYNJiP-39nn9rRxBLXafEul_e_dssTj1Tfq_v-tMmvtQ-aFPPIEN8PVw1c9VzuRujv_KN5Sln8VuFeSbHOwdXo4u7JQHxQwF4dMCUULVMXtDcEtAtaVju_Tg

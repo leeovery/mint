@@ -1,662 +1,662 @@
-## Discussion
-
-## Discussion: Commit Command
-
-### Context
-
-`mint commit` is a sibling verb to `mint release` — an AI-generated commit message
-from the diff, built into the `mint` binary rather than living as a per-machine
-shell function. It was **parked in the first discussion** as "its own separate
-feature," with the `mint <verb>` namespace adopted precisely to leave room for it;
-the pivot of mint from a single feature to an **epic** is the trigger that was
-flagged for promoting it. This discussion designs it.
-
-**Shape (from discovery):** the command wraps the user's existing AI-commit shell
-function — an AI-generated commit message from the (staged) diff, with `--all`,
-`--no-ai`, one-time context injection, and auto-push. "Minting a commit" fits the
-brand. The user wants it **built into mint**, sharing:
-
-- **the AI engine** — `claude -p` transport, mint-owned prompt, fail-loud + retry,
-  `--no-ai` skip (see the release discussion's *AI release notes — skeleton*);
-- **the `.mint.toml` config** — typed, optional, fail-loud (see *Config format & schema*);
-- **the styled presentation layer** — the event-oriented `Presenter` seam, `pretty`
-  vs `plain` by `isatty(stdout)`/`--plain`, `-y` orthogonality, the review gate
-  rendering (see the *cli-presentation* discussion).
-
-The integration details — **how much it reuses the release pipeline versus stands
-alone** — were deliberately left for this discussion. That's the framing fork below.
-
-#### What's settled elsewhere (not re-litigated here unless commit forces it)
-
-- The `mint <verb>` namespace, the `Presenter` seam + pretty/plain + `--plain`/`-y`,
-  the AI-engine skeleton (`ai_command`, prompt-ownership, fail-loud, retry, `--no-ai`),
-  lock-resilient git (`git_safe`), and the TOML config model all exist already.
-  `commit` *consumes* these; it should not redesign them.
-
-#### References
-
-- [mint-release-tool discussion](../mint-release-tool/log.md#discussion) — the engine, AI-notes skeleton, config schema, lock-resilient git, lifecycle spine `commit` may or may not reuse
-- [cli-presentation discussion](../cli-presentation/log.md#discussion) — the `Presenter` seam, pretty/plain, review-gate rendering, `--plain`/`-y` that `commit` inherits
-- [Discovery session 002](../discovery/session-002.md) — where `commit` was promoted to its own epic topic
-
-### Discussion Map
-
-#### States
-
-- **pending** (`○`) — identified but not yet explored
-- **exploring** (`◐`) — actively being discussed
-- **converging** (`→`) — narrowing toward a decision
-- **decided** (`✓`) — decision reached with rationale documented
-
-#### Map
-
-  Discussion Map — Commit Command (10 subtopics — 10 decided)
-
-  ┌─ ✓ Scope & relationship to the release pipeline (the framing fork) [decided]
-  ├─ ✓ Commit flow / lifecycle (the stages) [decided]
-  ├─ ✓ Staging model & `--all` (what gets committed) [decided]
-  ├─ ✓ AI message generation (engine boundary, content source) [decided]
-  ├─ ✓ Commit message format & prompt (Conventional Commits) [decided]
-  ├─ ✓ Interactive review gate (reuse of notes-review) [decided]
-  ├─ ✓ Auto-push behaviour [decided]
-  ├─ ✓ Preflight & safety for commit [decided]
-  ├─ ✓ Config schema additions (verb-namespaced shape) [decided]
-  └─ ✓ CLI surface & flags [decided]
-
----
-
-*Subtopics are documented below as they reach `decided` or accumulate enough
-exploration to capture. These seeds are a starting point, not a fixed agenda — the
-map grows and converges as we go. The framing fork (scope vs the release pipeline)
-is the natural place to start, since most other subtopics cascade from it.*
-
----
-
-### Scope & relationship to the release pipeline
-
-#### Context
-
-`mint release` is a seven-stage spine ending in an irreversible `git push --atomic`
-(tag + commits). `mint commit` is a far smaller act: stage → generate a message →
-maybe review → commit → maybe push. The fork: how much machinery does commit share
-with release, and does it ride the release spine or stand on its own?
-
-The decisive framing: **there is no code yet.** Nothing is being "squeezed into"
-release-note generation — we design the shared pieces clean to serve both verbs from
-the start. So this is not "retrofit commit onto release"; it's "design the engine
-boundary correctly the first time."
-
-#### Options Considered
-
-- **A — Thin standalone verb** borrowing primitives (AI engine, Presenter, git_safe)
-  but with its own diff logic, prompt, gate wiring. Release spine stays release-only.
-- **B — Shared "AI-message-from-diff" core** that both verbs call, differing by diff
-  source + prompt + sinks.
-
-#### Decision
-
-**A in spirit, B applied narrowly — but designed fresh, not extracted.** `commit` is
-a thin standalone verb that does NOT ride the release spine. It shares the genuinely
-common primitives, and the AI message-generation concern is designed *up front* as a
-shared engine both verbs consume (rather than retrofitted later). The guiding caution
-(user): don't assume the *existing release design* needs changing — it doesn't; we're
-designing the new shared seam, not reworking settled release decisions.
-
-**What commit reuses:** the `Presenter` seam (pretty/plain, `-y`, `--plain`), the AI
-engine (transport `claude -p`, mint-owned prompt, fail-loud + retry, `--no-ai`),
-`git_safe` lock-resilient git, and the TOML config model.
-
-**What commit does NOT touch:** version detection, tags, changelog, publish/provider,
-the regenerate command. No point-of-no-return / atomic-push semantics — commit is
-inherently local and reversible until pushed.
-
-**Core behaviour:** take what's staged → generate a commit message for it → optionally
-commit → optionally push (flags govern commit/push). A `-a`/add-staging flag is noted
-but deferred to the Staging subtopic (possible scope-creep flag).
-
-#### Decided in passing
-
-- **`diff_exclude` and `max_diff_lines` apply to commit too.** We don't want to feed an
-  excluded file (bundle, lockfile, minified output) into commit-message generation any
-  more than into release notes. The exclusion + size-guard logic is shared. (Whether
-  commit reuses release's *config values* verbatim or can override them → Config subtopic.)
-
-Confidence: high on the framing; the engine *boundary* (git-aware vs context-agnostic)
-is the live question under AI message generation.
-
----
-
-### AI message generation (engine boundary)
-
-#### Context
-
-The framing decision said the AI message-generation concern is a shared engine both
-verbs consume. This subtopic pins *where the git boundary sits* inside that engine —
-the architectural seam that feeds the spec.
-
-#### Decision — a three-layer split, with git confined to Layer 1
-
-- **Layer 1 — Context builder (git-aware).** Produces the content to describe.
-  Parameterised by *source*: release uses `tag..HEAD`; commit uses the staged diff
-  (`git diff --cached`). Applies `diff_exclude` globs + the `max_diff_lines` guard —
-  identical logic for both verbs, so this is the genuinely shared git piece. (Different
-  git *providers* are a separate axis, handled by the existing driver/provider setup,
-  not by this layer.)
-- **Layer 2 — AI message engine (git-UNAWARE, content-agnostic).** Inputs: an assembled
-  prompt + the content + `ai_command`. Runs the transport, validates (non-empty / not an
-  error / not a refusal), one retry, fail-loud per policy, returns the message body.
-  **Knows nothing about git, diffs, tags, or commits — pure "context in, message out."**
-- **Layer 3 — Per-verb glue.** Picks the L1 source, supplies the prompt + default format
-  (release notes vs commit message), and decides the sinks. Where the verbs differ.
-
-**The engine is content-agnostic — this is the load-bearing property.** The input being
-a diff is incidental; L2 just sees "content." It doesn't matter whether that content is
-a textual diff, an AST/semantic breakdown, or a human-written note — same engine. This
-is what makes the separate **release-notes-quality** research thread cheap: enriching
-the *input* (AST/semantic signal instead of a raw diff) swaps L1's output with **zero
-change to L2**. The boundary was chosen partly *because* it absorbs that future work.
-
-#### Journey / rationale
-
-- Confines git to one layer, mirroring the dependency-inversion discipline already locked
-  for release (`CommandRunner` / `Publisher` / `Presenter` are all seams the engine never
-  touches directly). A git-aware engine would be the lone exception that breaks the pattern.
-- L2 is trivially testable — a string + a fake `ai_command`, assert message + retry/fail
-  behaviour, no git fixtures.
-- **Composition is still allowed.** Keeping the underlying pieces separate doesn't forbid
-  a convenience wrapper (a local or exported function) that composes L1→L2→sink for a
-  call site's ergonomics. Separation is about the *underlying pieces*, not banning a tidy
-  facade over them.
-
-#### Prompt boundary (consistent with settled release model)
-
-L3 owns prompt assembly; L2 receives the finished prompt. Mirrors release's settled
-"mint always owns the prompt; `ai_command` is just transport" with the two-knob model
-(context-inject + full-override). Commit gets its own *default* commit-message prompt and
-its own context/override knobs — specifics deferred to the Commit message format & Config
-subtopics.
-
-#### Decided in passing
-
-- **Commit's content source = the staged diff** (`git diff --cached`). Working-tree/`-a`
-  interplay (what gets staged before we diff) → Staging subtopic.
-
-Confidence: high.
-
----
-
-### Commit flow / lifecycle
-
-#### Context
-
-Release is a seven-stage spine ending in an irreversible atomic push. Commit is a far
-shorter local act. This pins the stage sequence so the other subtopics have a spine to
-hang off.
-
-#### Decision — the commit flow
-
-Key property (refined during the Gate subtopic): **mint mutates nothing until the user accepts
-the gate.** Everything before accept is read-only — including the `-a`/`-A` staging, which is
-*deferred to the accept path*. This is what makes abort a true no-op.
-
-1. **Preflight (minimal)** — git repo present; **something to commit** (for `-a`/`-A`, the
-   would-be-staged changes; else the existing index). Computed read-only. Empty → fail loud.
-2. **Build context (L1)** — filtered diff of what *would* be committed (default: `git diff
-   --cached`; with `-a`/`-A`: the would-be-staged working-tree diff, computed **without**
-   mutating the index), with `diff_exclude` + `max_diff_lines`.
-3. **Generate (L2)** — the commit message (skipped under `--no-ai`; fallback → Format subtopic).
-4. **Review gate** — same `Continue?` rendering as release, interactive only (→ Gate subtopic).
-5. **On accept** — apply `-a`/`-A` staging now (if given), then `git commit` (via `git_safe`).
-6. **Push (optional)** — only if `-p`/`--push` (flag-only, no config default) (→ Auto-push subtopic).
-
-**Reversibility:** no point-of-no-return / atomic-push semantics — a commit is local and
-reversible. Before accept, nothing has been mutated (clean abort). After accept, a completed
-commit is never unwound by mint (partial-failure model under Auto-push, reviewer F6/F11).
-
-Confidence: high.
-
----
-
-### Staging model & `--all`
-
-#### Context
-
-What goes into the commit. The user's actual habit is `git add .` (which **includes new
-files**), but the natural flag to "copy from git" — `-a` — is git's `commit -a`, which is
-**tracked-only** (no untracked). That mismatch is the whole decision. (mint runs from the
-repo root, so `git add .` ≡ `git add -A` for its purposes — both sweep the whole tree
-including untracked.)
-
-| Command | Modified tracked | Deleted tracked | New/untracked |
-|---|---|---|---|
-| `git commit -a` / `git add -u` | ✅ | ✅ | ❌ |
-| `git add .` (from root) / `git add -A` | ✅ | ✅ | ✅ |
-
-#### Options Considered
-
-- **A — Faithful `-a` only.** `mint commit -a` = `git commit -a` (tracked-only); untracked
-  requires a manual `git add .` first. Predictable, never sweeps stray files, but doesn't
-  replace the user's `git add . && commit` one-liner.
-- **B — Two faithful flags.** `-a`/`--all` = `git commit -a` (tracked); `-A`/`--add-all` =
-  `git add -A` then commit (everything incl. untracked). Both letters map to git flags the
-  user already knows; the "everything" sweep is explicit/opt-in.
-
-#### Decision — B (two faithful flags)
-
-- **Default = staged-only.** Commit the index exactly as staged. Respects deliberate staging;
-  mint never decides *what* goes in unless asked.
-- **`-a` / `--all` = `git commit -a`** — tracked modifications + deletions, no untracked.
-  Muscle-memory faithful.
-- **`-A` / `--add-all` = `git add -A` then commit** — everything including untracked. This is
-  the user's `git add .` habit in one shot.
-- **Staging is deferred to gate-accept** (see Gate subtopic). With `-a`/`-A`, mint computes the
-  would-be-committed diff *read-only* for message generation, and only runs `git add` after the
-  user accepts. So aborting an `-a`/`-A` run leaves the index exactly as it was — mint never
-  leaves a half-staged worktree behind.
-- **Flags bundle:** `mint commit -Ap` = add-all + push, with a minted message — the headline
-  ergonomic target.
-- **Empty staging** (nothing to commit after staging) → **fail loud**, never invoke the AI on
-  an empty diff (review-001 F1 — the analogue of release's first-release guard). `-A`/`-a` that
-  stage nothing land here too.
-- **Mirror git's standard messaging (review-002 F7).** Distinguish the two empty cases exactly
-  as git does: a genuinely clean tree → "nothing to commit, working tree clean"; a
-  dirty-but-unstaged tree (bare `mint commit`, nothing in the index) → guide the user, mint's
-  flavour of git's `no changes added to commit (use "git add" / "git commit -a")` —
-  e.g. "no changes staged — use `-a`/`--all`, `-A`/`--add-all`, or `git add`". Follows the
-  familiar git expectation rather than a bare error.
-
-#### Journey
-
-The original local commit shell function did **not** do its own `git add` (commit-only). The
-user consciously chose to *add* the staging affordance to mint — a deliberate enhancement over
-the original, not a port. The `git add .` habit (untracked included) is what tipped the choice
-from A to B: a faithful `-a` alone would silently drop new files and surprise the user, so the
-explicit `-A` covers the everything-case without overloading `-a`.
-
-Confidence: high.
-
----
-
-### Auto-push behaviour
-
-#### Context
-
-The command optionally pushes after committing. The user's target invocation `mint commit -Ap`
-implies push is a **flag**, opt-in — not default.
-
-#### Decision
-
-- **Push is opt-in via `-p` / `--push`** (default: no push). **Flag-only — no config default**
-  (the user: "we never push without the `-p` flag"; confirmed in Config). `-p` is free on this
-  verb (release uses `-p` for `--patch`; per-verb flag meanings, like git subcommands) —
-  **cross-verb `-p` collision noted for CLI surface**.
-- **Push failure → keep the commit, warn clearly, do NOT unwind (reviewer F6/F11).** On a
-  failed push (rejected, remote moved, no upstream, network), mint leaves the commit in place
-  and reports clearly with the fix (re-run the push). Rationale: a push is a trivially
-  repeatable manual fix, whereas unwinding the commit is *messy and risky* — the user may have
-  had files staged before running `mint commit`, and resetting/unstaging could clobber that
-  pre-existing state. So push is **not** treated as an atomic point-of-no-return with unwind;
-  it's a best-effort final step whose failure is reported, not repaired.
-- **Upstream handling:** defer to git — `mint commit -p` runs a normal `git push` (current
-  branch → its configured upstream). No upstream set → git's own failure, surfaced via the
-  warn-clearly rule above ("commit is in place; set an upstream and push"). mint adds no
-  special upstream logic.
-
-#### Invariant established — *mutate nothing until accept; never unwind after*
-
-The push-failure decision plus the gate-abort refinement give one coherent rule:
-
-- **Before gate-accept, mint mutates nothing** — staging (`-a`/`-A`) is deferred to accept, so
-  abort returns the user to their exact pre-`mint` state (their own prior staging untouched).
-- **After accept, mint never unwinds a completed commit** — on a failed push it leaves the
-  commit and reports clearly; it never unstages, resets, or rewrites.
-
-This is the deliberate opposite of `mint release`'s auto-unwind model. The reason is the same
-staging-safety concern: a local commit verb must never risk the user's working/staged state.
-There is no destructive cleanup path at all — failures either left nothing behind (pre-accept)
-or leave a clean forward-only commit the user can act on manually (post-accept).
-
-Confidence: high.
-
----
-
-### Preflight & safety for commit
-
-#### Context
-
-Release's preflight is a strict gate set (clean tree, on release branch, remote in sync,
-tag free, gh auth). A commit is a frequent, low-stakes, *local* act — most of those gates
-are actively wrong for it. This pins commit's minimal preflight (reviewer F2/F9).
-
-#### Decision — commit's preflight is minimal
-
-Commit runs only:
-
-1. **Git repo present** — anchored at the repo root (same resolution as release).
-2. **Something to commit** — after staging; empty → fail loud (decided in Staging).
-
-**Gates commit deliberately DROPS (and why):**
-
-- **Clean-working-tree — dropped.** Commit exists *to* operate on a dirty tree; the release
-  gate is the direct opposite of commit's purpose. (Resolves the F2 head-on collision.)
-- **On-release-branch — dropped.** Commits legitimately happen on feature branches all day.
-- **Remote-in-sync (behind/diverged) — dropped.** You commit while behind origin constantly;
-  blocking that would be absurd. (Resolves F9.)
-- **No pre-push gate even with `-p`.** Consistent with the auto-push decision — mint doesn't
-  gate the commit on push-ability; it attempts the push and *reports* failure. No remote-sync
-  precheck.
-
-This makes commit's safety posture the inverse of release's: release forces a known-good,
-clean, in-sync starting state because it's high-consequence; commit assumes a messy in-progress
-tree because that's its entire reason to exist.
-
-Confidence: high.
-
----
-
-### Commit message format & prompt
-
-#### Context
-
-Release's default format (TL;DR + emoji-headed sections) is wrong for a commit. This pins
-commit's default output format and its `--no-ai` behaviour. L3 owns this prompt (per the
-engine-boundary decision); it's just a different default from release's.
-
-#### Decision — default format = Conventional Commits
-
-- **Conventional Commits 1.0.0** (the formal standard, conventionalcommits.org) is the default
-  output: `type(scope): description` subject line (imperative, concise), optional blank line +
-  wrapped body for the *why*. Chosen because the user's own repos already use conventional
-  commits (`discussion(...)`, `chore(...)`, `docs(...)`).
-- **AI infers the `type`** (feat/fix/chore/docs/…) from the diff — central to the format and
-  reliably inferable.
-- **Scope off by default** — scope conventions are project-specific and the AI guesses them
-  inconsistently; better omitted than wrong. (Re-enabling/guiding scope is a prompt/config
-  affordance if ever wanted.)
-- **Two-knob override**, mirroring release: a commit-specific context-inject knob + a full
-  prompt-override knob (exact key names → Config subtopic). Same "mint owns the prompt;
-  `ai_command` is transport" model.
-
-#### `--no-ai` fallback (reviewer F4)
-
-- **`--no-ai` = behave like plain `git commit`** — drop to `$EDITOR` with an empty/template
-  message and let the user write it. No AI, no synthetic stub. This is the natural fallback for
-  a commit verb (unlike release, whose `--no-ai` builds a commit-subject-list body).
-- **Same path on AI generation failure** — if the AI errors/returns nothing usable (after the
-  engine's one retry), fall back to the `$EDITOR` path rather than abort. Low-stakes and
-  friendly; the user is at the terminal anyway.
-
-#### Decided in passing
-
-- **commit does NOT use release's `commit_prefix` (🌿) (reviewer F7).** A conventional-commit
-  message is plain `type(scope): …`; forcing a 🌿 emoji onto *every* commit is undesirable.
-  `commit_prefix` stays a release-only concern (release commit + tag subject). Commit messages
-  carry no mint branding in their text.
-
-#### `max_diff_lines` exceeded → `$EDITOR` fallback (reviewer F5)
-
-When the staged diff exceeds `max_diff_lines`, commit does **not** abort (release's
-notes-failure model is too harsh for a routine large commit). Instead it falls back to the
-same **`$EDITOR` path** as `--no-ai` / AI-failure, with a clear note ("diff too large to
-summarise — opening editor"). One consistent degradation path for all three "no AI message"
-cases: deliberate skip, generation failure, oversized diff. (`diff_exclude` still applies first,
-so excluded noise doesn't push a diff over the limit.)
-
-Confidence: high.
-
----
-
-### `$EDITOR` fallback path semantics
-
-#### Context
-
-Three decided paths converge on "drop to `$EDITOR`": `--no-ai`, AI-generation failure, and
-oversized diff (all under Commit message format). The final review (set 002) found this path
-was never walked against the deferred-staging model, the gate, and the `-y`/non-TTY posture
-(F1–F4). This section pins it.
-
-#### Decision — F1: the `$EDITOR` fallback requires a TTY
-
-`$EDITOR` is inherently interactive. When a fallback fires under **`-y` or non-TTY stdin**
-(e.g. `mint commit -Apy --no-ai`, or `-Apy` when the AI fails / the diff is oversized), mint
-**fails loud** ("no AI message and no interactive editor available") — it never hangs or commits
-an empty message. This extends the gate's forbidden-combo philosophy (unattended + needs-human →
-fail loud) to the editor path. Rationale: an unattended run with no message source is
-contradictory — `--no-ai` unattended has nothing to commit with, and an unattended user wants
-the AI anyway. **No `-m/--message` escape** (kept minimal — anyone needing unattended-with-own-
-message uses plain `git commit`; mint commit is for *minted* messages).
-
-#### Decision — F2/F3/F4: the editor save *is* the accept event
-
-On the fallback path the editor replaces the `Continue?` gate (git-like), which reconciles the
-deferred-staging model with this non-gate path:
-
-- **F3 — no separate `Continue?` gate.** The `Continue?` gate governs the *AI-generated*
-  message only; the fallback path uses the editor itself as the review. A non-empty save =
-  accept; quit/empty = abort. (Reconciles "`--no-ai` behaves like plain `git commit`" with
-  "gate ON by default" — the gate is AI-path-only.)
-- **F2 — staging applies on save.** Same "stage on accept" rule, where *save* is the accept:
-  the editor opens against the real (unstaged) state; only on a non-empty save does mint apply
-  `-a`/`-A` staging, then commit. Mutate-nothing-until-accept holds.
-- **F4 — empty/aborted editor = true no-op.** No staging applied, no commit, no push (even with
-  `-p`). Nothing was mutated, so there is nothing to clean up — consistent with the
-  no-destructive-cleanup invariant.
-
-#### Decision — F6: regeneration failure routes to the same fallback
-
-If the user presses `r` (regenerate-with-context) at the gate and the *regeneration* fails
-after its one retry, mint treats it as any other AI failure → the **`$EDITOR` fallback** (one
-consistent rule: any failed AI generation lands at the editor). No special "re-show the prior
-message" path. (Under `-y`/non-TTY this is moot — `r` is an interactive-only gate action.)
-
-Confidence: high.
-
----
-
-### Interactive review gate
-
-#### Context
-
-Whether/how commit reviews the message before it lands, reusing the cli-presentation
-`Continue?` gate. Two reviewer concerns: the gate's abort semantics for commit (F3) and the
-default posture given commit's higher invocation frequency (F10).
-
-#### Decision — reuse the `Continue?` gate, ON by default
-
-Reuses the cli-presentation gate rendering (`y`/`n`/`e`/`r`, Enter ⇒ accept). Choice mapping
-for commit:
-
-- **`y` / accept** → stage (if `-a`/`-A`) then commit; then push if `-p`.
-- **`n` / abort** → do nothing. **No auto-unwind needed** — nothing has been mutated yet
-  (staging deferred to accept), so abort is a true no-op back to the pre-`mint` state.
-  (Resolves F3 — commit's abort has nothing to roll back, unlike release's.)
-- **`e` / edit** → edit the message in `$EDITOR`, used verbatim.
-- **`r` / regenerate with context** → re-run the AI with a one-time context line. This *is* the
-  "context injection" affordance from the user's original commit shell function.
-
-**Posture: gate ON by default (F10).** Interactive runs show the message + `Continue?`; `-y`
-skips it (auto-accept); the shared forbidden-combo rule applies (non-TTY stdin + no `-y` →
-fail loud). Chosen for consistency with release + the presentation model, and because seeing
-the minted message before it sticks is the point. The frequent one-liner stays fast via `-y`
-(`mint commit -Apy`).
-
-- **Considered — gate OFF by default** (commit immediately, review opt-in): faster for the
-  frequent case, but commits messages unseen — the exact pain release's gate was built to kill.
-  Rejected; `-y` already covers the unattended case explicitly.
-
-#### The gate-abort refinement (key design correction)
-
-Originally the flow staged `-a`/`-A` *before* the gate. The user flagged that aborting would
-then leave a mint-altered worktree — wrong: "abort" should mean the whole run is abandoned with
-no trace. Fix: **mint mutates nothing until accept** (staging deferred). This is now a
-cross-cutting property — see Commit flow, Staging, and the never-unwind invariant under
-Auto-push.
-
-Confidence: high.
-
----
-
-### Config schema additions
-
-#### Context
-
-What new `.mint.toml` keys commit needs — and, prompted by it, the right config *shape* now
-that mint is multi-verb. The user clarified "consistent" means *the best implementation,
-made coherent* — not "copy release's existing flat layout." So the shape itself is in play.
-
-#### Journey — flat `commit_*` → verb-namespaced tables
-
-First pass added flat `commit_context`/`commit_prompt` keys to mirror release's flat
-`notes_*` keys. On reflection (user-prompted), flat-with-prefixes crowds the namespace as
-verbs multiply and hides which keys are shared vs verb-specific. With two verbs live and a
-third (future) flagged, the better shape is **verb-namespaced tables + shared engine keys**.
-
-#### Decision — shared engine keys at top + a table per verb
-
-```toml
-# Engine-level — shared by every verb
-ai_command     = "claude -p"
-diff_exclude   = ["skills/**/knowledge.cjs", "*.min.js"]
-max_diff_lines = 50000
-
-[release]
-tag_prefix       = "v"
-commit_prefix    = "🌿"
-release_branch   = "main"
-changelog        = true
-publish          = true
-context          = "..."      # was notes_context
-prompt           = "..."      # was notes_prompt
-on_notes_failure = "abort"
-# version_file, version_pattern, provider, ...
-
-[commit]
-context = "Conventional Commits; dev-workflow toolkit."   # inject into the commit prompt
-prompt  = ".mint/commit-prompt.md"                        # full prompt override
-
-[release.hooks]                                           # hooks nest under the owning verb
-pre_tag = "npm ci && npm run build"
-```
-
-**Hooks nest under the owning verb (review-002 F5).** `[hooks]` becomes `[release.hooks]` —
-top-level is strictly shared-engine, so a top-level `[hooks]` would contradict the
-"top-level = shared by every verb" rule. Commit defines **no** hook points (release owns
-`preflight`/`pre_tag`/`post_release`, mapped to its spine), so there is no `[commit.hooks]`
-today; it's the natural slot if commit ever gains hooks.
-
-Why this is the better implementation:
-
-- **Shared vs verb-specific is structural, not inferred from prefixes** — `ai_command` /
-  `diff_exclude` / `max_diff_lines` sit at the top *because* they serve every verb.
-- **The verbs become symmetric** — both `[release]` and `[commit]` carry plain `context` /
-  `prompt`; the table disambiguates, so no `notes_`/`commit_` prefixing is needed.
-- **Scales** — a future `mint <verb>` is a new table, not more flat prefixes.
-
-**Reused (shared) keys:** `ai_command`, `diff_exclude`, `max_diff_lines` — same values serve
-both verbs. **Commit-specific:** `[commit].context`, `[commit].prompt`.
-
-**Deliberately NOT added:** no push config (push is flag-only `-p`, never a default); no
-`on_notes_failure` analogue for commit (failure path is always the `$EDITOR` fallback); no
-scope toggle or per-verb `ai_command`/`max_diff_lines` override (steer via `[commit].context`/
-`prompt`; promote to a `[commit]` key only if a real need appears).
-
-#### Cost / reconciliation owed
-
-This **revises release's already-concluded flat config layout** — `notes_context` →
-`[release].context`, `notes_prompt` → `[release].prompt`, and every flat release key moves
-under `[release]`; the shared engine keys lift to the top. Cheap now (no code exists), far
-cheaper than after implementation. Recorded as a **spec hand-off** (see Summary) — the
-in-progress release spec absorbs it, the same way it owes the cli-presentation reconciliations.
-
-Confidence: high.
-
----
-
-### CLI surface & flags
-
-#### Context
-
-Consolidation of every flag named across the discussion into commit's surface, plus the
-dry-run question (reviewer F8) and whether a one-time context flag / a shim are warranted.
-
-#### Decision — the surface
-
-```
-mint commit [flags]
-
-  -a, --all          stage tracked changes first (git commit -a semantics)
-  -A, --add-all      stage everything incl. untracked first (git add -A)
-  -p, --push         push after committing (no push without this; no config default)
-      --no-ai        skip AI; drop to $EDITOR
-  -y, --yes          skip the review gate (auto-accept)
-      --plain        plain output — global presentation flag, all verbs
-```
-
-Bundles: `mint commit -Ap` (add-all + push, gate shown) · `mint commit -Apy` (unattended).
-`-p` = push is per-verb (release's `-p` = `--patch`); **cross-verb `-p` divergence is
-intentional and acceptable** (git subcommands carry their own flag meanings).
-
-#### Resolved
-
-- **No `--dry-run` (reviewer F8).** Dropped consciously. The review gate already *is* the
-  preview-then-bail affordance (see the message, `n` aborts with zero mutation), and a commit
-  is cheap to `--amend`. Release needs dry-run because it previews a whole irreversible
-  pipeline; commit has no such pipeline.
-- **No `--context` one-time-context flag.** The original shell function had it, but the user
-  has never used it. Interactive `r` (regenerate-with-context) at the gate plus the
-  `commit_context` config cover the need. Dropped (YAGNI).
-- **No `commit` shim.** `release` gets a per-project shim for muscle memory + `mint` delegation;
-  `commit` is invoked directly as `mint commit` (the user aliases it personally if desired).
-
-Confidence: high.
-
----
-
-### Summary
-
-#### Key Insights
-
-1. **Designed clean, not retrofitted.** No code exists, so the shared AI machinery is designed
-   up front to serve both verbs — commit is not squeezed into release-note generation.
-2. **The AI engine is content-agnostic (the load-bearing seam).** A three-layer split confines
-   git to Layer 1 (context builder), keeps Layer 2 a pure "context in, message out" engine, and
-   puts per-verb prompt/source/sinks in Layer 3. Because L2 never knows it's a diff, the future
-   release-notes-quality work (AST/semantic input) swaps L1 with zero L2 change.
-3. **Commit is the inverse of release on safety.** Release forces a clean, in-sync starting
-   state (high-consequence); commit assumes a messy tree (that's its purpose) and drops the
-   clean-tree / branch / remote-sync gates entirely.
-4. **Mutate nothing until accept; never unwind after.** Staging (`-a`/`-A`) is deferred to
-   gate-accept, so abort is a true no-op back to the user's pre-`mint` state; a completed commit
-   is never unwound (failed push → keep commit, warn). One coherent rule replacing release's
-   auto-unwind — chosen to never risk the user's working/staged state.
-5. **One degradation path for "no AI message":** `--no-ai`, AI failure, and oversized diff all
-   fall back to the normal `$EDITOR` commit — never abort.
-6. **Multi-verb forces config namespacing.** Two live verbs (third flagged) tip the config from
-   flat-with-prefixes to shared-engine-keys + a table per verb — symmetric, structural, scalable.
-
-#### Open Threads
-
-- None outstanding for commit itself — all 10 subtopics decided.
-- The separate **release-notes-quality** research topic remains; the content-agnostic engine
-  boundary was deliberately shaped to absorb whatever it concludes (enriched L1 input).
-
-#### Spec hand-offs (reconciliation owed by the in-progress release spec)
-
-1. **Config restructure → verb-namespaced shape.** Adopt shared engine keys at top +
-   `[release]` / `[commit]` tables, with hooks nested under their verb (`[release.hooks]`).
-   Migrate release's flat keys under `[release]` (`notes_context`→`[release].context`,
-   `notes_prompt`→`[release].prompt`, `[hooks]`→`[release.hooks]`, etc.). See Config subtopic.
-2. **Shared AI engine = the three-layer split.** The release spec should express notes
-   generation through the same L1/L2/L3 layering so commit and release literally share L1
-   (context builder + `diff_exclude`/`max_diff_lines`) and L2 (the engine).
-3. **Gate semantics already owed by release** (cli-presentation's `[a]/[q]`→`Continue?`
-   reconciliation) apply to commit's gate too — commit consumes the same rendering.
-
-#### Current State
-
-- **All 10 subtopics decided.** Commit is fully shaped: a thin standalone verb on a shared,
-  content-agnostic AI engine; staged-diff input with `-a`/`-A` staging deferred to accept;
-  Conventional Commits output with `$EDITOR` fallback; minimal preflight; on-by-default review
-  gate (mutate-nothing-until-accept); opt-in `-p` push with no-unwind failure handling; flat
-  `mint commit` surface (no dry-run/context-flag/shim); verb-namespaced config. Ready for
-  specification, pending the release-spec reconciliations above.
+L1:9b947fe8:YhzwkSRfBusdvIGT3KXY2cPHijT0mcIvRo-TzVA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:LIVwJCN7m8K27G97cyXfQp6YQHB2LxCZercXGBcsOnA_BuGJVtVs5RiRC21k
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:-fbm29M0PNfz1ACnYv388Hmk1uc0hzTHSd3S
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aVd5nRbos7AWQ0Ig89QwyZwds0lc2B7qMYNUEWpUyjJ7U6SLhNodPA0QcKLAy8_6ersZvejKqtsonhic05N7sE_w4zbhAU3QXKU3mL1MlFqheWRSWvD4KRvM_RfWIxDqGL6VDA
+L1:9b947fe8:ojOWQcvNHfZv9uQZ8vmYsd6asZGTRHzWF2N6oT5m7DqtR7_pah7H-0R-GDdEVgxUd23z4rN7IjSE5m_rNVE9O4GR9HMdLyGsFeaUY35FGcnsinxkrx11Tl6YE_kRmK8
+L1:9b947fe8:nVqnkP-sOgKfEeOxU8T7cponYofu7fBonMG_8RvI6f96gPTbPzECUuRmJFQ_PEkvML058YNQ-YsUx71LKjfgz3SSDt0GyYSGH7OXJfFSAJOJ3XQnWNS8ThqV3fC6yQ
+L1:9b947fe8:ULuwOwL9xM5Y8x04VrBij4VzNs22XPHrYC6pgmCx3WKQ9xFzVWOIPX0457pP1CY9iloTAom1gH2V_MedPL3kXZM9y-DNrmyn8tHb8dkFR0vUJ2Kb2XKprI7JBA4042451pU
+L1:9b947fe8:Udml39K_5ktD-4RQxc8PE23Tmj5Y5zHt9h1tWMETTu873KzI_x8oqscfxKLj8EOltKdCKrIoMvHKc1PUOWRbjq-HNd-vAVrpteWzqhLp-y8vKxhLwVoUphxaFurVIw
+L1:9b947fe8:wyVCFBoc71hTUecXqKgAtFXaB6ZLkHLzMjgQgNgV-Ulg0ssTyMRyz0iCEIYm9PMSdkXUbmfzrnWfpCZk4QwGvZRFfZat
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Bi7mDTzyWRjximDTQcoRHfR_m6iA4wExw4chw8FH7bMNRu1QqZYETnbrYn-PFlyfD-e6x8FuSgRAqWoIOq9R1S4KkNBTyGlfSGEyZD0FJo9ze_3cuRLNZKE8R50_CtEZ2Q
+L1:9b947fe8:ZbwstaMgxDC5eOlA0njB_O4F-rX6Ts5S_bDPUossKniAtLLrmkd_VPEDrAR0euubsAQZMNdJ9cb2FmyknQR3OgeUKeakGx3dkiSqfPK4Ot63NsYax-BeHSiBjsvSVCxmqA
+L1:9b947fe8:H4_Sro-xaXqIImEMPeXflqNUKhynty2oE7_0t-D49IO3mX3BemKoaforZmY5CzsAdSmp6j_UJ4Q00ulhZjz6rLqzrOd5kCBue4CgXABiJwPKXRbRwFw8WPLrKrEkFXxyqA
+L1:9b947fe8:cDQ2FXFYJAA9i3Bl4ltmLlwYCaUq7Z5sDfYQgBnBrqBwRbWzIwlLb29i87-IP-BCsXr0HE1e0-V6Xr1O5dfiORAhLMUKMw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8ZqI2mfeWvS9CPxpl2-Uk4034x_Pupdl5kT4mjNpMD44y4Fexu-Ds1ENVOMM1weNaaL2T1YFJxb9mOFBSX0d9qr94gqPH7lnPV94vLoaheZsIpFBeo6oWeOJWLww8o58fey79Q
+L1:9b947fe8:UkWL620QBAshLFLdo1Qi19CVFevNuIVZN5V8kJjlGH2Z07u7ZaE_eQRmVIMk4RQtp2VwTeVTxV0HDUWcUWHAO5_YLZy20e34dPFSglFx4nRTNd_gfxwg3iipjBJOdl9D
+L1:9b947fe8:EDS0Lfuns1UyZWY00R9waGrftzWDGZFLM_R3lLm6Y9UpbOUlY1yRDo2SiRGuO60xqGgvI8RUlUl_nxQStGd_0D6bSkf2RDGGkqffA9ZxuvzrOem_r7oiD38cJoCtAI6-_77Uym8_VCa9VSQC
+L1:9b947fe8:WojxCsGvTEC1M9GUyG6O_Z5p-wfpMAzpEtsCwfO6CtvBRr1H36eWvRtjtXxDEusL9ZbUHpcKch2YkzrZXjbWLKrkvzbsEXoFSXz7a8Tmgj14RinbCmfhckP3Ao9WqtTLZHt1tUQ
+L1:9b947fe8:w4LeNQCNJi4hrGMCstcZfdbFKKkr2PQsQPkSrJc48p4iE2qtOvlJCXqLiTpxIHzO6puCe1xd66OpLHkKd23iMOH64FGb3M0mDgc0tO-xdREshTm_U71sjuqtcMwkAiw
+L1:9b947fe8:glhCJXbPRmeWtEHYUkOiTo2n5jnQtVFylJrY-Ffcvmn_60Ze_OB0IyH770i3K_dW0rr7A7GuURI2p2ajpmUFDii1Xtg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:lWVH3vBXhinWfroXn2g8Wk-a-V5FFsG6d06BHR6QF5rInYKujibiu_FoWeg8Miy6-7i2vj8KEHqOyITY8-sKL9BW6oKoKBO-4220L4ej8zmsLfURQvTgv1JnTI-juh4xM_iy
+L1:9b947fe8:5SoBhpcHaGhKZag6VWMbZqae7Tf91amF-taHDyC5XwvTHewQK2jEkRAARn-FY-zM6zYcsif0sOu58J8mneekyxWOEOq5NvebBBEc8aIT89irXVvfMU6p9hxxXA7qBnmTWyNlM-Os
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:DWNBEJUR7iFUXM49IXf7xTTEWxNtRbrNcghDDlRN4OkalGo_oCBy9aDPJv9NQ0jAHHoZVtjDQgN8X4tw88_hz8AihvvW9mW5WLf8eQzWnYgSABkskQ80Fyv-lZa-
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:iZoysPgZt-rELd9p3xSmDtTiIX6SIsNWi9HKzO6eBicsSv3_oBVJOTXk55swJxFN8M2dOnnZXDThBuwOeJt6h2nGVAn5I-oxKwMrSsAn6lOIZ16Xa1FpIg9YP5xcXionM-gIYA
+L1:9b947fe8:BLdEi3PoJJRFLO5hqHoGhPfZ5sYpKiLjlYK2hta5Ifr-_55CQOEzyEIrxAwXIUODGTqxtuI3zaa3YC1LJT4RtZPdjgncOEwbNOLqgElLC2iYNhGIpCctH17BXsBTvs35CToy9AV_zA
+L1:9b947fe8:EYgWCxQV_mO_rdziUdFYudMJiiFPg0wIzOE4uX6Tm0T3_KD3gHr6ZTlKKiTqcMW6nDBONeVr3yHD9QHJVWRopV1BI97qhMWNKgLLEjvOTuHtel7Rq5jMRqk6IVMru4s
+L1:9b947fe8:K6i5iYIGZ8fktEnmYz16Y5l9pCjLj9CcXYJMSmdYoFBYOK2qhxAbHDYn33gi-3nasvC4kOP9EMsOsSexADlqn-R7TnDdFzuigQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:oZHYnEaopMnf2MOhRkTZgHJ1umvgcAh6jfT_YHv0hw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:1FbAXjNkDMgCoTRic73-TuYVNZXKEbSDnGNihLLkfDfFvi6SHvRu5tqtrOlh2SXN1w6WppRH2SPG8iST8pAtJcsNKILtExS1wDd0gfOvL_vxmnnMzBBSXSDcDMO9PwVyNaifz8QTA42sWYsL8_GM1AH7WoVEbRB2RtM1JTQ7V2BOTNY8XlLTzAKs2zFb9LmwZQhNivdGaDG15-YJjOrFsVu79hAl9KyiVOJyDT62r3PVkQBC1f35wbhSC-G2HW71gFVxNNYs5k48pHvb
+L1:9b947fe8:gbfLGE8np1y_v1Hj60l3Np_SMzmDwx4jMUQNwPSign_b0AVl__30MsKYfbC9sE4_diSzp_kFIVUDN5jp4zHY4N0UHURf0LnVaarm5IQpmWl9g0y5lRgP9gPuWcW5eNN4GH4-jqPbtrEwelpToisP6lV9BzlknJw2RjcQoZCvvliJF3ZVP14PjVEh6l4fVYDZGaEPlysnJ8vVbicEN4aRHuOM9_3dOORsJgAd0w7AdfiiPR7UFdma4GtEmA
+L1:9b947fe8:cB5Fp1W64EVwguzOVJ26pI_uBR4w1YlIwWsscQFwQicnWj4vh5axzSnshl_WYtNp8v1xbd5UlHgqt3LeEtWEo1yvQIGWHUoSLA7h9WwB625d9E7RHrMDOqjdCJ6pWg1sZO-8pNQ0r8MN6Lf86cPEcpfgQmTRNxeS1qhjCQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:mQjMN336V5aSi5bC8zxl1FJN4q04Iy09-8iP4VNZr5nBNQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:iwx2q5ybqIc4CSXaAggQRKej2VjaHBTriwbw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:oFrVfdbsZbsTvSUj-D4HhanvtzNPRNIau3Exqd469GvOeNnUYYg7P2Vb1FM-vCgpoVErmP4-GgqVM9pfFHtM5QXan3o5o9V2eA
+L1:9b947fe8:zlyr_EIY5HI6QViwoWy5SvHXVohrqsXxlikrpeuIfu9At3aCUAqkyQBo-v6j6ZAe39g16TYpphx-6z6QkHthaSyBWms
+L1:9b947fe8:AgflyRXIEzGt4ixmxmyQfl-2CCOCBIXsm-dxZaRtofQeqkckHnIar_IDhAjZIO6BLPqp4BSP5LKTFS-5aFH7Zi3i9HKsK7Ie
+L1:9b947fe8:p6jK8xrI13ydZ9C7xzUejVftVIcWjItafbHs2goND6szWPBOxod_IaLQXk7TdYepT3yn-vLyfIPeZwyQQdZ_d6P3_Eh6_CXPM-ibfupHOsObM_z7
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BucHRzjggszE1d6drV_MfKab6_zkYwDT
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:AtEAH5mu5wkEyxt49fOMzTxayMPapfODwIBRjwbrnOzX54p5d0GGISHW7Cj-cA4KxWudn64_UZrWIaLaArlKIgCXLZYGxM_-pfkl6mKNgcm7
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:r5MXXJS6lOKttcANPw7wvqomuwo_UlGDnGkwkdz-dpO952wl0szwlzunCgoi6dyi6rf7YTvEgv5PEI_WArO4VFoBylFm3IPqkBFo_bpHCUfC50fKlIU6bTUwpu3oVVcTtbHFq7bw
+L1:9b947fe8:CyFYKej3DEeSTmGLgZ8p9yIkvyElhAGdyPOXqJ9D3TKAino9e5hVKNAzmZwULyDfDzL1wCFUWLzRX62pXUTI9FcZRmTOmMr8qEPO
+L1:9b947fe8:0QJRrKTFTT5MDQgDlK1GyjhPN09ZNqUrbOr8OltVR3YAuNy0jqNas-GT6nTHZphCLtur72tSFGUh_E3B8enZsRXGUDXVApoeUF2uFWiApwlei_8K
+L1:9b947fe8:kGxFHBBz6K3_Pd3QFdfxVkjorJytbiEi85xZlg9XqDwB0pkLYtkbKGpVGEJ7m8l_yvouOynOKVp01V2SEWU59o-wAUzrB0vJZaevVgrQ2J7t3gOLbS7ONQkWSNlVEA
+L1:9b947fe8:34saGp4SidCaXHKsdxr1TakEIjPoXICmF13-pcGfK7-Y-gJfAFp56YOKALkWKQhubiEn84rdhlOejJf1y2pXnBF0EdDzRux_mHWsnoFKKYyxUqIcwqumPq4mefA
+L1:9b947fe8:uCT0r7mg5PqR4db7sFOorMIZq7JzlfLiRqXudmYMcYeDZac8381vmDoYxMyuSd8qHFCtLevBNzOHDW2WOr-H9v8BhDrif9GAON0LeJrE5d1IKY1XeDc
+L1:9b947fe8:XX3_Smez-0wdkcruJY68LdMvkJ7AmlYLKVFye833XFqdVgPf1uRRLKh_QApF92hOxz0B-9yNtfZssw
+L1:9b947fe8:R4KVqn0nMAUbZ_tGjtF0WrPgUzV87bSc4uH4GdJ7DI81bGVLYGWAHhQO5zxKzs_ch96GbOrg9M1-DA1USBweoYOS3A0
+L1:9b947fe8:ziH-djUva8NpBxKevcsPFUqFgpVd3ASpQafigZ-mC4uWKTEGzAugTAmlxrlA7RxixB7pGoaDap7Q0qkIB5P8ddgZwiDViYe6ImutPEtacNjQz-j147c
+L1:9b947fe8:317UD5EICfX6iBngHLcogNc1jyaoUuaZZGEURjLG2i5iPq5DxMj60Vxil5sK1Rg4Cdj1GcpfzJD6vg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:OHyiAACwvrOuHnn_xUKP16yw-3E9fgctyVbRYCQZ3BbS_xTMDcjZ3HdgxKtQtte9Uk0uI_xI7-vhQ7UDwgUfSPQ3ubOQ9DLifOze7ZXkeUf8harB7RnzZR_Gzs0
+L1:9b947fe8:BSNPu7-bLCbnE3z8yJfAWy0jDU5EPrGth2wyPNhG2o3MS_XadCyYrVOpF9sHiOF2vKv1PqYkFJRLRYy9t_4HODxaMrWpja6yxEFuPVMHkyGG1Qp3feHfGi3V2Jb7ONNtQDLP_g
+L1:9b947fe8:hjKAVcFHggBStAqEB3te17LHc9LmjhYqV_wkWotTPoa4EnvfOb1tD5Us_SOPaEryHelfTPKtbwHymmYbPHwvGHFiHIOVOihRwqk-7Rs1HzVw53TWd8fPlzbyUSPq0mWrouM
+L1:9b947fe8:auIubFx19xlfPvl97PbEm2Dn4S_c29BjWpdv8yDRi6cq2DfCYet3jfp8wpR-zLzKAydR4x_QOru1Gj44lZMXVVYbtwOIetuk61Mfed1tsP7fCyzseL53emzvpQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:lEzo0LJfAfwYKHIBI3V8Cro91jswXHk2iYbvnasTsV2jV5Zvw2Do3f1hY-GyUGwWJeDoicPWQpyGMLNUsDX4mw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:oA2aiRSEE-jE8rx9XIR9e7I3P6YUCs4I2i7B2oIAaPoIoG0Z5GZaF4LovjWTRqNlhguLINnwTAkBF-OAMitzskvqn4R-L_5Mj8CeMWho9S5V1WfgeaRWn31wVdXaXcT2Qgc7
+L1:9b947fe8:59sOnJp3tjbRcb4QV65mie3JGbWeZHvOv8uUCIlnl4ZXOnDwkW-Rj4WMn-uDFBol_49EjN6Y9BBoLuoDFyMf3daA-oCYDjjiXpK0sHOGqXKp7K1V-iwoZTuMQgHNdm0nk8hpDCY
+L1:9b947fe8:rIaN0VCaGEEM20V1lSop_bGsv_LLhAMw3l4RA0uw3HjLpCWFird9StKpiYA1sO9_20isxj-w-DW6hOx2fnkqHfuDYsFl82G1YWpKOCTID5KsBrxHWohBBnlx-T7-cSvmrxOPNacC
+L1:9b947fe8:7HvzVQGzefayAaybugJtqVC3Ijo9VWgHBAwZHeAPCkTQSruWotQZp2oInfwM_wv6D-4MemMdFNY1IdIQ-QlV65skAvpF0_ZWkizLPYyPMOOzwJd3Cw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:amuqqW83X11IpY9ZfRDHbJK-cacu6EDI6a-x49P1NrQ4K025y8mD5lN95ty8RRYPvCTnMFjkf4bNFrZm5AkmGexFQV1Z9OFRaITSr9OLzmMo0Xr915oTgA8yFAWkz93r
+L1:9b947fe8:iOgFTJaONBMsidTSFsaT-fWTDcgpun8jp8LkdLOxJy9IlAkkvWXIJ9x7DkouMwwutzYo1QnWSGlZL5ifMLPTsyPZgcjIzhjolTFjZyLiJXejM3uQyvA5ygJCyHbv-hDzphObgm-Q
+L1:9b947fe8:Cz2snhuHamMvACEGbcXt4k_c7W61DvJR4UbXPW7nhYUu3GVEpO4kh2NmGaUAhnAVRuSGkoaUcC7d3F_djCWnjukATH_PeDzrbeUWmmhBKdhKiRe9opvH1yKljnE0nVbCRw
+L1:9b947fe8:nZu8Qi3ozIGhOkJq8YPOfmLkPiRi3_ll0YXWMIqZqUzsXSo2pKEEzj9oVnYi2tLP6VAh
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:TjZl1D1M2b4GVqzIGbaMcE8iVp2gYpbTds_qlTXx2XqTQpmzu85f
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:4h4Rlq7tlIQclawHMjCdURQKH7ot2M7y6kAPxQn1jynCS0C7ETB0CWXIU_MK3Rj_TG2o4cv-OxICuLRdJk7v32ue0WDNRJOWsep8wRPDJXOVHyCjmp-hKKxN5kAa-foBjQdReryF
+L1:9b947fe8:V8D0k3uAYREnhQgUP2PcL7XrSNDJrBOACblYzkW5bq1Jezmb1wPY37CHovdCO998M-Ykw7GH86Wwclm-ptmsnZB5WFLE4875Uc_2yaR3L-B7K438se-8kl1lMOAYYm6dpQrBD_s
+L1:9b947fe8:6w8wCZbVDYR6H3OLHZjXKmgsyU9__AjtRzpZU7E25jZZmt2Sh1GaJH1z2Nq4IX7wFGxSOq0QqGXQZjAv3IjQvlCYB0OE43uQmH3dSJIw7d4k9vb4yYZMTEPblgSSaOqVv6bOnE7h
+L1:9b947fe8:1wJDwqXaloJuINbV8pPiImT9KhBFWh_7HHmhElNHjVnbFCHDJm8ULwNi
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NyyVx2dv8VvmYVZtJKUtpEfP9A2llL-LkeGqma4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xkYSyZO8X2bS5CGdfhpBizQFVCRXmKzY_HN7b8fQHrOkc7Oio_be__qOlVn-nxgMe8V__2AQ6m98fL20Wu9qr0j-PsrZI36h1B85z2NX09Sj0fIXnWTLHII0zPCL5C4zTlwprgzU
+L1:9b947fe8:_8jXTpNmuCwOY24LZ_Wfmqr06XExD1Ow_OGWkxUJeWGTRmtVyiCeAVghfbxJy4h6ewGl0jwA-8tXlJXuaHKe2AE_zDXAUyTFCy0TExwje3jxdRY3HeNp4hqtOswRqaqOHOFGcQ
+L1:9b947fe8:vpit0XlEt5gGdnsWnRM-ogxlK3RAlAr3lUKy-ZGRwbR9tOlU0UJLUrC3wsT02ncZpocxMRGU0bzk1SJHd9-BhUxR_ClRZswZqHT8iyhXzD5LAe_jx6lvb8eP4u1fIXEMItqv2g
+L1:9b947fe8:Bk_oyzoItE_7uxntUBYNa1OfUV-IVr9wZRKa03fL6XEbYEs4UJTUlgSZWjpjXSeXrh96FinC7-99gtHda3jLky0sTCGuX4OU3AcgNDWoBL6XyaGglO29KphymCONgKLRO_0EIsE
+L1:9b947fe8:QqfQXYL5TCvc-xKFTJbpkigM8jOy5rbcz_C7iY6ZIWGvRC1q_W2_8LMnz6anlwXNeRPva86kukcS5D2RTWM0DbFgWJEfptBcMW_0Hch0c1m70iHEno6zo0jYfb_i8_d890yYjovoiA
+L1:9b947fe8:thFMlHCb05lfS0TJMjmV2Er-V0gtQh_tn0__qZTwrJ0Zv9HpuqyBHEbJAEwDbADTq1D-UySWtzwBOYQzz_-lQjpMUoGDs3EI8pjsasI-_8iCj0bd1f-p
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:iVGVt5Fi9Y5sCp4-PvrAvkkOJXKZ_225SqEXKMKLm52IwciCW_Nk5-KMOT-cv8z567tTw2JyebSlv-zk1v9ZWHUaiqgJjnWXsE9UxV9Q6HO8zpsoK9qNZoA9veAo2_zQl_N8uQ
+L1:9b947fe8:dHP289aMFBqBoPnCyEyODEKTTk_WmO29pn4O8bJXKaS8mTsa12u46PcFV7GOF2jTJccoCjloQD_3SrbNujPZF5HJyr-06sQkVd12pZtsE3X60yuYzy2QC0qxJTKaPhBi
+L1:9b947fe8:UOZbpYg7cOdyQJUeKZ8wdsXv_qQKveaaBt2-dntV-RY3mEo1AQQUY0CaVnlg_yGwFkxTbrLbV01-yTARpG4PGUVCO5lJMaqpuQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ETo_vx1n9TkrE0PLwD8YfB7usVlDsVCsH83OdmFB7pVi7sPSkNHecvV85SJBLCRHh7bG85S0IfK5Wbp8O0s7bRqIhkNIp509Cq78ysgqFav3ax9jQRmo6aDZ08g99H8GuKsga3U
+L1:9b947fe8:cRY4pekGwoEen8esXjrQoQZGsrfwN-xGszTK94ro7UyKIZ5GLSSkX6AsgVKyumCcSOMaAk2EsRO4pxbDXAUNSgTLhoeP0MTl9dReKCepqp1yVNHr8FL8HANwdc21Wy5PXj3x
+L1:9b947fe8:gjLEF1y0DvGg2DGkzhmSE3qD3win9Tol_Mn5tGA5XxlarZdVE9zBdoDFtK4wZkTJkqny7nZgVifJMYOacw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NcCKApcBKf31kHGYW67NR0HKxB1-EkWg2Ze7WB-wcjDNmvRJOA9KrkOQhKZY4NrcV6HxVOGEBrQsr0ATTj_I4wIyYLxm0It2q6t8pjecD-lKXSQmEUN7cXXZo1xoj8AzHWPwtUBT7WnPXw
+L1:9b947fe8:ZJIXMv7cZtT6Jgb9qMKSlES2jcBKTi7tz6BvDTGt_XlSDF0p1PuxSsWDrLkklDpEXuON1NcXzahOtwQCwYbwhjfWzcyKXGpOBQLNrdbnlFSe7SiTe9fDxqwpRVEioBQmBfP1q8uViA
+L1:9b947fe8:xTAo9RUEbMyxYrLDUZsK3DY2bHPMJK5609Nz0rvuItWuWo_n2k9wVuPxS8vHO5qUIsZ8jQPEgDgv1kPlzfGOftk4yacfEkwH1YSsLMqceWK2
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ARotrMzHPZXwdf9eS7nd6RFJSb--zIMg4LNzkiHKKqfer8gOkatc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:WogLnFjRmT1GkxlYg7NkUNbeT8-_7Jh7M0JpWURwSjVPKX9oOTvEY9ucmKC1lUsYC3N7V_H-pv0haw7r2KkJ8LJcJC-W9hN-nkWy9G8Lhl82h4jWp74tW7KvcvDXMlsisDkiJdrPIw
+L1:9b947fe8:bq6R1pupIwwEKxFZUcrbl4sgtDrpBoUzFBOYaq7nI1u3JNwkMmVJmU2w4hfZeDANEWVFSTgPWnteQJfei_3quufmkecHSIlm2dNT2f18A7p3zuR2zYVtT1tFwK7yrnPksEGlC6-5
+L1:9b947fe8:09DJhXG_DDMvzVUyvTbJqL7Ow4gFBeMXbOstuSqq-He9eCzdPl0Yf90EQkTgSIJtgixbrQ53yMcqIOhAXmSto5Lf7xkU_D64zzuz99EbVOlbrFoihhIBa0zIdXOSXUrHqIakiQ
+L1:9b947fe8:xbd9bufSmy6bHqr3NRaOrloMYqVIqyYoms_CFUvvZCGX9mGvkQukAE4JFWJC4i4HAbCjsKGCBnhYRwWAgc4b-tgWCKg069kSmB2gycvo6MX_t_wDmhSLjvJVaORxYJ0aiJU8jFTBvtHwg4T-Ow
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:gDh72Wbrg0ZsNbgTowed6kW0Pkvhnx7x6croB5JZEWvZIyeBPd-MY_lDqcAXXcO2Tz47yIys9SwWyFzLJ1bY4BfGy-fVnj8COf6gK0K4wq75pqVwK1D2ek-EC4oFLXfysrriPeMj
+L1:9b947fe8:raBeOFRbXp1I_o6ZT8637iS1-5lmki3nKavpsNQ-3jJmIg380s7cQQ_Wv4RLXFx6lKh2rBqngFwp_PJaddaJFCc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:AaDEoYiT1CapTPCtqbKQHaqCPwXxYaAvXUQF2MQBkiVwK0_H_mIuMOaBCTVS9qhn2o_3b9F0V01HqIE
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_N7h-m4Yflbn3EZeIRU5ObKaaog70TKTBSF3ZGHIhqP8mA1eM6Bd0076_kYzvbJF8WmoFHJDDvj93a7RsHSvXXPsRafl8g95dazQSnDYlXfgchHOKxkLFxo1Nn6WMTFxv1N2
+L1:9b947fe8:GA1j8yKAZPSYe-IpbumKOv1TMlcaoACTrd8-rYlhItTTP2gw8BwRBEHVTkg0lGTlhr4sTFh6mQ_N3NCre_1QWNv0Tq3ugpELy18O4XBhUry4pGaSe9pNoknFOtZkkdRq10vsXj-F
+L1:9b947fe8:KMMgsa5Y-DnxMV7u-tLJkvyP-kZyZUc5bWrhpKZEjSvk3v0bqYfWxRBkcxpD17WUiAH6Bp7Y11A-yxc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Nji1GzeGygV1loPgVgPv_7t8uAsacYlyW4fKw8KVA_lALljH37Q1VzqnQFL79lk9ABDTkoXLkP10YTjPlfDBhAfVdzJmLb6dPQiFLVGgTCnUBPQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:4_tA58rykUM8E4qn4WEwR3OAADBu2oU0QfFf4_3TB3vKbGTDcmUdAagQyPzDfBynoG2wNZ-_6w9FH7pRRDID1hIs6WSETG-jKa6kBcTfx7jyGa6WAMBfwmnT_zOtR7gY
+L1:9b947fe8:guONzMj7dy0u8wdaOMJjcPoVEpky8xUDl1OQthGhKEy3515UbWsbF-Lib3hV-NLIHU39ClXD2ze5Kr-3qq0zEl-jhvArobg8QB7J8tI76ZDHsjrYabQ4pFaII0-3_IaNIlw
+L1:9b947fe8:2gZ6EBb2mSKx-Van-Sa0Oyb19m028zGB4korLUKNhWs4_XLwjweZXMUUC8Myyv3qCYRCVpI0MPgiuUtsrnmUATm_WWgzSRpJ-A65hqvHQ7u2atQaHVR6enTH0nIT_zgwk6Rvhhxr
+L1:9b947fe8:fQEHyx8StZXP7kB31NPmNFVqzXY5w-ilT-z5tT0URHvMcp1d4Lck_QZErHr_CaYKYX_cbLTHQwhC3BXLcZb52nJ47hd1nPdZx5a79bS0nA_F0_EmY_M7dbMWztLhwxcuq7YnkdEmFw
+L1:9b947fe8:f2vYj0eV6KBtn2Zlu841ZDgCVTBNguJJGL9sYbKltVF1wfdKlDr2ulR-nVDHzGfV_WakSY8z777_XoY4JMa0rO1D_8xcoN_RQgkvFhM4Csx355U2UzUVC5A3Q6aP2m4S6cxIRQQ
+L1:9b947fe8:zyONFBftvP7z-o-cz5yNjml46WheVZqZEAojYMs_57RoHGg6RA
+L1:9b947fe8:WF6oAEONgTU8Pki2MasK46RPu1blqkxsXuAa_e8v4AKE4vJMayqJJeKSbweCAEcwSemeQb2Qb0NfMB-MCZByT1a0TdW2zb2b1x9afuOxAw0aLALJPfv7LZLi5_Z3wTA3MDIQxhVOTfkQ
+L1:9b947fe8:e_ZURoD01ZpS3FUV8pLcYkLnHP_J2PHTBAVzUbNrDPwaCvZfVTH3YacKSBfoAcsbmA60p2MuTD9Dok2BVGXjrfg-6i7fD7hends1SliQlGBF6N0pq5uCh6RdpF_i7atODdsnEIwkz1s
+L1:9b947fe8:3wGrj1GCdldzQNm0AGQOWib-aScgZt_qiCUdlgvqx4BQi4ZaAy9pk2wj_0lLFT1syS2nStiRp4KdVQ9FjiX_4Z7-gHrbCE4FjxvR4H7StjL7cvGSRMZdG4RygX3AXerhWt0QlA
+L1:9b947fe8:ZTy43ubIXDKtymB6yyoBdKoezpaPGy73DMDoPuK6LALO_iFtWNg3Num1f4eJvXAy86GdMEzpby4qEiEfs2WSou0gpaeu8v69oa5XzH9FigUqTJfb2ReEu-NMm_wk5_ZQDlzHkaikf-Xovw
+L1:9b947fe8:SUphQyYYqv3OppJBJzDmL-UXmegpgY98UNWhGAzxqC1jz26BLBpv_cImlya19n9fOWtMB_U2WGdkRUaw_aB6dsq5_lBvLCjxLctFcXKDRM54NTbx9Lk-lOYmTDk_c0-Ou5yeEampxhKwPA
+L1:9b947fe8:lYB5duoBDCZo_JXrrTcRRWFDd9hym7wqGq1FCtbqIDPoaB7JTL87kRhfkfISCHqEWQfPcmMN5EsABKnhsE00LFnALYLstRYRUlh5AoVLbIDyj8lFSnfLtO-mzKQAa0fA5csq
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:0Lnq0Ru9IAZoVhfuxWf2irvTj6_3hr532uJ6zT9ubbH9OIpOaU6vinTZoOVFeGYE0MJf3Hpk1HcoJeB5H6WMknDr3acEKKJYqVCKfgMvwGZI281v733ScuwbW_jRR2IsBxWb7YEsPOwj
+L1:9b947fe8:Kdj0cppW4z9IWnrerAJh91Oeq_H5OzYAyhKURYTiCAjjhTpb2w6eIs3e94sFy3qx6EmJKbUCQTLbwIgoTe7HWkzoKnsrX3h80Ygr4Nmau7xWC3Z_hQA_tiSKh8rhC1__UIxtD54T5A
+L1:9b947fe8:-T0UhQMqa3tBcNBbyYze1-VbqLx3mxag6Z4IlhppaFQErI9d--YTfED6rK3A3Wr9wu2IK7i_PlguCRXL7FUMRKHY9vCfMVc4FeAANtqkv0gnF0k6oXCwPIGQcNCNJNBrftiSyuvCBKk
+L1:9b947fe8:sgL4x3q0Q4YpbAcYgpjedbUh1uqS0JzAPXVwa6vziCpSYejuHJxPK65dIebAde7LyKL6THm-ueVE6LttSfdUHKuG1XOp2dmaHU7GwKLHSpWfk_vvm7iYy98sLJwTi6wnNM38Kaw
+L1:9b947fe8:yJgO8synOmmw-tukFgyA8P2lLAvqmq61v2hpVYRIKJ8Nrojzw2AcZszS6hMdcdkTedIoS6lWeiJS0SCpdYUe07wCiO9olqKLGz61aY10kW7lORGvHi6v1dTMEhgpq1osg-rlq9A
+L1:9b947fe8:ZGnuCCnaZ8TOH-vLzB8tx7orpi5gguJbIXO11JWUaqZPnify-_KINAfjCDHgFbDjerVEXqHbBFvBq4qznwI3JN-INzL3yOn_qf7KyD9pHQ84HjgJOv_zQqI0K1RDyrZjWD__VDM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8TLtTyFVcsqFP6ANNaFmG265YA-lpcQblNpYvgWmRzMpR197IZl61A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:tj0Gsyz7XyyR2Mt6eg889dQZiAvGfcdFrI4Lc3V-Rz6deOcvvJNOLVjGhpXIsTnAOiP_Z7LDHALN_Q_BXGnumT4wKvvQYg_qCDbYTSKl3WKpugoRn8hnFr0Ym-GNLuMRxhDcmxamGj2h
+L1:9b947fe8:IbkFPrjIXGLacQB__JFBkYEo4cmh8byXKoXj0tBfl98siaRxWa18RTC3Lj0tD2NYN3Kc70ZtUZIa_K6bYU8ueZvVRFJhgmRvs1OfjnpAV90kkj8S4-IRR08mJUTkuQz4sIvSAbudsKHl
+L1:9b947fe8:k5q5NCY9NnCpJ9TSBwOMzJXCfXKsGhsph97QNokUje7_O-oVZGFhUxTNPYo0fZOgFa-Qelg3xtxDhX9Jl5MkYQNTa2DRbtYvAnWkIj3qqZZR6j2bGm7S9bXEHMzZPJwY6uUQoSN9XYfGEhQY
+L1:9b947fe8:KcUn2Hu4IHTvQG_IZOcqSeshazTD4ouGY2AiovwM4JaU5HJdLle0olyVVW0ZSN8Zb30owhueAizNbVSLtLMVLk2VgqTJ3nfLvCI620bHJXWTukEMt-BwmjhGwTX6Ux8oCNXWCtnbxG1oPw
+L1:9b947fe8:AY2LqTvg02WHqEjZoV7d1v4YF77y_z18oGwLa3oOxeUjkXnrrQiRF66ja3Ip
+L1:9b947fe8:rUaMBbECPqLe20lJK9G881gdLkRMGLdAwxiHw1rGnAp7Pe0InCBhvmtNFVqtKBNwzNwM0u2yCYETNbZOAW3M0DGzlUTKWpa0K1Nr3--b83zy8Oq3q8u8XxqI1-FcsvjBNRT39Mpish0D
+L1:9b947fe8:bf1kqB08kea8Wukc6tAUUdg80ztGHNiexOGJsux9WWVHsVxna4aWtDlvybCy68wNe7_2rlMiAGdxUEyEEJIaD8tpRRNgLdgkHDdBRtzROliiPWtGGbRGv0DWQF72ubc5Nh_C3wUveCux
+L1:9b947fe8:juEPwcXZ9Rx93PkcY2NQK8DmYvypc6Alp_WQ2jhcsw5iMwzeyE86YG8POHzOXy2kIr40PnycYQo14jnSldBySzfNaw66BDElP5BE6MMM_ov4UjncDZsnM_PHMlQWv8gjP0G6_Q7KFXgu
+L1:9b947fe8:Zh006viWdzqYLro09sX7b-XkrXkzekfrzSmHrWXjD73vleg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:zITdvJfoS9KqWm2GsllJlHaK9UKDNXQSGpB6BY4YtgDTrD986v_c9LJ1g_6mWh4t-A1Cq6VhCsLyC1HnjnX15E9yWmw1Ba1ltnKxIw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ZE2CpA7RV196P4aN-eYHjoGolkNSb7Gz3GGfu99MrF9ZeGn05uO26YS3KlWcnaNjpC7vk1_kc-aQzhuN7PMiT6NRE2ZnZ_11vDfgfETy_h7xtNGuyvvVy_o1Q0mPOEIO4G3U
+L1:9b947fe8:B4hFHZfxGqBeFgX7v-eTzv49yPwVOEN5J12hHhbejW9dCaw3mXRlxRCKXC_fCrn0Tx6VKY_UCbMdFECvXgRbR1HHMEMNa3_2R502SmFnBxItGuoayG90wqKK4EwLXs32oCfLGvQ
+L1:9b947fe8:Blk3aQvfTAFMfo8Brf-wFMREMTcgDvZenLmZfvnR2RsczzNWJnDN4cmaUx8zpNJZhyueqJPeEkCJec1AKbNQljBQXVpQiA0SgI9i1JJly4wYQAOQ69NukP-DmYUkFFA2WkEvQBdARhw1
+L1:9b947fe8:RVdtSxtE_FL_VF_k8A-4wFZl0im2vYnPeHN9ECYJqnXKxVpoHR8xXILpGCNEwJEjYR2JU_05z16gsC5cBoEtTwGmtGeccdjBai_zX6y0Hoj2Mn6njEbbA7FilezCkLSMieKzzU-rc3V5V_I
+L1:9b947fe8:xh7JxuV0p3HeEWY35K5zHpwT6wYEFSIak2c
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ARotrMzHPZXwdf9eS7nd6RFJSb--zIMg4LNzkiHKKqfer8gOkatc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:lTHmM7myCl5tfIAV9QAKTBkLjNkx-UWAq6TaU8GCHfEH2EL9aUWH4CBRJUThJTxvzzRImP-KPBJwwENbzH6zlq-lFJ6Ag_IK39h2Akqc38VBcemTP55pcPbRUzsNaILUGcco1x0DCFg
+L1:9b947fe8:RWfjP71kYbzTkBKC4yxfiuEMRjqAfm2_5A6L-j2G2R1rHcr__lQ9Fj_LJT6piTo7TOoiCehWj1SDA0fdrIv6wx6X1UVBywQdkWqMrE5deB1taME
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:SqfOjR72-MDUT0g6ZdjhmQyafR3RzxKU9yiEaop9O8m-dzPRntagwfPnmw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:sqs4xZIO1QBDoyXZQ5Y1fBJIpxt1EzGzw5SxHPzHsFBAA6nBulSkHcTvUMyCw_RDaMaAWN2-LNohUGD6oDIw3ckZth4TdRKfrDdg65U4rS08ENThJe5A6p1TRpEiOPIm8JSKqbk
+L1:9b947fe8:MpLlrgphPR5Iey5KoaarWFmrNvc5Fe_mhksSrKsq_974Eow74XWcpy4sqWFY90cPRnf2vM9xLWgvzxEGi7RsHnQr6GMVw2sgSx8SNcWSMwiT9GIDFgt9n_8jVSkzGsWfO7lbFvu2
+L1:9b947fe8:18jTDt-eOqemo6fql25AGwW_37l2wSKgNw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:jqq5a5t_PgP1z3RacJYMqzFs64Myt2bR30JRAlELu1jtsHP7ND03R58rQ8wF1svptw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5TtP8AqJs8LVqOmASiMNHugJWdweuyoNA5oFLWDQrQzb6G79Mpf6c7CCUJ0ODO4-CXjPk827TIdFv9zyAJGhP3nag_sQwCkU-vrCbR9wSPS8wIMOEZ-hDfA6ZS_0LdGl3ZNYKcEFw4riwIL1tyA
+L1:9b947fe8:2GlKvpEb4cQGcfId75VUc0sPg8icV0L80Kuri3KhGQqvwXATTD-KwkE-xNmawgmGh3_5-8s89wVV2gHPf0eCKakrs8Rj6u9vIlHX7hQX8UR8QDlwNsDtR_0VEsLaP3U7RtjgtrnJYEDuA0gb0cFi
+L1:9b947fe8:5Wls4rnGqqKRQ6TNSmbLAaOZpY1rbKhKyZur0rSVIJpUSfr2yit55gGwTQpCud76LmC1ZZncp4KNWHQeX9URtPEfRmQyxlN-VHUwwOONUjfZadbEWg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Gl4E25mPLljkS2Z6T4qzv0tV1uq1N2dc4mwmCBA9wGO6XZ53T5-CXbKNJkElmWjEW41b_RBPlp2OmVhBiaUiEWVE0xSJLgT-iD7aIzRJvwgMjwAdVUdUhujTlNURgIyka1_XuScA5YBqWyHc
+L1:9b947fe8:2u9HzTFUM-e3R2TLKfC8mpomshBhXiNMFz3FvTDkMuY5EibcbcZEyGeyD0cjUPEhVV2MTvULopTDhO58WxPiivlIuCOeZuigK-qViYgXxbCX4DWQySiRLUR3Yr3VQNAbjWPubnPh6s6f4IsnBOs
+L1:9b947fe8:VwP94-ZPXu_N1A6gME3GCPmu2I0w0Ac8AXdSbEYRStmXt9o0ZwwipbW_diWbjMQraFGDNfkTBzlV9PEcYhgPDWMD1kIHOC1XhZBualaOOpIndot83fzL3ac_90EPRgXXWvPmY9RlSDpcynEx
+L1:9b947fe8:-Bz_ox8BknBxQt8mY_xQldFLOe46fWKbu-sQ3GnQgxtIwCKZR3FO2BcfaEYtADcd75zk8kPsHQ1YHShyYGHCZdMaMPUpRxe1YG6zmXYJ-7E0HeTqgLzwsnCMvkbE3keZST3NYtOOiOGf
+L1:9b947fe8:-d1McEJ4DSHPZl91m_9IkEit4kMtByqYT3LP6vTs79DNempPGCBMQO2xXqCGp27EXtz2xOSuzsxwk5zIhLJCwSLAVUcgGKEYZCLnsVXn1Q
+L1:9b947fe8:hyYMG7UVCUfZBMq-w_fWwn20cB8KOVDvKDAdjzXBsZ4OuqYuurSsSEYC0co1X5q_JFpONIaUYgTCpGS9Obtm98cjYgtoazetP-gUwRNOSMZY4GXG-1t-5OGnzWMbAIB10Bbir5xwiuBdyzHuJaxMjQAZjew
+L1:9b947fe8:xjdbabp5P0EJtectq0Wb9g4i59JJX8M8EY44XHNqpAvBhGZ9CO32IyaYxK_vPQ8xWmaV4VK6cukWuQvmKIT96UKPLomWCYEG9kZ-xY8Fb2OzjUXO4ZLeIiY6P02ys8hXMAzqAfYF1kQdfEElJJqLX5PhTw
+L1:9b947fe8:VH_0R1_pmc1SYteHHhiaQJSMBsqTH8YkseNF5fwkrg9n16aUMPzwJ-pwHBTrXZpkFhPTjPppPNFD-Gui3Q9oPbDK04YtLV5rKTOvflvUqHg0-AGFO-S8P_e1QdPSZNdLb0SwiHOTABEDrqpCLqR8Tg
+L1:9b947fe8:zasodX0Ogo8BTe7_w0VTtonu3KgN4doxRMK5_crwXHDC69Nw1DMXQhryYJktb8kC_e2fJEPPxUIGwbPuY9NkjPGoBnmvEuF0gNf4KdJNX4oCiGQ7PbZizidpw0jeavw70mmadMIjmqvbo0lRl89yWgA-1CbOzX1yvw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:hA9sBvhIUOrHDcTE6CMjD_oAnyASgbijncO82P-INJFY9XOs5OBaNpD-fdnoQOGpSIQbzjJFFWJ85ZRxbY_LzMhWM31AzT3hQEbaSuQMFYEZXyTFDfankGFrbAGVNgruti0oYrmfwfIMjg
+L1:9b947fe8:j-sk1UB_L6NGg7ISRT-zwebrsbURFenEisWZUNhQyb-o7eghrJ3NxAlxbZWy-RC76GTpWuNfUUXkBdYn8LBy9UuheNJxZ_ySY4pxsmxozOZBS09z_xhv3g2_QvqCfxAX_-eKJB7F0Lv1S0eT
+L1:9b947fe8:PvrY0YBfDO6Imem-py2rX2Ik_wJKRGfqNAg7_akXiDWKS4aTfmZwvdWk3VA2cHRFc8YfMI1EZNJn4p6WnXkeWu4-EaPLPGHuTjDY9DIbYY4PiAyTLjyyXjezuP35vkNbqByBH1Y8mj2R
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:EBQ2nIUMao7OVW4tTL57PYhpa0Lcbvy20gWqtLZRqLZaQwo3ejbo_f1G4g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XtKkHdhkmrHzq8BbSGK5KBr1wGMJtTMFCbT_Fsyer_p9NYKzF0eGWWIsiLN5QRVA5rIKD_VkCIstxuxZaQK1U9hjqlKIi-CpvWd6CgUHAETv9UGuK8emjW0NL3vaik3uLGogrJHKhg
+L1:9b947fe8:Lf9C4YCKmF3E20I4fV8ezLMPlDddU4PvRZWg0l9GFyeWctKxjHrHZPOWWE6XoAcLITVXlwmNNzSFcTWiZwRCWaPrGgp00i7totzaKKu8w-uF5-74UmzRFys2tPSWiUscWyuvQmpItshld_WdwA
+L1:9b947fe8:Or19uj9QjJduJYy2-xCzVAPqVLR4oA-__-JDTYbROQIf1_TdiSuKbVkWNt3jzLth4yWERRVDUIQSGf8CBuUcWrHck0bUcwgcbQTUXUruJppDiHaMy8IenAT8qrhyAlLH9GJhOEU40ZFm
+L1:9b947fe8:KV1BWkUh3-ihmf0VetaS-EYvjYTJCCKYt3R5n4F3WzYaDi7PJjftbf7-x9TYRTi-pJ2l1mJ2OkBOS_7l9r-zYLrqF-vJuOmGjjdo83xsCxLn4i3yVntjAcssim2oRMZcJk5SQ9FuDG_H
+L1:9b947fe8:quPA34g3Mf47HN_xjKhFlgvsm4C-1jO9OlziSRXq_6C7_VnFhg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2jQMSNA91azhJOk-L8S8p7V1p1KU6W8Ne6za5_PGx1afA64DPAeJiSZ8o-Qk4g3GDE5Wf7dxrJ-jxwoo_NdDdg5UHRDhaYTQSC3JSn1q4so
+L1:9b947fe8:EmVkTSYS6_xwVWekfGebr-vMSHGtO2oOVQ-LolgBjUtb
+L1:9b947fe8:vImsA9eAt6-XT_CVT5QvDxi77OhRfRvaQK1pE1Timqa9gy2ku4xZdBr-ChwBw-lHsj7FpJDtD0_NI84BWMsC1Z2R6pM
+L1:9b947fe8:G1JZtJ3y0lstLQvxXUwJPuLb0PqGIKtI8pa9tTxD6AToEQfSJYQlCL0CWhgBnF4G1S1hHomhDn-Eh8UiMxmA8lzP7emsB2Az6mDNWw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:TjZl1D1M2b4GVqzIGbaMcE8iVp2gYpbTds_qlTXx2XqTQpmzu85f
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:cVuKZFBIlphFrFfaPkR9DrZTEkeelhOFxMYmAVQn0OYpgzvK28gwp7D5nBNZNAKLNQFS60Mn-VTEiYcN2E_6aV3uco5w1aA40IiEfKQZSSNeZY1Xs6WeKsytQcbxgkyYYAjLae9NBcDnDvip
+L1:9b947fe8:dufy3S93UVnF4peDyJK74H4qvciMfGPb556nNH8Kg0oMLRki6RrMOVq3fkuWetpe7Tpvrn9AJctIkrkFZXk0zVGHEvrcDjinJNHKgh9LT7GgLPxySALHi451ONYeEB1nZAB62sXvNRXt
+L1:9b947fe8:inxPrTqQbrI_Nch546DrXb-IWfd7iA6lyDwyjKSEtEMmlx1nMb2TlL7zfe2X5XuUFB3iI8x_-Q5FXJEr3XSJNpcF7VYk
+L1:9b947fe8:-X0sXpdFNvecVQH9rOJvC-KT-LZ1ZZqdwpW-uMpSOCsuGGGZMZAiKivWk7lLZbQ_8-b0xj6zmipldo8NReXKIwKceSnb6V8Wkptb2c6PR3Tt6ZUx-jt1IlfzXKHZDpRHmK5eg-vMby5xV-E2
+L1:9b947fe8:KpnFaLsFlSz4n7NhTa-MzmB-HEj3gzgUXiolUfrMURvgNxPn777w9N0FeOLZmWbYJGe3gYSbvndZtZVeP_rttm8E82jZdUtFYMA-T_tb4TQ_SiEdtWYJpZYzQpG0uxNeFNlvmgfbmCLvBg
+L1:9b947fe8:WBTLnuJPFy7xuU1j_nApPLVjyl9eIe7wD7pBD3KmNw7WicnRvJp1EhgiIlkzlbjFcMDrS5FmGYmZbGBZWTuoKXrVMVCTkJT_8bMl8JsUKJQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:LRhrUw8JrR38vlcqg262KOq5N4BazLWBuAu_srIvZC7S5vS9EBCEYCiBuK-TH-weu6FofhUeOfU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:pk3He7iEpKvYwNFY6tRPigR1BDZgruXQoq4SW0eIyuk8BUa-s7MBTGttmJv_9jbYYwtA0qWnnD67f65Xn37QfQIwq_ccn-7EpBh0NJjKZvts9WwgiO0YkQHHid8_n9hlwb1uhkvUDxw1VNgmBg
+L1:9b947fe8:ZpCd9y2OiDLt5PRrJk_6Pi3WcliFYYJy9Ldrxieg9dttMh4fqLLc2fXeraojGDe12EIeWs5BFC6fvTvxUNGeGV8
+L1:9b947fe8:E9x14rFxVAzUyrejJHFSNPAmlfdHUjWh_7M6xmpO_4RsiaJUMqD_2dlCgrx92Yo3OVth8-nexihjoky69LfzWFE7FuTMEiBhGQpyEfSdR3pdvkTmmbkQPT__cbAeseCG3kzURcDLmvsJ4mw
+L1:9b947fe8:aIBjAZrPPvq4RYeTNLqLTwkmJVacenpdxpIYApHo_Gae0O5i5pyZBNs
+L1:9b947fe8:keKqJowaGXkPcPjfu0vfIsHHZToRFb5f8Ll3DPODyD110ykn6SCcnqVVjdbGKCWd8S_Yxzz6bgOVqZB2CvP3BtRKtvn6qb5nW3jeUtvxWW9Et-Zx-0NBv4OVASg4xZMVHrFqO9JGZFk_elqp613Z
+L1:9b947fe8:X9sCRREOAL3SL8fEA-pbrl-4jiA0y6M1WvWp2T36eB5Pml5y9_BtbB3rKf89fCBMRtQFZ6JhiQTuBck
+L1:9b947fe8:BfMAvSIEuGrAC3bKGRf16ghqp-kYf-fQVv7f6QVa97lRt3j85xbRcfYwKlNwYMx-YAqsexkd6_4ZIrOBomqigJ3UYN041BkfBetGcWnwQOOtXGQYQ00Oe06FiWKq489MeXuIhz-JHV5pQkCx11Mj
+L1:9b947fe8:i6Dbo7S_LP0S07A0Pje-DIvXi_elalllqVFkyuhG4I2CDCRyRkXDx9DkqXMuxJbeNBo73wLyQ2aNeM-5BbvhtXGvVJ8ZuchLcsMUGSlDPv1FcRl46t4yvLYhvmsmngarS_mO4tPfmrFn75lgZ0MX
+L1:9b947fe8:apJT66CN-RdtCAWybn1gS-FtfzB5pnRcb7aLsh1Yp7fqGNcDUQK9t12NpsSc9RAXC8RRTR_QOqzubLbhRmfGGguaR6zvMX-G0D9ZwBk_d6ZDm1-dWsela6U3T5OHY-BMgb8v5Zer5JvS_Nj-VF8
+L1:9b947fe8:ZfUTo_NhkdJabZsXZcWGeVrlFSljvpBF9naiPnTEUZpvmPpUk6_iLpvF2EZd9xpszPPTicjftw
+L1:9b947fe8:FtUnoDfGK32iB4UfTm_ESBUC7O4KqGpjslIgARtIPl51nRMgbhJQsmqW9SBlORDFY1Z_sD3gWCDDeoBkRF7Gt3kyK4_fjDeJPNn5OJvhKptgka97M5LSEu9D4nzBHFovnxRs8naTqy_SMGjXpFM
+L1:9b947fe8:1TKk2lqDrfOJgPA3JLmNgpQL5tVvaCs09cxxlYEyeTa1eyY
+L1:9b947fe8:GWWiK13gYRpFnjLI15XUljgQl6snvwk5z2VhvcNuG5lIQax3QuOXn75Ru3j43AoFjdfW_dqKkYkXrY9VWOJ5kd3Gb5Jjajf_e69ekhJIpF4cDnJfrviGWaaDXKBghoOSmbBITM_WRBcJP5B1mrxr
+L1:9b947fe8:bpOUG3WDVwkJ7OyZR4nKJwpvLUsuDRJV5dAHL6G3_wehW6IxAeptjKrdXT84j73hmo7fi_PsW37GpOJEELsBKKLgnEb0hSwxMLs-r8L8uW2xD9iD5KuJijTp4Cd-pcGPJhxDuykxbGSq6w7zKs5XAFk
+L1:9b947fe8:rAWzxTV3NbygqbTMx00rFynWn3YiKIYHJ39RQRkw_7gLiVigDVbRgnVNGCpB0g
+L1:9b947fe8:-grLT87HSDkFr8fYRR4C5x5Ku5CMKdNCokkn795s2YUEdomtW4jBqXqm_4V6cAyXyQWv81M1hg6njv_pTUEg7EI_X83Y3lJzHq_Jj0vBSIMAOVZdWXptw9VxtFch1d7LhR_7IEdXttFFToxTs-4
+L1:9b947fe8:uDF9alPSY8lvmgm2i8dRmbx177jjux6oFegsdbk2xKmwND_uikZWBehODZWghUT9KxoYW52-Rch8L9AadLDd-MdxVwwDQ7Xw6wjPcqKbouLVeDcqiIqTfZvPcVFk6A0gfSO9RA
+L1:9b947fe8:n4Tm93OJqOb4nSlg0PZOM4wTSiefnlsQVYUrt99un5BM5FXghaCSSxIVMuPInT3i_ep_1Zrs7uQjnEOnBaV2yJ1fpt6TxpWv2yYXItyFQc1efOWKqmp8OYQ-EoWYFwQ4jrLNF-Jgxh6HChLP1PNQ
+L1:9b947fe8:-Ca6Kpeg0ZgnU48K56BlV1dWRXX4JcceWjN88ZZEZDyH33de-tzpkIxT1ogjGwKSBl03bQRjpKGrcvKYFXVS_n9F-mtpj9LgRCVJCTfYR__sjCF6XEmA7yqhlTBHquq8fK9mjpA
+L1:9b947fe8:LesQZtH1uWf2OkCviglsVuAMvx6uUuZoocaMequbkGTVhKtb7QC6jlwr6WhBcqB7QL75xsSxHaDLvTqCwi-Fu35rw_sDFgiqeQQ5uCoqJ8xraCX4v5ndRbGValELVhbvSduW-pFtqQc-F3ah
+L1:9b947fe8:ohMrUlwUEHcYQc1lr6MCbUAzfOEciAxv4tQVBiVIvI8NxksforXbQrsEpvBZbrxkrkGLHCkY4w4tzHLRutWHTXVHcv8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:kNEGtM7jfoQbSXSkRFE-u1uoWdnavECvxDgBJw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2dINKW4rfN-tGciad-GZ4brzX741SKLQIK9AjboWfIOnh_acqgs0zdULSl_ZFex-IvmLhfMIRhWYgPoS4TxD0pLWnlqhAnP51X9_X6i_F5VKsKkGrpkibrm6z_kiNBgXPAv5KPTl1u1EqYnk
+L1:9b947fe8:9LT0KjFW9HKJ-Dt6vB2xGcXCGk4WRC6ERgSPvf5TTaypmY_zOgFNCPDg5FoCNMEPdxpTSd5b5i1zdXMMKJHy2OoOvCdCmE5QBJpLb2q8JnFY7T9afirbHxxeg2L9FCVutKFmEsRjYgNfYhdOp9GUYQ
+L1:9b947fe8:Q7ZxxorxV4-HlMQekD7v8zoL456Z-ZSb-zUOmJ_E9_kAASP8YszORvwRDF8Ukw5HI2oJZiOq4pD0p8G3O7Nlzut409h-Eu1C9RO3x8HDVkckvlX69JmLkVKyJCpI3_orBFopp37BQWwFM2A12mg
+L1:9b947fe8:ID-ZfHchhSa43c5O1kqBIzDZjjxSRGirPYbgtQu2mhmb2-JVajuEDoLlfJBJR2YKKXpVwaVIE7ZDyCXIQ4Ce4bY7z5ch653zE4ocNEG2L1wCg5YCpe2az-bwiEQp_li07Exa1-LZtf9pBFD4W44
+L1:9b947fe8:AbVmVPQbHkhyF518DDMZ2YbkEFdhgj3utiERHHDLmgIi_XhNplzC63G-urXArIN_w-5HnFDUBv8phEpDaQuplRLDVjg2MmwibjHDXey4Pi4vOA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:91n0TdF3von4PIXk72CoJ_86s5hI0edJGdD7GM8EyKKI1VGTTslX
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:IWFZQMhsoVkH6OAPZm3PHDaXpndaEqUJmcvXrxDsMtwq8uFbz9FPMHc5uwcJheH3QKc0KUBQbuGD-6kgKpAuTV0ty31lfrBoE84lWuIP6QpGxZy5S2YchPeUsMco38v5yKboIrJor0PFijWBCsk
+L1:9b947fe8:CBT7ASjijAe0jeLR4erKWcibGvU0dNFqzH-xFz3hcJuyGAfyNxim5CCzqSLaf1WgbvW1B27vpl5SiOK3MhElaTPOUg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NyyVx2dv8VvmYVZtJKUtpEfP9A2llL-LkeGqma4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ZmsnK_NmhXx4bt4E62RsKdAZVNVG3XL1RvObwxsN5A7GtwVGMOCGWXSfaEqE-QJnZclYjWtbasDOsrrG604ah0kN1KkdLhXS1lqAh4Vl97xoa1CRjBiWblHT-Xrd9P-1_ub8mHzEMUbSyUTnYCJ5Sg
+L1:9b947fe8:f1kV5NXmGBju1VwYzeb3PKPuNDri9YbiF6zfMwp9PxwHC9bUKHjePGREnWUadcAU52F0fVas22aX7320L_mU-XeHiKU2GowI-gD4t73V926e7aqYFWU7EFBZRY1QKZTDWu0_c4uQlpKwf905WQs
+L1:9b947fe8:o7ntejY9hrz5aH3oBDV5NwI6UU1fnRAus2FVyUxcYbJsHbn7DcNmyEXr0j-WuFmzsVETVCFB3RSQttWmakZm4l01_RK0bMhF5mGnO8SFLFeyu0sDN4r2dDIKAsiIJlygPL5Xyunxl7hK6Q
+L1:9b947fe8:8hJiJY-dow7iI4RMU4TX6VkmIjoTYWLwVNelyso4mis0s8mGAmcUVK2o7oYq636OS1Fw74xNePT1LhgGFYBgZuY2BdDgrA
+L1:9b947fe8:5AopHucN_1HduMs12Rva4KRvuwdNEfoCUP-mOXLeffldovw0t16h5Tqk6dBZ60Nq59nWH63zmWac8UQdpmtXXCafdCVxhpMmLMhYxps_a44yXxtq_H0qKmdHAF8w4iKBox8Q35i5LRNLgoM
+L1:9b947fe8:GBVw4jZ9siVFEL_2QFvUz9L69BuL9NB5-8ORh5YJTrqrYahj7VxDke3gXXlDYEIjp7_HklTbM7B662ttkQ-nVPUWmTapJ_I3I0lIJbNLbF_chTskPe9XsZtyCmUJ-qawTAl3DsU8B-GvwAI0hQ
+L1:9b947fe8:2of1ql3Q_sd1jAULygGIusoF-4fLji96MKMc8tCFmtIfT8jl4VFNAxn0paGLWK5AjJxe_CrHGvMyaNWQHu_wr0KqWFZrMrpo1LaF1s1e-CWq22mml7GhvuEkLIlk0yRUzpiszqvo
+L1:9b947fe8:TkbwFmpoy0s_0DT1Mm-ZmQrS2Gr6vnE9AsdkWgLD6J5y2bhmmi-HbRYFZlwSxwCXJVmiq5uh_3qFA7LLMbIwMvwJBggdQDcLtUg89OYHFlDoDH7KZq33mGYj3qvcpotY3nV107UN9YY0DSzoy8LeGA
+L1:9b947fe8:mXij1d6QYz696Jf05NiQdXKk0BD-x6-Tb30CSwqpgwnr4jLbxStT4knOeeVhgbrKN7WPHqIB8mw4PCQ7ZQn49kPhVI8gT71RPIwdSrmUCBhMUXm67qaQ7uCuCH8YxXIno_n4mjEBfseU-QA
+L1:9b947fe8:GSGi6aLiit7cc8UpsiCBLcGkgjslz5PZKV51RO_i4UzDlEWtl8c5ejaw2PoJuNT73nL-zeUNfdIMhgjr9_uus_bKbAOtfvRH0OjagGlxNUcP8MYC4oVUYrB9N0fPi2N7hkqU0L78rMrNmDWrOg
+L1:9b947fe8:d2wgN6GNi9bEhkgRrEQh4vebzuwTT1WUpUFxkywpF94V-EF_bPDbkRXJeAlSaHUH4bUaLlh7STtd5m0yoJyP4s0vHW6iTD6vPIGUa9V5VwevhBYW6883gw
+L1:9b947fe8:LgfibNwSbmgm6PSDI5LzwY-F6HmPYN5XMACOvR2e21U-74aqobwx99i75GWxrU0o903xv_JuMhjQ7PUwrnGOezmaRtcxYgVhHZlEGQ-tAUqn5Apyovs0zcLFw-RfMmZcePiZql7EH2RbrKHh
+L1:9b947fe8:n-1xvWj6MVL3l3DQwwJ9e2f671qt3bPUEYm7wKexPxbWPxROgTG3NlieGEkvao4O8HvBswtjzG6B_oIOzGOzGHf1Lubyl1Zn3V3VSZTr2x6ojwNA0110VqYkzM5UDWtUUENbf0Mys-lzcO2SbA0
+L1:9b947fe8:x8A9Phtrw7X1U-ohiM86l51my3x49Hk-FpzNy2Da6oc--vPisxUZHN8y7RhQqPI_06zxFLyeQVMeT8HL94zCI5DizYn6AH5PQvX_qhSoFss5OyY1eoC0uQpEI6ZF_6m9TA3q2548ebU
+L1:9b947fe8:CkBiqGUZsLcajnvUON8r2NZmcDoCR2fLrimaUlKg-2rqhOgkuFKGuI8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:jeak156efjtlME4SFOV60Cq4qk7lMu7zibmNbyxO2YalNb7Lj-gd0JrI-Tq6OwerO9RqIrRZliWlORb5MCrdAv64PleHCsG4qfPDCcfdVO-iYklcnpV4QhvDcrfAEqxY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Lq8MwP9hjmTxPj4_T4eRnUsDX3b6xdCl_zw59-i2l6Hgh5UEY3h4Pu8PYiwApnYdEemfYrbT5hwbtBHsDNwsu-666gbUqyGvxro1Pr2jV_91rBD9J8R__kYQMhhor449
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:VDVO3SDcl2SDu1i5ciBBsB-AUmjhS9jMqf2_FiAQ2STOMnlKRuJUR9VUGdMb7nA8_NWzraUSuJK2PKWoKEt_Ygvgkfy8nS3knkab02D_qktLqq8aSdINNyH-8DlC9sNNhBAzWK9rWU4yK1BK7TKUqA
+L1:9b947fe8:p25Y79upb6fQ511REt6zjAq1n0NaVrWmDbMqzMFEQUvG7WTK3YD0Vc4x2vuRWqQ8GsIILloFOqUCwq4xVwhkiEabiotWCRlDkQbAM1rJwLxzpqDO6_UwoC-QmOwB_B44wyIUlWSWtnFjrdRBBg
+L1:9b947fe8:DLXmt4iHrM4igPM0G25wUjP-crxgB-MhnaneuPwYCPW7Jeb1dP9Iz8EOQXGDqCgdTpgJEnKXTrIuJEnVOWQaSscVTPmJl_U4LWG_8GcbtP18VWagxe0JZ_AaBrhPZnm4h2pUfwx08iyAQQbM
+L1:9b947fe8:Si8-HVhBY_YFSkOgdj8RLflHlNRTr3ZTLctmXIGkRDNu4q6DIuyM8gU1760wVnuMMI-Dd3WCGaRn9OA5wXAn6LGcGtoA8dHXxryP8A1oBUjoWo849Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:y41DUpI5UrQ3vRSSdiU_Xw7wQdsztwsUq0BERyn5LkCBHUkOf_TeYowYiAzVQKBsteeDH-mpAen-BoXGOXTYbWhD9Ulu1dGwoWny2wO1MeEWREIpoCI_7S4J0cFdPyMbFgBawJhkmM3ijyZPSQ
+L1:9b947fe8:FNScTLrwdmNKz2fn9cUNwDxzB2X7SQecsRwWPcYWl6zbi886U7fSXqUBrMP4Y5ib79LXVwIn_EFAarqaBVirOMDeg1OlY1k3hyE6pF3vD-NFMBIdRnl6I2zv-_oVFgreaO1wX3JZh5Pa2_DQ
+L1:9b947fe8:P5pea-kBGahezBwUiMUYgQghWI0OM34GLMAdwdFxo-IVfcna0ADhjBcI_rexjJb6_hbzzmnp7REU5y864S35gz7uVFAtz00f8Wpl_o26Zi8H8qQtTIpuvtOTDl-ZZ_zU4DUbbPsuw6lSdmyhHer-bA
+L1:9b947fe8:SD4tJ2hmJDaIzSduLQKt2D-_VH5ZMqvOIAQ1bTcocml-M-ZVFZruPDkk1ptv5jlsEY-1Qs-btfbSPCHy0i6RsHxMNlE_Nbbsb4R2Ci-6Se4yCmfXudqwSf4TbRXaJI8T
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:h5Egh5fdO8yBHiCyTjP5P1Y3LtZ27Lhi2zPDYolbXDqeMxPXLLP8RTeV2ox8ktWDLA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PdA0WLGPpQ64ohHUO1IfNA-SKKDDtbmPlBHCxEzcxDdF-2WBuVsq3aN44gbs2crLiHCYfsOHGFUx1rtABO0Ls87YQ83lWi_5XoTP0RYJ37U6oWBUQiWzw8BFf4353Cl3ps8uiSSC1uw
+L1:9b947fe8:e4aysCsYdk5YJxVPyqrS_O2WS3HoCFRCjh43cN0IHeYENBl27d21WBDdUdEexdBSl-jQmmL3y_xc4esALh74Xx_dBNeFwOLAsRH6H7mdu3sQMGnjW3_LuJgNNFd8AeY-EFzgE5DDVqsmGDY
+L1:9b947fe8:2cetyYsrpMgl49b_meearMnqW3QF3ImmHmnQSwqvGXvxmuhT6y8CANPmpxr_ZaQI5YY8A7rPALD2gyiSecFlx-Tguq4q-ykZNBhUadP51muSyXyjkHauATIqayp4biTL2g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Ki_HuOrCCArRefgtPbrwimbmrbGpTpokS4yx9TnZOh9LP8fe6j8az5GVTH47xWWAnyH6HeXZCrWRRUtFCRS0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:54GaRzfKwm5uqdosWE_wYTKD2fw1aluVkQCkphTBVo7a
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Xowe9whoSPUw7vfm3cBHcdZo_2Mz63XZYjiJeXYPQyaZxMH3Ii2LU6Yrm10xJQaDpULDyRalpDUe92f2bk6d3Esj-G5pKSLGf06hx88-_ApPDVcULmK-O_gGnzU-tWAR5yKJ
+L1:9b947fe8:Hxorb5jcACZJM2glUKulHjiPEnD5IsVjyU9dRbCT5XVax6V-Uc6cMYFG1bU9CxruZkseNg-ieXE5hBrFqAoPmAnCgPxlh5_WVBTBhL_4HVedQfgetnHg61xoovrLzvPUh6yJKIliQg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PcWpXDdBBuCfCAIJ3-DqnzM2bOrpCW2c71n1I16aY5F95SKeKHzAbTRpXnHS5dHG0QXfLB7YkamfS9TAgak
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XIcKgP0pKCPK4Umx4tOKHbcrwLxP-3wmrAW_bAEp2rarSHZv9zr6MJxxRe-bNKIMBPsHNIymvGUE9ZpS10sL_QKxizuZ9-3eAKYDlcV_ujX1dMAgAvIz7cFSf2TC5Qsly0jSj2U0SEf0xmRVzA
+L1:9b947fe8:GGSjn3PtLKjrKR8Mrcj4LvgF6ryVGXDdvOSlZx2Jth8daa5nu_sZ_6WlJx3l6ku5bf3jG6VfGtOZUtFHIW1gf-Bq_fLfLzdWXLmhhatJYrRXF2z8qcLecoYy8S80rI6_VQ1X84GL5g
+L1:9b947fe8:0TkalcB1oXdYzhjMSUl7ANr7E95a7B2Gd7OnI-TFQONAsGJFc9H35BJOZphEksNTN4KGei_ITqBdCT4fOaA0QdAt_nK8gGUSGrjQVlFUs2nXfc0IF_aNQUekPFm9yigOJersgpEQI-rgkaZlDw
+L1:9b947fe8:yJ3DgcCHAv6UaKxKok-Dcp2a8vnMTXhKCeTNP8-leteDrXcaQMprdfmoqSTvA39zgd6FMuiTFWdkfkQe4TunhR_-LOqZ80offtnORW9GwegVoQnbSKNhLHhKonq3iLnJ0U2bfOGZFlcqOfWLmYE
+L1:9b947fe8:ip8V-BzvvTkBkdnqtTYClRQOTpEVz_6veMcYdQFCq-iSKJTsXmRgaVmwM6YkVA2xsKpn4KzOmFyr4Bg6W_8e
+L1:9b947fe8:Ag983I-RXCkjbpoY_LsvyD2Nm1rUp91jVBA6dJYiuyOMu6tA5cinaGOMRx3LpXgpAUCZM3rp8l-6oCZGslHJ8kiZhMptyIjvu1GGo3rYq0jNfjfMufg7Pf50SlkCELKZOCOjfZeqmv46g6cLwcI
+L1:9b947fe8:uAYmpUhbodqyBLRqKSrw1sBNiPBZ3puGblXkcX7a3nqmI071vOHmWfQgpHq9LT6Z42ajDa-efTIsF11wDIHNWnyx4bfMhU6oTmkGhqbMmBIKrTS-K-6yHnr5l84i0-lPqJgNw57FkazXaF6DvQ
+L1:9b947fe8:jstgQijIo1HoAM2qx4ZJMAzFgMHfq3BNRIBe
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Mkz_pAEYMmHM0kHUsuQzs4XZA07bgeSdn_cPV5XiJGUhSFpsioZfXE8ALUzrGkE-2vBdIrsitw-AtLRbdvhDz_MlEpffNtlQtmYMAEv5zRpcF11hAVqVYAlmOQsdiAR5ToGi5Z3LNur0
+L1:9b947fe8:r3cjMcG9j-lNDUx6O6bQWqpNTSoF_htFRG1SlxJEB0rIe-smv6jAqo_TJjQLX_AO-1rgB_fxzApsVeNwwo56bNWcqzn0YoZN0ZG1thrh98qF034YBBA3qxhv6bJavwBiUZuUtzz7t8Rdd87qSQr5
+L1:9b947fe8:gMkQ6EHA8EBxDkjKKKcoLDUYFxKf2Asg8Y7vJxhCPiXY8iTmHrVtAO83fh40om7muVpHKZaXx38lET6JytCd
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:r5yhqBTEM4cAEHnwJO2GZtS91alN9JWW-5OUaGhguGGSqTSBiSWGv-wlGJdFbF6nsGk
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:CNZtNTKMHvWOUsSX9rwPmcVe8JLVKHlDmXwECyW1nqsaVM413c41B2dYILj27X_48ohkTH4MsR21CbaELOZ_B8SLumK3-_mfm-Bar96I6LETgo02MQu_Lkd9Uj_Z0pWMoy_oK9ZHGaa3
+L1:9b947fe8:oKAqc8XB_zz-yfSl1hsqPms-TC94ZG6Xtr0zE37-2bH6ZLJrvmgHBxj-P2TOiyZeGEYYyZm8jqGSAAqUieKo9iyPuh52GQhGdlXNCb2yqufe3kUbFD6HJz-zpI6vyTcarxX2e42jVag
+L1:9b947fe8:8Bx_D8WuufDyX6s9r9sqt9Vz2j0NgHAwpsJZT6WemmzAzTRQA8U6VTiIM5XoVd4LdTP1fYv_JsF_ppoVMDcZlc5SofLIzZZ_m0EuBqZogYgw6Aw2F35bTg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:hWdUvYBLKeQBztlIUDBQTHF5ksCT_ZSJuLkxmi_YoNaDKBUeCFFq11A_DJORjseONE1zZIbAUyudsOsdgrdP11KL_6aUpmI
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qFB-ktj3_N0qU4m-MkDX6fjaxDjdxjUeQAE4c6mDmc0xRVHtvHhfmYjofpsqzhHp6NCd6HWXj6EfLFcfSZt66QPwcoKRrtDo1jS7GbyZp-1QIXxfQmOBtbGKKgG6-aG-yGtnf7p-pcRVFm2Mnpw
+L1:9b947fe8:wswtjmzjdSZYR3BRbNaMpadwE4kmSKQvkogThwT_UemAtQhTEifYptEc7Xssf0izuJ1e3nYMdDx9c7JrkZGBN0OH7UT4RC2R5VzofNPZ4BU3rJMt_7J4SAW4A3s4uni2RsWKOnbTVUaoHC-0FDI
+L1:9b947fe8:m4VXZ480Sn3Lwacilk3Zw7o7OV1BdxIpScMfQJpWZKNIiHddGboN0i0VSB1gBugm8Yc_cgKJFO8avb63XMGOkduYBBa6ZlTKElZdAeI7oIaqH2gH-JlPunmKrWxwpCf7GyUMoDZQzuHxhw
+L1:9b947fe8:TWb0jcMk92KoPzxQBooXIuH-Af1Fzk-JpBNpOCXn8IaAl7sFSF57PbqcEtJw-BuSqFwtR9sk_bQjD9fBELXloz28yJ9TYQ3WFQ
+L1:9b947fe8:UktoJYsOjwEMSuN1csCC2WzB8ghupqCky6iwPprtqKp9rxG9qIVGd9fCa-DbaQ3FMqxPWqFlZnX1o5W2V1GglHkNuhPOCwWFszZ-dlRmGu85cjBehvZaPFehE-9kRhVAIwDDUl5_N7drGTnZ9oqoTQ
+L1:9b947fe8:EkJ1OsFwoz2_0wQjkbaqorbQy-thUWekEAJdkL-YvfxoUzCcaA
+L1:9b947fe8:YOHkdQzEs3yEXDAVOXG8vtV0bkFWeZmv-AULqD0m_lMueH5j3e1VRpGG4NGzCaMi53vRozNwr5ndneJ7u6pETZbWJVP_z7XyCIFkWxxE9n58f6EqypAiNSRafXkBGL82PUCPhii7V8IdKa2ANw
+L1:9b947fe8:KsFprS6L7D-Nb3ClnTySC9vId7IFvnDqZ1Za9XjLA6FVjYVGfut_WQfmYkMGOhXCRVWiKoBRLmKJs_SyNBC3HSmEsPyr7lxFRiB5jZ9rV5C7kSBL9Rcb0SutPeLagkZLYUL1Di8Sk-CIjg
+L1:9b947fe8:urtnbXrbJPm19oJwn5njVDpvto9x3EqCJtSyZDaTUgJ6DpuzG6harte5B7Sl
+L1:9b947fe8:AJJcQuJjMcajWn_inhbw55hG43GE5VbyLIt--pgRQk08o_OLveaZmlSNoTPFdTYbpX65xSWW-DpRpZF8U6AbB2BuT4OQLxDVzAETpQ-BgRZVoRGgUecIiLHLVs4T27XDk901OP4sjXzeXA
+L1:9b947fe8:qOwEuNQ_OHeMfAs2QMbH2Idp9w-OfGWweUYU5Z-AEpEmmhiC7Y3x2keFCV7SMp0Z2NkkTYkANZOFkl1lW9rdCRTZiMx5lAzpyayeVuNshkdjWlqiX5ADWJ6KD0Jn2HivJYFWpfrcDy0h
+L1:9b947fe8:vFRFlu5VJ7PcBy6YNP8lFlvm3v_isd6tUIrpOO4wG3935BhywQINVCwpebee4CcYtfBu
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:G7hnPT1e_7UjimM4dEPs4g0Zan47845V46HYmNSY5jwRKi5o551W2AWPUE7PyEjMp5ht-TM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:9cwREIFY8wcs1EpRbmOfIkEtVbTpeiAo4EMlyiCdgHTUlbDqBhwnUzqWIdz5mQWnKSYdzxutvQnegceGogyDb_uM1ZSyhGXUouSb97p0zWQCRPhIxkJm0Xk5Y7V6qlEQw9KFFd4XmbMh8kYZTw
+L1:9b947fe8:27kgTuWD0-BEIJtYzoq5m0td3X8ijONArFh4Nmu9QuktkkooPMmwsgjqmMGv8nT_Ev0Vs15snUd677rR2RvbNpQTGTTY761RrYxf90kJmFaXIpH5SN19ih5iFx4Bk9lYeyAqPXCCWDPiTwEOtaNk
+L1:9b947fe8:5NVwl3qpzDSG_6HHsfJFU1cLkWkF62TjEAi6OkKyYwWOGnbd0S7WP6NTNHVuATa6MitgqjxroD955gld7NQJjIdr_q9_tBtgOrnDxIaHbygDTDur4Q9bDIJoMcDpXMNdQ9IRug
+L1:9b947fe8:b8ZlnbDoxlsRKiURyIgfUQtjPwPz9SAg1Fr0kJMldcp-qUXkG5glB-gbjqY2aw0m0_8W1e7P0FduFQlhSphdHpJOUQv5TK8XY2Yp3P9iQtK9BNPgDVNAKW-XQ9DF1KuDcADbttZ3lWWu-Xope_tw
+L1:9b947fe8:emOP6-tWwV05cofmyPWp-ZEB_w-VlJHP5tythnt8YICO2TdhtXo1AHea28Z9aGmS5Mcg1iF9BCHlBVC0VkVPRwxiplCLqv5s-mog-8KE6g_IHZXyg-DTQqbaJfa87JURo-F4nV_IjH4
+L1:9b947fe8:-CMREAutraNzcsdnmJZsPvICJ2jkFk9ZVuDOWmh3mBeMf0d4hVbhYKGhAqTrNfhJcGhdCo_6zpOZ9U6d6JYA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ARotrMzHPZXwdf9eS7nd6RFJSb--zIMg4LNzkiHKKqfer8gOkatc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:P4BKSvVsBjF8Oh9cVkGuRi-mIP_GTvIWMO6Lzhaa2HdfUW43TpPv74mrY8vF7duN_BIb1UV1tPP4FVryI28RmUzEJdFBfmCn1aHHLMZOpFPyzmrP0h6luxpILQt9MdznXsOb7ofXP2D6t0hOYIVA
+L1:9b947fe8:Zt5PwasVB5i8lED6YS-jmTI2UEyPu8fPzJIw_56zPnYRlNsc6pJ7ZMJl-x1Hy252aGTAqrfjovfwUXAO00Bh3SDZNidSQ0lsTlnmqwCKJMVKdwv8oo5FpJePr_UkotEPN3ZHlCCeDJum7jdrXc65
+L1:9b947fe8:SNFhpaTyCAMfrkl_nqv_H1KV1HtS8m0GWlRCpBtn_eMBf_tXK5RGi_HIu_evEE1vozwyj1xv6_W0HtZr8qRyW4f9pOATPwXyXPUFsPywm_oF3Vpu-bjwc-TNLI2EsIzo42Yb3aDPWzSef9GNrzc
+L1:9b947fe8:SxDdT-kjsF3JNXBJdx5bvPQsTORwjQrYLJMHPn1vHi1i5nG6tpkOdISaNF992bYzZUvMd_SOKw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qSInDo8VueIyEZIBa-bFY2yeHEJy3zOtSs5iOZN_mo4wXAWnfYoRt85ARiL7cUQI_BvI9YVQOVwG-cCcVwyjCENt9TSXQ1q4fg-3m_yHoMZXPIA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:uU2Z84zgOG4ddC4zif6x222H3YSoeWpNmLVpkHCTeVRVZ38It1Vzk5jElCzLlVufU29OXliRWg7T01gPG0NJPouV6172ylhY7rp_4SRerf6avsUwjLv2zn70YVuHlo4FNMsS
+L1:9b947fe8:BKj5DEDsKE5D6RULOm9GNnpubEXhgu6mi3dIOIJj5xnQXt5_gIwVheBkGZbb8xMEiH4xMG0MxusNbdUqbN_Env8akoCE_16KfkFuaWd90i3myOTpAnzefFCcY5vGipzwTDlBUUxCo3cRUQ
+L1:9b947fe8:mQFxwr-BkzJ0NsLhS81FKf2fpgymgQqEws2gUWIRsg4-xgxuHbCt0nZu6r3G71pd0Exi4-_m5wrEaydq5FTMWB-S5Wf3y3Ad1Yj2gO7wpPwx_NSzE51YRSx8efoCvTkUgoXfw0WE0HQ
+L1:9b947fe8:n_VdDHEVkd9OGHqTEhRE9zB2mz_dF7PU7Gkn6PDP9L72vezouqVk_Fiu5gvebqUOibHCIhtVz5wsUX-u_HYPeD45SIXOR8G-czDGKnvVpwZ7KhroX-peyUAFKR1tSkREgwBEhE7YFwGSpSE3yQ
+L1:9b947fe8:-NzfHEvA_1v-ca_rR3-dBWZlbXuT3ifjdtPaiKwhchOhek600THn3mkBkfT2PgtiM1i72LmZDGzVJqwwGB601DP8oajyysnehFJ-5qrsYh3Dj44h_z8KElOEZ_nd9rYi5XSDNG3uL8qmPd8Mv_oAYA
+L1:9b947fe8:243PrH5RnaDq2XhoD3lMcuNXdzeC55OFHNZPYUou_5JtE94IEiswJVz2d99sY_ZyFnJJFtXpjMvx9QF_iH6Dxh8_E4pyAQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:3Y3B_JIujnDLLr9jW5U2NGZkPFaKg1LjVkF6hTD4Om_R0ktrSKwMY1WV8jARz_bCdz_2Zjc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:zr4wRgBBKsJSI3Up2HK-b6F-j6hTDX3s7Jce5zHjriesNLtQch6iA7n5o8Y3Zi4LFFPrOXLGvMU-pIBwsNvvK7kcvp599FFyMbchDp07r7XVhclWqCqZug12wwvvUhEZugPTxJrLOqAEkQ
+L1:9b947fe8:K1Ib2xjSH0nn-cMNTTTLJJN35yXtxUstBdw0ngFbspCd1n47fRRW9cEaZ7CIFPTa1t5nub2WgOMq04rTLn3LxWRlmwPBUxOaUlDwTt0M3l8igrD-qpnZsq5l0lvQsF5raXK3cFHw2Un-KW0Q
+L1:9b947fe8:U0juCS7ALFOYbVtx1XKco6E40QnIAU8gL-hheZBE4QjddF8jotSXT3bSnXKZN6KzVxuYEl9iFfVPAYakHZuz6uT993hxqzN_EEG_xsTuQSsCPfCWf2lxQuMX5sIHfdgub1U8PzfvRNk5BBM
+L1:9b947fe8:Q6ArUU89FNdV78XZ9JRs5wS58frmArbEITRNtty17cHaaOWCp6eWMzGVXsYOl1TR
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:-sMfC8ULC5QCX9EA31JFHFOmFfrV3VBom-5B1E2lrn4Mlxczgr5A4_AOrV-XNCeSfuDw3LRibQmw17d2pKifFMwQmozylvD2KHsy
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:B348v6nEnHv5BovJZvCaA92hwigSOwbw0nn-AWf8ZCeMTJAAgJ1Nxv2QPoACizPwJkZwX3ov0e_BjkCpeRYVrhG64in-mBhBiyy1tIY8zXDtmEkZxoPcTbgMgfj5wOHlUWOjqBeS952WWg
+L1:9b947fe8:dGMM-8swOVbRfHOg2cDaQyJwFUTXUvAnnKaqZ7XkLTbQtcCejNiu-6uuWL8URuypeHcAo2xD_ggJ0RiBGxz3IgdHnIBj_HRVMq7rSiaOfxVecbW36dQ7QgmZkqQsn1jSjAQT0FG_6WtOGk0d
+L1:9b947fe8:66kGBtvC-ikOUied2HPRSBeelJKibSnfqFxSQcFRVBcH_8AXUpn0_fOumKnQrzK9rV1KKoqi_la2_H4UpK7wYpPb9iCF8gqH8N--CqXG1-IErsmKi7qBLdwl6YD9LuPjyB3tMTxU7w-gYUFMk6V0Y8tJ
+L1:9b947fe8:15LCrmnPT9n5oLulCv5F8YFBArAwTg8RFuX5LeBHzzRBKVwAUXhxdRBLrMlxAY-q4kPtMWIiHAmkRs4dtu0r4V9e5W7c6GClcBM9QcDkB9Azz55EHAAOV3ihLKHtOvBQRuGKQbjSL3nNcR85SA5tEh5U
+L1:9b947fe8:uXXw-JUg2utq6V9l-OWmhwvlkWRXG5eMSZQDps56dCcFIjHn1d357moPwY8LNNCnIyPdp0Gx0w7BLeeGVIT_Mlso8jnmYz6SOpZz2ZR3b2kVcjY32kbjhJLpH3Msk2rNrKw-OL8
+L1:9b947fe8:S7vSuHBiVHdjNzkaDXtTrF5vybzlJEENIFcabLm_sq7FDf_jioxmJPANs-FK32ODLPhQWJN12ezGSELHDrnTFNj8FOxomhd9rQ4Sgc8XmYaGv9n_3MK7oEIy_U_1qBqCVXRVq_glcfVI2xjtWr_w
+L1:9b947fe8:R-5Gdo5qD-Cehx4367CBu_g8VHQgo9FIdn7NEj0xMR--W5gsjL1r6ZjZ2Nkinvolo485MtO6Q3jcM-fuwk6xb7c_6Re9ZX5vY3wV7-IUOkbjcPQzTbCUdri_cta0lqzcnfHJTBBRwnI51CfF_C2S_9s
+L1:9b947fe8:jyGqSQHSEh-sPQoKkWZpJTN9RDJqw0EuEBqpoHAKgsqJLOq2tGVMkzFkSV0UJyQfDeJT_kJhCXMv3AGrmzfqbPbh73C_Sq5GdDr2iFpO8FjW8HfLABkO
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:mm1O-wQ7kWR2Xv0XTsGo_5qEDBdCHvxOtfV-TYabLeNLHFSEr9UakdJXswbU_dl76li0W5GVaqno1Kr4kwFvOXM1McX7CZv1nBgvJGIuRIJg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Q0a1EWFdV9rxxucHr3qslf3i6PJy0FIk0t4jXB3RUxC6OVP0DyeXpUT1TZcOz3bmJeBaRAgbBv1brPKhWC1Be5OO0jzCE3nMCZXCMww4160wOOJ7s-KnrXNySk8r4zWAemSv6GAmnIbyMVMFRo0
+L1:9b947fe8:iYBm0_gT1NtniAwtJ8OYlS2FJ9hjTvUW8Ogc8yaXsdznkXifs2lNJG67fxRLA_7feecAMdDV3gifVad8q5G1
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:IJZ-IhVHi0ILPoB27387zdE6QW5tzr16JiZCMD5y5-F7003r9szRq3XuurCFoA_6bdQKZOKqJu6N-UEJ7Ci7vCFDBqJl_DKfHaTAZ8RGtTySMwq3S_TiqzuqaaeiH1yux92pKoxyLZ2S0g
+L1:9b947fe8:wEH4q5nxbh2yHxjn98JenwdkE6h_LlpfMtk9XnutReu_M4fM1FyShsxXjAxHryEau_AiTfIK5LrEm_G0-2ByYS8nnfJAxd_-_ae3Z7PW95RZywDu9aLD-tKaMdPJ3L4V6OA4lb6A-LMopw
+L1:9b947fe8:HcG4luYp8K82bGxpJ0lBwkQMavtb5VdXr0JGiwX0_Pkj73Z8Qfiou4oCDbZoeuxhHjIqGmO56_xgFH-dYuV8ikDz-Kg319rjZ5JQx6NjOrKmcbY98SMFmBgjUb1QrjV93NOBhRq6h6dhww
+L1:9b947fe8:7-E1WUN8zkxY-OOEZf0enzGGdTCdg8QGSXjr12gFvkx--XNMdhWUUYXDUCd55QcIHyhEs9rDJk2Xq6OZfhLotoECxFjX
+L1:9b947fe8:5cTBoPkDvlU_SkvbUEUta-6q7yml8vfuZY8jUYi2PHP0xx2HfJ0-R26nBlpSJ6kaO_SSBwF86vCJAU6p8z422GR9f0gidIKdRIodZvqbyxc7kurrX_FSCQBy2haZF-wYvHMB-FE3dUIXJo_lUXc
+L1:9b947fe8:LdaZYUxy2zKx9bmj_cu0IOJBX3R7j0bCSnN3T5M3L9sPE--vcILKBsdn2-S85xB8RNajfnhVoZhii5Ii7baM_Hleu4FWBf0-56-yqSMHUVRjUqjobYU0_h1BARGBE1C0rts3ZUQqzp6yNZ-btMU
+L1:9b947fe8:8I8RwjNt8TTyKX_YZIcF_dXSgKahHjSfNzhWLdvn7m3uwD_o65AqltwuzUhC2RBygy7WmwAGLl4cp4zqZlWrdxHO3cjHwz0S1Co_EA0SS6V7otwM
+L1:9b947fe8:HyZv4m3FZNJGJoX_SKw7HONJkqLJvsQ-mSNADjKdH_QASG_gsUkaM72tUZGsx-9Y239lYT0O9_0oftAnw99agYhvueI3todae9cFStpTZSJmY9SSWJQVIzc2OZwB7w1_CtkcBudyFoY5p1_Pw4elWo4
+L1:9b947fe8:LIJIy6Y0ndccBFoG7a8A8xfLP_aBz1CFT5snHvoVVqsZJoHNHKSbfJT0XJBgZvecErIYZKlHee3t8dQSDA2X2BK9EJw1CVTMXLCj3422YL-DHgipbQvkD6XcsZUGOCX88oBiQRM
+L1:9b947fe8:4kg-500-YXhwp4zEjtA4SKwVHpqIRWQVrrvq50d212yTGyBP98NGCQh3-qLne6hIT-lO
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5jkibPtOvttluKJGZjMbwM0Oc-wXNp0UQflA-MPE5TIPBTO3yAlF8J2w8wG0TwON2QwBfGdgA53sU2qGz9Pbg9eR_m8ijQxuyAwiNk4A0Xd8nBugmRs
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5VFCGTVdXqzE0yBV7KCgyiySGFXJ4A6UVwgrmz2Zpg8dp3C5gb00OdIwvD4Wb8xH9d4lfHhUDrJj64lyA-ENEq_4V6yvPfN0pgUySsuXOFF4VzXjrvHbyAzDoh9obM2Tdzcjbe3znf_Ykw
+L1:9b947fe8:CK5rgVr4-76AXhYurAGrZyssERelPILy4SYPMx6lY2q6Ccil6G_pC_q2FWzB3xdpIIQafqX_-C8i6JQPFcykWTHe9x0axdWd3EJRatVnSDsJ7RbQaZmnek_NRtPtpjm_L1_iK2npxK57CXQWrqkI
+L1:9b947fe8:Dpt3DugSevwOeTwam0_qXnelY5Bi5IseD2fg3RUbfAZd2J5mwRv4ncgJ9BSUoL00txRexhfF8FdycAsKWKLrDQeNQxO56FPmooBQrjt3CzmP7ZHyH343DbXaXDdbEkxKqdZyEtcFX_igCGhFdw
+L1:9b947fe8:KwZaOceNsBrGDTsBs0RGhaUb42AEBX8klJOpeDz5dz8g0KoLC1067axHmDTe4TFclts1_kTFozt62LRd9cFfTGnveIfMQHwEKLnShNsxs35JSb7IxSPdxtJIa0Dh7NboWYr5DHGoT9sP7nE2
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:VrvUc9yeaaEvwG7x2Q-9XQoC8Syoeeyq0eNup8JobKw7sYWWAwoSnR7Isg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:HU3qE7UgQmq-PgCVtGOeW7WVqv9Z_9JQGyt2F1EMRjsHRV6uhtJ4ch0erHyTy_8QOxjHUeNscb3OwmVqkYLHCi0y9fh-_iVxPTuqA7aVi-C0OlKBevDaFZk6u956ITk8WIgvNA
+L1:9b947fe8:7tff1oYO_2vLsY6eapuPsGK3xQHmmN7GaUsQTkqHIJlYI9in1W1Khc3MMkaAt3rZaOFBpVJ_3LboLpmlwDH_yqg4vX-aMjsqOhaONrNkLJYA9__bltL3IblvthitgwEBobarWEDdj_m1sRg
+L1:9b947fe8:6C7Gr4NjGGxp2MHWS2rAMv0rtZua8AxpkFffFI9URA2TyRA5MCQkcp5CCnQkudB4WaePfsDMYJxzEBBSCzIiSG5MALvZvsf6yjZxxF8xHNRD
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Qek--njXWpMYN4LeLsa7wmCcBbTTGljnf_zvqroZTPZUZa7Upt_5kP_ZAhS52Aa4iM42yjbkEjAZpILTuIl9NsFu-MGGTTE7cEIZ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Laohkk8v27afMlthBd6MRU6GuoSgTEU4zUdgfjM5x0ALSVuqiLL5qQhpaSAiP7VCh7G6j4-V1IMbr0vf7H_kKE4tmQCk9qeZ8DrRe3iZi5irGgoaHhBw7SsQaMuhtLSD4MHQZDjjujB9dj4vWaA
+L1:9b947fe8:ZsF1eD3e5gXb09oXypA8yhucZTvoQQMIB5Xb
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:X7-zq0_MiG5rAlsfAE8aapxKkAu-xacpIYn6wN7wvXVr7Kg3Jrgw4TCxyFbrUexaqeobeUIbwwSqqY-YLzGFnpdrl3HDAjk7jFT8LZ8w0gJfFgOzLpi0dB9LMw
+L1:9b947fe8:ZM_8Y7Asqwd5iB79AF_vJIqyo7-SQwELNENnbwGtOS5EQJD_UtzoAfL6anuJbR64cTVvUKxDyPIzabhCRwJsB-RAwPGsBYKHAtzVTu0cNZ7pEP7juvL6q4ZlgxlBVeBP3GA0ivZqieVUGcA7
+L1:9b947fe8:eb-4v9SMzgDDsfu5sSMglbcTscSxhsDZuBkoRS51C9soWkehnf2cZHla3k22yjRVDA4iMVsQXqP6eT-7FmR8TFC2A8-b_xuwVC3HxewlysnR2b5Ep8S3H0leoheREG17G9fIxGKk
+L1:9b947fe8:xWN9A6h5YV5HK_MetcPvyGnUwdSYNaqVkCzAeEiYwfG2FjJgheuyTSq9TIgYurJAwzpzDhtnVLu5xkWFyiwo_6iGV0RiAggBzc0RpvJVosd35Ir-iXay8gKpX-FL6Q
+L1:9b947fe8:P3rzuH1eGZv7ulW4k99syXaDZXHr6bQuFe06FBbASXT1uW_3GOMV_rtOdXy-qC1gXpUlHbIvuoDwu_la01tI-efZdS0Sy4PzIsKr-Ddaw8VPRg
+L1:9b947fe8:WHEFtNPPbes_uFbfs8nJ2khXXeWT1ww91HrU7-bEEUyLjyQS87jJeg9NOq3PLoM6HlXwEeE4eSvtYoMd0dVisoVRpy6eiNe5mZXd97DMXHpK40-ijdOgDRcRHSAO3Eub5LPtf7geJukMRi-mKo2LWGs
+L1:9b947fe8:irNNYEGWUguzyVy7X-Dlg0K0osNlkC8LkMSi74y-kj6PMdkkdoEcAvXvNJE7f8D3O9BFqdPiaXSPQzr9wtxmmTba20AKdbXiEGGliU71Vfwgxd6Z0653hFCdLK24iY9a
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NVkBENWevKGrcCsww7I0skfklg336RgvMDJT9JoOcqAakT5U2FdW2XUWja7bSKelTrlAtEWEQC_iMxkReI8OCxekLNNpgvSB4tJbp-asaohdjMJin_4i_v_TC5BHtdahqG3ylqqhMH6Pr-dl
+L1:9b947fe8:VJxRcZs1x8uXmzhyeBhBR3eaXmw1bqgmuklBaAbmfBWCwcExWLydeIvdeMQNqEDBCCoEz9N5-5-0kd742LbeXz-SajtWuDy9f5CJ_7OKXCGY5e_KO4J4iT9LQoPmyK7BzXJQfm-xUCI2EjCT
+L1:9b947fe8:lIylZyKvHc8dQIBQD7XxphflziVwRL9nOYsZbqxi8XjXYPe79MA7R2hFYckRtj_I-yQpM-7yI-7Lu-1eb39454_qXP2iJJ17dZcdwfyTBP8GaHqXR1Zk5A1MHXofQ4JpyT7o8IGS7SFuZMP8
+L1:9b947fe8:15R5pFOrElJIgE6re857iLXXT9Im8dOXVD2XkpAIGtHRSh_-6nl7_uioTBj8tpH2berDY78qmIJyU8FaJPRfUEGljz2s8XT2pweEY0jNZUf7-S_UQkHI2cjtMTcnIVN70cwmrzbwRq7uk-wu
+L1:9b947fe8:06EwJgmOeEdk2IUJVsg_d9KksiQjfQZejY-zaqj62yq03GJmnA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D2_E7ELUkUSVwaJoaqcCj6nOXX-mu8WXtnfGqW0WgHq0e9F8jQye2pWzRODlDSdqVmHOicSNdQcUs6v3bcA3rnBIbMVvLPQ3UNBFRAQZeRHzQOALjqqv7q4oFKIttZk_vD8XaIihPKfYxYC7
+L1:9b947fe8:CKWKY4KYjHNnQHtgv6wE9mshMdYgF8MbDRP9v3U8q4A-2mAfl1TujIWxvzGIVJGMoLy3IBJ8IH5j4NoV35D4CbwyOtWQIx-nqqUR2cfSjdyk2XidrxtgGv6YjGix5jzRJ0zi7sy2sTx1olBOvtiKH2c
+L1:9b947fe8:0Erf7sIidewiT0Zqu7sCcbBBjvfMm8-SPA7Dq-gXdaA0Jd11q46LQ5KK30D5S_5EjqLtPYxApaI8sYf5lp8t8-X0PNxRh7QvrKcJxcsCtA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:OlrvYMV0Cpasl3SHj2VEuWo0d6gVYc-uZNqeidFO0qn2w07AnqylH7K1wR-KKhomuzKa1Wic12mE0RughmZJnUpgd2VLlg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:E3bLGDyR4IQvE_PbQQIFc2E-7TLCk6rk5GbZCGUaaQd7m60cO4Olu9PEAFDBjXawliyj_yY8uk_WfLlK5Hbd32-0Q87eErSTIxkBFTstLJfGV8FL4JNDC3Q0HWJJsFInUMPvODrWcO7kbLSo
+L1:9b947fe8:a5j-hn3sCE-Qd35Ceb5GhboyNixinNDJFMh_YlyXs__P3OO39vFWn0Q_f0FfYgH47NOvgox0l2hOwYDXgYLCJ9ZM2tVHquB35IP8bys8MO66Oobk7IwS_ubbtN5LtvR1N8W5sebuuUr2tLPmeUTMUJ4
+L1:9b947fe8:bwGkvytcM2QjQGVaYIEbGhZd-0jFqi-vM28jra92ylTERdtVtGdc3U8OeIG1vPksBoxaH0WdN4zIemsPtzQIwxvogtFDJv6COPkXbxe8seEpmrpf3e3QamAU_PfoEPgKp9IEfxDC
+L1:9b947fe8:lyOtjPhSHtsPJnK2lsp4Q5F2gZUWHJmXsOaLG-7LiYEO8cUOC6AsiONh713UEU_GOFssIq4yoDcQP8hQt_djhMUzmFKn2ytHuT9YpPEjiG6aHNqtUT0rXLBDmfI_oh5dOhUIWIOmWraF
+L1:9b947fe8:uNmg8OsUMIoOBj1ufwICfthu4-wn_IXvkeo
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:4pqaU0iKdrJ3a7oenyJmA2T-HC5_jvlTZjQsVVxzaMnw-Uc6sGIcSmwmJQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:OTZZ3yGJarGZXM4xETVvdhM_M6DU9_ZG1ezEnUbf78NUXPdqTBaDukQmicp9XSVpsbZxcV4kR44j9Xo1usOf5aHw8FcnA8jFyQAQMqS7VTAtd_mHghfQ-6Mn8YPvdPRr7sPkZSbidkywXY2MGg
+L1:9b947fe8:eElXZgvfpw5oGNL8PmgP1wAcF2Wupz5ztV2uCxFenuB517rZQ9BgHw_jfjjTZp3FO2bLKDyV5Pm2bEXjxKrOE9A_Nrsii4ZrPo02EtWfyWMRlYTVNv7427NOMdGCw9k1R4ucIFO810Q
+L1:9b947fe8:f7kEhFrFUehCAwa3I3jDKhcEq2WhwxvXi_EWT72vTaQvLX1kGxFZ4wmk1unktleUVvieXvKAoxHvbUSXg9-WuRWO-sRUIffO0c6nwJ1YwEZQLf5sstNBPVdiemOaHHOIdLMKqlz-hgCE_upXXw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Q9VuZwHB6Cvqc9JeaiB1XJ83pXcL37-eNQT5673q6gAMZsLk_-KIq01l58EwwAez-rLwkqL_vSxyzG2TR5EWoXp3HtF0n1iB--a3
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ic7eeFA3aiQzUrZ_rH5DHLO_pctVuLs9rJNB_Fg2ZIhNvLMrJsUst02md21-aPPjx1InpQzscRslyWFEyGgTQovjMUwU1pL-oscJfwKQjBf3XmrrEnaosOmholYE_74dkCzjhA
+L1:9b947fe8:uPKPvi1RLFB2K6grn2uxkxhBbkdmzUZR2awfY6Te-IvLAN8Y3Kq8HomTGJd4Msw-723BIckc1VJXkF25vHppKxUVx00Go7HQzSPmYvO-wK45tmLx88vF_KeuUdGkxSVuGlRu9oXbrZfR
+L1:9b947fe8:DSH3xw4_eXxfEmUKqaNaSh0fcK37n7zTNluNzZEI1Op5RVaF8LK9XlgyUJP4ARQnUVqjrop_wiwnozwW07wtrOTOmRgfJV6GGi1b3hAtwUaEyKP4G1O-AsiOBOljlWtUMwAL6XECMII_vw
+L1:9b947fe8:7R7XpChB3BjPRH69pFxbrjQna7GjmRsUkktqeLchSO-O4vR8N9EtWUA4AoORBZoZh_wS5XX_N3N6QTj3dYlnUE1m6cT3IhKZUufYgi_9KwhfgPO3psMK43huzvW9yQ2bO1lS8c3-dxDEpOGF
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5s2w-bAPjxSMPqSAKmD-oUwriAVob405QjSdZanrDZssqMLc9Kte-kJH5QFk7viylzuMNymMtFS5RTNeBiSDqrrUpGU3qsHtKxeThoZ6
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PecA5M0GCvHoeYxuya3FoddM_oABs8I
+L1:9b947fe8:S06VjhModKdtjl8PFnC5-goOFx952GfH9sL6uKGzygqc_YO2Lhn_zSXp2EgioSKn-tq_Jej2Bg
+L1:9b947fe8:Zq35H0CNOpG3gbNEtslEFXl0a9kLfK4JAFUVOH0A_zcZLUBxp-LCX3xo5Ds
+L1:9b947fe8:Dd4sy1M5V09cUHX_Ik0AC78SeGBRI6lbrcq-x2mUAgSFviE4yKjPGfyhzkNGlQJCvJDjOUUtwvuw6X6oQPtbRpusMKHUrNVL
+L1:9b947fe8:Ywh_16ez0DcvSIUPEmJOehVC_VG6dIz62rJayttOQ2bZ84NX9TQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:-42A8_oCIOMVGG3E4rxZ28ca2EJIpow9_A
+L1:9b947fe8:23ELrdQ89cLV-9HafOBmbXlW1BR4WjYgvRNLDpJOD0dCq8daKRo
+L1:9b947fe8:tpzzGcxtHgQJRH6kGDXCio2FWQYbZgdBXTdj6AOEamG0i4PgzvAjGB8
+L1:9b947fe8:ludPz1oSc6nXgswIWqP0b44sF-y6AmOEgLVS03T-XkBQ1bTpajjf_fA
+L1:9b947fe8:T6duANkFo-PIqBrLBJh9EyfIbrMD6IstKU8L2l2u6cjmbl2zh1eH
+L1:9b947fe8:TjdZYlm__Q4KI2RyqWd8qXLUqOnUCGHhFNMsoz8OXs_F5-6h3zcX
+L1:9b947fe8:Qe6LZdYd-kQcBcmiwcV4m316tXeydZHxdttOHmV4L1PdzfHFCXz-UpemwSNiKFaFfiXeYsfPi336Jf_6Vn_ghvU
+L1:9b947fe8:DduQFd6ZVebh37foncdAytBDVx-7dCueYiR4zV5frLP-wdEAHzpNP3VT0rr66UCGtqz9f1w8rHsIac5Kt1ux2w
+L1:9b947fe8:rVgPqpjrOHoq5-RSMGBuuonSCVQhT7rq-kSIGkA5yuPZOF8ssLwB8b0Q
+L1:9b947fe8:J8BIm7si0STngmWDBJ9jzQgEOOUQhcv6I_gGs4sKcmblBSQuh3Nf2CbcwuSMRQ8lljZDNhtdyih_Rle1p9Y
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JrrfUtj2i79c78FR3Xz1sgyo_7T5-Hyn
+L1:9b947fe8:XpbXyky1O075ab6Vpfodt7cm_IIkFp7NDHRc49POQPvhXPyw43Z0btQuISVPHVCJI1g3mscw4yZgO7bs3-h3QndQzdn-oiIdbp1kyATneCU-C-oZHm3pkJAWlbwarFxVxMa30yKcE3cq
+L1:9b947fe8:LrrMdZtX6joHg5q0Drg2hauzs2l5RnvRuDQpvdlWfLmi1oRUvaGc37vf4TDSHY11uGB7CYUJ5GyStzpo3eEPoJiknonidM5vImdQFqyKVknSkDZ3vqEjyiDyeVrmZ655
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:DBPwjyevWlKz0upmV5AFtaJHxVTr8cNMfitA6LFJzJg8TwLO4bBsC25bB34gnHXampVmQYv5DmPOs-7La0CIibP3shKXuzWKjF0PeK2LYcA7UbyYOqMdf15nC-X28If9vQSmFUhgoSB1aUsZ
+L1:9b947fe8:TdGBCsQChFzhANa42c4M9B9khltw1dXk64RSG5vxedY0ltrEg_xKpOSjaWHCUcFySIKZ
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ubQkLBS6Dfh8JH1-92Bek09k-jqInD-2FlxOUxn7KCeXmNTkYO6B1ftf0RIXLyOwKoAsHAT0jM2DhJjbNC2fgM6aFIryko19PiCMNSqvpZ126gBlOzyQWTwFDkq0WvezgHus7w7PoNKngIFNog
+L1:9b947fe8:-6GAoEhjKRuKoYBcB80AFNSg-K6bDAW6b6oIIc67YrWKMnX5SSSjsdgdDom-mw4Z-HwIhuuKHhtnUaC858fE4NoPGcNcxKMdvFBlY7ysLXW9xwrT0XWGFwh1Nsd02u0hKho
+L1:9b947fe8:v5O4YsSVK67E3caupgl5efCT2LE-czoFV3EB3KYWIQu1kJLvg8qe85xiLn3LPv1KBu4I7OtPJw5HxS8T2NXYepN8DxylAqUr1QDfQqHgL2wFiyBybURoIWiNEVMCZqZ4xIMBHacr4C4
+L1:9b947fe8:PymQzzFqDcNKtEniHn3CxIg7qY_YMzEJfrxUm7aJhaa9CUnSqbgpl07Emc_hDfJb5YH0gJqVZ6BoMjB0vmgGyAgBeZCVSDkniMIKLaxsHZv6VGrfK5m_e0axfLZbTLfzpf9oksynPAdO83Y
+L1:9b947fe8:vS72aeLMJqLS0zk_XJngoRmt-gEAtqe6heWIbn72T4-OPbjQHQCmWnZxau3kV15Q9uVkHI8qVXIxPCxA3cGDirbIlbo3YXUV
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aMNwnuQNgVcg_3WTPeyEP3Kh1Q_XoCggFKMrW0dbCyyXS6HEZQcqsvICtRVxyqUEtJMbwqOf
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:UiGQWUviM7K3NHr2dpgEuEyOKq5IHXNGRWYhMk0LpM0-qiQlX29ojmyWAbkuKEOnbQc1KO_gOZ983-mnKiIxIW20i-1BDv3nxuH659fqQfhjO_dSFMRKlQGsIXrRosrMgfSzU_8fa9hE8A
+L1:9b947fe8:4Lu4Vufmsu7av1ANaLsTyyMb4XlqLnWJtTn3kndSX6Q18rNBwGYI57L5bYfukopbQOjNxGV_-ZzejII3OI0oPZ-U7mGPO0gQrp3z-YuP1ADZkSWbn6D2zqhsxjoQX32s2t_w
+L1:9b947fe8:XT6EigPNHtFlu1XB5TjhIKU3t_HNTThDqcZlyXVToBFUDEZeAVu4FgCfbqvYuIAXrfSZrIOChRpc6WMn1oXSgPnhHKIOAGbF54xs4cN-0zWQEf5mYW4-QwoKckTTQnaqJ4uuUUbQOvd8Gyjt
+L1:9b947fe8:m5d71EFWa63axJeokmIrdENQ4HcOPAnhLU0po5jxm5lxFtSX7HxtNi_mvn9IKgrPLfNFZMRTfpBtaEVaViQ4mlwrFENPgFYMI0JdRYr_rUGbI7P-zC5yjWN7l2X1qrC67RU
+L1:9b947fe8:KII5jakxb97kgEWTv0KlBRUppKz1jl4T4tJbmGJs7WkP2HkZNn4HQSC3Od1Mw9niHYtmbqqtO2ZL6RIsJMUr0M3pVgHXrDJwec_wYtbbyE_e1IG73oNzqKwmXt1pm6I
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:kQDaI6wOHuRNtz7XeVud0M-weScB3cs-JWxMDNnLpHB_sLXs8J7xrRUylU-xToP3k0AYk1kzGz9_1tUKYD8Co-pm9epUAFxnl1x8w_YBXKT89FR5j0nkodxdYXJlR_39Vw2dP5hW1ndNJfPy3dQ
+L1:9b947fe8:g8JnXJ9Gg0kIRV87_5ophSWWXxkD6yJuef7ecz0aZtrpEpnGvQzQHvkV0Zc40-ZlIdJwXciQrF7PZTaHtBfsXQDHFRGZ0VkFet1y1oaT--hyEzjgrWMP
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:mpuWmab_ZbP2hZK3UMCiEe2_owTSKVsTgYgjV1pg_hfU3rnIuoRmwwbuR6zwbwyJ3N6I5I-0nk8TxBh3j0IQYWdljRnV_WtO36hS1ulGkpM4fNZ-69FE2LrVd1ojCjXPuMBCFyYeuik
+L1:9b947fe8:rflhql_Npk0WORBenZFPmJnEKR4zWd34felsbMjkg8GXwPougBuXDw52IahWu6EjsNxyRuL7n3qVIr97RtiWx05WxFf8qe7F9mRQCvEVt1TZI7YHXbetqOHZYJA6f3k3zQK9M2LZI-ZO2g
+L1:9b947fe8:UkSRj9VAWOHnXOngWHSEOiMar5MFY-zeIeSFGBkFd1J5ZYKkH8UcBmn0Qbo9MIALuG1lIs4JpDgQUfZyRjNCXS24u7TIPu_4EafjDKXQ1XeuhmRW-6w1ci8D9NoUGrEO5T8Isk5PrF6C_utHt6o
+L1:9b947fe8:DGI5F4aNwfQ5Zd6r6NYcXzYtEI4KnvrwdxCcOs0_xi1KIwGn0yMdW5dbMS2AW1IvhnpJJn_XVWQKn64o3I84Tbw6JICf4oF_dZhP3SIO5DonGjM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:wrRLwsVnSDYVQYDLwy1o7uyfAWCL0z9AO_jjJTt8MHUvvAKRDqAin-t8wHdpDEc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:86hr0N-IMi2QKkIKGYiPc9trhvuB8cgUKC6o-QobX5hs-lmcM26HlkO6MfOCe_w3Y4f7LHcY-TNzR-Qu2j2Jpm_N4_IjeJzYq_ZDXHIYLLDO8Rxh_sYRjPQTaESWDY-g9Sh9PQ0sJw
+L1:9b947fe8:-CyhSeViZ_d1zngvRrqYQxuGOaBTffJXQtzG-suky4vAdEfpeOGrhfdlY_4L7ndl-oHr4EHGmqkdw3Lvf51B6c_vP91QBc2Zr52TiY_AC5IDgdcRtcAG5tc9Zgy-E8bkfdeOSkoLgzFjtK0C
+L1:9b947fe8:iBkr6bJwC4gu1vykZMDRV93NhFqWb_A1-e3cDto4zKWEaYsjnsh46qgvQKEcarLETZCtx5NhRwBdC-H-l-MklLSJ-DwW9GuAwpBQOCLvW2U3Z75f2YwqPopIjrTgByZ1z9dfePFnxiSaYw
+L1:9b947fe8:Clw4IGBvt60Rg-G82N8hh_ynO0mFASX39i-H2XOGMDhSADFHtltTQsyQainz0Pnk53HvqR_Rvqo-4ZXyT4ug5oJF4n7w09gkd2ySfBbAI910qw9hnoE8r46ABFmAbmBh_6iJ4Ozuzv0
+L1:9b947fe8:M-7NQZiQBdyvghMpiUfXxHTaVoXQoB6Z70gaxkwqa-qmLWW_vcWUoc5_Z7YpIDwnS8WHPRvSbNcsHzvOC-zMlglwtlCxfxCd_a-d5yHnvkFsOroaQhjksfRSDTQl4rLZ1U2D5on-Qm-T8qpMxka2
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:oBMqgwr6xB71_AL0y2QXWeR8LlsQyX7qWjJfBvhFoN0MA4F-n312
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:D4l8AjBaMg0xnQamXR_6OT4liFirBG9P1uxzTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:AH6FRORaE5bbJHR9eMDeG-38eDpMWgfjlIDbyoAZCTavROna75U15fnE0PB3bBKoN6ckbB77Qkqf0C_vLGqLNlgHLPvkyX0Kt7xOtJaD90hOSXYl1zrFAf8P-pw_n9sIfA2TDFxQxw
+L1:9b947fe8:MR0F8VOy56su3Liw5lbPJ7ZNVfX6Ok4zjl5XkkSadCrNu7vL8U7fBJ1hTxArKUjQvrwl5WnXhHFrpMizHnuzd8W-aaEuaMoT65rKeFqx07xTFgsvOyazCW6Yg_vw2P8ZEH3EO1_y6FMmTA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:toU8iolsao_cQjP_2D1K1_M-_ZSYMVoaeyNycrg_O0VPSsA_iE2GtcUfvBQ9
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:4tVtH-KhIJ4e9WFAui06XXEniOtjtR2Lk-8FHL3OopPVz1U
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ToP6GAUx0aCdDaYQ-oI78Pgp4rrPi7ozos9vDYx4tIzQTeBstT--b8y0T0KpD4I5onw5zRCELHAAq7pSgADjDUuslR6k9S9ajIzx8p20K65IxSg2vmk0V3DS
+L1:9b947fe8:p-L0yotWC8R0nca9z2JBFamixPHfG2YM-_tPCpLRTpsO4E3_58vBoG0U7gjwIUzqSpu1Le-5kjB07UNglH96b8sr23cfwnjQAzdDwMzBNz0IYBTsx-FtGA
+L1:9b947fe8:7w2lbKxHUsp_XEE6QTqdf8rf9nuXgBQiXw7-7zOc6lapZCORzlInXj5Ys4VusownN8JfXxXtWfJwMbHaXXZeV29zc-SBxHqYo97vXbT0Ycaf1aMZyU0mtGLQYgZlF01sfy2qNA
+L1:9b947fe8:ywDqMuGGsjWUWKIIJQnstEVOCDgg9z9FFyJYrTdWaPndFca7HWzWA-LRJzqDVdFAveAwYS5zs65X2uNH3A
+L1:9b947fe8:bCCfjdOlUboH__J9UYAdNNDSUD44coJAaBPs20Bj9OD5jF2yGtV7dfc7JB8W8MpWz1TSBTTXTqjYdiDqw-0EzNlQUinlOAs
+L1:9b947fe8:z4JYe1l68jK1H0BDHeBQxKfx-13HUuek1VzfZQW5TQ3GjDVSYZp1cjKu0eS4AonG3-A5bzfg_-4yd2M40MUYrkL0hOkwGdISTVe_xzA4_rrbnkGBeF3LNX0
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Mrd0WTU2shTwFixX0Y7C_pvaMH-1hq1ya8DKVHqZVDXQFDIz6v1DxVM8aofkAWtgLjP8o5bnF24KwdLECgsf8FNotYDsBhR-NLD9ROrQtgG299RfEtXSfaJqSfMvpcSxS0Ib9tRBD0q0nCM
+L1:9b947fe8:eisonqcxgSh2r_aGROTMG6SfrrbrpkUd9qg2WwTFPLCnt5QcjR1HBAmVrT9KHPmoDusKqylDFTttrgNQXj4A0hsGyApN0tY_d-FlJGGBmHU2jaVVF3PZ_ya_5L07fEwCJfc2UfM
+L1:9b947fe8:pqiBtGMgsqy8E6kXHDX3Ru5ywce9CrQO10D0ht981P3tFnqIS1C3omWGZ-6MN2SVq1MjyVyuHYRErUOCp4zdgiiw4KGf5VH6ijKQ26RhaQfl3TCOO1Fo3x27R-g4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2345etTNnO2nHxZ5LVxW4PpU848kSH3Un2al2nA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:7rYY6otpx0qfqbIyAWcGL8zyP8JBxJlnI58xAYoGclkzglb3KObk2pdwnvTR8FNrbPoGnncDkT6I-AgaJh-MjZeUWqlfySgSZxMLk8WrgQU_fgXwOycHAnjpG5_Dd60Gij7jYPEqdKbs
+L1:9b947fe8:xopA8-vBULw35VMtOnvrIe4mGfwl2s_lGECrL09FK6y6fqFOARroRPswdUVco5kqDxVmmkr6QkbW8w7Co1zF5ex46gDH-gumO3ac8YilocDtqWmFsNCwIY8ixgbpTiY-_y_DnX4jBQwe7zJHtg
+L1:9b947fe8:rK9s46B21z4QujMzHbsDMIsnH97OE_xq3eS8uF7qlU4dscy18tSKCbcolHda59vGTkzBkPWNOy-0UNx2H_VpOeKJG8i7YVkwXt7_wUz95c4Iv-X1-Krgwj3iRTrZyUJ3bKp5yfTVrA
+L1:9b947fe8:DwKxv2tLvTGV6GLwaU6Xb-9_tt3lAumhRplm9t5ehXQjpSw5J1zzeGozlPw4emNBV41q9sPlPW0
+L1:9b947fe8:q2q74itCFVmaf0P82bfjbbH2oNUH0Z9h6Tw6Ya4PQXqJ5ATB1-0cfSulfw5omEiq3NUC9VBrV-C4L2_nFfKqOoi-iGFEtGc7INmAOztbl-2DUl-yKKQ8vQj8dmYtrZYmXBFUnDZPS3qJQfid
+L1:9b947fe8:MH1tyzIjMFc7LVzs62R3rpRAJa_VhDDOAxopUMe33Ws14WGk5HF96igaGLPa3LDZcpmXpWRNOF_w4wf2a_l8klkcvSfEVPTv7bbXq__VTLq3FpQDT7Qlt7cEPVfu8wzXjZDz
+L1:9b947fe8:il5vn5aWTKEfXpuF1_fPTN-vAz73NkL5hWKnkHxV7C0gKzFiOwQOcGx5D80FrcxsWB-gO97CTkmPmb9bTvMw8WNee_lpKKOrKyQ
+L1:9b947fe8:xsFuw-PMjFA-BKii6Fk2WBvJ03zkCOrZR-juaiPJahf6lz_EAwfOWWm00j8P9f4BfMbj91djkz_UM9n3yNUarpPnNtG_H2wjhMsiX6GNBsIPvMPJloCJe7tfNgrsf_RATvxi8b19QRwEa0aF6fKiMQ
+L1:9b947fe8:y3iUmSbTpPOrkA4Dgrbybvu_wmtkIt_c56mAOIOUOvCamrfaXTJBA209UG-HcojH_rYfKF-8-KrLtKQOEIpLnH06kpwSST8BvQslP1yA9TcN3WlWW9rz1V-7N7_I7Sr4dXQ3EWKVY8_Ldnrm
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JnitU3yi6RTYnvuxaIcp3hRGaYQu68Bdq1EIJqBg5pwt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qeuQcnNQGiwvwLBzBeFENCNyPg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:7Ih3LyvTI6TaFCUPUhe8BM1ULJkbT6XQAWSN
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Nsy24VUdOgz5_L3ibiBPxUTrXwIV4tS1dUVX3uVSpaZt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:87R6zUzMcoFRiuuD176RImp_E3jGfsbB26Rp1p40_kAQtvkfTO1qzH4_45ebKa2rdAoYEyk5bKK4ZBIYByhJpv4wBR7AEjWYGt_NmMJXbN552WSdxr8FuUBBj1aOlR80uxIVFZab8V6SXEWzcLA
+L1:9b947fe8:hHml2l1MlxiiNIPysjcLer4zCPIDZz8lAvD9drDn518ZHtidkvLAZOO-ev3_kmx3-InSxjmrQiL0gVir5ds7N4CmjoSKlXJ_1Eh-bfFraeBy5JQ2CtuIlbNOPDYbbRkFeS6FGMU6NWQ
+L1:9b947fe8:SFkuXATWUaKB1pFsV2pwMJrjVGJPgKrtDalzzHcJobknBUzVy2e0cPVmKntWIIjKWD8NJwIcC5iXLM_nzl22m7qpKQB4E-9fLNx2PdpA5kwm8TB07FzZsMDZQFVm3lTgrU97GWqxXPcuEL3nVC4
+L1:9b947fe8:u-001NGpmhx4uWkcETgaMVLBr1WzeJPY8ImMa2ctDynbMocgNWQD7kphLB8NnNPQWsqGU98PUbvn6HyuPu3EzCaGJT03ODsUTOe_aL9Rao5MIrEvgI6HtPZ_inGk2PO9LLU-C5zjbF6GFEkH-EFC
+L1:9b947fe8:IEDKvMFBzQ2-xjcYz39WSoWOshBTObogrK_gbpYFY93JIH4X2fR6TFJ9xB-5S4Fzy6nit2cffuZQ1AAqQxE5FGbbShFJ4XoX_hSWvFXXFiR8QgjmO-dY2exffXokIpbDcfPWNWUFvv1pnsUQfIFr
+L1:9b947fe8:AmMFx4iJMii-orMCr04BjmQXmTMzf2lnZs96RBgQ-2r_2-XtCksE3I3iwRZlRFvN-zxkSyYGgM4DQ7f7Nsel__lQ7lLbk5p5IJp711rJaLU1dC-yqVcUlGmcZbu1n5Jr
+L1:9b947fe8:wmDCfTJi8N8qiGnmkRGAepOwrYCqOtqY3OdvEHmawPnt7CxrErhP50Ixd1tcOd23901ZvRJ7qqAfpQ2rSKrdu0BOTGFvzeTG6LmJjmrBcxFdszXpinRPk41PvFvvqrON1utwkhJoZEQEPRY
+L1:9b947fe8:UCmYyfEUno3IJRrS0uasZDg7oo3W3PgordOMnyOcuMeQzGTPrrxFBYGLAAodK8Wfrt30eakzMA1Ep5qvGjBMBa6d1_TN3PIsz52gAzv16629Kvac3N_2DxdlXvf2KKq-HsezetZ2XlRpp8M
+L1:9b947fe8:NiMq_KP-jY_OIJ3-p6GbgBsRg_67aQ8A1mORHHipvc5mQDH5XQ3gKbVqUtz5HfPOqjpGmnmBUiKvRoVBc1DXN-loUic
+L1:9b947fe8:pL6hA0bmOHgwaZz2KdtQD1g58gzy-TOjsZFE3g5XOWlApB63ATrIodQwym25VsWnwFi_ccSszmKZfhzjUq3uZwcztj5ukEH6XYjITJXTjz13qWrj8LCNhVzUSX4eLeCcpa_oHTo6g61GaQ
+L1:9b947fe8:reMd1qO7yFmnKeJOPft1UW7IN60Dzh7XLquonHDH35hAkjaFE5jhmncmNM-j4nS0ZlhOzCXYAXY80RwZtrQ4qTIVVmdNfnEqW8DkJ5H_H1fXG14fblgnJLysdZrjiuLNop6SVGwFF2V5umOhE0MoeQ
+L1:9b947fe8:sZRRsC3Us91UQo5zjGYexDeRGDf-SqNjC1T8iEAxckIygCHHejydubHjkb4kyL8XpSipyxToPjsfnNsh4K5B9sxQvBPsB_SZ4QeV2pHnkl7uxtE_D1oPZaIMPIuRu9epUpQn3EskE7m40StmKaU
+L1:9b947fe8:Ly07aUKpT46MnX8CSKauSIq1peiIEnJu5SWXFArwXUPp9EmRu4YFjAT9oM3byf6YBam9j7JA4Rdju5GYEhqHTYFfHSWsvMxvxrTUSYZJrYKD0oDPUrAM2Q
+L1:9b947fe8:bHNlJeaIbaMNMpddKdUfc7Zpx03XWpqUlVE4SgW4lsrxD7NTjbvFhxKmOJWSvvM5uj2e-4ZCpmaM-p2lYl3lfrNtQjmBTg-dCiX5FoZXvWDkQfqgMdeMccAtG3eYiXJ06qziDuwEZueeWl0dZ7k
+L1:9b947fe8:djjXpclmbigWhge_IetQl-W_364Ugv_xPmXhqSxTWSSHHfAleMK3_BjchcT-DSLJHW4sdMET6G5mEUzeJ9jnMU1N4832Q7V3FkpX3Q
+L1:9b947fe8:2RYxmpxHxdysU5kMbs76miWaOw2W_yJcsd1An5YPFTzyKWhJs284jPSZa1bGynovhVsMqzi7kFPhmGjMZdbE-z1kvRMmVn5uBG_Mb6p4CQQJvDGU1O6lvzjVRY-WPgYKO9dPu7BFlha_5eC_ZYFY
+L1:9b947fe8:d8vmhnyGrSf1z71x00nf8dtXNkDGFCZgAXn86g0yhwHxJ0jhjRdarBkgCJTM-DwAzTatSRH50PHNk_oBt4JwHmAwSns_L_xx9gYpgrb57AQiOFulMKjBQEFCHFckry2ZMGRw1VOmFo-__C3s8erJDZKj8g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XLJ_F-Ieq9j1PmEgKdoxZJPHB6NcFO3WqCGFNKL2l_L4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Etnq0RJW982yb194IVkCKHn-vV6NbGp_mzfRNFpti6ulY483ebALkWUkuerwgYmZjw1oU_FKwwghNtZ0NJTtkXbm9vjUbT5K7UMqTtvL4uvIVg
+L1:9b947fe8:0_4gMfZ8e4toflfDDLc5AL0-pMhXWmxQiruRM1aTAOEtRN7IslRa9KPQknv9PAoqnSRFeCbnmEoyRs2WUD7yNBwKoNwyUkp2ljoplEbo9kvJBMc84ZudzWwiur9Kol3PzdssEGbcIoLSNuYC
+L1:9b947fe8:OPRZjuk4qKk0uLYetxDt0mTfdMvpu2spDwPPYgLELqA7nhKzsHd7QV151y2P3bLUwnoYeLKDrPcVz-Zd1lmTAwtCa9-EsZ3Odg5YRUcj7B4A08Km-MZAhysfw0ueHOh9s8EN2SFG0w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:we_SqKfWigIeydr8G9Fkt98xqODYbkMCkTj6tt8_OKDTdIRIjDRNUmnExf5SBBXjG9nkln0JlR0AS4thFcghNVzY49V_PuWJP-NGp3cIQJLMRnGI1FFLQf4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:s1lXlIJ_Ugnz92ldB5abnP3i5yzJnxOU4_c6CwCNFEScgqeDq6c-EyyInQrHme5eqO9km6ouyI_sql5cHOSZ_CuxQLVY-yf8Q-yGdD3arsvp8IXUCuCGhxqXtpVGGN7ocRcu9g5L
+L1:9b947fe8:4rFPpZO-gpfDno38fr4MuQTv74jxl5Q0PCuV3Cy3Zb03cYkNgUK-WIaPC8ex8DEM1pCmMYnxWIfwBnNKYhWFtlUmLH_r3Y2Ev9CVqcTz-2IlhHejm6hKJeKpmzgx3lfjW5RaEkNoCVaJ298
+L1:9b947fe8:aEe8SdX4cZ8kTFckoZyk0X5GHar2koCxagpxhf2l0Wfg2A8LuakIj7sVb0CnZTQul_L3K6hlTLDxIY86ZHj3OYL2-8qNbBlpyJ9_5Y81wntlwk8cDfYVIBJq4eWW2s8GmZx6eBViDn0
+L1:9b947fe8:FNEaa91iSUe6IPKPwahxIipbyOQG0YMOqvJniEzXpHdhwwsfVbbtp2rVDf3bc4ddOVl5s7UgBolvVugEr1oOkQr00B-hO3WyfkrY3nQVkNWxRyqwg-eMbhLtw4uWi0k4yKGEtCprYJBVR8b6aWY3mr7Y
+L1:9b947fe8:n46LXhWEcxseyId8oYxvKUXNkSDKqje1cNMB77EsThywUioVdlSKrAV68vooXoQZWAAP-4fgTN55vhWd4SWlEJ8lgKJ8k-zbvd69ohqeP9FOBZRSXQRfd2PKVRM0vLNYpMdmaAjc
+L1:9b947fe8:CNUGvX0ygFJmggynHwj_UBSqOdWzGNgBz9FqxbkgrKh8NadjYeJ4C2mP0WNR3aBNuaP5Ytq8p2S3GXOkR6G6TyiSpzVzXo2OgMn7YanlKLuNtNV2RmyPW7YTI0kQ7KgHZ6Uj9j07dvg0
+L1:9b947fe8:j3cfnJ60a6vd8rLCACbfKX8AdFAAo6ZE4HcM5lo46Kgizr8q8WBpWta-qbg4qVkIC4-UenuTrql97iytNoLNcPPcfj1px1jRZs3wuymzckGJtd3pBVLYV6v-3g
+L1:9b947fe8:Iy8t7t9NUfSAZ4zmFDJzAhLGX87XxcxGxUC_I6padU2NdjJvgFEHeMzL4eRS_8cUi3inaXo_XLc9CeqE_JtSyCABVw2ZX1XkofqYfFa5f0xkYWcxBd9KtG8sNYRnMVaSlcDhAx53Xt7J
+L1:9b947fe8:DDUg5DK5GCmNpxAn0N3uvdLAoPEHEVrIKiWOZbxT5dY-zfMB7RHySw0RVZ8e0D5hiaHk1hVi0S-ud5iz162GjPtx7fK0wuf28wbGJ95OEStlCjaZW6QOUv382Cdk3oXlCSGMNNo
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:YrgfRXXaMgPF31rcvDNILpCy59Atmy1u2xajH12XHE9wUQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:7tuG7PbGOqoo5zKkrSGm3CLb7LSaK9cOyOjEJw1cdgEM5oHWN7LE21bXCKiEb2FPVFamx16oI9sVkLw0CRg0SMabqEVwDn4ULOLcYoW6Gg69ACQ-oaBHmqRCxlzqPW_q1HcSN-w1Rq-mnX0
+L1:9b947fe8:RLDP7F9MOMR9lZeJ99T_8YHmE6cJF_0H619XozFwW5cssoo5FAos59P3dYpwD9TkMdKwq2ZHivupOuK5oc-IrXNatG3KG1H9kGMCCue3z4kMvpSHAzgXEeWY1nn3o1Rf2JtnenaWupuMYA
+L1:9b947fe8:bmb5vWeoERnW4HnpuG9uxJYxaKFCZAYW55H7-_jYhS_8AbIVC_ooRrbCusf-jkuuytxM3jYhNnlr1iEzqk6a2IfPD-OxnzPHv93dEupUsusm9DZhnhESDTEJBOxx-5UFxtJKnsfi-zKUohmGGbU
+L1:9b947fe8:kuVg59yZysCCMlEcztuj_et7OQjNjhauIVff-rpT5Wdq4o-_YP1YTgoH04wllcLvveCLxu8OCXCGBbbly7cajrQlkr0DAi209Hw_FdI2V_-olsExYACWBdAGtqk_xUal0NlKfQQJzriH6lLC
+L1:9b947fe8:eeWpUo-lqThJAq0eTVGzLmPmWy1sq_d_zYvAONENV-s2HVHbBbQnpf_uCNcxPgNj1nj5Lj6fXgBWunA0kAy1Aixz_E5N4vIKO3UHAJvXcn6vy-hWWd4acTG1lnhzopg7MP1G0_TuxdUA
+L1:9b947fe8:kOtBc352cJKHZ9SSeclGBJFijAlvUdysasV5ZMAuXrDRVZndv0NShAQ75z3ML0XpDLD6O48v9WgAMSpsjiyDXjE4p9qhL7VTXG5Ci6hzifc

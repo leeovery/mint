@@ -1,18 +1,18 @@
-#!/usr/bin/env bash
-# Builds e1harness into the mint module through a go build overlay, so the harness
-# source stays in the experiment record and imports mint's internal packages at the
-# checked-out SHA. Prints the binary path and the SHA it was built against.
-set -euo pipefail
-
-here="$(cd "$(dirname "$0")" && pwd)"
-mint="$(git -C "$here" rev-parse --show-toplevel)"
-cache="$mint/.workflows/.cache/headline-first-release-notes/experiment/headline-first-release-notes"
-mkdir -p "$cache"
-
-cat > "$cache/overlay.json" <<EOF
-{"Replace": {"$mint/cmd/e1harness/main.go": "$here/main.go"}}
-EOF
-
-(cd "$mint" && go build -overlay "$cache/overlay.json" -o "$cache/e1harness" ./cmd/e1harness)
-echo "binary: $cache/e1harness"
-echo "mint sha: $(git -C "$mint" rev-parse --short HEAD)"
+L1:9b947fe8:atFvu9fgvkIPJi_zSByRuScNzjb6_1I7K1AXKhWe_4OcpKU
+L1:9b947fe8:K6P4yXMcwjnnPkDv--ndUYt7Kydz5Wzhn9Ap1q4o_PAdpufh1NpOgu1UY4BKH8YBvvDiY5fr63R0z9DZDNPzFHKp3r64qnrqgwAfkNBasY8JT_fCkUiwKfn2XFnXnkjoLpk
+L1:9b947fe8:yd-L9ke9Rcq-hwCj5Rk0pUhmkCwc42V2XJ3TR3L8-V9Kw44U89AV1f80fmB8RFggtK3djGVtU2KjNJSdn1BqRR8lPCP_jUH38KVc4Q4CZgKpRxBjY3BVgvB6JsUQSM220m85
+L1:9b947fe8:Q7fE_qgXe9S8-WBEUdyUKg6b2nR2n9Atc4WjAy-j21T1dwgVhWVFotsZdtsjG8aL4OKv7VakEEXLIWVhmas6zCxJf4MKPekyDivi_bFTP4qxGKbbdTH8pPLnsw
+L1:9b947fe8:hniYm5HoAUIAzWaB8w9muyE1p-8ea-14wjyLghC_N8fP
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:oOHECFBwM3bAjQcw7taLxEjqjEG-EXnt3Eqi3fq7iSLEtsDQ1WtKF67lf4--h7FXBw1md04
+L1:9b947fe8:vClhVbzbshpquhOl7MFBd3H6HE25k0TXUhC-uPZ-XVdZkocWqnaVo_VcUV6_5QBWSOgjLE7bJqRT-cUX_8XpGThQ
+L1:9b947fe8:V0gwCBjyKrHcpfpDfAghc0Gim06LjjjeRlGJPpE6QfbxQQ4CqrBqTQLxnxBZibuHDPH6FdiscekYMP6BrXtij81-gho5-2IHhru0Dt5eGF4PQNbBDIf1rEjqIVszmtCGG6oDQI-1VVRUWG2__4Lv0W3ubBI
+L1:9b947fe8:bf5Aiw6uiJEJ1wySEe5KbcWcKw0SMnRX1_TvH5C1NQ2C
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PehsY92bn6DSXVSqHXDdhgGlv5jxhe7OKB_7zlxijh6c5ulCVfXHy1iO563MsjIkbQ
+L1:9b947fe8:2NMRRjRq7GXoWrdH5XeH2MDUPiubsT7Egun2iqEBJ5CUlozYoX83HCsfn26kGAzSHRdox-8JrVrDRG3zKybzMEpsPrJ9Mhpcr-tLZpM
+L1:9b947fe8:9twR4ydoVLzU9l1flbODyjdzJg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Vrh76WTCt3V0oGB8_rtMMr6rkejTCCg-nl3I1dwVULxkkfB7YkE_HniQcXLrpnOlJ-xXwci9gMY8minRaNCjnX-NA0RbXvCqXdsMy1R4VY_WAvr3I0vPfeAxuS1A1jGhBJh01XMsVjxf4-RW6Q
+L1:9b947fe8:tPVfUASXdqwnaJANwtdBqsCyYA5Y--YhobNXwQWMsxdLx0ig8r33orKjy7N41rU
+L1:9b947fe8:pwsJK6HDvgPdNpiwr2cWqBKg4b5L969wU6EChKIDb0-cSrd8S35s77iHNwK8rBJdY0oReFwuwPHEgdtuVf7ynzXT5zk4ftbjiw

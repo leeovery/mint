@@ -1,3 +1,3 @@
-# Now
-
-Phase: built and released; changes come as features and fixes, each from its decisions or a spec.
+L1:9b947fe8:GCp3CULTK-OmCFfTJ2vLTqn-uOdX
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:m1CHLVemaaIBvgOLUdfcvHFYPqsLZ07hgiPvl3VSw8GVtzu3SeCnFFEeKB_vg_LRG4ysBCju22Gds1wqp2ffIRBAfQOF4TbeEpDbL6kh0tv05Jg0jtaEodkUv94m_hI1XSuUeo2v3QEtZus-YDZcRDs

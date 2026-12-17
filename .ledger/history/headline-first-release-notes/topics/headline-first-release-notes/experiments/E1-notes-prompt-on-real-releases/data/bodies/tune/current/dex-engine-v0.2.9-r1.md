@@ -1,11 +1,11 @@
-✨ Added
-- Pages with no recognisable article body are now read a second time with the whole page treated as the article — headings and lists that were previously dropped now survive.
-
-🔧 Changed
-- Fetching a URL already held by another item now explains whether it is landed or still owed — and re-fetches it under its owner if it closed with nothing landed.
-
-🐛 Fixed
-- Pages an early engine marked dead or skipped can now be fetched again by any item instead of being refused as "already enriches".
-- A renamed item keeps its shared enrichment unit instead of losing it to a co-owner that sorts first, which wrote a duplicate copy.
-- Lint no longer reports a renamed item's own file as misfiled under its co-owner.
-- Parked fetch URLs now state the cause of the failure in their reason.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:aOzyreM7lJ86b6fjplZx3XP7ojHSSSLBtHlGnG0Pkx8PIQDq8CSNdvsG16UAlRCJZCI9zOEV6i0tZmM0RwNLgiuNjlekZgAQxfKuE86o5HAEOO-TKdA8mGdyqIkpPaXZ9hOsgXoHaQOSfD_HtDJ3B9Yh75FFzf9RGu0lMIvdBNnpUkODN6fOH6iZms7ZZxSaKttWoKiXWzxGmlknaONlc4UKFQrVV7szvo5uwrQ-Aa93wFWaqwFVcsRgLaINcyUK
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:dLxiNIQJBi5i8cXwQwtX7rp2Pl62OgFg5mTlpToNpzXzqPcddnZpnBvs9AcseqTqS2JzflpL2tHD7Rzbckbp53X0DYH3Ehdr2Cj9-4v6V6XD2RnMM2j4JzkxZomdeGFgcqNdOrEWSBwC4eVmuDAUlxZb4pBVF5dYluLbwH6vibQicd7wztLWt2OmVhtT6yG0ZT-t_IJPZJBN7yaEEJFktXGi1Eo75cgW_qU9407HQOxbxYDB3A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:PM0QIwf3jJW8Z1xxwpxiNMJ1Dv5r2ZYdQJP_EJec5_kGvL5gMe16rv9SBcGWS0PtVDXUgR07XrgnbZtUQ0i72s7EZzgHPX2AFyqGCjEExX2X63tM9gbKwx-pI98lSg8ADFqJe5OxH-O4G4QeNjwFF9fmamY9Y8XliFUyg1hntA_pNVEK9R1FWOHKPWqsCFCOkM7V
+L1:9b947fe8:BqAQ0XzRKLWHizTQ9VyZIxUuCV490RN7lJPuFkDtS57geKXboADFuCIdVoXnHmVJFI9AnMOdakiWgtewl92hK3Ulon0PNb03-3bWdk2-wvDMC_WS0Iksci3yP5lI8oZDBGBEPWEy3-6_18EYXynK-wDLo-PQEAbwsaXiT6_X3z7ZbUIxhDD8ttp-0s6uxOOdohLktQ
+L1:9b947fe8:FaHqjKUQJoP5g3A5uoHM3F4wvV1Zt8lZmmfPWpg5dEpiGqaRw5vGDCzhZeXMnXgH2FYeANXOaDbNpeazkA_hQtzkaboU0FG5tkL807l7e0r6eDSa2Fuz1tcKfi8n7-gyBD0
+L1:9b947fe8:tH6h-oSDoXtj0j4o06o72qiIgjY8wEaZlkdvDnpoLeuAICCuwgDpxakEny94fWwBDAij7QdcJNU-C5JgXmoo9obCoYh5gnn549zXMokHg-ma02aIPUKJ

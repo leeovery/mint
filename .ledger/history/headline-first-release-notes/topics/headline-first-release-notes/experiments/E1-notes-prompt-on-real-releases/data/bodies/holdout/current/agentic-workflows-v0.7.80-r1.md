@@ -1,11 +1,11 @@
-✨ Added
-- Retrieval eval harness with judged cases over a frozen corpus — keyword-mode results are gated against a pinned baseline, so retrieval changes show their before and after.
-
-🔧 Changed
-- Rate-limited embedding requests (HTTP 429) now wait the time the provider names and retry, up to a 60-second total per command — large indexing runs survive rate limits instead of failing.
-- Setup and indexing report an out-of-quota account as its own error with billing guidance — no pointless retries.
-- Planning's cross-cutting context step skips the knowledge query when no completed cross-cutting spec exists — less noise and no wasted lookup.
-- An invalid `--boost` directive on `query` now reports a clear error before any search runs.
-
-🐛 Fixed
-- Filtered store reads no longer rely on a fixed one-million result cap — removals and counts stay correct however large the store grows.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:oTwuvnyPCIZo6b0O0RyEHUO7zr0dKjT6r_hkfnA5bzvEN4zLHYmgRDl8cLEKBAGRV_0Kb00P5J_zDvqRdiD_F8AWQllsNkOi93AfuSgylhDymbIECa0p0juwFjKLCuJBv4S3KQ0tD07QJJlFgnhQMzh80_WNDh63Pq0RJVWqpCMDLQRPF-19FZ6a4ExDnbQht5C1eGHgt7IFgAAiJxk3iCvieESgc9OLPX1TDnnoyOh4MdjkWtYNu8K3dOEyK_0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:mCM-VOPy2BjoCOYJshhaSmn94Snk7NMWZG49eyfBKe_0cHQLDaU8BoB8TcDJAHZ3IGRXHmmdKvf-N4MPYAz5ReImoEZIY4gXgur4NqlJtjg2qsZIwz8Dn3jKBt9NVSMhF-4oDn6ufLO--AOpVJzXghRLrUoP5NFrqvn9TxSu0qW2mBFrzOhgkVPBSd5k7AHNaR6MMnQD3PseZenvISYC_E5VQgqp8YL0EwTR8WNpCfOnfI4SkFi0MOBZYyNL3YrYSjqJRAZko4ctxOHTUS_fHQ
+L1:9b947fe8:Jx6N08Lgq7EJUwvhm9_lliZiIb5WrJ75fpCpn2wP856aTQC-240uFiVHJeWNW-nOl1REYAZXzzzmdc5Ye9lpyfR-FPvtdQaYlufsgMa4hHgma0qZAyK3kjDg-BxccgEY1rbXP9bBUGVrgimZDslewKZo0iOn-mebAJNmASuEOGKacKVo
+L1:9b947fe8:wwIZiEH1Y_gywvpqdBs9vUabEcnKDxa6YRUUtdO4s9dw9BiM4jftkBTxYU5QNfMzdmRRUPhL5rOoCqYXaTN5JKcwnzafQKj9bbfJilT0MxQaCVWJzfIg-CY1mtmWwKOn8dZSnklfCkBMXcZRUWCDw6AwnHdpsLDRRdxzqe3sD8RlsPCOw1g2Gc1LjlOTP8VkRtd9PC2rxGczBuPX6N9eGx6V
+L1:9b947fe8:WAS4rHcOx7Jy1WqZqG4Njex80psj3cPhpo-UouXgJJ_9SBVhxLBA5KLcgF4QQBCZ435yp9rMjwL9tZlfwzOItA-Rdvp5TT5_Bv3cR2TjcoDciggtcBk6rx3yxNLkBWQBU4UP_Hp71DFAlBXk6Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:BAVHyrEowpA27XpgEl0dp4PR4sAVRQN2ZgX7MjMeZJn22L5nxCFM8rwRKHGbdaZB62rbBRmUfoIS3QLCaU1LNvcVFB0eVKbLirh4N71DRNDc9vYVWfisk_ZLVt96535fX45_rH2G620egEqYheiLcrH8vHlbfQB48wjdHHieaAqxASgJ4nQLYV7LO-N4AO7-MpQ4k7tq3PuAlQk

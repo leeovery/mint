@@ -1,30 +1,30 @@
-✨ Added
-- Resume hooks now follow a pane's own durable token, so they keep firing after a session rename or any window/pane rearrangement.
-- `hook list` shows each hook's current pane location as a fourth column — empty when no live pane carries the hook's token.
-- `hook set` asks the daemon to capture the new pane token on its next tick, narrowing the window where a crash could lose it.
-- `portal doctor` and `--fix` now say why a stale-hook check or prune was skipped (restore in progress, locked file, unreadable panes) instead of looking like it found nothing.
-- Renaming a session to a name tmux can't address is refused with a clear message in the picker — names containing `:` or starting with `$` or `-`.
-- Concurrent writers can no longer overwrite each other's hook changes — `hooks.json` is now protected by a `hooks.json.lock` file created beside it on first change.
-
-🔧 Changed
-- `hook rm` exits non-zero whenever it removes nothing, so scripts can tell a real removal from a no-op.
-- Stale-hook cleanup now logs the command of every hook it removes at INFO level, so a reaped hook can be recovered from the log.
-- Old-format `<session>:<window>.<pane>` hook keys are kept rather than guessed at — remove them by hand with `hook rm --pane-key`.
-- Generated session names never start with `$` or `-` and fall back to the bare id when the project name sanitises to nothing.
-- Restored panes now run the same portal binary that performed the restore, rather than whatever `portal` is first on PATH.
-- The daemon's readiness wait now tolerates slow starts on loaded machines, and bootstrap surfaces a warning if the daemon never comes up.
-- Homebrew formula updates run as their own release job, so a failure there can be retried without re-running the whole release.
-- Theme panel layout stays aligned with the page when a notice band is showing.
-- The filter footer now trims its key hints to fit narrow terminals instead of disappearing entirely.
-- Corrected contrast values in the `tokyo-night-day` theme.
-
-🗑️ Removed
-- The internal `state migrate-rename` command and session-ID (`@portal-id`) based hook keys, now unnecessary since hooks follow the pane's token.
-
-🐛 Fixed
-- Sessions with a period in their name are no longer mistaken for a vanished session and dropped from saved state with their scrollback.
-- Session operations (kill, attach, switch, rename) now target the exact session name, so they can no longer hit a live session whose name merely starts with the same text.
-- A stale-hook sweep can no longer delete a hook registered while it was running.
-- Daemon capture and shutdown flush now consistently stand down when the restore marker can't be read, rather than proceeding.
-- Config migration failures now log clear write-failure causes.
-- Invalid `prefs.json` errors now name the offending file.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:EVEK1jcwwa_wC88A6GStlwcfjETaofcmKXWzk4E5syptcGuOFRAd4i5V8k1hwIXroyPLIdYBwudpkYi5X9XqmeJxbon1KUEjg-SoEntJOfahIYFGMA6iHKmZmbn673urGyNQCjUZHswHySkibbAUAJNjf4TBdlCDTUG6ZQvRP5aYvNueJkk8L9Ghq_F3JCIaL9k
+L1:9b947fe8:Ii89OptmqAwICnx1jPVduSw4OwQMTo8iOLgZsuvPu746fqaYep6Cugz9fAB_swCx8-MQGZYOkPy2XCCGWIfYUu5b23ZpDBOkPEuyYf1GegZgARYWsAo0szgAC2R8iKqvzytQsMYmFLxnhqCLokYkGy-9KqKTEqJfKF9VCJsQhZ7ilKvH8fLhxBqF8pt2iA
+L1:9b947fe8:bUC7jA2hzF13WNcxyXehDfp6tDkP4w6iwENgm7DzOq9CLfYfTLi11ug6zD31dUihz68zuXBAp6llXOSsDwkYpt9AL6VVZhGlEHSh-BaqDjLO6bql1Knkyl_-OHg8PUZ0t3ng0RWiXrn3A5q6MhcMXlLSmCy2kT4f4ad9ozvQq61RrVyZALGIaMXwNK_MUw
+L1:9b947fe8:r1e5D-hcPsT8hZoyjmTPMhQnwjCKpFZzRDg0RaL_pbgjkKOJ1b5JLbY-2uh8ieM0ykljo1nmqDFaDS1JoMDSJQjnylvLSHjwm8d7SjStiVp4mYl9b0XlrjZjyf-lvbkVGyF5niiCteIR0RWFCIabEYREZpHqyL5i-E0wfc6fZz4OfYIH1iiCFF1Ef4ek1ZwL08X_1HhYdT9q51XtqExUyJw_WOcfnaCWPKCYyT2yfoBhFJA1oKUQ4UU9SBZiyNhS
+L1:9b947fe8:EoGul5lNuQq5QkjMMXdo_W9bsG3nO_i1bDE8Y8bfjJ41gGd1NrsjSHxiyJkl3A0fnQTSbF0OtscWMAnq4V8bCDwly2XxlSDOR2sET3Y1jbEMeIlnQ5NgcfOjueezDI92wr5ep1te0q8DYms6y2k3uZXjnLkGwte5pUxYoeLO5vIpZeAs7jFMhEv7HYLIIH60xprr6WNfUGpYdskTEnX2HkdOJ7jS
+L1:9b947fe8:IsI4aOwXetsr5pSxeKBn9wsGGM-gr_dB3CjLEuYxWXg5NKEpCWzYXrelo0AiANMDjy7upOgRpR2N1TOQCDPyZB7qaZNfERmjwUAhkAO8rNsma3idLy0uvC6gi9H-X4vP0UjwuI8oDIFsS0pFuym38WZCNpDt5y_3_MwPZd86r3KFRY0osPcvkwE6peIqZBAtjsUXwE_bjG6sN9sO_y3n1pUubgGfftxLMHJ_8gsRQE06JCnNBXl4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:z7_dGXSZJvg-7AYT69DvKHcQQbGS_cEdo7DIa9dehTuVhWwL4bYra4Jisyrbs4oqhrSJE_vSJ-Xhewg03YndpcdRwNQ-o3dm6kbXLVF2SN5sDPUdPPUEtGM9AXRTCgJmAFTp-mtBo0_rBExKkje2hzdpsCQxQAw0
+L1:9b947fe8:Rxiv6QWYBlNIu4S44gywUjPvM5s0SAx15hlhlgIeHYuFQRKlX65pSngyvjecS3m0UdoXSBSHoX5talQEmYLlpuW-z9o8RIq1FuRtlVyhWksl6q8QSMJr0z0j8h9ouWp249nRRO_bkKOckO6n5YOD2wITnTXTOD7S8FNHBfl8mPI-LnwQuOgB1v35dsqzebEYaA
+L1:9b947fe8:MY4EtoYGaYf0egxRCT1lZMZvtMMxDWg7gSYfia50ddGZzTHlCFO7YQsXx1iWoKrLm2SzbLk-Z2auG78Z7R8ij7yGyfFIZqOd3nGO2aQnIX7aV4-4f2k_a3Z58xKbW6k5AmZRBbJBfR30VMVjcim4jqpT48QU6e_BrfeCju91wmgfML21fd9eD_7f-aUBHuWmMPJA59Y
+L1:9b947fe8:1q8AN4iVvWJDSSTZSKivS9_Ke5nz8gl95mqTfRRHN2IutN7DzEFCT17yiv2lP6bjHCaVXZow8Ch0zIGIom83mK4Ct-8-YeYgeqs9feldU34upH3Mib0JaPb9rIbnrUGUA482q0qBmwM21dThtZBl8MlTCVYrlumYBSIsTOLyoEfCpmKX_sGAbA9u70S6OA
+L1:9b947fe8:vKhTdERJI6ASLh3b_4Jp1bf-Ksf7kJRcGZhIs0wv4XdGaOS3Bk_IWybEBodiLXc3FwE_OBzaz9RQr62MOnpTyOlBxJ864ENsXDtjmU0KbBrVIXC9QrtO_w1ER_zYUbXfW9Z17J10uU-KDhSgjqXSiQUKOE-JfrWePgKASBbHu1q6SBBqbjAZ4mViIg
+L1:9b947fe8:Uh3LXwLPImBfIGHnRYIrGILyC_eBfptPAXNzakmJSFDSRR_bCr9pCH_7-3_A2mXedjrveSxXuV0UYuSNLQTjJaL6mz6PJn8V-faxBm2A3K2av5ZPDBE7Cbjsc7z2suizKh9-hEF2ImbjmoAzQS1x43r6UUIXsj-yHUraSVJoqFMVC5yw8zOVzVyDd1bdWeAZqHbp6rl9amtdsQ
+L1:9b947fe8:TvCqtK6DGl6vrDL4jq6kJCoo4GDWzgMgzmdPnM5yZs3OqQT1MEMKrAMDZH91mcvWyaKnJaXOCNJxFRukLuy9KA9lYNPw92Ys6o2k7LFnQMGf_aPZcVOXoFDc-jrNkJSveS0MdTvJ969RS0QnNnSUoHMImXhcDQdCpHJkhS35E3ZiVPxrMgXxWRPMnFNvFgUq
+L1:9b947fe8:gc667syu0Pd-L04r-jFaKYtoi16FSGhCHy5WcoCViYcKRFx7_GJd16mm6GJHMESDLY-n47yYsteZakLsE1EzP8-78SHz37iS5eVu29EKJ2DQRPRZSEDnS8KP3a5zPKg
+L1:9b947fe8:HZzGFwRoJVMdhI8_lu9HCJfXglNpVcJeSqXULhIP95hzc88-6wR58vDLWviwlydjeHWUvx86z-faCD3qPJ6ddoeTBpCVUk2VihnegGitQiGVzcGvKhzDt9QzgnvsBIF5sB8yPyeGMLRBw8SbAAMFPZLlM6oA
+L1:9b947fe8:JKLW_ZHzMFD79iUJ3mVEabRQuXwO7PXaxHzAmD7H5cBrO2_c2-_ZzWQJS-ZLtkOqmzVn128G8U_zSIYxwEqqplEd0gl9ClQkHyMF
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:7gMYFxjEkfXgI1iTqpNoTgm0S8o9SSZIO68vnvoLHHWn9HZu_SFQQQ2LeUEOxY4N5usXBNGwuYd78zKy_HCBolYvOB5HmSk4jlVRWFp_FIgNvr3EZUB3s_dYcM1OJVyG2H35x3-sieot-tk6O1zM7py1TwUGnoBYtnMjVYjnOkDdGeXvOp5myCyVE_bFGmc2L46S6WwRUUjbfvvcfFU4Fvg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:BIJTGVFPIpwG-CGZevEMTlReEORrKmSVpCuTMpsQaSLTMQl1WHYWrfeGJpcxJofWB8eJecgmkYdu7FC4igoUrclG4LHfTmK-wIq8DR_zlTWRDtGQeiUenWKgLuYmeh3NpfcNMJIiw8ZYwusl2bxNBAR5VIP3iKt8Ys-tLoQ3ltpQJU5Y8AkVBZbIomqO19ui4Ais11wh2xY
+L1:9b947fe8:-Uuy4zj6SM1rZQEgnKelcn5rMDAbfXOeSfxfBbq4W1rIdqBnhzECSEpcWXGvZdf5mn5QUZOfugN5s_k9RU0Mgdt3Eji1qRxDjYjLs09G6tc9Lg0yG7UFfBg8Mb9zPQis84ilnITPrTAMzdwflLdajuGgV33g5pOCnkJYEq1oMV4ndGUANyuzhR3_LVpoO7R8RKbnGDuvz-MwAjt4Wqs-_Z7il6-_NQWhS94al3aBEqLOjl1LSxUcO4IeB5o
+L1:9b947fe8:0ntd-qRDOrKx8aBfbyfAnKOeWafarxR_fBo-eABPXcYeg9CZ1Ig7DyYRuByAnMb_xwrYiMACst_cXhBx2d4-VeDmBcKVtcR6hIe72_suxQ0nbW1c77NdB4rZrc9KsDm27w
+L1:9b947fe8:eXw7hQ02gx0EV_owPEJGr0ZExTxHCl8fCVKgU6r8NIqYl48VmqlmdHtghioYSgNPtoy4tympResG3viV7jizan7vHAOOvkxm5V38HQcsd1XYySkJh7pj44If9Rn2W_AS8C9kNgry03Xul7zs8ovRf4_yXVWbnnWfd_4Sp-6F6Ry8gQ00hEGPxwmfbwswMA
+L1:9b947fe8:aw5MyzevyigGgr65azamEMQ-4LXNPyWzyohHB_59MwxawH9TJ1TusOphFlZdbqZL2SOaTefTyPFrT4amf0TsNiC7OKdKgHj6fOwlkp8pcQ
+L1:9b947fe8:eIpcuvyJenWVm4G4FK0F7dzgkugB0u7Tad7jz_a_li-FdKuQ_ndSlBJX1ZZDIaxa6vNZgXTXOIIF8JZSNmYu_AYrEF_cEmtcM9Y

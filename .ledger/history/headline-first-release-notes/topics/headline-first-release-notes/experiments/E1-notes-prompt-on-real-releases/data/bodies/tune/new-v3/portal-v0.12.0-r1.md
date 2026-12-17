@@ -1,21 +1,21 @@
-Search your live sessions straight from the command line with `x /term`, which attaches a lone match or opens the picker filtered to the matches.
-
-💥 Breaking
-- A single-segment absolute directory such as `x /tmp` or `x /opt` now searches live sessions instead of minting a session there — use `x -p /tmp` to mint.
-
-✨ Added
-- `x /term` searches live sessions by name and directory — one match attaches outright, several or none open the picker pre-filtered by the term.
-- `x /` opens the picker with the filter focused and ready to type.
-- Search-opened picker rows show each session's directory beside its name, shortened to fit.
-- Tab completion for `x` offers live session names, and `x /po<TAB>` completes search terms; re-evaluate `portal init` output in your shell to get it.
-
-🔧 Changed
-- A search combined with another target, a command, `-f` or a domain pin is rejected immediately as a usage error, before tmux is started.
-- Picks made in a command-pending picker while startup is still finishing now wait and run once startup completes, with a banner saying so.
-- Startup warnings no longer wait for a loading page and are written to the terminal when the picker exits.
-
-🐛 Fixed
-- A malformed `hooks.json` no longer breaks hook lookups and listings — reads treat it as empty, and changes refuse to overwrite it.
-- Grouped session views no longer make a session findable by a directory guessed from its pane.
-- `portal doctor` no longer reports stale hooks as not evaluable when no hooks are registered, and `--fix` now reports when the hook store could not be read.
-- A command-pending picker now exits with the error instead of hanging when startup fails fatally.
+L1:9b947fe8:ATKB_eI5gCJLrVOWxVCV2QlmgDWpcAF004TJlWAa53nuvmhY2N-cNACN_QS5DAiceKsgEh8Hs5RcKBcBHuAUzGKjBqGvwnZbIlC0uX30lBj18ihFhsUDoflq0pcHVyfCPqA9e_LpJf1UFOtYQIdIsFbqcFBPjYiO6kvEQUEDYrthXppEyfjEJ5xZGkZp7BAe50lRIVpJlhD0l6p4wkufKcs
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:zrhoLnhHzjsx83c9jAmPrGEM6VqqB9fugJEnguUyfNo1Oy8KAF_fmcizsWGLSqaXO8h2-ZxeIpA2EHJH5_pMNqfhL5VFagBjw87myaZS8RSDA_JNNBieGwSKagAS7VqUoYmgGP1r_IiSII0nAsb176o756Uu84dN5nkVCCrwhS7DAp3msMBUCm0eS26ZhP19Vov9YVSFl0wgsEuFX-gv7kj-9dh1Lm-foi5ZK0I
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:OsTz6HMNnBeHb0GJo2pdCx2O5YFsS8NtfuuIecP-yTTvf9f21hEYXsW8LIM_O8mEbqc_fDjHkQRPjvMbnOfv5VmAFZeKfEYOG09IvYC8IBltfz7r-0LEi22O45UAGmqbU5oQ-Wd5FEMpgG3a4JNJfoBuheD0gYdAFISmWKeWajT9gjHZlw173nIoHti606yrqZAIEY8zNDhJFACb8tGvVMzcWQ
+L1:9b947fe8:_3-ffaNWPNtOpxRexU7LAncvgkSl3r9M3joXHOiy7bn0JP3AqPIRsoK0VRbE-Pv39q0ApP-_kSsCARynWRGfpGrNula5xSc77QU8lfCFDpWlDg0
+L1:9b947fe8:QDEAYi4DZhgdZdyYIys4KbDK6mPQAjwcXzVS15V2egkmaYJl0frZsCUZXdSOkh6Erz_LXVG-8OwSwR8-P-zeZCQdiSnWGTP0ZeA5EupOhBMORlBufAg42FaFSmgH3vTjxw_PLS8HVl8pyVi_
+L1:9b947fe8:1QfI-ICwEpdeqMD_nqXfQ9NxIW1Le4w6OltfMtrJmQ4GCc7Wgn8YFNF3fFfIfr0JMl-5qX04GZEX2PLxRtMkkkBLbjYuyHp03yQs7Qwu1_KOYrZn7PYBnwbfg-9cLHL-KwGc_Hkh7mzIWA_Xv89SQxgkfARIFGBGogWCoobpXAwIiLij1w4oB_oi-M4oQOZAwTJNjakf_Ybj7Y83uZt12l-VNpeztw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:8SWbQZfgsw0akinN_z7AzA9grTZT0l4atCto1LIqSLwZr6x39E75o5Z257R7--ocumKeThB-5SZpV_S255nPpbtOWBVFgjgjUZRadqPoYMQe4XZmzy6WFRpvHKKkOp9cKX7BWHE_v2FfpZ9dwSPP3z2TPb5RycIGO3wKTqaIOuC2c_P9QCXGV-K1XSs_Y5BqHJhzZPVhP7X-Aw
+L1:9b947fe8:9vwF516xD5J7t_euVV_oHN15weiYHl9pKnQhbO72LVKsslEtMgXL1U3kH2y6UD3UUsug_UtmRgGvFDh253eBX2nZa1wx0W7LSPe6QqCzcrrKTV9aHuNMnhLiNwvhgpwdmpid5v4TBmrKJ2B6esGDtYZfhW6dGxl5S-qrYLxtVLyuIxG_0futhjfehJP7v6gGMrEilQ4qLenstYs
+L1:9b947fe8:iTEUtjUWlN7w89aPbMWTG1GrnJAt2c8yqj9EWYNvDTnZF0ciPpT1OPXWDNxOedK57FIbZJe03Ya_TLvG0gHFmtawWPRpCh2l3e_dpzZgU85lGLDrahNXHu4VYpCAh1fqq5utjAma_2lRMA07WqxTAzJ0ugO4Ii4_ehYq
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:0v3sSDoi7QqqQ6nwyWaqOJ8PY8uWyhLZYn8XfGVeUCEzg-C08YbcEt_UQFy9NJO3SzdCxkdHQec7drkDE4rhZ_EwkMVmwOQYq9ASVyjWsbBG_4D_EMBgWoOJrwzjUTa_1LkfAzcyiLqaTJwJStfEz_vuIdMTjuVi9qZTBEKZLy34KhGTKG6tV9_wlgjZgc5CzS3suHdQ
+L1:9b947fe8:Z7EKh8iMIK-yuaxIMOFFpJ0sonXAanOqK1MBKXE345zhhH6MfK6LKPa6OnJ0K3xEZ0ZY-0oHdVnQpKBPWFNRdnGqZB8IKoNXbKDLTRgzs1VhzYXpcMG1xUs6w0G59FYzd-1Tq8bW6BBLE_vZwFit
+L1:9b947fe8:wTT-HoEwKUn3Q7hVMcjQmgyxEbt4m8GfFzko5mM-Ce6JXyuBhzTT72W2ONbua-wdRVia2_npOgJgkqcmCV00rDH6iOMvVB-2CoVQdFFm9bNKtT4LJCo4wRpbI6RY0loOXu_1bBp9uc-K3b0rzaVAJZP4yt3Skgtz4BI_oCZmcSy_j2f8ZEQNs0_iN9X_nTViuRrrVsT4TRm-0GZ011whDDvDpmh4Bl_n_uNmKlQ
+L1:9b947fe8:ojxihKFsc3O-sIIlqnYOHORAq3xvWkOa5a6yysAMRfj_DMMHNSKBZqPHFu06mRRbj8BJp8yesu9YXDb05_WV1aYjrFAjbxHVVk6TAEvpUTxDjKBCYCZfSo5A_uUuZ7iXjNSQ48TbAAiW0aUg93HJhLRV

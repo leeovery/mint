@@ -1,25 +1,25 @@
-Look back over your sessions, requests and days from the command line, with the router's own events alongside.
-
-✨ Added
-- `switchboard sessions` lists today's sessions with their account, model, state, requests and worth, and `sessions <id>` shows one session's accounts, moves and turns.
-- `switchboard events` lists what the router decided and noticed, and `-f` follows new events as they're filed.
-- `history` now totals each account's use against its plan's price, shows each week's peaks, and says whether you have as many accounts as your use needs.
-- `history --windows` prints each account's window readings over the days asked for.
-- Set an account's `plan` and a `[prices]` table in the config to price `history` and `sessions` against your own plans and model prices.
-- `week_starts` in the config sets the day calendar weeks start on for `history`.
-- `status` and `usage` JSON now include each window's even pace and allowance, the pool of room for new sessions, and what's coming up soonest first.
-- The router reads accounts itself every half hour, and again just before each week resets, so usage stays current without a dashboard open.
-- `--pretty` forces the human-readable form of `status`, `usage`, `requests`, `history`, `sessions` and `events`, even when output isn't a terminal.
-- The Claude skill now covers sessions, requests, history and events.
-
-🔧 Changed
-- `status`, `usage`, `requests`, `history`, `sessions` and `events` print JSON by default when output isn't a terminal, so agents and scripts get data without `--json`.
-- `history` no longer counts Claude Code's quota checks and token counts as requests.
-- `history` shows an account's day with no requests only when it hit a limit or a week reset, and lists week resets in each day's notes.
-- Request-ledger files are kept past their retention period until the day's summary is written.
-- `status --session <id>` still prints the bare account id off a terminal.
-
-🐛 Fixed
-- `history` now includes days with no requests when accounts were read or a window reset, so a week that ended on a quiet day keeps its peak.
-- Windows read late no longer inflate a day's rise or count a limit twice.
-- An account given a new token or its first token no longer waits on an old probe failure or backoff.
+L1:9b947fe8:L0QIPlM0nHmLyojw5fKFE4GzD68fvnOpRvyz6oXFofXsCOQWop36JcdrUQXGoyMF1h_cFFLBawsPhwBKMXhxWeM64_mf9wIHGGHX7SBGxSovhfdm9T90Gk1UK6joxAWp7vOB7CUp-MGvGQV09Z_LpZKBtPZZlymzqNH-SDCF
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:D-eQP4rtl1FtDOWl7NeoOl-U-4AR0y6x3uxb73uV7-wlZKVnTuLJZWUAb-zFZ-6HRO5Nx9ziZDlmMT7nzYbCcVziRE4Wbe92ICXdmyyVTOcSljG95NCgy2F3LmY98V0-wQ_v6zwkoTURwk0EZ3iuChRXnbvWCQLy2LUGyjQCCORKO61zedsLqt7xGp14oI_lEw0zbRJtrYF9ZksuF1SfjGsVDqnwJbYk5NhN1iriwTrfVGovgrWnCQ
+L1:9b947fe8:9Cbu1SoOFuoVgyxHwUU88frOCfyM3Pvm-FQUln4PrFw8-EPpB9NrbnbzedllmfkwmOD3dbhzc0sdVB79GpLHhsAk89IlEul1QSnTJxkKofxN-xhAmyqIPWDYwq7vzjGGNjbWtMEd7kxdoKNvZsV6ki5noXX8WcxEdXqcr3WHsQ
+L1:9b947fe8:Mv9szYorokxZxgSv8p-PGpHajtyaNPnByKluLBr8gA1BuB2Wbwqj0vp89Pcj-6Mjs_eQZ1KcuMF2agRNrNDmLhgb3Ky5UItcG5p3lDNcJO6jDFOJlk1cIGy8tz6aC4bGJI4KC-Q2xJGKEu1vrg8dNVHuwkJO0l0gghY5xYVq9IJSLz8HK_eUIgujtMLquXUapmCKkeOdga-7B6ciM-FN01ViA1sT3skEBq8
+L1:9b947fe8:k6UdsKu14rOqxN7mVuXzXS7b5JpH3cPYeA_ipjhLHxsYhvLOMwJ_TG6EqN6114IDXbgSrun2QKAhAfUTT2O-fr7GlPRen1465mNAZ2XAFLutQvrthh0_KkUd8ZMenAZFFtWJzA
+L1:9b947fe8:vfWp5HKmeqDjZQxr-YfmL3uomJbapRCuw1aowsA72Dlj98J3PeIxDSV-IUZ01il09gxcGmkxLrf6AJdLxUQHAN655OeN5z_PJ5wrD5RflmYWzqO6wz-xCeVFu24d986KhuJQTOG95wrT0cebDmOhesLh7vqghVry43REKCNvunbc_hNvNQPtkVR9PgzpsxqVudOCIZMnsiLQ
+L1:9b947fe8:Xud2mJQszD3zuQx2BeIdtQkxxUUCYPAN1OXIXegbBNr7KGs2ZFuKBLTDaM8aN7fdeQdeMl17mAJ7_cz-REHiGLlOKJLxp-yamoqRRvqysdNNgxWabc4C2ERUWdNM-D81qw
+L1:9b947fe8:7XsyIli02p3aKylHwi4-ttDFaHttiYdEbGbpsHqpzYgsuqYG9cW1OXig3LzND20-IsQ5RbbvGLdHsis8i4Xjfd3f_WKiOEQlCcMvRrojuZty3wyi8Deh3HK5mgq-ecHN4nEmRedOK59AbifghGnvNwyuteuznpkK_RUy31hO7qpoydSiX4InCDqbWb2HqvQnkf8xtn4DxQqoJU6h2uymyYValeoq
+L1:9b947fe8:pHxzTnRPpS0qaszRnzQSIWQpqK2U9kG_qy88aUCsga3Urqt3AiY9OD3XM3MuO-bO9UvmRJnOi9dmLio7gJN1Lm6ZLI_aNw1GsYFXZ9on8UWOhETVQ9nzJ-wpZOC_HVLOccnOz8ZRkJYJXJjjYp74ZkI_rtEM99Fmnzt-Y2s-YQgvaPFyDB21Hv8mmejP8Euv4eiq5TdGjtnCtJT5
+L1:9b947fe8:v5_DL6NHYAue5eRTVUlH7a1eui-O2mEghJ6e6NdX3_AjUjVLZXn1vCEY12aaPraAEpHvPtvYfOnvSPX-NvSVOYc5a3CriA_8hcmYEowqdybpBykcOsW81sA3_XIPUeS0vSYgKzP1pHWIupeesPO-ziQjtl0x00hY3glGwXPi__RA-fIuKG8GfBMshzsFbSYXhUySEu1Ur9LyOeTRFh95q7oKy_g
+L1:9b947fe8:gMgUojvQ1a7hfEc-btzy9dW2-7WyWcCHLNupRV5BrX8Q505eFQFzHGGnBhudwSOC3E65zv6xuzGVbjE4MlxAUfKrX2xJUU-_Gzks5cdWqqEi1W0e_A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:ZeouNajJ4jhB55iiacrY5vt0TPdOIvIcXxyi3dZqSUE771P9QxS6UW4THzAniSrvOaKqaRcpwj1lnzmyHStqHZn0v9QzYgLj_CQxISsbxIdYheL_VvT71kmRKdjSzIbks4KBGXTtZaLV0W096MW8tV5n3FlJ3zHmttSeicgJyHgh2j87lDXSyPjIY-Gu7d_gOItzAHfaKlrk5Fxm7SzJPlGsTD2dGns85-7-kbSF8Uiqe9UQ4aq1UQ
+L1:9b947fe8:f2SB77zBT8ShZhOKRIFUzTA8d3-avN55bF_-AxiW_zpZIdYgTo8XbM6YP3mHybk69kPUWFMIMIUvAHkEN-47rq5siNJsR8W57BX91bkzJh0CvYdQ4U6iej6ZtYYVzZ4_lgCIVp8
+L1:9b947fe8:SmrX4jDRjgM9n6pmVuA-lmFu9y4k3cEmDAdEG1cxbLX4bKcevf3mgGxJUROJYBtP8RQZQsXS4_EUD-6o2heQJtdEDud0TFX3slRIlnft53WIeQwk4PEQeuTIuOzX4jqY1S8jN1iqGljUx0HbEyxDEexbT5cO0ASAE3kf9WesmJlR3Iv5l8Xdlhqgss5rywFDEoVpvZU_oag
+L1:9b947fe8:BcSSsNK1wKPtSN1H0PavUldwtgIRbSOpaOsxRK-gIPBlNQEv5cxo2aVpb9wkRGSfFDtGrgwm9SUuhfuXGQdjWC_Ni4sy5ZRKVkdI_FrXEQx-LrONcLb7kgT57pg93CeuSdsXVsYn9WdqRTyhsT7Z
+L1:9b947fe8:-AipJar73E_zitVzLvZe9mlD3asMPC_wznIF3J3Xq3j7UdmO4HMBvmW8Rf3zjr6HY2QcVhJBxjuUB0Kjw0T4i6PsnNlO96KFayf6LVGhnvQ12V-nZvYgQvRa
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:HZM4euZpMp0FEQ6h5rWXF05SMygJD7dJ08AO_o5oLzTpKoTjfLZ4dEdlC1qeV1TJnaqaCGOnSJdbH_bH3OXKY-EdbqDEcE8kxWnDBxywBF-yvG-gJkH85lGSBp5pKeYcd9ingg6YHkcaOqsplupfDxMDyfR1QU2Gh3S8Ad1NMkkQR817kvYgpkEc_rxOL9vzZlu-Q3EshCKRil8sqA
+L1:9b947fe8:HDv84-BM3A1e18v5rJ9qaPOl3536gStjt0U7AgghWzJ-E37SqrwWZoTbJFa2KK8gp5MkGpMQi0g6siZsbdrRzCggpvDvirAbxQDukLvgMhow0JCov_J704RC
+L1:9b947fe8:2m-R3DHkPG3VMTsQWo7zKcq3KUI8S83kOFmUyZhtBjwOSA_uRfDxEKmnMGPO3eKKG26qJC2kHeJhbc9RLBngezzeqrE554_ax5u4PL8l2QJSUnmgKzk2fnfyW3IIrGEuWFjy9Ud4uMUzdpTCSMkjFvPADYtT

@@ -1,16 +1,16 @@
-{
-  "name": "dry-run-autostash-mutation",
-  "work_type": "quick-fix",
-  "status": "completed",
-  "created": "2026-06-18",
-  "description": "Gate the autostash on dry-run so --dry-run --autostash no longer briefly mutates the working tree via a real git stash, keeping a dry run provably mutation-free (skip vs. accept transient stash settled in scoping)",
-  "phases": {},
-  "seeds": [
-    {
-      "path": "seeds/2026-06-11-dry-run-autostash-mutation.md",
-      "source": "inbox:idea",
-      "seeded_at": "2026-06-18T10:33:51Z"
-    }
-  ],
-  "completed_at": "2026-06-18"
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:44uZaY5HWTnqjR1bUGt26qqGMNcHtvz2fnbKTdQghduDDLq56xyBR0x4iXRNpsv5hKO0p1j8xw
+L1:9b947fe8:RmWCsKR5fekRUsEcYjmOsFrkxCFfEb-GF3f4r1498w2HQK-tCZqBM6_T-w
+L1:9b947fe8:KyS4E4Tx1F0pQIHdZvGtyjBZ5HkH8Tbh8yEot7Ov7HPXyW0OWjqnqQ
+L1:9b947fe8:FzS6yEyF8bVu1q2_FH9VInjneuDavczjASu4hrsUtrOvTLMsjo7Ft5x2
+L1:9b947fe8:OZd8KJAxDG31oe41fX7WSGh7BxY2NGu7sl-swNfEghZvqzYdIoHuSuhk4hP4VGjpXg33g8xLdh0Mb08L4yRicjwLt9ET9TX8jbkJ_JzUcK83Roa5pPftG9yKg2g1tbKdcZff57P6eeQTF5pHT_eil9HX1veHI_gqcwiFm61FLCK9lYpjbTIYTomGQD5RrT64XUTd-gqHRjxSWdMt5BlmrO-duoos6ydjZ00ZP40N3c97LxPT0F53xHTf4XPx17FzVz8e79ddq3XVcGx5GWzIuIcMcACHvN-FRuRmPV6SMwY4m9EArgtga9B6RiG--C4dwUOwd-ST6M6H
+L1:9b947fe8:0uBBeG_fR1vUjzKs4xHpHY3_Ec1jc-7_1K-YvTFrmw
+L1:9b947fe8:rX-ssS4uAy5SUF5Vrv3CI3BzoSxWchPXZ_eYzQ
+L1:9b947fe8:f1pj9c8qnrkyE_7GQmFwH9iGOiNl
+L1:9b947fe8:TLXPapnHvbmDCaIGYaeC_EkEdlePqlRceSsk3_Cau9-oe63oRnt3i_dApPDcdAILeMnXc7m9Koyn1F3ghLxcQwwAavHPARki1oPUvrwhGw
+L1:9b947fe8:S2W62SEmyPQIwFjhCCV8WF9wtPgGeyO3iZpnsZ6VQ7iDy-yBJndJALsExg4u
+L1:9b947fe8:xzbpCP5BiiARddKbaUeDSyzHULa3OH5sHjJ9ahL5uO1YKluFVowDTpyeHQY72zUUWXgrEZCw0hFh
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:xDP0r7A-C5dcM1BYk8u27d-uus0
+L1:9b947fe8:27qUZUQGuqieux_PXf2aymfads1mW-0yEwU6ZLporSJDxWHS0Ywj1CL5_1voig
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

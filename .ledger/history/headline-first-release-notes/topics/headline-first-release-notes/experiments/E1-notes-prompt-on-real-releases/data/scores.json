@@ -1,88 +1,88 @@
-{
-  "classes": {
-    "lead and headline": {
-      "pass": false,
-      "new_clean_lead": 38,
-      "new_headline_match": 38,
-      "new_wrong_subject": 0,
-      "new_bodies": 52,
-      "current_clean_lead": 21
-    },
-    "order within sections": {
-      "pass": false,
-      "new": 16,
-      "current": 30,
-      "limit": 15.0
-    },
-    "section placement": {
-      "pass": false,
-      "new": 97,
-      "current": 113,
-      "limit": 45.2
-    },
-    "user-facing only": {
-      "pass": false,
-      "new": 28,
-      "current": 77,
-      "limit": 23.099999999999998
-    },
-    "true to the release": {
-      "pass": false,
-      "new": 47,
-      "current": 47,
-      "limit": 18.8
-    },
-    "breaking changes": {
-      "pass": true,
-      "new_flagged": 8,
-      "new_bodies": 10,
-      "current_flagged": 1
-    }
-  },
-  "guards": {
-    "missing items": {
-      "hold": false,
-      "new": 13,
-      "current": 9
-    },
-    "format slips": {
-      "hold": true,
-      "new": 5,
-      "current": 5
-    },
-    "judges prefer new": {
-      "hold": true,
-      "releases_preferring_new": 21,
-      "releases": 26
-    }
-  },
-  "residuals": {
-    "lead and headline": {
-      "verdict": "needs more prompt work",
-      "input_absent": 0,
-      "instances": 28
-    },
-    "order within sections": {
-      "verdict": "needs more prompt work",
-      "input_absent": 0,
-      "instances": 16
-    },
-    "section placement": {
-      "verdict": "needs more prompt work",
-      "input_absent": 0,
-      "instances": 97
-    },
-    "user-facing only": {
-      "verdict": "needs more prompt work",
-      "input_absent": 0,
-      "instances": 28
-    },
-    "true to the release": {
-      "verdict": "needs more prompt work",
-      "input_absent": 3,
-      "instances": 47
-    }
-  },
-  "headline_shape_slips_new": 7,
-  "verdict": "Short of the bar: rewritten prompt passes breaking changes; lead and headline, order within sections, section placement, user-facing only, true to the release need more prompt work; guard rail broken (missing items) \u2014 not taken as tested"
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:NhibtBjm8wbwDKOup12Ov3OiWjt-etKrpUFZ1i0f
+L1:9b947fe8:aOmsT7zH1DDw6IfxyCLPJ77acUqZO98RmIe0r51lWjo4aJjXcbyAHpxX
+L1:9b947fe8:4jbNf3uFclvigm4_HOQmnfhlGvp0a9m-ScgubL4sJEE_U-x1
+L1:9b947fe8:foJxBdEzHBTy48fQVlpmEXo7rgThMVreCgZWj3sBW9Zh22FopBwlnNMZVg
+L1:9b947fe8:WfFGRtYu2E4RZzxV498cgrzM1PY7M-CNRKdgGmjV4bXCSWbfcbAcPN2gPY0-Gys
+L1:9b947fe8:wqCK-naG3Vxid_4Obg1dqXsUWbBeP6u8f4aBFOwrXEt3Ltcxr1uqC1GBvBel
+L1:9b947fe8:fhTf-ea8JGCPB-lqTezTEauzCxoc-TPEGsWLCTg-UpAoU-w37lQ4
+L1:9b947fe8:_TFTuT7tKqycOgdypop88aCwckmkFD0TLlNSzAK-28DZpfrulPUvsZQXHeO_aw
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:hk7qrJnYquH6geKAYzBdVOF97eZMVq9VgUEkxWJ9mDUWGPJDJcN0_H4HekADXQ
+L1:9b947fe8:4jbNf3uFclvigm4_HOQmnfhlGvp0a9m-ScgubL4sJEE_U-x1
+L1:9b947fe8:CdfRGA4GJo1k3vtSnU7XvhDb3YFBqTJdxpy6UnP6K10
+L1:9b947fe8:8Ow5NU1C5fgZFCN59u9ht9R8s_6xSv8i_N3DM3f_OqLEzBNT
+L1:9b947fe8:A6JO-fU8Jwhvs6v-NVxwZS-9EDGA706F8RPcq4sl5M5JQxE
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:S5qqKQCdijXI77ir7RQsFut8rz2p6XjTK6PQEAvr1-zHrbodIwLuETho
+L1:9b947fe8:4jbNf3uFclvigm4_HOQmnfhlGvp0a9m-ScgubL4sJEE_U-x1
+L1:9b947fe8:KpZWxCp4A_t-UKmGRpzBr87rmkXMnu7MrxWJcK3-6mc
+L1:9b947fe8:SrtTGQfdVc_4AI95NCRy4S9eU_XPYvsbQEk_ChXpTTpBucgZfQ
+L1:9b947fe8:vsXiEjXUjRvwjGxXQ5_FfQNJAI5HaDK2368vqe_mL3qqH6A
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:l54oEDfbPBLli6p2YsN_IQMcUKmJoAA1Lqy9WrfXxLofYWw3She6juE
+L1:9b947fe8:4jbNf3uFclvigm4_HOQmnfhlGvp0a9m-ScgubL4sJEE_U-x1
+L1:9b947fe8:8qd2gJU-PSl_kjwJnt7XwTYJLtzDRAIWUN1ZynJxRRU
+L1:9b947fe8:IDq-v5xmKIfenZokdgrmVxznYQlt0lWnhbBKqp9uYaJ62liy
+L1:9b947fe8:mh7xVLA-Ssdxf2hF1OYqWB_PqYK-on_z8nu6-hai9I4HadvMBBJ9y099HbsDqdHBoQ
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:3svB7sbRBuVLI-TcRAjsPl5YBDyrYQ7glFBRniZa2-dh5zv4sd5kvI0-CX0
+L1:9b947fe8:4jbNf3uFclvigm4_HOQmnfhlGvp0a9m-ScgubL4sJEE_U-x1
+L1:9b947fe8:hhdZux5E_cOXnkI4hCMb3-QRd4S2WUFSsW0rbTDrA8Q
+L1:9b947fe8:__NUKCdbRBMQrOXIeCsoaNOjK5BniS_usuaEYl_v87Na51H5
+L1:9b947fe8:Yq_dSUzkl8yBbHAHCSCbx5tgPYn3J3cZ1xlHBH1c9QximGE
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:Mxfl2JVt3lH4Io4LPxLeY0AcduuqTNrPTEN59V5TiAderbCsOymwBBc
+L1:9b947fe8:tpWsR352NCMLejaY225Jp_3lPeOMXN0uOP3nYUnuTcK_eiI
+L1:9b947fe8:wFmegc4oahuDfHMBqJc6J53AaiePC4dijKjLJnFBKevPzrxbB4kI
+L1:9b947fe8:LNCPtB3U-hwSY0vDOL5H8KTJowXIgjUGxvZahI9pCInruPdVRAN4
+L1:9b947fe8:7zsQM1CcPB69H138hB54EfWo5-LoyE7ROGpyRoHlhWKccPW9DJgqyod-
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:mA5YOyx7602y8TSZMetkJkUY4eAVD9uYlr8ZZpU
+L1:9b947fe8:9cUKmL9wcXi9IPgAvd7s89DNN8A1_Bdw9s3rKX4cPr48d5gtCqc
+L1:9b947fe8:gxLzPxdw656-ReWYwmSTr6k1r8ejAw3ncSWZNnMW7CSYu9c2
+L1:9b947fe8:xBWdaeqN02x782hZjD4QGuIxlp8tcTfdonMyBjclOu0
+L1:9b947fe8:PGMvu0xtmgvvDokleh2DEfbeUmqZLx_nkhSxHq5_kFA_3Q
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:P6mSHl4xblEqB0f7pSID68djl3LyhUghFM-h1BLdxmyj-_Xu7g
+L1:9b947fe8:1-GW_IvYf0Wo1s5nc0Xxb6D35plwqRY9UuuMxrggquCWkdE
+L1:9b947fe8:801agP1NsEQEXCILTYiIuCBYeA3JL9LGIygW_xyB1Q
+L1:9b947fe8:EUmtLDq3Ld0V-Sj_HzjSA-KjpfNjEWSn51qDYZk9pBCJmA
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:Nc1DZ1b3SD57S6QI_N4G9iKRD385ZsOe4gXYBKcWXnUcgno9gzOg7xBb
+L1:9b947fe8:1-GW_IvYf0Wo1s5nc0Xxb6D35plwqRY9UuuMxrggquCWkdE
+L1:9b947fe8:a5OMOGDwb0z-rHl-MRl3eTaTlmzwHxJ-jHRN1XkebThyoMx1BQ0JWmxBRmhcBh4d86Ds4g
+L1:9b947fe8:_36DpV_1RaEywTkELwQDJhgG9JsFooaaSGy-uREMiM3jdpnF
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:4F1meGDwxPclDguW0HQdm5_MqTSJiDHh_ly4I77W1Eg
+L1:9b947fe8:aOmsT7zH1DDw6IfxyCLPJ77acUqZO98RmIe0r51lWjo4aJjXcbyAHpxX
+L1:9b947fe8:_3-l2M1DPrGtW-lXf7qGMNANkZld81LHuecq-VcNEb9UzPSYnq5N9M96sXoPTlXdTs6NALaGLefCHQ
+L1:9b947fe8:5MqI18BRNQUsreaw-EGrhQdotSvF50R4RkeUFYMOaFCkjciBzpHUVQ
+L1:9b947fe8:KgFzEHh2Mx71w-EKUOyZuxL3iWDtMD7StEdFOCOFvir2EFHarQ
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:hk7qrJnYquH6geKAYzBdVOF97eZMVq9VgUEkxWJ9mDUWGPJDJcN0_H4HekADXQ
+L1:9b947fe8:_3-l2M1DPrGtW-lXf7qGMNANkZld81LHuecq-VcNEb9UzPSYnq5N9M96sXoPTlXdTs6NALaGLefCHQ
+L1:9b947fe8:5MqI18BRNQUsreaw-EGrhQdotSvF50R4RkeUFYMOaFCkjciBzpHUVQ
+L1:9b947fe8:o7iA6Qcx1WjGuHB8zmvQ7MfOHLuLHnDv0TpharpeCcBd_MCFPg
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:S5qqKQCdijXI77ir7RQsFut8rz2p6XjTK6PQEAvr1-zHrbodIwLuETho
+L1:9b947fe8:_3-l2M1DPrGtW-lXf7qGMNANkZld81LHuecq-VcNEb9UzPSYnq5N9M96sXoPTlXdTs6NALaGLefCHQ
+L1:9b947fe8:5MqI18BRNQUsreaw-EGrhQdotSvF50R4RkeUFYMOaFCkjciBzpHUVQ
+L1:9b947fe8:3KGoXp-WkojtS2-hs0GFOokAahAKH8LDUUdFSdrpd5RtmB8lWw
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:l54oEDfbPBLli6p2YsN_IQMcUKmJoAA1Lqy9WrfXxLofYWw3She6juE
+L1:9b947fe8:_3-l2M1DPrGtW-lXf7qGMNANkZld81LHuecq-VcNEb9UzPSYnq5N9M96sXoPTlXdTs6NALaGLefCHQ
+L1:9b947fe8:5MqI18BRNQUsreaw-EGrhQdotSvF50R4RkeUFYMOaFCkjciBzpHUVQ
+L1:9b947fe8:KgFzEHh2Mx71w-EKUOyZuxL3iWDtMD7StEdFOCOFvir2EFHarQ
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:3svB7sbRBuVLI-TcRAjsPl5YBDyrYQ7glFBRniZa2-dh5zv4sd5kvI0-CX0
+L1:9b947fe8:_3-l2M1DPrGtW-lXf7qGMNANkZld81LHuecq-VcNEb9UzPSYnq5N9M96sXoPTlXdTs6NALaGLefCHQ
+L1:9b947fe8:w_5ypUICVao_Gs5lTSP8KlgXTOLNvg8PDOJchPShUhhqPtIMz8n-Rg
+L1:9b947fe8:0E43jRJZaJtaFP2DvPq6xu7LaSkOzc_CWs3XDo_rSlPCDYY3lA
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:K9U_5XiCXlxNo5_alzE8yVSTqxCoV__xkGtEUYkWijlNv4rhkMntP8SlT4cd4tO1
+L1:9b947fe8:cgkK2Mhi7s3i35ov3unk7Z1kkGHpw9v9tcCmFSEoobbjKF7t_nLVJOXkCcfe5pGdxSinx_lhqoFZF54mMxLr-7pbPlKHoTunGLWmrJqW1DDDr0cxr2HTqKQWX3JstgPpfUTGF2Nq8QL4jPZbEmfjZ3GA36ydBXbWRfYrkVNfZ2be8lLW5IWD21iA2xbAlVdXhMbV_3iYeg2S1AZNt7vMcwfLYhEN0Od8GtIGf5d8vHf0UkjJaDMbzi7Y2gKOgP7YX1TWCPXpXuzJBfmoyHW0iSHJD6Ys6-CW8fAcHYOg_nU92CjmHe397zUACdhEPF0AGmJCfpyWt7Xs0enT6agiba68ZMXQ7GOPe15Rb7x1GMsl
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

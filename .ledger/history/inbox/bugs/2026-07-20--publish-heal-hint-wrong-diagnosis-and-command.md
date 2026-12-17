@@ -1,15 +1,15 @@
-# Publish heal hint: wrong diagnosis, wrong command form
-
-When the v0.6.0 publish step failed (2026-07-20), mint printed this hint alongside the failure:
-
-```
-⚠ publish failed  tag is already published; heal with regenerate --source tag
-```
-
-Both halves of the hint misled in this instance.
-
-The diagnosis half — "tag is already published" — did not describe what happened. No GitHub release existed for the tag (`gh release view v0.6.0` returned "release not found" throughout); the publish had failed for an unrelated transient reason (API rate limiting, per the companion bug about swallowed stderr). The hint's wording asserts a specific cause with confidence, so the natural reading was that a duplicate release existed and needed reconciling — a wrong trail that cost investigation time before the real condition surfaced.
-
-The command half — "heal with regenerate --source tag" — is not an invocation that exists. `mint regenerate` answers: `mint: unknown command (only mint release, mint release regenerate, mint init, mint version, mint commit, and mint setup are wired)`. The wired form is `mint release regenerate <version> [options]`, which also requires the version argument the hint doesn't mention, and in practice wants `--target release` for this scenario since its default target may rewrite more than the missing surface. A user pasting the hint verbatim gets an error; a user guessing the right subcommand still had to consult `--help` to assemble the working call.
-
-Conditions: observed once, on a publish failure whose underlying cause was rate limiting; unclear whether the "already published" text is the sole hint for all publish failures or whether a detection branch misfired. Impact: during the one moment a release is half-out (tag pushed, page missing), the operator is handed a confident wrong explanation and a non-runnable recovery command — the two things a failure hint exists to prevent.
+L1:9b947fe8:VhYHAA99Gf1zwgh6dCg3DFD7k6V25p7TMrv0-ppJK1EmZuztsXvL7WEH7CnqRiYMSoGOcL3LTpd3OwizMRuXck1AB9OkEqRu
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:M3g_beeK_3_qamuVm0HZzV0qDLaWe_RA8X834BkRMOVXaMkn1zHGsTgi9VV-XKiIueaEDa-o7MGkOT-X-LWqGYBCP3azP1k0Jt_ec6n5KlNNdi3QfQg_xhwoLNaejT3IbZ-7YRhdPiyUupVt_ck4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:NLluAcqvPg9aD1AN64VhwFtr1PgB1vmIqGXKcGYcMhKSg7j1_J2AOyVASCj9agBw264vozTj4EIqj7SIeuPAQqAfmQ9vxYMlKIf9hcQy5Foj7BBfBwZwEICWyB3zISE
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:VoKOIToDWlEx6bsTwz1BeG7w4muJnk8GglDnWo4XsU0ab_WA-RsPyWIiRhb0eJbpTNWLUHvUOv_LIDPiRWDZbA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:uK0ovsr5cj9k7cHRBtNBDptWZHtRAzHnTM5ffOceWTlxdAo75Z346m5OuGT9x6xPIr_U9WX1CAH-VVVEJ5MLKGvhGjShii7vXioJcUD1-nPztRp3RIKcIvYwCoCGfkGL2lIUMHf42J8Gr-4lNMtxjw0UEA3D0Peu9xenfZVZdVACNYKcO2C90_ofOsbHWRQO8xhERQQc97wFywDN61atZgTdnshjB1ncCyroYOsGG_DIwAk2OLSbKWr_zigtzgCyRe6DOv_0wLnIoJ1Oc2SHzxwJ7QHCSf2Vp6hU39-tsYk-qnzfv1eAclJnQ0y59MsafzhTembJZHRYH-WMLCEKBlb2sNa7jhAP-8ENzyZStwnN6iqSbbyc3kgdFp438WDgPQP1cQ3cDWZeCbcgMXNnGPm1FwUa5VAySStxF_tkTJlsUe-Ewxn7KOLyILevHC-ZmLV5qnb_xlWelHrc2jvg2NID2BoCMkIwXu5kGrtEqWCOmjT2cTspLjIm8N31Vb1SXqvfFcuTSiTK-DttcUMyVJmKpXYyBonNqooWsUPzkgrmdSoSV9zBMQuUKDd1ugt9SQ1yU1y_5cRm4LUph15xiBHZq9vwN0rAeOsqG6yPCnuwKG82vAT7k4ILyDbvk_o7W5MMtIHP6mZF5R2tehaw8UxYVui6dMJVhCOv3CeGCCOJwyxvex0CfSW5TE90beUVT792G8Yq_e5sBYHq_tOudODWzG8Fkf0p-cwUpDuZ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:V5eQQMNshlxtCmtmmgqcKQmId4ZOnWFJMjunm69S8EzBeuqerF_E5bNa2DwBtZ0tut3JVFU0Gs8b5CmshoKtm5LHwG35T0w2LtU9iHt-J2PEp78tT2Z13BYin3qe3MReNuFLKagawaE2upyZEXkQUqBdrAANeJrbdgFm8ikilpu8o6whk_Q1UF4efoR2MVuc4Lfpuc9fE8puQ1mketqfpYtYpoTfzeJEQX50zZgvqjtroWB-TYm_0JFCH-AZChChmWfQRqKvIwvYv3kgCuJgz_aYXWIBnn2IGPD5Mvuc8qASJQgLW3VFkZLcP-OG-meutj7o-ulBVmBZl3JPw-zz5J97yGStKHuWUQagxEkxRORg1GNbnO2c0bPixyePI8GpMUqStY6_N1jhoEco6Rd_I9OQ4iiTsekNqGFTr4QmUUqOey6teHcj8l8IrlxqoVr3UZeM4_-SISDjugwU9F0jzBXq9-aDMyv7ysEe3zCxPHHDuQrnh2tHbv8Mh-JSf-dulVeCnGiQmxQXGx7uNdDO-AgtNNWk_TD7AnqJnBQ3Ovmapc9jS1FcqIF01X7v_6tVWlAcLbkgop8T-qSIJx_gRy6baxUldZU47Soo6C1subsZ0F3szkhN1QKPH3_kmBPtmLWVVAnRBspTlbwp_PVtifHUjMgFrwaXq2TvxboZnH8ROPLRO669Ut9tPP0_pVQamxJ88W5cngqz15I1KZxx0_DG65SxTp9m-8F9iAKLYOYSA3zI-lXhg4c9lt1f6qX5MAgNYZpgc0NzfE4nnHyZHtfja_I5HszZ8Jep8moSe2quQ80Mn_-aEloThO8gTdWnWDIEuT-Qme-yWAIovEUQ90gR2lcnoBc5t7Xrc6TvXwjcWX-MlYA6ofV2S0FfexNdADaV
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:g58QJ_ndyX4ufKoGHerDrIMqvm0UkLZAFUiChj9_rmLJNpWOZg_D0YDDnOFqUFiPq7nZIL1nkHZjqGK2SvOz2LWbcWK69kbdRyHit-7dU7QjAsWVG8ZMGYttuJKWvx-faa5ZAFJCNkWogMiBwg19I-3OsZp5GakbijCkisXdhzTeHBg1pQAMEYfznRKEbeA2jAd-RHhAWVLqCDQNmzYNpvSnl0o0ICgBjCKZaHbOkok_vN7wvIlExApPUjp7uZL6KRvw9YxW613ouDPTaYdoUnt32nMJH8J5Wf6Q69PHBN7oU3d26tspHt5er5GzBAvXQZFsNcuWJ61kE0z7hwrLxfILWKYhw_kT9UnTNpclkoqhVBF3JnhTz3pn_-kxbq_kkHhlJwEYrRpBy80gjOCN-bjnlXhbs7XN4YayQ13RigDiFJ5OVdH7S4LV6WgRA3lIwe6evlHGETlHo9brEseHDyDb6sPyYjRZ9ASpOrM7kUSrLC89nMOduAEr9jGJHivG2EbRyeFaO6yIZpN2L6Ri7Bt7G1MJ36sk-qYd9tqVcyh3mZwf94t_9GVXHvqOHnbhwXAjbqLWUHA4pONP5QWTyIkPH32Qbg

@@ -1,12 +1,12 @@
-✨ Added
-- Rate-limited embedding requests now wait the time the provider names and retry — within a 60-second budget per command, so a throttled index no longer fails outright.
-- Retrieval eval harness with judged cases over a frozen corpus from three real projects — keyword mode gates the test suite against a pinned baseline.
-
-🔧 Changed
-- Accounts out of quota now fail immediately with a clear "add credit" message instead of being retried.
-- Setup's rate-limit and quota hints now say what to do next rather than "wait and retry".
-- Planning's cross-cutting context step now skips the knowledge query when no completed cross-cutting spec exists.
-- Invalid `--boost` directives on `query` are reported up front as a clear error.
-
-🐛 Fixed
-- Filtered knowledge-store reads no longer allocate a fixed million-entry results array — they size to the store.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:g2MfF0tT9lsoRRxjFsBpESLOFMemPiTbDOUHFFoYM7Vxh1cD7PxMGNSDZC2HkIWPRhwRuvz_pQbvTmgTNo7NPs6X8PiyB3-iCahj7cCs4RW-JYJeEUac_jHdWOT1eCWbdXXU5oMXvG0Gw-GGB9Zss8SvmRw6hTmfIRixk3MTN4dIhv4tPkhjKqQV9-_22Iib3urYGwrKy9zuqWLvXHiu6DgcXy5SIujAsSRFi7LYcxV2LltulnBG8yeU
+L1:9b947fe8:rcpbAjPwyCJrMJJ8hA1rFNcJkPHqk7WbYcoIB_Asbxqoa-EZjT_cE-JKJU7F_T5_XlEUapKuT1pTiPRdnSlTKCv8Bg-nhOXy2f_ciHCDkyt9YBnNVfD78UuKZUsC61V3bmM6OL2kl5Z4k8SKbBBvRkmcbDvHWitLouzoFtnLSJHEXrMiogUSKpjB3MYfiIo6SU0iGYcgdztWCQZi80Z1dsQ46stiGgOVaA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:zeFLTb-yAWhkfd2jeX3odVZMVBCvVrwn4jA2wqkTlUZodQ3r9LBj-JOblv5lYHmvpTCOn7tzO8I4KIGTS5k3Kuc9VD7mMdgRjY4_hoCBW6HsTApVQnQ89nzt34PXCZ4zC26nXAdxMvFm6oYSXeu6ijC47rn12FJW
+L1:9b947fe8:WXTwXllQ7fOauGBIsYEAbnn18iy27QT9DgU0HMZYiohpagD-ZpX2WCGg7MmBdTPH0_LUhjFNphfXRPiNUy-qKUFwgkVg33VtZXyyUvqWa7YnzMPNwBzXz_9r_XiAdyHD6uxWer358MSvkA
+L1:9b947fe8:IcDZl136U7knzIPUXTM0WNxs5O8Q4S7KYtroRNsNpTSFDw0ZBywDGuNA38-4h-Oqc0nYwzgZIFhmeQGsm977YBjXiK34APm-E19p2sPlFEHLyIaN3boYkIMjb9Yacq8LyUbB5qdYlFjVNF6_DWXDyaoBTf1LxE85lACr0-ndOccCIg
+L1:9b947fe8:fPRChoArOO_LyPR2sPjtZEgIk-yojxlOaCJ_0xfQ6FMg5KJxL4dom6b8GZLEe11UkuhMOmFKsMT7pvHEKVAhft6CPoR9Y27uRodsakbqWItyC18GrI-gg7b7UxRDg2pkFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:SjnNO3wPVPFWHjYnqCLpB3UavGI9LPNjh2i6i0CQ1u7Gjwcj6l3QeccLn28lEzP3CUdGxFhTkStHxzTv1Fh5tV2TJdqZUvfkaPdVjPvHml2YL46UgL7OA_P3Zeufd0LG1bdhhfJns2AkD8uMjR3AyADLvwPLsHE7hDAJzRlwEpfG3wU

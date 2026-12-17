@@ -1,29 +1,29 @@
-{
-  "name": "interactive-mint-init-setup",
-  "work_type": "feature",
-  "status": "completed",
-  "created": "2026-06-14",
-  "description": "Make mint init interactive — prompt the operator for config keys during scaffolding and write a tailored .mint.toml, with a non-interactive -y/non-TTY fallback to the static template",
-  "phases": {
-    "discussion": {
-      "items": {
-        "interactive-mint-init-setup": {
-          "status": "completed"
-        }
-      }
-    }
-  },
-  "seeds": [
-    {
-      "path": "seeds/2026-06-13-interactive-mint-init-setup.md",
-      "source": "inbox:idea",
-      "seeded_at": "2026-06-14T20:54:44Z"
-    }
-  ],
-  "completed_at": "2026-06-17",
-  "spec": {
-    "joined": [
-      "interactive-mint-init-setup"
-    ]
-  }
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:GiJ88Os3-QMvXtL91FdfJan_MA4SaCofZrdpdLdbMSmkDgdA4Y83C2GjBDw60t5fm0Oe38bIjxk
+L1:9b947fe8:GkHDht1wFRGqYyItyInD_OFu_dLTu4xSpTwWPZ0wHgfTqt2x-ZyrChE
+L1:9b947fe8:KyS4E4Tx1F0pQIHdZvGtyjBZ5HkH8Tbh8yEot7Ov7HPXyW0OWjqnqQ
+L1:9b947fe8:0QAeH8HLSg_HoCGDOlNYcUHlyW1PGpL5SVHuuNiuDJJm1H-KlUcmILZ4
+L1:9b947fe8:cRiEKDmJC6FSbsSR2VlqPoMtOs_yatVRfhfOdXlYsY6sIhqMUZx7qGK8pnJMaUlN0OSxE2JFyYWD6GKd-gDIyGN1NaieJlx0S_zZjp1-6UvmPeTwrzH2W8gW2cC076VKwHJSS9tcFkqTifq5t4H0zkoGlMn9cYlxFuLYFEcPRmWMstTCLclgbXcfJQGBj7nouS2M7qTMhzkHopniTosCP2bbsPDOPKdO6L0F7iLGbwiczSYgm3oyzsA0HQmyd9P8ZqfkXdQC1b1lNFoHhYkC34EWdL_sLUam7ZOGgw
+L1:9b947fe8:qOEiXkxk0Ujxj0yrvqIKQdYa_Cln8zutfzwGxwA
+L1:9b947fe8:QjfaxyGhu7HpniNgPoqLA9EukwUp0a4L2h5Yl6EHWvn1Qyc
+L1:9b947fe8:OQlKDHfzc3VtVCqfP1OnqbvoomBsO3L94fAazQeMVJw
+L1:9b947fe8:HLtc1wizWNqaU3ZT_rzxOLIBuJHfhXyBkjM7-vuqfAKKtoFrR7UYE6f8gN5UyuQ24q6R-W-RxZk
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:Eh6g20iwrSWDK-PkftofvdIezIBxtX3QcQ
+L1:9b947fe8:JyPy_xTKPY_LLb1NMI7H-8md5PjBoj8
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:rX-ssS4uAy5SUF5Vrv3CI3BzoSxWchPXZ_eYzQ
+L1:9b947fe8:f1pj9c8qnrkyE_7GQmFwH9iGOiNl
+L1:9b947fe8:1epceQA-DdlmFbBTvDN6oahWxPsNVS1YS-Gil17fmgltYAAOgpDRl1BVZ_WePebeyuRklkK66h0AdjAT71yy-_eu_jo67uRiBYQqDK_OBcQ
+L1:9b947fe8:S2W62SEmyPQIwFjhCCV8WF9wtPgGeyO3iZpnsZ6VQ7iDy-yBJndJALsExg4u
+L1:9b947fe8:pS1sMA4A9iaM39XdUIVB7xwB-fHxkkqu6AfNa-FwxrS_LofjvLhzu-BMUVhoHrzXgDYV4DFgfyLK
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:xDP0r7A-C5dcM1BYk8u27d-uus0
+L1:9b947fe8:LPHmmyaVuAL5w0-nvWxPnYyVt-R7pxac7QTvf0SCIRVYwmFEHn6Gqnv-xymFRZE
+L1:9b947fe8:glj7RK-_u6zxFf0smql1vj7F2Om3FR-ddGT_
+L1:9b947fe8:YI5n0gSNMBo8ZcZB9KqpB9cR9IQrZQiZbuEJqh3UiA
+L1:9b947fe8:4FZn9xgKdRXnAQTI8VAZ1V6zXfS0jLMPgNb8fsMO7q_iaG_N_m9xnRR2UhqpD_tvmSP3
+L1:9b947fe8:EM2DxvGNnYPPFCQ5cUqk5HzG2cLT
+L1:9b947fe8:pMRa1MDSmLICtwhhh6Q1tmPzrw
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

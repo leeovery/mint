@@ -1,21 +1,21 @@
-Search your live sessions straight from the command line with `x /term`, attaching at once when only one session matches.
-
-💥 Breaking
-- A single-segment absolute directory such as `x /tmp` now searches sessions instead of minting there — use `x -p /tmp` to mint at that path.
-
-✨ Added
-- `x /term` searches live sessions by name and directory — one match attaches directly, otherwise the picker opens pre-filtered.
-- `x /` opens the picker with the filter focused and ready to type.
-- Search-opened pickers show each session's directory beside its name.
-- Tab completion for the session-opening function offers live session names and completes `/term` searches (re-evaluate `portal init` output to enable it).
-- A project picked while startup is still finishing is staged and started once startup completes, with a notice shown meanwhile.
-
-🔧 Changed
-- Bootstrap warnings are now written to the terminal on exit when the picker never showed them, instead of being lost.
-- Fish completion for the session-opening function no longer falls back to filename completion.
-- A command-pending picker now exits with the error if startup fails fatally.
-
-🐛 Fixed
-- A malformed `hooks.json` no longer breaks hook lookups and listings — reads treat it as empty while writes refuse to overwrite it.
-- `portal doctor` no longer reports stale hooks as unevaluable when there are no hooks, and reports an unreadable hooks file when pruning.
-- Sessions grouped by a directory guessed from their pane no longer have that guess recorded as their directory.
+L1:9b947fe8:e6LKhsj13zR7AEovCXokSvcTafIav051kKj1igQ1ahsbMk0MpjRvrz_6Ki8TuKUetD7ohNEErqJv_fHXOxDhIM9QJKmba3fFm149IuhUHpei4iRIaFQGsl4pHgES2d9zh4p-vsXYPsOVKSUKgnsQnAg_7jvWiteebij_d0Dc1P6VvlsXlvEJpI4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:nowAfTyPtikWMq_iCfO3bqsB0-AJMQY1SHD6R0qExt6zybuz5eN-14VSV65vnjyy3N0MvzlUlpZMx-rjukhRIsC2dByvWFx_n89wPxConTrZZBDKlQZtuojdBn30Nqd6mTF8K61eDRofvV8hudZE9yZ12nbAS-JGeuw8Uj4bg8qHT74nfpx-gOrS6CxDNbCbG5BKpkZjPEMYafal5dLh
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:Uiqg-JGfGBtyafLlBMrjt1iUH8xBLvg5_wRL_B2kn-Egqx8SxEqn_A0ceQue_o5JD0NTRouOcRO3ZrrjT_8hREwAXdWuIMEyViCEA7IY6cFC-BsNC_kwGVJl9_biNUOh5_2Mc5Wo79rJF80KZksuYVOAzIluizh4ljNUKl53sgrhNYEw01-pdSMxu5enj_Nj4OY
+L1:9b947fe8:_3-ffaNWPNtOpxRexU7LAncvgkSl3r9M3joXHOiy7bn0JP3AqPIRsoK0VRbE-Pv39q0ApP-_kSsCARynWRGfpGrNula5xSc77QU8lfCFDpWlDg0
+L1:9b947fe8:d7lMOwaX8USDKei4Erf1niGvnXq7qauq4wfYTXOUz_BadqsMjPGuVLTBy42adGpGc2HDjgsa7vo_6UvY9L--jl2MZpEobJR0r7bCBBVfhbLDvtoWd5I
+L1:9b947fe8:jqJa-4fvaK2K05kh5D_t_wXeJRlNiQcRVawpocaNnFE7MopMCkK_rxAmpz7yv2MtUea-SmVx_Z3Z2Tj4-bM8JlholMOLSoWoyhwKZgMihj5XA3ipziJH1m1Vk3tgr8y1W3eYSMbh4QjxtYSawaV_JSQeMKsR-QDRlCOgfwFgqXTq-CUEygqJNn23f3GwQXAJ3tL9nCDQ2CV-STyIhqF_857VYqt90vAL87M0
+L1:9b947fe8:RoZQIfe2-Kv6Rtv4ZwQJ_Bu62x8wNA7xec9hUM7C0YmEL1MxbCPWVg70dwBq8oja_zZWaSSIEPiHAQsJmaxJ-ZusZeluWNHnuJqWg6U-DLJBAxckcgohh6FjxDhHzk47Pjwa_1kIl4-aYLAdJGlSxQtxduzhNXNwSd0U_N_9AIbgNIDei_e0YdCZmo6eQis-
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:xSGWcui9yYrcyCyqF0G4HFG2gXeLXremYvU60m-8QJxGb6cv4aujq_AGVvdQgK4-Y9j0jvkZr6C86OEadmCu7DZ9STDludULF_dC-l-uPQFKIS6U2F-qMOi9fNgfAZQlokiaJfH27TZ8XSV5LMwOvjaf7HLFK_WqJ5eB5Bi524n4Fv-tYzA
+L1:9b947fe8:GPAojF_-KjXQXSSN7NwVATaRAc9SjnC9j8w7c4MrvU0vghZlok6oxG9L4E15IT6uS9G-e8gXDg-b6y1_vP7BZEydFeFx-sXIKtV_SZDpKnXR3l7ukVfxeH0UaDxPUf2wZc_fP8L0z5eiCrTT3GZt
+L1:9b947fe8:Fl2BI017AZxFpwb2UkxjqTtuycSZS7mDIzsZqAnwRXOSh3PAkUAXBk24cVRp2rjcAvfJ5aDpNCbCucJXM61tY4ABnOznEd_ADTtK3dAtU6QzYtqevi_x6S8W-sEc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:Be8oEsfZ-ZEWPjjRptzNFiJ8skIDq4MDupCBeXHoq4tfpai5MrVE-otjTNyKum3RWRDWgpxgOLrSZLB2xJyi3WseqZ1PmaO85e30LuTjaZ1jNkMgQLJgYHB4zS4Xb6KY1yc72orJWryK-GP6H2Ig-ixmqV5Pa4Z56u47Y4k9XOtKQ58rTNSdTRBgEHUh2Oy-fDbpwLX6
+L1:9b947fe8:DUFRFRdJ_3imQFl6yhttYczDOkg9O55PfxPEI2TGJ3S0zVryVm7jDAmSFM9IhZtPB-KmxgGgeL5OTVTuoSmF60zYBfUiHTJg3_rahX84x0nGpaJCC6IYepZphK5oMDeH5c5L9BhLNhTZp1tM29NfjRfIPaNwDLtiogipg0-8b90h0SJQK4S-hYA3Jkkr4kSP9WLhJxIjX91Yeg
+L1:9b947fe8:OltpD4zoyAbRQB_44LhVuQpkSAMyl6--L29QJ3qicpaJdvHYbTTexPSdDLUow-cCsixtnl06wXIuCcTCINAllDiDEyPYoWDuH9jYyBrKPdighzo3ojjry9StbVBopTu81G44yP42jZ9KAnpalRPjlE76zCWhavP_0vT4syq79LM

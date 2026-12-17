@@ -1,6 +1,6 @@
-✨ Added
-- Configurable AI model — set `stitch config set ai.model sonnet` globally, or `ai.model` in `.stitch/config.json` per project, to choose which Claude model powers AI features.
-
-🔧 Changed
-- The commit-msg hook now reads the configured AI model at runtime — changes to `ai.model` apply without reinstalling the hook.
-- The `release` script is now a thin wrapper that delegates to `mint release` — requires installing mint via `brew install leeovery/tools/mint`.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:Et8BS9_h1ADBtots_5PC0EIz3nKOkJR0IHfkEjjktuIm3HJTm3TfwIy0r5WH5qY4rVL0CB64UJ8uc1ZHb5JVgRzkmBeo7Tv5x_Q7ovtugUGPJWVNs8n_t63YcN-wIsEkC9YfkdGNhTAFV3cAOswPlmwF1PgHq-5o7a_WJRx4YV9Obb7shnEkkPHDkjG9aOVs3xO-XVOY_hbXEZYC87UwBEKivQjSH6OkHnmKVXyA5hFDkL6LP1knnWuf811R6Mlu7Fk
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:yNyIspUUZCg7a9XoA3wHP6U1RxEQlSBh16WyIlLZc6gfm9Ks2cP33BXhqL7yy8CtaDKoIGNXN5hHdOpt9TPfG82f1B4JA82hznQW31X34iNo2llag5BMS2NqGcSVyc0sAAe9tAiGr5-s-jWA-73VxOASDWPHbMgX6X2_wxFHTkl3bqR3IIRlWrknqn8ALFz32A
+L1:9b947fe8:sLC22ECaeVi2v8JIGpCf09tJr_a42K6JXY-uVc-gcKc-ChqtC31BGldJkfzcMaR0uP60FrtqCK4VJ60HfJnxsLsXb-ANj0UBtpdNJc_mxs1KcjX06GfVOHgF1D_plomCTKIoego4XpjjDRKeBK1nBCuFSFDpZe0XxQWyo-BSEbgkUn5YEKg7s696gldjy4JedpuVvcx0kXgLe6_ZTyfuamY-

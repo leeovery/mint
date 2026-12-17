@@ -1,26 +1,26 @@
-Resume hooks now stay attached to a pane however tmux rearranges or renames it.
-
-💥 Breaking
-- Resume hooks are now keyed by a per-pane token instead of `<session>:<window>.<pane>` — existing hooks registered under the old key no longer fire, so re-register them with `hook set --on-resume` (the old entries are kept, and can be removed with `hook rm --pane-key`).
-- `hook rm` now exits non-zero when it removes nothing — scripts that treated it as always succeeding must handle the error.
-
-✨ Added
-- `hook list` shows each hook's current pane location in a fourth column — empty when no live pane carries the hook.
-- Session names starting with `$` or `-`, or containing `:`, are refused on rename with a clear message in the picker — tmux can't address them reliably.
-
-🔧 Changed
-- Generated session names never start with `$` or `-`, and a project name that sanitises to nothing yields a name from the ID alone.
-- `hook set` nudges the daemon to capture the new hook's pane on its next tick.
-- Concurrent hook changes are serialised through a `hooks.json.lock` file beside `hooks.json`, so simultaneous writers no longer overwrite each other.
-- `portal doctor` reports why a stale-hook check or prune couldn't run (restore in progress, unreadable `hooks.json`, locked file, pane list unavailable).
-- The theme panel header stays aligned with the page when a notice band is showing.
-- The saver daemon readiness wait tolerates slow, loaded machines, and a daemon that never comes up now surfaces a warning.
-
-🐛 Fixed
-- Sessions with a period in their name are no longer treated as vanished and dropped from saved state, and kill, rename and switch no longer hit a similarly-named sibling session.
-- Restored panes now launch the same `portal` binary that performed the restore rather than whichever one is first on PATH.
-- Hook command strings and shell paths containing quotes or spaces are quoted correctly when run.
-- The stale-hook sweep no longer deletes hooks registered while it was running, and never deletes old-format keys it can't judge.
-- The filter footer shows as much of its keymap as fits on narrow terminals instead of vanishing.
-- A failed restore-marker read no longer lets the daemon capture a half-restored state.
-- An invalid `prefs.json` error now names the file.
+L1:9b947fe8:DZL2Bo3gY17anYEwCqHvUQDRiJ6Mzk8Aw6Myx6qPujc6SFcV9xl_wPX3b2ythsxKcof91KWbyoxaH8Aa07nKTuqEFdh_f7T5iMwGJ53c53u4-0fdJSkGkvCcBwf7Htk
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:99s0g0yM1MvMqXo2jPxUg2bi4fQXRgVaTE-9Ufym3-OS5ydzI_rxUI69S1PhSTViDL8mQAYaJcFNxYrfTduWITuLPCw71FPHssbJC4d1VTwJLAfDvQtiwE-sEHCfHXSKFJMwpIQazUz3ANrxeyNIXMJpbQLBBeeTunwmUtUSa8vow2INfsV-6bVBZl_cbLKFdqPm4_DCBesVkFEb6_R7JBAjlxk135K2epscLdFhhow8wTvghpuzIc60xVSARsf1jkVVKA2l16CnwsD7MpDQEasnnVH2Uqz9oQ4uof_OBi8bZbQVKt2l3RUC53FxtBe9hsEv3eaCIJdDcroYh1yGKPuTbpjJWlBmnif_7uDg3kWiUkIofD59GrGz_299Xcro0w
+L1:9b947fe8:V_auGfPoU07yfNNVFH6tUhiqd89Hn_9hCRHUKScjdQTdJWAHVgF-W1TzyTnrG86M37anEHbWtNM6g-ahqH38loq-D5MwsxkcdNCeij4BTxj4R1b1dJXC3QrfgoKGIZCTODOyogZz5kitEu3E1SqhRoAOxF9G172kc1QW-IzS8RaiH0MIx3C7obo0Oj_J8w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:RoUdiPltGcPxQo-MIPERqCtVC8YohmIYhObu0PTfHfuAsCqaGtakbI6dqNs1lvwyDuVGnMbLGoz4lxDeJGwKGGWZGPkMbFSk0F2cc26Y6svmeEIuiLUb-5KYp2hOmkgh-T0Zvw-ZiLAjEPKgQD3czPUqx97GrLG4GfCSBnY88fSdoUPeY2o
+L1:9b947fe8:bpYqhqC5yK-awdpJ1qdKEamhfNCQQLo9BitGdPV-P6hscRS4hRvYBbJJVDOhkmSgwLLV_93auG5T5IkpdTL7TME3pO9p9McByoR5DUuwbap0skpjtcnqDsqBA1Cxiny6R8SfC0ULb7QL8-YeP_jTbExZjfcSTCuxto7UKWdzlzwrkgz-XlSc_A40Oa7-u7Pa1H_EGTr924RC0ItfM7bCyJToLZHnGlXpiYAX
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:-qty7lkS5Y5_fJlmOEGFHcJgG3lS4DlI28Eygi7IQj5YZewCQ2k3tbSP6PMAl1LmE-32Mh4zZHw5BW8hFfplMjpfKmWFooju7wntnrMardApTd_-Qljlu4FcrQdoAJtepNy1vzgHJ3tLdSZt2ZyD0a5jU5T1Tz9hgwwbNw_3PRNB0fDbxFN0FyVzi0Ky7bJQTMHXyw
+L1:9b947fe8:kKoekhk3Se8v33QyJK-g9PdrhJaSTuDC7qAnVbJmKZ46FPI6VdtcBsxxFwAX0pLxoioeoX0NPa2o702QR-IOrCbn9nfqTffK-w3wc-8n9iwD3bcd9EmXRI7yRs5tru0
+L1:9b947fe8:vDZ965SEJd3JC0kFkSBuMgLPDLwNUtUKh3OJvIun1bhEY6goAtBSg3-lhoN3GNaYKF0Fq15C5PbQUp-5AugWjtoNTN_5F5FqcoAFLvyGBA2fCLNVqs5O_pIAAW38BQtV-LDgLDk5ZKgX5X0fRlK8GjoCpQ1SHL0ShEyxy6MMaEoVTjBBtib87hiYAtyGrHZRsjPIS2Qnt7MXFLeGoT0-L1VpS-25Ng
+L1:9b947fe8:XjJrw_j0x4W_0-agmEu0A1vi4Cnu3ijX8c_mOkdQXfgMHWik_-hXrui5dUUgChPEcgJ7ZEaXiuBnPE8jDIA0vFxU9p1BsDJtVlC0vh8x2eIvccwIGpC9eNMOfb86L6BhC3iS4sgV062PYEUVhIUUK242QTxyvXyotSNGLVoLCASHXICN4l39iKQKYsnYvaKey97qSiW3s9xMfJM77RUt4Bwso5r91aMfxRk
+L1:9b947fe8:UyRDNVukLh_g7-Zkb2Rfbk9heHeSz3KpyjM26XDfqgbGUBqVYZynMoMcG9K2NrpEQOmb8qG5NuuSNyEJA7N8tVsYbEeIIED8rnF8QUdKO-SsNlcFSuddI1UTJOXU4rgF7DQs
+L1:9b947fe8:NSCMhOgeDqEM__aF4pgRwCmh_99XNT3JYOMwpBZWoMh3-ywxOPCGPLNDK3YeLaPlpZDh099Y8A1BT_yfEx7D6F3eNsYFDUW5NqI7tukO4AUR9ed_1hoZ5Z1OxWZn5ZVhHsnQV5bixWEGJfSg9qVS6weVWi-eLQCix1fFPa4DhkAuB4mIi8L0UlNGkw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:8t3yb49JQ9AysDxjb004iKhhMS4Nr6h1FgwbWimSfSpSWWM2nVBorenWLdcQFw74XGasIYzEL80AhnaEdWiYtp_RjM_wjYXfIYhzBPsSPnbvpOxhiJXkX36DvV9xmYDnFxbzEh4AAQ68lAZdJjB5DMvuEHKsTOIVvTvKVIXVpLq5nQEgrzZ_d2uL8UytV9PJv18EfyIQ3VEsT9PtC2au6cmnrya2i9WCLkCCJm3GkimMgE5scP5VfEZEuw_j7UAGmaBk
+L1:9b947fe8:kSnLeyZVTtIQRkBlxoTHxVTZAQAxUmviydQckkX5pRIn2sbEnXeVs7HKut3m4NRADlvOtEv6X1J5I9jkP67Qddj9XDB56dEk7x7EnLmLv1-D7pn7Vbt6MqgjhOJgWbjSWh1VYu5GPspYfB7hy_rjsPKWyK5IWSuQbCoRt1d5iE6cSXwyJztJP6ZTGg
+L1:9b947fe8:hLCjQk9Jsjo4-EkCS6XfkB-8ut2sNSFMXEWZeUVfCmOjEGmy69ZI39xRwJcCsa4aPm0ueBr4S8Zfzn1OPPnbeDApog4xUoyEA2yjKYfPUw65AThAuk5rjKgu4_99CbsyrHMJsu4S73_KPSHssn4sFtc
+L1:9b947fe8:CUHsrLl6HIdRFeuyj8MTyadfcA3QBO4XwjEjDZAEna7qonsHlY2pnfEJFBPYaks53pe-KW4vt0EV_dYJMAQgmtB92GGw9rBDnyt6Y4IElulRgFw2aSXId4kTzKCUcgc-9EY4_xhwDQkNlww4gc3EUJAQpQ8fHBbq1kVstbD85_NuBtnYCSoNs4nsheiMcw2NbA
+L1:9b947fe8:zw1ZaDNXzTY3jeHg08r4WPk9trHR82pmlmQ_f5RMIlpp0uUZPEO3365ddFxiCezb9FOrGNcKWxREHvvrPrzb545-3MUp0Nz1KzEdBL3lCpYZzw9b10P5R0GoO1t1jZgVnHVVKJdD9EKAGb7x6Vs44F8
+L1:9b947fe8:bYacpvE6e1o4epmmFSTpKjhplGFY2adT4zYU0WiaCJQDU8xC2sqUPUREE7BQHDI_2TmjJU1uRSZKaZhvzKSRLIgLn5Oy131j-XNDFt5lNiU75b_OJNsXUOF8O8VwfgXL9t-q8tyh1Q
+L1:9b947fe8:DfFxKl6cOYz5Nv7X5riyERKRu4dOO25FaNsyTQbGfL6rCAoeiKtOgE9oi7Kzhc3MM9cd_DhfYVZEUjOE1a5khThIUg

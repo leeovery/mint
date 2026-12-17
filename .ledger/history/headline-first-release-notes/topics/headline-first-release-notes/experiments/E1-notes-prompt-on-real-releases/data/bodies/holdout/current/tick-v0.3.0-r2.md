@@ -1,23 +1,23 @@
-✨ Added
-- `tick show --field` (alias `--fields`) — select fields by name, with a lone value printed bare and list sections narrowed by position such as `notes.2`.
-- `--` end-of-flags marker — everything after it is treated as text, so titles and notes that start with a dash or spell a global flag can be stored.
-- Attached flag values with `--flag=value` — lets a value that is exactly `--` or spells a global flag be passed safely.
-- Notes now carry a 1-based `index` in TOON and JSON output — the number to pass to `note remove`.
-- `dep tree` now draws cycles and dangling blockers, the latter shown with status `missing`.
-
-🔧 Changed
-- Status commands (`start`, `done`, `cancel`, `reopen`) now report every moved task in one `changed` table with an `auto` column, in TOON and JSON.
-- `create` and `update` now include a `changed` section when they reopen or auto-complete parent tasks.
-- TOON output now uses named `key: value` fields, inline lists, and a single quoted description, so documents decode cleanly.
-- `stats` and `dep tree` TOON summaries are now top-level fields instead of one-row tables.
-- Focused `dep tree` always returns both `blocked_by` and `blocks` in TOON and JSON, and empty graphs return an emptied document instead of a message.
-- JSON `dep tree` uses `trees` instead of `roots`, and `dep add`/`dep remove` JSON uses `blocker` instead of `blocked_by`.
-- `--ready` and `--blocked` now include in-progress tasks.
-- `migrate` trims leading and trailing whitespace from imported titles and descriptions.
-- `migrate` now accepts `--from=value`.
-- Help output aligns flag descriptions and documents the `--` marker.
-
-🐛 Fixed
-- Notes are now numbered in stored order rather than sorted by timestamp, so indexes always match `note remove`.
-- TOON output no longer silently drops data it cannot encode — the command fails, naming the task and field, while the value stays readable via `--json` and `show --field`.
-- Dash-leading note text such as `- text` is now accepted by `note add` without needing `--`.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:7QQJbqVZc3Z1jlMGArUoB1MlKt-frkh3egAt7ipGqxT93Ybgw6MHHYDkdVAcbP5uQLI0LTw5MgzBd3Jg3wAKeBK4zTWYLu3HwrWRMeCy0GhtX0HrjKMOyo6nL0lYdMeS9Uhhysnu-WCqk8cIK-Ys5FOBef_lp0lRBAjoUzmSAsIQjdWq9sxAe5ToTBb5Ev1JGPVdYYVRBVb4ywBBgEig_4jrA53DciXrGZfJCw
+L1:9b947fe8:bSFqSgHcwYX_RAtnAxe1Gf2T8-HjIHxAy0IqyEtFag85jYML7MmhwfrCSTD_5Fxc7To0SfAtycQD3aCGYokjF82RaXnecPc4e3aEcIf4fUfZc6XJV_fwcxSHaAfxjURBjZJFgOvrfoKbPqvehIa3ozQyMCYTmPqFtD2Fxcpu2KqloEKL-uacesMQn35-P4pnFFfJJppj1HCht_wEWgqRitsUZLmNWE8
+L1:9b947fe8:oWEW_cD5_FZbcUTk7LSsDkJnUF31wzQ3P3ioNeRTtpYXOzbCCfCUw3yrT0Lwu8H9KUSKxmadb9YgFnHdiP3jODXLvG-AgFicWa0IKvaqI-9VZCN919Y0fkVvmU75xTSkpiKCWaNfkkX3TaQGUnZVWaiz_WdyFO7W9OMHJk0hfvIz4IlvY77_6eGu
+L1:9b947fe8:XGl-E19xNPYwDY_1IvU7yrYlhHLxmQarZHdZEFk6lKb9nxGkpsFadGt-c6J3ssnzhDqOk5uV0c7kc4QyIZwBISSP0DT0OsbqY-fjVIBxA12Ge8uWEEgocBlLTCw5xUwZDKriWqyc12rTamMUj4Mf_TbfuIo
+L1:9b947fe8:plpgmIoD6_EYFvBifWBBkY0G2fEJFynSmuKtesp36SCZgPabBiU1om9V5xTT1iQxaIG6CyfBfLPVLcYFiKZX395G336AIeFGn08er68kanY9DwxrMwpw0l1ffuw8ssi3Jh5wM-4Y_ZLneyrN
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:td0wucw7UxpfQWnzRwODlv7C3b8346AhGz-pISZiUJDDBbACyIoj-5jAo7Q2Omktb2AnE48BO_sIhtamfN7MJedJO_Yl7s3MnF0E2hTORdA5dNlM-MKaseEh5C68OulXJHaqjJfGlsfMU7XPmSh1shhatUT7Q7Rf6EGLzWYaNJ795K_kLKVa_EucjQmn8OQbN0KAY-w-WrxB9P_8rg8S99u3XQ
+L1:9b947fe8:BCDN_fIFSUEi6HtwYeUXow_CG6eulijcJ6YVl14tA9w86htQtdNP5YlDhn9PRtgiZ2yzRDyq9j0fdl6ExxEAhHdMkJWdtUq2NE0yz2688HpHDC38NuHrpsJUbyZx27F6IDj2aL9T0g1TOep17JhfZGnmgh5oprc
+L1:9b947fe8:ImYBKraO9DnZXnWdqODtRzshjoBxVYwpujfvzfYGzonj4cTTPfhj7rEInX2Zk9OMrPJea3EHRpuWzoFuaa-zcFXZNrPNgXqlHS-Nuqx7LitWLiflp9ShNUdjO3P_S_NzxpRlthc9QCdjdHgOnJmvdGpZe8Vw4i-7DSJykr6cTY-UgfDAAUt8XlCUD6oO
+L1:9b947fe8:xrAeGz9xtVPYo0WSlOQREveVVDXZrG_nLCeROkb9VgI65BkZkR_xktzJ475bdVEA_KFJLB05tKjHBrXfNYe_gLBecHMMOnY0KOVqFWX71P5PH3nnlHiwvmRIlC36DJUEtkAAEfwQZhWJ8SI
+L1:9b947fe8:lW-lDWrTg9vDOiMkFOKyZGpAcuylV1WhvZaBBvwetIMJud0_zhTETB6vXlLJgbi2eHKY-ymove8EC9rO480-NF9cihlO9wkXMLmHINOjpgs-abl_4tQYY_JB04SCelCRp2Kui6_5Ljo0uQm5Ry6NwpkE5ylSkChjkD7nzUC4UAgoij1SbhHxWHNPYAelvqKkn2R9ysNzIXidvnsigzYH6szBY1szuQ
+L1:9b947fe8:8zzOT2z7JmDni5p5-uI0AZ9uEcxE1mNEc20wFSRlO4JQb1Pvb9VL4vhKXSxtmnC--KLs71Ri6r21nV75_TaiDFNQ5zjIm8ViYb7H79t-j9vz6WsfFONz_Bk_i04zyDCcnJ67SAsx7aUa-WzoWp0LtkYblXr7ZpSnsL-K3deCjXkycodP1k1xUOkO
+L1:9b947fe8:uUyDqeF2xDSFRyaOjDwL401T_7pNS58ujGPcTWyiaAb5LCi93rLyNyd_XX7VGyiIiIghKwsu8deIDdKCihJBp2aM-DXS95TcAmQ
+L1:9b947fe8:GyeaHw-pkbrII1nu1slvT991sOT7yBNbNW4HQHx3Q7_-Ys797pvuXr9dmqLhWvDqJaygrenjVUAK8X3Gz4kzU-otRiNQUUABD1BBqhrMl0izgfytHrw7yPP8w1xw3M2Ds93TOg5Ju2U
+L1:9b947fe8:g4sG2uBgNL9IJ4T9P3114waLp-puBi_zw56KydiHCN6kkbo9UAadc0_tRckD3NpEHLIuGmahUw
+L1:9b947fe8:mlEjJc0b4Q4mOW79XMa8NYtDIod7IVbyFfe8qwsYLE3BzIHAdTQX2oCttVXQ3edJLH5XOIDLjE_ls4xe_f4o590G0S3RsdlDm0PuLrOeJwlbojG-qA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:JzNssTKf6pKtexCuLPh2xi9n8MWB3ebif_-AnYt3Uf9hq3mavCGdyjG3PfLU54X9GUFUu-5PAttzWhEUaEwajmwwuPDnj2LtxpeQGwfBMqHWhcJ9rWEdLZD_fCDrrNrmG3QzgUj7LkPTWYrKg6-9WdEA_4NtAMXHus_VQPAzeIE
+L1:9b947fe8:qNLbFkrbrGIeFZLHzKvd-jogVQTTHkxB7k6Ig75kjsu9kzkFr7zPA1tRlarQLe_lgF2Lic-gT-vnUuSeN9LA7V-8vEpotij3i3s8BHPosR6rsDRMGriKidusMwm6lLAdy2s1cGOxZgY0PXAXW9D75Fp8EoYLGHGFVNtRkmzqBHRZQajRaIFlJWAiai4Q_x3CeCEzHFOOHcEodZLNwLoXWokJ6340JpuEobqXU7BGY2RwaF0kyu1sywc0ATEF5g
+L1:9b947fe8:INnMAFvyuVkmwHjsqthFE6tiI1P0A4hOGE927RMWXQ-_OpJ4_j-GsU7l7uGHXWkB-zYB1989rRILXzEUgQzooNFIibv0XiixyU540Vcd0AJNZN6al9gKUwis2DEMEXVCwrf1O9UNC5WTe6PG5w

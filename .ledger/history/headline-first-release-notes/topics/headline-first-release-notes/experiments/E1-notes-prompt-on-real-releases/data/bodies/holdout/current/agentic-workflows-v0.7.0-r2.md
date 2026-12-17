@@ -1,21 +1,21 @@
-✨ Added
-- Product roadmap — a project-level layer above work units for product-altitude conversations, with user-named horizons (MVP, v1, someday) holding capability-level items that stay visibly waiting until you commit to them.
-- Pull into delivery — pick one or more roadmap items and a work unit is born already fenced to that slice, with the remainder named so a partial pull is never silent.
-- Roadmap parking — say "that's a v2 thing" during discovery or a discussion and the idea lands on the roadmap in the horizon you named; unplaced thoughts still go to the inbox.
-- Recognition at shaping — when new work matches a waiting roadmap item or an inbox capture, discovery offers to pull or read it in instead of creating a twin.
-- Pull-forward into a running epic — bring a waiting roadmap item into an in-flight epic as a topic.
-- Roadmap on the start screen — horizons with in-flight, waiting, and shipped counts, plus an `r/roadmap` row to browse, resume a product session, or pull; a harvested roadmap with no work units never shows an empty screen.
-- Roadmap management commands — `engine roadmap` verbs for items, horizons (rename, reorder, merge, split), sessions, imports, and `commit --roadmap`.
-- Roadmap session logs and imports are indexed in the knowledge base, so later phases can query the product-level record.
-- New docs page, "The product roadmap", plus README and knowledge-base updates.
-
-🔧 Changed
-- Discovery routes product-altitude conversations (no single unit of work on the table) to the roadmap before any work unit is created.
-- Epic harvest now sorts two ways — topics for this epic, or parks and pull-forwards for the roadmap — and flags topics that would duplicate a waiting roadmap item.
-- Cancelling a topic or work unit hands its pulled roadmap items back to waiting, and removing a never-started topic does the same.
-- Absorbing a feature into an epic carries its roadmap items along to the new topic.
-- Re-bucketing or removing a roadmap item that is already pulled is refused, since that is a delivery decision for the epic.
-- Reconcile advisory gains a roadmap case: when a product session deepens ground under in-flight work, the epic is flagged to re-read it without being overwritten.
-- Menus and gates are now engine-rendered rather than authored in prose, including the name, shape, synthesis, and knowledge-query-failure gates.
-- Discussion off-topic menu gains a roadmap park option.
-- Report and voice guidance gains a condition-first rule and a ban on minimizers and inflated wording.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:ff2n8Y5z8egWX_7x68wjI1y95vqoGNKlUzT3sbVWNKjjCER5oHNj8hmqLM2hWAQsyq0bl6DHfXz0oj62UCWU9E1Ct53SgiWk6MsSVykPTVdNpZrp2gyXLilJgaLq__7Ua3sondKC3fuSHCodFP2ILZbjWi7v6k0SfvrwmQCghM50CuKQ91OvqRadF1zeRZ6PwBozZ_lQWfOxFi5KIVhHzk7Iauo99CHfiiL355fydOdWEeK0Pj1pQaJKJIs42aKoBQNV8GPyWeJZm4hzhZNhK0XitajDt-iIVOZA4SRfdafCTYd2ycbiRvOKA4iq62I
+L1:9b947fe8:4v_olwjNMG3mjYcK6wuY33p-u8AnEIsfL0GAjAxO1RSWebflxuEqLyT0rtYcxyR9bGX1K5UXpkzhMnnF-ZTArDmjuuORnd5Y4le4YJQcqDqRfcqyhsLLeKYmoK8M7xTJMF8IEQcsBsXW8WnTYvxYsH2kovOLANbiKbcR84pwEr_94d9UWLEFhW52duxvcBxYp_B3w04otpw0OPkNgbEtqYTfNA5pk6kSQeqe-OaO09l19MEWEBljZSs
+L1:9b947fe8:veBZY0EZm_T3kYrL-tN7VI5apVgsW-R75JAl-0fDF_Bg-OmELI4FY-LHPqm7C2XUyIP8ak5TK9LobEPTfZxjb9kY8kGxN_75eYWVa6rb8jo42fgfTOAhe85mGcD_Cceqim4zMjhRIk9HxvO2-tWIm5PcSbQm82WoWg24rpNEGcZOKE0CX_kPKfsd1El9vZaRjWZm3eCnr6tH4r1PZSxXCnQ7rVtIiZta3pTbST-P6rnHuKgIgPRQDxtOyTu50jzwgonW
+L1:9b947fe8:x8WL0j7rCyv_oTZs3z7RmOSgkAwJ1djZDdjWBkct5LriBB3N_nD3GxVtachjpgR-KSXiU0wxGFFlO0-Q4Ckm0Xpt7sxkjdG9Mxp1UaEp0Xz867QIJmUkjF448CGEiZXam2iEAWZOzV2RjDb6qVRbyaTbMSn5dNff-1ZKYWd0W_aKd33j5apsgzhsj7ZffQEBB6Av068cOz-K2-lsgmazwTaUVH_Gig7AczYRk8U-Zejh
+L1:9b947fe8:3mCn5ajWki0BGVqsPV-weWfWUn6QoEfYeYNCsaMlFRyZPV5FfQO_bcQmbRS3a8tll4-l2q04b49AAMe1yoCC2eIHronsKnpSYMgdWbgY7NbHf8KY4-bs4zpVI8q4POjJ--Nvsd_E5Uz5vhgKKoo85U3vI1rqkA
+L1:9b947fe8:YRZ2vYjzzGiNuVzGLO9ocweoUtFSljewvt4llSYJUI0D58fcsxuqLbWbLbVAp6vYYuS0AAQXv-npR1lM1N6eK_vL7H05o9pLbu17IkUk7UY8_PkPa8CBECY847KR4ekx6txOux_nX3ZJaokSOqoXnAV1YCrcpA6tgQB2snu0n2eRAdiSn6l4VcyuJ5g8qoXsUKmKYCN5737r24dZHPVnFPWzOfQFtn1qC9S6R06MAgX1WK83qbhV5iHhMIKzNSFAEmcq5iQhCW3bJuSuW4-vOvHlrhN8vVj0pOcVb5cyzZpMYjYmc7bMrpN2AsEali7tNQ
+L1:9b947fe8:goJAXUI92YZv89IqB_aYGQOYNahWt3_cVRl8fwaOI2pyeNqN4A7tCfJQNociXAmfB_xA1RA-Ou5XfUgQRXB4jgxq0UAMvb2CIwbe5Fcl86wKuRnb_Ji_Id8g-b27XAo5moB3AeRyiyv3WtAjnm9vbTQn0O-lDSURY61MgexxDk6nMgffd-5YC73Wd71xUbeIgfjMhXKPuCuGP9347NpQcdYPhFYKZGkS
+L1:9b947fe8:AhwAaPvRj1t3vbxjMepKynKh18GDov0ozB7d_oINR2B2e5-iNmhlR4f5f5HbUZiZlBL0HS_gLMDYto5qyHC1iYJm5ATROc5_wjMt_-5GvptqLjaky_BxB_bzJmouAxkTvYwVGTTEUuuqlH-Kl_j74bvlLxorqLOSZnfMjwDwVKP5l4-UK2XEyAQ
+L1:9b947fe8:3jWt3OXK0hYaCzWI1PjDVUchF0P4mR6VfghLvuAA0bfACEZGLkAVZq0eusiRzb6-0dBPjDTYc40mX3MHkDJz_tTvwqN9PyZy7m8bwVQXE_GP4PqDIvs4w2x3IlXmcQs
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:RVAUntzBaOeCCxXXXga7XbLtc0j5Uxs3-seaiwne166LSE79VsiDLCR4LlUSWo-AwyPSLoPtJ7nj4P6_vFKUqIH-1UMWWH0nUdE0Rs_dFq-IrVfq1ECjLkRymFZr0gppUE_K1a_2cDKSn3fV6DqFVdWROprs--gudZl31r4vN1uQLfvISIGfT8PV2Y-1PqS4McICAM8dSw
+L1:9b947fe8:97Erz05WxnVqZm5DMPU-lr11YToVvFrBN42Z5l4q47TzGuJUJVy3faMUxdWJg5gk5s1eZ6xYzSndFKvZmVYd1AJKwltj2mJSeo2rSM9y1_TGEWg7ktzDYXzEcQivoShY4b9anSBbxgkzWS82UccNsI-vdd1A0JQjJFG1OvnrOSKk-VIvj6hV6HKOnFHYlwYm71LsEFR_bzRpBwxoCSBdvI5ZK4pHSDjAapWOmc_6xEwBk7dt1XNUNw
+L1:9b947fe8:W0NFv7gYJu1cmnTKk_1jNBHu0HWGjHFBcuyoFIB-6jrw7F_-sjN-SBqNuTYygbGkeouL3IGPWmH2-DfOO4L1FvXI0-Q-FfyDo7yU4q5liQMuUUUH6OiOO07qcLSfIj2eSOWYdrpLgSl-xXTaeUzEsaAhdSmtge7Wv5RYq6P5uoJynoV7u9lp9OcAqe-sHrrJec0E
+L1:9b947fe8:8yFCmOcyPbSQRr4P5X7Z47LPKhKcoVaxRROwy1PFo5hxi31_o8zfgBZ4AUGVMuIAFeGnDi0a4Gb-ix-VbKJMskH9yZs0uibWdk-7TL7IBBdG_9E-aRmFjkK70JeiG4P7YrzgUg
+L1:9b947fe8:JFcB7y6OjZlyR-u352xOKNt4N2-t75srct78OUsBB-XHCMsQV2sAWyJyGwuLuRfeg0kvBuF3-yolx8QTbIksQ4nWXYR_mjUZ6Vt6eIgO0lipubi1fhHRbld4PIeeuxa9Qqenfr5sT0E2qCQr7Xl39L6oreTwi2OCHxtNpo9XbxWEK9zo288U9my_6Mk
+L1:9b947fe8:4pPkMzmutk3sS9-eZnR3ZkCqgyUpR6vrhSybKr_W8OQ-ZRUtxv0nygyEoNb2HRITTwyj3_v7ZDgz9TY6Pq3haDYMvPac9D3F2T9sh7yjXPdnjqXf09GdCMoL5kNZ-8jGa4TuTv_j2tXVBILABU13_OPF2C1pgsDtbeHKnKOZgQtQ8CLs9zZNkwHZe4JuFw7SyPDC1kibCtVw6AB7op4rEr1EQ6fkZa0w3HmKT1CW-mDA4xg
+L1:9b947fe8:vSbRtOOypWVjv_-jdPk90ZkInEO-k2pYg9YgrdNOJ3CoTjEVUgAZMblTd3F82EFesmT6kAupW0E5WOIhZX53ixwnesRYlFMUU9BBCM2s_4Mz3h77LjdzajuvsCEhGRrEjZ2VNoSw_EKlL37xwEwYn8VXfpUOYpjRyP-pcyuUDUTArWIagRUZFKlTWDF1yk1-S8kntt1tvDD34NA75lgdGZ0
+L1:9b947fe8:-kPCEaD4rlYdQv6WfNX_ZaatuOEbJUdMly9HeZt0F4FZVF9plavMIyeme2VLOKuveWlffC7qEUbd-Un6Agi-wYToQyhakvOE
+L1:9b947fe8:TIrmtMLtrXnPYoJpcwIH4ElO-_04aGfLFcMbyWWL77DAov4GHGgfY4uTpJxmVLnhnMyhU0uNMCKmAUZAeHf9v6k6vX07Dnrnd0m0FwyCa6WZ2wKJVi6yufQXBU-CPHFdSBaIhhUJg86PVOnRLDdDU1h9n6rSNw

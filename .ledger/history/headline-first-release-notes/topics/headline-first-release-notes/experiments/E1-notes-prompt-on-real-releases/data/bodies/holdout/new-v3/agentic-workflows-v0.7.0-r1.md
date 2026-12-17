@@ -1,22 +1,22 @@
-Hold a product-level conversation and stage capabilities on a roadmap before committing any of them to delivery.
-
-✨ Added
-- Product roadmap (`/workflow-roadmap`) — a project-level layer above work units, with horizons you name yourself and capability-sized items that carry pointers back to the conversation behind them.
-- Pull into delivery — pick waiting items and a work unit is born already fenced to them, with the items left behind named so a partial pull is never silent.
-- Product-altitude detection in discovery — when no single piece of work is on the table, the conversation routes to the roadmap before any work unit exists.
-- Park a thought on the roadmap mid-work ("that's a v2 thing") from epic discovery, discussions and shaping, with an unplaced thought still going to the inbox.
-- Roadmap session logs and imports at project level — sessions can be paused and resumed, and are searchable in the knowledge base.
-- Epic harvest sorts findings two ways — topics for this epic, or parked on a horizon — and warns when a proposed topic would duplicate a waiting roadmap item.
-- Pull-forward — bring a waiting roadmap item into an in-flight epic as a map topic.
-- Recognition at shaping — new work that matches a waiting roadmap item or an inbox capture gets one offer to pull or read it in rather than creating a twin.
-- Roadmap on the start screen — an `r/roadmap` row, a horizon summary, and a roadmap-only view when no work is in flight.
-- `engine roadmap` commands for items, horizons, pulls, sessions and imports, plus `engine commit --roadmap`.
-
-🔧 Changed
-- Cancelling a pulled work unit or topic returns its roadmap items to waiting, with their history kept.
-- Absorbing a feature into an epic carries its roadmap links to the new topic.
-- Removing a never-started topic that was pulled from the roadmap returns the item to waiting.
-- The discussion off-topic menu gains a roadmap park option.
-- Re-bucketing or removing an item that has been pulled into delivery is refused, with the cancel path named.
-- `roadmap` is now a reserved work-unit name.
-- Reconcile advisories gain a roadmap case when the product record deepens beneath in-flight work.
+L1:9b947fe8:UjloUalH6TZWXxqD18vDFQrWFm3kg5RB9sdYOgr7gcMenNtRI2cPF9srPIw_fFhOrtNa-NhRxw5ClISmD3Ix5U4wuUegqjMMMa6I0hUmob_4G09YE-2oRWL-vJqlZm2C9ZNU2udnuYn0XbfNtMd7Fbn1LRSzCCRa9CRiMtOYmLI
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:vayMwZ1KBD8NbetnBhup_MUr6nOdiEBP_CWN2_hFMjg_rDq6Aw7jPcc52LnNv6Ie0tvlmWVd9086p1iBbknQ87pUdcuGCDYMerx3fFbVZ2l69w7K1vMPdfNiP12sUOZJiHGSjFcyN9ejyM5FX9rM4oVkHZ2xbV4DncUHAY9Al_PZQLS2PDnnICUlyt6miDXEDzyVsDRi-sThnSWp0dhZ5XMMUQEco5fiBmldTp4m_nde9hBXn-H9POuiaIAPHQX-9GeAo78H7TtuFOUbBas-mSvNm2PJG-6W
+L1:9b947fe8:VOvSgK0hrcpLGMPS5AjxbYfUlPH3PQ2c59ZhpRYESqXRCfNzo_qDaf01dk_hwcVHgUPRXqAXBpIVAWNxF9oUNYYxQyF-kMddIDrU-R0CMCP-lu2luj_tVrEf5Db17o2wBMtsQid6kqv6vrzpFsa0CPVCgnplRPi7-hPn3dDnc7jnNdRxUwsiHG3KgOQSyYIUcXL-m8g_l7a5lAYs8cOf-UaZqTGGDYib3GmpJ_URzA
+L1:9b947fe8:W9JxQnsNnhwBC8EUqCuL-kXW2q4wbsOtIvMFcU-gS2-BSYuUPTEMnoWZ9hYCuDXZzhSK0G8GPUd8jyCWYXOJ5Gs9wGLamd7wx4HBSk3nFzp_kt2GhmVnWWEyHmHOjinA-JaLRUTOMUaNGvH4-yqbOSrbM0ySpeKji9a-Xn78u6172_hOZDFVpNrlVHj-Ri_rRs9-iTzL1ySGMWtrPvPoXK93Z0k_tXsnAAgrsG2lnQ
+L1:9b947fe8:JPDbmOD6sGtdd4l-qkHpkkYBV6l9E4GmPDAchJLM6W6gk8xgLF3Smmi8zHV2betL5LPeXnRs0ic-ALCCNvxmGVgvDY-_03Qiq551L4z2j0WddgjH-9PtiabSzr-ML1XRsnTZyqx2Zkda27s33725tVMAEydSJwNqToM3UPm5fuZUN6qHuidymU9IslT9cmm7gpO7zU2JJNu2v05tCAhksgg9aT5EIUu-O6GWB6bI_Q
+L1:9b947fe8:lzEWI_IKqkhevbGZUgA_snupFj-Bmh_0bKpkVGag0ZiZ6GNzBweQhAV2WSn75W1BxeISfMnp-NCla0k3mtIKWd-4uFZw0kdtQc5eYYtCMqqDJevdkFE6ywzURd70PNeyLBfvhl1BQF4fUT94GWkvBMyIku-1H9bvtO3VGyeqIIOUyYXslw3nBykmLrbebLtnClhI48Q
+L1:9b947fe8:EpJmuig18QXnlcoAHfT12dRM0DhVKjNhTzayXhxYmeUss1QDSuQUG3Pi_uq8a29rTgzYGC1ygClX9VkLjETZczqNc6z3H0ZcYg90AYrhTswAqeAxMpEg90DIyXMRMVZ1A4ww4icVwfc-A69WZxFi7Crax8VJbRe7FZ_bBIF1lbLfWp06FGuE1F3FvQOfFoqj7vfxg3PhmjKqTjLTsLmOmiBodx5DeQm-3g78fn41rylm4oI
+L1:9b947fe8:o6p8ryemNQhvZQYO_zSCgF-7-OitIyT89FuhFkVzXSy6lwpC0eFloMG8XjqBNn_ucjyHdvwGdeCx43JVyZYg74EvZzIiEsmIxnD2BiMdC0pJj3Ji2iql1MLRtkNqNyvC_bLcyWix
+L1:9b947fe8:UzuDjJLjSSobKvGqVYyPmPdo13ek6YcvL4kLF4c2dPULWZLYKnpDx_Q1OZYKE1rsutNIn6lHGfDGudie8q3Ra3ZwBzUBsiMeq29S-H5S7EgMwMCXZPIT84IGDXnmxHSCXNyUk74jDWWrQMnOQo1-YsJBy_MhTayWOmnaRfHQ8bFyA03ZrrXLEAK2acdJpIQ-PPHHj5XIRpuKerlxJEgqiXcHQlzSEv15dKxePGIRZA
+L1:9b947fe8:69G1YAj_QXwu4RwtfDSYNaof90CEbBddgmzuxEGNc6Jm9qmDCMe2-9HY5_dI7KEhhze6VFrtzxdeM9M4CutFZ2rLwoyxCqF2_sS8LPsLoWSChoLtwIRpnZUIfJK6Wu15mHpA7IDi3Nag-0Jr0JBYgP1tOkLqcA2KOuaxIejUP5f73nswFZOYg6dvVA
+L1:9b947fe8:i1FN9PJZKVzxuhU57Ew-vhrDdIhm8Oph0St6oPWcUxcyIErz7dNzPBWZNyzMpNFIM56AUktGwB9jsPRg_qtrqfQdDyD3XnZ-48KzsX00jx9Fczx01PZbxRZ-aoagcDMSt82h2EGXEOf67r5Wg6bx4Goj3QOhNF0-D9p5VeY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:at2EL_xLK3xA3KpTDe71tX3GwzKj77MX50FHykEUvnixpV5KgFA67JEfNpDl2DD4Zes-qTKxMlJ2TTqarAF1Pammvrjk6w9Yzm8Q5L99-Y_vagsXmpzpgzvkIvfObw47QX4iS7QVjvEiVG642_eIzT7oKXFaVeI
+L1:9b947fe8:a4cIKauAhxaaeTqxp60uzUNsAKEjza2Gjw8t9RvhJZyvgLIeBBbD7rI6O5nNO0EqHG6tDfUn6cSLI40a0R04uAwT3tXDtt_kvVw2nkdzXSmHVhaG2B1F76BzajPQ5g
+L1:9b947fe8:uiQ2vkO6LXZfxsfatK_8R1GG1jAtsES6oGzLM9VgSfLlJJ6nu8Xvh3VQ7KKnLev8m8Xc1pPg7IcfcJMWWs2MGeWGxPC0Ra0eRc9rXdk8gnTsj8Z_ik6r0mmfddub-O3xN7-wrCOgsk-Jxv1qj2s
+L1:9b947fe8:mDX9PI_RA-dk-J1XNGbEx8y2l8kriJ_RKc_fA9w0UlLfeURI73QjMsjTGbxD4Wp0Ia3N6lbA3zpX_c5-Qr4cEfBhwnu3banztkqE3g
+L1:9b947fe8:zF62TuTk0wwgexjASETRp04W3CmkezhrDCpJjnmKmhAhiRELkJTOhr_BuqaqMDmqIjb8DWb6kmrQUk28ljkBwS-FjUSvlVl_TnkWYKiW2vxicvg62Ia6iMvbV57RU_97LUCXgjNvjpDk14OToIeV14dqdmRZiVnYCMegzrI
+L1:9b947fe8:9vQyruPbQA_ffjPtgWWltnd7VP_lcNz2lEHr12NDDZQt2P2Ckk_T9M4oYGx-nJuGcyVS46GOMhNGRh-QHg
+L1:9b947fe8:oG6JBW3eAINIJTVjEuM08WB7dIwWRrTXqGWSte9NbaxYmqOKCCjibv02le5LrqRL5JGk6TpRoV7V2iR2q8BjaBoMfsPPiNrX0E3zl9soh7yvEVKNUhS_f9xH7SETRHD31FluIZ-nlGHCjYqkjD-jnavh

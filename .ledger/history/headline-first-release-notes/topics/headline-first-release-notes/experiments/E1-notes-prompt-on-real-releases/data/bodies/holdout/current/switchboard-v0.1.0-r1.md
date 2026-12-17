@@ -1,26 +1,26 @@
-✨ Added
-- Rebuilt `usage` dashboard with a title row, a heading summarising the router, and a card per account showing its state in words, a big readout of the window that will stop it first, and a chart of it.
-- Three views, switched with `tab`: Accounts, Sessions (a switchboard of which account each session's requests go to, with live request pulses and a log of what the router did and why) and Runway (when each account has room, over the day or the week).
-- Cards flip with `space` or `s` to show each account's sessions and recent events, and a session can be picked out and pinned to another account with a digit key.
-- Three chart styles for each card's featured window, cycled with `g`: burn-down, burn rate and hourglass; `w` chooses which window every card features.
-- Theme support with a picker (`t`), six built-in themes (`nord`, `tokyo-night`, `tokyo-night-day`, `amber`, `exchange`, `terminal`), your own `.theme` files, and a light/dark pair chosen from the terminal's background.
-- A help panel (`?`) listing every key and what the dashboard's glyphs mean, and mouse-wheel and `j`/`k` scrolling where the cards don't fit.
-- A phone-sized layout for narrow terminals, and a one-account layout with COMING UP and RECENT beside the card.
-- RECENT and per-card LATELY lists of what the router has done lately: sessions starting, moving, limits reached, pressure, primes and restarts.
-- The router now keeps the readings history's size in check with a `[history] keep` setting (8 to 400 days), and compresses days older than two days.
-- Live request stream from the router (`GET /stream`) and window history (`GET /history`) that power the dashboard's charts and animations.
-- Pin a single running session from the dashboard, the same as `pin <account> --session` does.
-- Recorded demo clips and stills in the README, with `demo/` scripts to record them again.
-
-🔧 Changed
-- Reserves are now optional on any account and default to none; the primary no longer keeps 10% back by default.
-- `usage` printed once now draws the full Accounts view in your chosen theme, using the router's sessions and history.
-- Projections now say an account reaches its reserve rather than its limit when the reserve holds it back.
-- The dashboard remembers the view, featured window, chart style and theme between runs.
-- When the router stops during a restart, a launcher no longer finds a dead listener on its port.
-- README reframed around tracking, routing and analysing your Claude usage across accounts.
-
-🐛 Fixed
-- A config file caught mid-save no longer makes the router refuse a restart; it waits for the next look to confirm it's invalid.
-- The client's quota check no longer starts or moves a session.
-- A limit's moves are now counted correctly whichever order the router hears of them in.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:rZAarAPTZqFduawffL7P5qoA4LHV5Iq8FM2WB7hzbGKj8ODpQK0PRszX0QbZ8-8mfhiFPVd_idGX9S8_56kk0W-KRUp25Sz7kE52u9RqO4HnxGd7kPycTnYW7Z4Jil615OIlZG-26c0zCvcPGAxiebDpK6z2Mt2jRowD9Q3ftv3IDX_SVhNjQS6X_e_uhRQYPrPcXXgvdxP4UoicDNr1a85jglpeKXWsXiLSkraaC1s6098VBd8CdDaB5vawwbK-ja09I3ulg0LxOYePGVRm1IBTrRUI1Nlkk4c
+L1:9b947fe8:cn2h_nl5BskyLx_MgGzxscYDX3Qr3rqrfwsjs0KXGCcEU1stshUYsbZVKeW0AnK-RnfwIgi1ILZI4Hc0xefANnojtkXGBbzPL-0YBdiqhLCJd_czg_BkBZpI5iLNJgp10ckweIYkolg6eUcr9EXh9cQuu2tagllnu6Wv1_fd704Ne88c_h5pigWJm3GfbLMlR8Nxfli5lJ-Lg7UzpRYAmrRHD3308oclXRYqkpySzdyTr0MfS45Vx6oEdl_NnCngzzr1Dja0U1dWgKQkFXqXryX3uUnti7phkTSc0QFh-8QjiQHHEjoW3_l8Fefhsz9CR6NrIiZKKH8GjmC1qcb6qgI7iZZa5PHp1aDA
+L1:9b947fe8:gLzEqAg_ECkXGdI0URDaj0N6Nytwak88Z8jv6BT9XCCvmFCOutCOpzebp7wDPRNpWxDuEgfjvPKjriEYESlCqEH_U8zTSvc95ZHOoTW-Fn-5DSAnafORb14kViFsyFrCLqOE3BsjBxauYDGhoH6O-gAp9MDRHK2wdVj16rn9zMg-0oErxtlZNTEt8rI49WQob2a46n4KPExiiUQHJk3ZtEsfMrgekXOtxTeul6ZArJhMtts
+L1:9b947fe8:sRptfi3XldVsQlRuqaO9skmrLlxc6Ed7kRuN0EgEEOmbCtOZvcDRfnVCdT93gsN4SkeEGQC1Tnh2U9JX-u7189MGbeeUZbTX9mzqG31toLrOzQCG0aBs7Vqwh3VHf5QqGaykHJUmEVyIOJjun-I38RRnuHUGfJvyMgI1LSCrXB6Xm2LBgzzzJgW9DZUaZ_z9zd3qybb9uKdLekypFPdd8zkjT9s3QbAL
+L1:9b947fe8:holvpPaZiPoGgYviNczk2MkLL8IqsFrtZpXualv78tjYT8QxpD6u3xeKlMa4k23KUidl0eCLMFCcBxU5FwLE_ab3-OBAq8YeBZsQfXy_Wj0QI1QdMWK9k8eHgxgCdk_HQIArEeRtXIhGQkhkGAm5mauwW_Ovd7AUXfrFd42tBSXKWNrgNzzeiKqclirbP2C34e5W8W0xfDM-RA3skgce2Uan_ZCtyiAn7uEWyQQux8KE8xhLxM-3LCi7R_Op2mnC4jCuL637qXMZ3J5idXDCB5VLiHI7sXCaBX6YAv6anNSeHwLHRqnMM4pQAQ
+L1:9b947fe8:SfySaFMiwcR0Q1BeTE-uVA9Nfq3oaabqappOxdavVoCCQpsi2oWoMp4FK3XXZYW_URbJe6knYkq9E4h-V1SIaOdDF5B8qGA-D9VYApcF8T6b5wce4XNG8fTvEoFRIwPwvl5ZYQIMt6CeE2WZ8xAufvdzxIXU_VbN-GbjG8vHV31zNXOFMkveVk2RQDkS5Gsa6hBlDGWnYuVGkUILUQ
+L1:9b947fe8:xYGFTG9YCO97Z1l1O4RSl7s56nnlg4w9zxdV8dTid06PRzALJ-JPyVwEKjsH4EhTRy5DYKRjqCtfgxfewnkAA31nuNl38CfB0a8UKyoY0fokOBO-IE4h5PoK5KGrTZ2MZsFFSUqBJsifJhDhtWfNnfQN5a6XWLfn04VsJfKbkM0
+L1:9b947fe8:SgvoIQ7F4B4AzcBn5rqwArsTMauUGEbNkS09WvAr5rJR94tHRsb7ebTr142CsiR4RUdJGWfE1knTt-Xi-fOS_bngq4R1BZDjR1GclfXQKtSF2PowxUhfrjJH8WwTZgDgWdB4guNyBeV1LlfpQURMIryMcTqoFzBUq58WYE43tlSx9Rx-WZ6Dmfq9fOI57vh9aiOm7cLZCX14vEWC0s3zSA
+L1:9b947fe8:JSYmnIPekJZ82x0X9mFQ6f7gjp4gMuajTdwRdq4K97UkDCUrQZdJZkftDk7hBakEXWFpsi7s1uQ9LCXp76e-SufCBSOP4BktJwZbGvEKHrYOs5DZBtvNay4b1uTMg309vVSLrgAsfxJVofXalFaOHc-LED7eqBwROcv-y2pywVEvjx16kVpiXXlFc7Fqj0_19-EqAgmRXc4lbIhCJWvX22ISx-q8
+L1:9b947fe8:-58D3hNQK8rd6UPN0xc6HsxtM6So5Ja4EtANzr6iOc5Oq1EphnHjkYPASRdiydLNJ-upcBKPFPKWr4GTWl4eZsFs-rC7H09iJ1mMwXRR4TZx2bI12GgB_lRYrg4gY62rRbV609UbRtMq3gmBMGyo729djm29puzqWS9JGD_Yk9euQ0si4ULrr5CE0LmWR_o19wOd6h3iZvJW71s
+L1:9b947fe8:GD8mtSdYZ5vAOjF0aKBCwMb4OboFEI17EnG2btfUCaPpxjqQ0g5FyanSgCTrR58MUNOO_cbtofRve3UpKN8rq57MgMtzKHEcn06crfo9dz5D544mC2uonRNv9-PUy_rtGoTssO0ErNdMi4X8lBQ
+L1:9b947fe8:T_gGFN-bbM9AwWJOqCQaGQI_IXSH6aQDiRGHwOV3exMnwdETdFFBtIzu9XIWGaNZZVy0pvuAUx7kgcS3cGNsb08KwG_g7SxIqy_lb2Uo9vjGDIJTryZkBP3Folyr3x8FnH0GpkTqtFCw1g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:pRfecI5Xp20vk3YuUoxO9I0nhBaWpeY9_QU8_TBmF72V7LppTzFmlHayj_bEtju2fxznduo9SwAM76RJy5imm6k4vrQB4viqBSo6SxGAshLCqKXRFwh1LpMJR0XsV-Z4bypcKZrv5jTha23FrW1k60jPJB2M30uIu7lmlNX00Tc
+L1:9b947fe8:HIB4SazAaLh0QBhNGTTms5GVtwbyheqsE8MUEgobG8-MG5O0f8te9pnX00rmFvn3tC_Lrdg4-pwEb4JuJmtMANMszU256tTGW5MtIyEx7IK-2l4e_T9FPwwpYHBxaI7xBSRVaEKmCOxngT1AFa5ImpRtQGeajWF98wDarbmig1TGzHO2SnM
+L1:9b947fe8:ta-ZqTAffws_9W7FsdCGDVNvDax6-nMWdckakxz-3YOVAjDfbfyJNbQFKTNouObq2Hk4FpNBr_9deA-E7RIHH0vX0WuuYtOSa9NSG35Ut-qTZi3GWPOYD9WfPljjPkOujYrbkCrVogZEjxAi43fEAqB1KiwmSboqUko
+L1:9b947fe8:66jjyJC2ApMxS8j65oXMER2DwtiTBNtB3iMSDgYJiFd1uwFQ790R8Scq0zjfWpD7PSwGtH1noeFToS_1n1N1qv_QxdU6-fjXSH5wCJnjrMsWIXzo7M2mD8jlpeG5_REFKCKlGpZDUDk
+L1:9b947fe8:O8O5l_eQSIYqBL0BE5ykIy4R3EW8xUjeYmaIyn5vFduIOstMHEkjyfO1bhkYPSAIQaAlseZnKypw5gS3kGaJc3ovEs95bo6p6ciV5AETnC5-WcghHSs_f_545rCKtM6EH-uZXZPQkwAjbGY_cOSygGM
+L1:9b947fe8:JH7EWccL7kjKLKlbQfLju6_Y7-kknhHhR5g_KxrXJUDBeSsr7mnS29NNSakVrMZLp0pgcj-gn0MlfyMXOi_95AY9aE3dTVC0npO-RVqm-vC4qLTtsZErtrkIBllU0yW21kFJYPIZ0HbJBaU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:42W2h5VcFd7Ws_QDZfiG3obOgknObOtoWpaSn5ZpEfDP2WWVyNnmPTrmBO73t9jWdvhjp3VMEwIdlXwWowGCOgzaclQmgZxUHf9yujfH-7f19HcaDsH6nxp_kTbQ7Pc2FKc9SzsWI9mfabg1nxXjtsE11qGlCImFrGUB1UmNgCXs4vFBj72bhPfRMeOaDnQy
+L1:9b947fe8:Yq8pVuvvV9O7Dp4nJUqQbl_-tToqrsXs5UxIHtILeqoUhIX06NJ_ROmg89oivQ2-Stz8jsnfvq6rqg2G0lBPSyP7CPMm3XmwHU_uFnLLRQ
+L1:9b947fe8:MnGQen_WULw2xp3KjGpgZu_B1pzlipDsxvSt7ECI77X-oIyp7uZP2TxH-vvai9EirkSYfiBBcd9bIjMpVwV8o1eHHXk1te9ZPTiCpO2bTIJi34wyK1Ieg0GswD8S815kswLsJuftuJs

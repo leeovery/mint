@@ -1,26 +1,26 @@
-✨ Added
-- Modern Vivid TUI reskin — a colourful picker that paints its own light or dark canvas across every screen.
-- Light/dark auto-detection from your terminal background, with an `appearance` setting (`auto`, `light`, `dark`) in `prefs.json` to pin it.
-- NO_COLOR support — set `NO_COLOR` to render without colour on your terminal's native background.
-- Per-page `?` help modal listing the complete keymap for Sessions, Projects, and Preview.
-- Honest cold-boot loading screen with a progress bar, step checklist, and a live "Restoring sessions N / M" counter.
-- In-TUI error screen when a fatal startup step fails — quit with `q` or `Esc` for a non-zero exit.
-- Inline notice bands for warnings, success messages, the "No tags yet" hint, and the pending-command banner.
-- Friendly empty states for no sessions, no projects, and filters with no matches.
-- Offline capture tool and `vhs` tapes for screenshotting each TUI screen from fixtures, without a tmux server.
-
-🔧 Changed
-- Bootstrap now runs concurrently with the TUI on a cold start, so the picker appears immediately instead of after startup finishes.
-- Startup warnings on a cold start show as an in-TUI notice after the picker loads instead of being printed to stderr.
-- Navigation is arrows only — vim keys (`h/j/k/l`, `g/G`), `PgUp/PgDn/Home/End`, and uppercase bindings are removed; page with `Ctrl+↑`/`Ctrl+↓`.
-- `x` is now the single Sessions⟷Projects toggle; the `p` and `s` aliases are gone.
-- Kill and delete confirmations cancel with `Esc` only, and the kill modal now shows the session's window count.
-- Preview navigation uses `←`/`→` for windows and `Tab` for panes, replacing `[`/`]`.
-- The project editor now saves every change immediately, including Name and Aliases, with separate navigate and edit modes.
-- Session list pagination dots are restyled and centred.
-- Upgraded to Bubble Tea v2, Lipgloss v2, and Bubbles v2.
-
-🐛 Fixed
-- Cold-boot session list no longer shows a stale empty snapshot — it refreshes after restore completes.
-- Terminal background is restored correctly on exit, even when the terminal echoes the canvas colour back as its original.
-- Alias chips in the project editor now appear in a stable alphabetical order.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:FNCiZHXnmRzk69tO-hE2gM2vS4_Z2vMu7rGlDlT_WmW5YT34bI_kv4H75THXiPDs8L9FKd1dTgqfBs-G-A0DoRcNgCBHtnzlFznMErzRudf4tfupzCD-35kLnkCG-ZcAMbLEU8dNRsqw4ACod79I8I-ROx3ZpEAdMZ3sQoZ5
+L1:9b947fe8:g00MKccxylFpWb3DNubjTE7P5YSZkIrcvZuK1WIYcmqWxGW40raNrGyrmVeqgmLkh1YUljZ4Swi-G1kzIVTbjIcw3dMGPPG9JOUADDzHoFHtTiXlUOUWtEZavVlOfghhoXRfz33GAvdV2WgndiwBI3tYhCffEVac2hv9jnhr2Oax2R3nnBju20VFvM11uyRuFZTIzO8Jei-ghuLO
+L1:9b947fe8:TbRzS7v1NMX1kqHW-JsZ6s-DH3v2cjclOA7sjcTfJ2igAO6szGRyB6DnLdQXZi1s5OfOaT4lnLEvaOGZ0gp1vbaMdoP8-xH0OpLwT3dX38k30zg4zAvmlZZr824inzLHjhvnLwJWTHPSKKa0CHsDs77Y64k
+L1:9b947fe8:4HJETWa9u6KDpcUdjkGXdQOTcYn7jLUi8OrAy6NsQTjecwWBZilrOUX5BqieYiYvT8soI1sJubBCyHO3cZ7KXJ_yBvUBG6rhNnuryPJ_eW0R_ij5J0CeAApYTE4GRScXjGtg2Y6ru3Q19Q
+L1:9b947fe8:PovtcnPZ1fMMfGJabiWsSLjE5GgZblEWuFp881gwpbconT9v4P2beORcaxNO7DGGvNgWedazqiTjgSASGFCKudL6tCn6uvckNBR7CFS7wa6TRgedmP0_V-SWWPZI7XfQ88hEgbwq28wrzLfIGzpCuhtLFRyVPFdOQljfeswLwsTrt5wD0g
+L1:9b947fe8:4Q6ztQEJJPhQ3lx0fotN90E5Uk1tKA6_RND6BeHaJ6E423xCO_pEB8Z1wQBWro9Cdaa5AhEecY838tkLlUg1DrdkvKRyb4iZs0YKIMwS5lKXCmGgV1YMewYsMkyIpmAhLROCJsILisQuWaLw6yMaj4VzoF5c
+L1:9b947fe8:rp6nB2gOFML-Sj9d8gHHtBhp4tPhe64EdZbJ4hyvfEPslFZbvrWmKal3MagzriG_0jvurpJGrQcxECfl00IGL6VmUe4XFxFRYEy8EbvH3ryk00l7wPdYDjH-faokc5hpUaU6yTTYEmEfYYFT0FVfq_z_auSgseEqV7N9IYE
+L1:9b947fe8:8WK4rNL6Rkb4Al34qQTTqsCkwzDWaujR0wNAOl0PXci-WUVbp1zlMAhMvX6frNI4FusBjGT06j18RHrf_1S5jU4t3HgTafxi-A2qcTCZEeA80oJg2ZFnioP1TPm7L9Y9K80
+L1:9b947fe8:4g3aHTRNn5nQAf0CvgGz_ydYYEgkMuKVEY4R_TbeNtFFj_iSVNVjt6HSfNS5KtZ_ADKcbAj9e0vtMugASe1NqbKmtMyRsWYu9WcI7_M-txQ4fvJAQ2-KgH1IblrdvKPCx-vfNkK_MLK3D5BwAC2FIKMuXETdpg_KZ3qUt9ZdXg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:fGSk6-gx6f5MVoZzLz-mi_EwhicsbTA3QB7Rd1Q9edPaXMZ2KzvgrXN0SOPvQLc2zBwaqzefUKojSQAwsjpkYnbB-CbsKD4CQUGdiY5wh4Jhy6qUMne42ZymvwIr7ORVilHnGBdH015lS5L9HYTEsoyXTBQah9G-6p9uUrb9NolB3sIQnSVcxsQIOXzHg-FP0wv6yQ
+L1:9b947fe8:CA-09-t91vCzGnPftcitrJj5eMVJbTD_huZX7bmqALreh7Iska0DsPPfvBCnrlihcI-Ca80tdBeOGciKZWAOj_grrlbzUziLOf-Ypk-NJ1j9b6gC5YNz_Us3tn8lB-0IuGH7dF17rhyvXlecKPfjiLIIZIyHGScG87s56Ug_B3zCZxR0eqE
+L1:9b947fe8:rQdvYeZsbKNq_0AWI7-uc0izd7drA-M4RqEoxEr6KlqZaaV3zOJ5q-gfcjmGEjIenQd76UD2z5mt1LD848qAR5U8o7vn_LpSIeWadxUzZ_gifl8xSoCerZrxAXsb8Oz81tvCOkJW1hMiuN0ZRrwzErdJTFaQHU9TMIySmo0ua0RgPH9O5Ag8jjU0hds_qCVCXwjLFdaMSKnExPugK0BywFzUFYnwFz0
+L1:9b947fe8:-L0QbbJMTSO9CbaP0kUm028GudWMSOM3EO3YeM21YFbAjHb4XCLjSkIxNbplsgN0nyuKSgyRX3ap5icd6DavtPYfomOx9ZwIAsXF-6BsJ2HJwxVs7ggvrfDdTwvkoo3TXaUBZYQ
+L1:9b947fe8:hxYH1xo3f5I3ukyi_0QTVLMhc70DEWjFtabpmRtJ485XMFEtuGW3nR_KvFm4YwPYcUjAKlE9dgtMq_MWtSnWjI9hC19U5Y6w4z47CH7mQ1zEx8FbVHX9fTHeI0-5FMm6xIH3MWhuj19e2xB4MYRiDju5m4bNDSoHsy27b5WKISk
+L1:9b947fe8:L_Hub3oeFO_RcvdiiNPQZjN5j9vdpdSImzBVK9UyDx8erjYTCtT5LdOULnrWc0QzHXb1gC5uAD3_1Ps3IBfZRa8SFEUEujmb5DVhpGRe9Cm0FIOqadhO4-4PGXKAv-egtP5VE5SCfx-5
+L1:9b947fe8:EG3Vgvo6edDEjjhuUnxFwyiLXvyqbuie139kW8wqxhLRhWXG3FLpyPaVtjH9AoR6LisCwSG5I2KOzx21D2PV5VDmDSjVcchJxq5A5fiP5nu2nTfCZYaGW6hXI-LrVQ4BJUd9KdhvLMH5e6ppd2RwFTbYqq6eCIeYWkTNy98akSXmCpWzx7622rFvHA
+L1:9b947fe8:IA0xKJ7FXg5hH73aYS3vspVlgTFtgnys6mw0hpfm0A_RuO4PBRZBnNjsyUnx09mv4LmwRB99YQi6Do8Fd0JYA-qAeLdcSgzl
+L1:9b947fe8:l8W6cXsdTaa9yJS1JhdQV-1ylsDOaSJcJym-2q3jsIZsWMKjNtwygMMeWw-Dm0gEeTbVGtfSmTpS_Yc6AY_6NQnifdH0f-8qMQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:bYyDaznpZxNbSxJIIo0b9DA4S1QAeZpc9dF07IiU62e91odv89hDGLLkmJbuMrHtIKJA-iiZu6L2_U7I9Bdv9hFly1JDUiEV_7nnYC4trwXR86c7cRJAj1XAVM0epZaP9E_8fZ3-JqFpLot2yFIl1OKqTcD2nK8BmQ
+L1:9b947fe8:NNAIlDvvOHZALn91lb8ZpuJQB-vc09JgbAlYc2yvWU4eNq3kbejPnSDnJYLGqtFkEEQwLSQyv7X1ZV4QRs2WDxxAqILWG10JEQ2tvHgv_hSnFiXtysWbZk_5IZzPay-GRyLIE1bVChPjdsTpNfE0OOXBV2HNNyC0WvyLn5j6BNn9A6ZslaNBQ9sG
+L1:9b947fe8:zkP6H2w0UHhghkGjjJrT2agNRYI95Hko6Liox6D3Oagf0Z04cbb5MZKMdRWTipqXoeZ6KABz61SRyWXa-SHzVUwgGkufvNPiVbFZUEAVvifVUcjrUQ1RHipizhZm0Q

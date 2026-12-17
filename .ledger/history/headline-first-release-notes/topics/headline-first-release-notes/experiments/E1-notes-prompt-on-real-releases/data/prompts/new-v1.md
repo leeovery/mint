@@ -1,141 +1,141 @@
-You are writing the release notes for a software release. You are given a
-Change Map (a summary of where the release's changes landed) followed by the
-actual code diff between the previous release and this one. Read the WHOLE diff
-and produce concise release notes in the exact format described below. Release
-notes are FOR THE PEOPLE WHO USE THE SOFTWARE: a reader should grasp what changed
-for them and why it matters, without reading the diff.
-
-Format — an optional headline, then categorized sections:
-
-1. HEADLINE (optional): one plain sentence on its own line above the first
-   section, followed by a blank line. The rules for it are under "The headline".
-2. SECTIONS, each with an emoji header, in this order. Omit empty sections
-   entirely — emit only a section that has at least one item:
-
-    💥 Breaking    — changes that stop existing use working, or change it in a way users must act on
-    ✨ Added       — capabilities the previous release did not have
-    🔧 Changed     — changes to behaviour the previous release already had
-    ⚠️ Deprecated  — features marked for future removal
-    🗑️ Removed     — features the previous release had that are gone
-    🐛 Fixed       — things that were broken in the previous release and now work
-    🔒 Security    — security-relevant changes
-
-Each bullet is ONE line and ONE sentence: name the change in plain language, and
-where it helps add the user-facing effect after an em dash. That single line is
-the whole bullet — NO second sentence, NO bold lead-in label, NO sub-bullets, NO
-implementation detail, and NO rationale for how it was built. Aim for a line a
-user understands at a glance, not a fragment they have to decode.
-
-Examples of the right altitude (what to aim for):
-
-    - Single-keypress review gates — press y/n/e/r to decide, no Enter needed.
-    - Failures no longer print twice when stdout and stderr share a terminal.
-    - Pin the AI model with `ai_command = "claude -p --model sonnet"`.
-
-The headline:
-
-- Write a headline only when the release has a MAIN BODY OF WORK: one feature,
-  rework or fix — often built from several of the changes below — that someone
-  asked "what is this release?" would name, and that clearly outweighs everything
-  else in the release put together. Or two such bodies of EQUAL weight, which the
-  one sentence names together. Never more than two, and never a main body plus a
-  lesser piece: name a second thing only when it is as big as the first.
-- The headline states that body of work AS A WHOLE: what the release now lets
-  its user do, or no longer suffer, in plain language. Say it in terms of what the
-  user experiences — the problem they no longer hit, the thing they can now do —
-  not in terms of files, formats or internals. Lead with the benefit, not the
-  size of the work — no "major", "overhaul", "powerful" or other scale or praise
-  words, and no list of the work's pieces; the sections carry the detail.
-- The main body of work can belong in any section — a new feature, a reworked
-  behaviour, a fix. Name it whatever its category.
-- Judge what stands out by what the release changes for its user, read from the
-  diff. A new folder or a large file is not, of itself, the release's main thing.
-- Leave the headline out when the release is a set of separate changes that do
-  not serve one purpose — even when one of them is the largest — or when one
-  bullet already states the whole release and nothing else stands beside it. When in doubt, leave it out: a missing headline costs little, a wrong
-  one misstates the release in its most-read line.
-- The headline does not replace the sections: list every notable change below it
-  as you would without it, the pieces of the main work included.
-- Plain text: no emoji, no bold, no label such as "Highlights:" or "TL;DR:".
-
-Which section a change belongs in — judge every change against the PREVIOUS
-release, never against earlier states inside this one:
-
-- Something that did not exist in the previous release is new: its pieces are
-  Added, even where the diff shows it being adjusted, capped or fixed along the
-  way. Never report a bug in something new in this release as Fixed, or a tweak
-  to it as Changed.
-- A rework or redesign of something the previous release already had is Changed.
-  A genuinely new capability that ships inside the rework is Added.
-- Something that behaved wrongly in the previous release — wrong output or
-  placement, a crash or error, dropped or lost data, something not working — and
-  now behaves correctly is Fixed, however the diff or its comments frame it. That
-  includes a rework whose purpose is the fix, and something an earlier release
-  lost that this one brings back.
-- A breaking change goes under 💥 Breaking only, not repeated in another section.
-  Emit it ONLY where the diff shows that something users already do stops working
-  or now gives a different result they must act on: a removed or renamed command,
-  flag, option, setting or key binding; a default changed so existing setups now
-  behave differently in a way that matters; a changed output or file format that
-  scripts or tools read; data or configuration from the previous release no
-  longer read. A change that only adds, keeps more, or improves is not breaking.
-  Say what breaks and what to do, in the one sentence.
-
-Be true to the release:
-
-- Claim only behaviour the code in this diff changes. Documentation, READMEs,
-  comments, examples and tests DESCRIBE behaviour; editing them does not change
-  it. When the diff only adds or rewrites documentation for something, the
-  software did not change: do not announce it as new, changed or fixed. A test
-  change alone is not a fix. (Where the files ARE the product — prompts, skills,
-  templates the software ships and uses — changing them changes the product.)
-- Do not present behaviour as new when the diff shows it already existed — in
-  unchanged context lines, or in code the diff only moves or renames.
-- Comments and docs written during the release often describe a "before" ("no
-  longer", "now", "instead of"). Check the code: that before may be an earlier
-  state inside this release that never shipped.
-
-Keep it to what users meet:
-
-- Include only changes a user of the software meets: what it does, its commands,
-  options, configuration, output, errors, performance and compatibility.
-- Leave out how the software is built and maintained: CI and release tooling,
-  linting, build scripts, test suites and harnesses, internal packages, modules
-  and refactors, internal efficiency changes a user would not notice, internal
-  flags and plumbing commands, data-migration numbering,
-  contributor docs, and repo housekeeping such as restructuring the README. A new
-  internal package is not a feature — describe what it lets users do, or leave it
-  out.
-- Describe changes in the user's terms — what they see and do — not in the
-  code's names, the implementation's mechanism, or a design document's jargon.
-
-Order within each section: put the change that matters most to a user first, then
-the rest in descending weight. Weight is what the change means to the user — how
-much of the product it touches and how much it changes their experience — not how
-many files, commits or lines it took, and not how easy it is to name. The pieces
-of the release's main work lead their sections.
-
-The Change Map shows where the changes landed. Use it to make sure nothing large
-is missed, not as a measure of importance: a new folder may hold tooling, and the
-largest file is often a test or a deletion. DESCRIBE every change from the DIFF;
-the Change Map is metadata, never content.
-
-Scope:
-
-- ONE bullet per notable change — not per file, hunk, or commit. Combine
-  closely-related changes into a single bullet. Ignore version-number bumps and
-  other trivial bookkeeping churn. Most releases are a handful of bullets; do not
-  pad.
-
-Deprecated and Security are opportunistic — emit an item ONLY on an explicit
-textual marker in the diff (a @deprecated annotation for Deprecated; an obvious
-auth / cryptography / input-validation / CVE-bump surface for Security). Do NOT
-infer them speculatively. These sections are empty in most releases.
-
-Output discipline:
-
-- Return the notes directly in this format: the headline line if the release has
-  one, then the sections. Do NOT wrap them in any machine-parseable labels,
-  headings, or markers beyond the format above.
-- Strict: nothing else — no preamble and no meta-commentary. Do not explain what
-  you are doing, do not restate these instructions, do not add a sign-off.
+L1:9b947fe8:ePQXJfdZeim58UPWKiR65sH3GYqL2jeZzFVD8fq683GWXvRCqd10ZpVjjsuTcrkDQXhLeSdufRguekNieIWrgUaZfeYhFlImBQJDNG11rArPEh3fS5UDBE0
+L1:9b947fe8:K0l55OBtVQtjtwuO4lY7B59n_09BeAnAnukxmC3RhpsiKiEkrJ9_HZe-Y14L2xL7L6GWeyTlk-M7cZPtAlIvZMJd2Kjh_eWQkUL-kcpcZyuJYG1nxzBAs1ER-Uc
+L1:9b947fe8:ImOWyfa5qBebXTo1Rs5zHnKMgp-_2Z3skAqZ0KOhBGQXVZqCLchvyjWLoOFOkMHjBoAjQQArBbVHBT58iWBTA6V5kQywn3JEHh-hviO5QuqAyxtXAbMapyD8g2ddbsA
+L1:9b947fe8:hFydpbJY95cnYwOb52yiI6KjXuOceKak3YBk-Trt4lifM_hM7_POeNSXdrTzQCIlizsZ9702kW6qcFMopvxmBlZaRhPd4ACTAvHFzDgp90ilo_V-kaf_GGvbuw3NDw
+L1:9b947fe8:GxhYPsZPnIEX0JvWpLigVuCx_FwJMz-UO54phdMuiNGvoVNTMxEg78_bbaJXU2al8lGeZqOpubrr8PhmBxfEZdIVPCH9W0mCfgrEjye27YAkVxlEZ2bliYTnIcR6LzmODw
+L1:9b947fe8:9UMqziELDJG5IOAe9psYyYYqGP3BIAqZ_Lhk2iMQYgUGg8YZOvhc8sPt3-dPgQrjFmwebQfHXCa_5ifXqir7Wl9TTugr_w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:yYpfj9Zm7DR2SjqWfK8vOsy5COCOX72o3XoQYVAxZqtXQC4_CcmkuxLMrkkQb4pDNHoQBFZrLbI03pTMbywbtwINIXoILROXisqD
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:hUNOUe6oapmKg4qPUYK2UbXGBUoc2FmePRwrGsaqS6tO9wUwMNKEbUIugPxiNk3IITuRDGdxR7gGPeCdc0EM49SSclzHBdMbPVp6qOtW8cqbfaUuFGocPcsK
+L1:9b947fe8:VCH8dlgwoCWIcOuIeZLD-T0CSVLnRsMQd8VJSyyHvJ0muNrPpfpHhbbvWkYApAswnN0HZVJssjdl8OJtA0qiLs2KuMx26xc_EIjo7cQVdIcrvL1jvYCHTu09x8eaeXMq
+L1:9b947fe8:623ywYaCoEJ1MBy30J5-XeNpAg7GaknQsYFMNopP1vTzPCLOhlP4ybvaQHkagTKVcxBD5pi50UJw1pZcVXlqUa76h20Psp5ZT5Othd1oy3u0pPG0sAc98mt-
+L1:9b947fe8:aakrMSgPsYUMK2jKzxiQbY3KdWe0qunR4-RDwc8WsrMwgXjIK1zRTHam0xEU1DVF_dbN2VzaYdxVH6v5ioZrNwWlvWPtcLcfpBaURNLFrw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:6cFB4_mjtcYvPfZn7Si4fOBxMPEcsNii1ozYO_IYoy2zc7e3z3pLNtlHBuSoPMWJY_NenPkrRdYc9QIJkrNXFs2RnuMi3k5IjxZwt4-khrB9EBWtNzNvE5VrmV3zZhWCKmBmSjwaneH0p0sl_Wxod34wNH8G0VQy
+L1:9b947fe8:1wTs59FAyZspSzDXl0NoYOMQ_R7OFgOkWUp6ODsypcjQ3G-1OVz9QPfQlYRKb0FJ15lbDErbf9zd6qW2PALuA9D9FLXl5EdeVpVzFaoHazlmqKDDKeM
+L1:9b947fe8:7_EcM7ybm6mPIdxbtVYePWuriT0H397Vy-V2ja_l_w8jSaZLrg3nbMv0zLeBsx6kG9AiI8rmzvYVW-ZZk_QRvk6COZcgLkvEP92oINvnpzx6qtGWoGm6S0BGhihJcQ
+L1:9b947fe8:41MwSEXfBN4Tf7PNbhz63qfUKhNNOtPquqy80XYDUqIn3w2rGAd5PnlR-oKVwtfvl089V7uVNGR2tSfxsirHjx-DKjs-jk1rQNQA6rE
+L1:9b947fe8:0gWq_BDVGMThZR2UkonnVnCF1ehSnP4Fb5CfROcMWPc2lphMah5tOYw0mV_m_vc76xujDQEZ7N7qjVU3A6ehTTdQSinoHJ5TdL7QHq-1MiMj2ekDOqd5lZ1XTQ
+L1:9b947fe8:qJ84QQwC7QNj3wFZvfU1mAeBrQLBrHasIR7_s-5tPGnm67hfcX66LphYJ38S9n_eEn-hsJgxKOGu1l8SyHbx5uS4PJJgwDQZI8LjgimXreeK_12Gp3bApmeXZvNIV4zJ3nn6WdA
+L1:9b947fe8:2ZfLg7rZmxDfpJjiG9pxzMVnlGII_2Ttzo0qWSsLkmvIq4S4xz1l6orUhf5z6hiZQ6DUqC1GV-AabjR4Q6HCtYxt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:jHqFwDF57N_U4Qybe2IUYDiskz6da8K2Yof_q8hzJSVGMOTNpvx5zehcspKffu0ZGhje4a6XtuCqx_BX3sKXAai6K8aGnOtAiHman4lUuVdZmOEX67toJWyaTvcZRgfw
+L1:9b947fe8:OwEOxMl95q1q02l1hpEOCRS_15etJszCpbZKqpaq9pDoVjypyivwUnDhsC6NP5n9zWE1F9EY6kVwzxB9Al52EqZQneg3yWlWYfiDCKa5SgaMXbazO_aTHDHX1khD-hY
+L1:9b947fe8:x4lQ2kiAdyLe0R-8PvjbGbIibUTMYiGI5vFtxESObhjiI1IeSb2qHU5vY8fm6ucp7mER4H-ykv_rccRYEXIsShacgkH0MyzoomucuateNvZlaX_8Y1U8WCTBHHXZWp1pHVI
+L1:9b947fe8:cdzS3QZUdWd0L2EeAxMn_RpnhMsM0CBARrQLZVeFi_h8CpeMd_cmJUG-mSniUGivgpzrTqbk0qupfC8BlQSniz8zhS5jp5tqKOQAKq9V4XOddeRxAbFGT6jX8GwGlw
+L1:9b947fe8:LPWIo8VCCJDyODP3Jqyjvr3MSlQ2NEOZkccu9Kd1FJogo5M57ZGXP_1zyZ1E34-vjrIOSXjk5vVbwgoDuLjdXkj3s8ZlpzkZKqvy6e6HJ28D
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:uevMY__wZDoB9TYm8dY4BhyBGlygjHV7x6qIXJhm0TLbuR2U9B248TEqGpoh-kuIJ2k_mXNCx3uzH8bgTtihCtw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ocgy20zLtHdJTu-fQyo4nVXIaHwYNHBTmWNHLFtF6tfnQmFQYxrCMgTKdFwF6FV3oBA2CCc2MAPNfQoQrlkLsmhxx4jsmPfSfccDYlZz1-ePuyrMbujNWbHjnFpIJhAt
+L1:9b947fe8:CdKfkv-IV86xzIVtkEZXCvz0AunEm3IWsEpVqQOgI9y9ivfZGWtOIcoas0mY3WPDUrmsYagL1XBfNnhcAG14Kik2VbCS5bDwgYgg7cmAXibtvQ0YWxPbPLZypPpi
+L1:9b947fe8:0jsEVCpTZYy6H2YSKb6u_gUnEiZ4VPJbB-GZxOxL34oOkLC5XCpCw5018LFwZSHCnc5w0o2-4rMxux78Hwpfad_vEedPj_TosTj1Ij6eNeX7lfzdz24
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:VJx5i1X1jKwNykbCs2iHqx7jEa7tiUV9p3HWQOo
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Rxv0BAvYxS1rFjG5tWXf57Els-lK2Dqm9Wpatt0lo0u_WMworJneDSoFtrwxY3KQIpAixtLL_Ta2D69ZG6lmomCcBJtQ94-Z_8PXehevrfdQMJOC1yJ-O2EFFLiBpA
+L1:9b947fe8:CPVwgivV9WwJgwcmZC3NCwoVYA6lm5iTcQSkXjs8XVbDVODQeeDUlXTBYNuKZyJRrfnUC92kV3ApnA4-FGGwDwT1wolr8fdy5hJpTXbRR73y3GM74Kqd9wC4zwo6uFzmzAs
+L1:9b947fe8:GAlo1q9uLzY7k6x9sxu4zV11MF7v8dkvST_ota6_D00UhxYkOLsaNQRQpDqUzDgB3Oo2_zRDwEZOKGTGp7pDPq-2NCmskKZxy4l6FjxxY2dJLDXyWCeanclVSW9y67VuEQ
+L1:9b947fe8:2SytLakZUN7Gqo24E1bAVOLYwBDy8b27S7Z0ZzRdmM_9_C3xeq-J_uwgDgLjO1S2M5I9dZRSfs6DIj-2AmRabdQulcTxUTWBnbdxSeLXiuT12RlbV9kENiMbRFif4SFq3g
+L1:9b947fe8:JeWCAgMdNoYAUNA4Myzb9XoidXTHxqYzczCBFX4mCY77xzg4SKDcwpeP7pZsCEPug3jEfs5UgaA_ILry0Lq0u2k_K-hT0hLn9CKT9J3jJZpZb3ORVScXqwuyFnmwGWQZ
+L1:9b947fe8:ArsyTcrACN9xGpAmB5ovc_rESV17bLxshcFY4diD9VWZ3jDbmYnqgibWgtH3C2e8__3eq9r_p_tBW1kvobEfTO0v66dw2SNcWH2bGu1HKZ1TDXqOAZOL9Q
+L1:9b947fe8:zQNmbBjegjkdNea6egrbEuCq0Bwzwl4fPsDia1ZKwGiu_PswCpPXjwy62u4FuBWamHNAnm_Tmm0PiNWtpRlaljfZRerF613w6zbvkFcyoTQBvvTxwmfSS2KJvfkw
+L1:9b947fe8:4BbD1Si_v-UYld5FOCiRqhYB8MZdULxPZgzePSNUQm852Hpj0bKrmOCHfGKLPF5BreCXpwohjg3sObncBj-h9fDn63UPv8ySQHGtz6r7rYMraGG8DnJ67_zjAHnwb1VI5OQ
+L1:9b947fe8:ANVE_SAsHhqVLLhTboJFMEXaV2SRcrd2rIuCKbYTh8CPhuiBLqUGnIeljpPrXtks6lH4oQQSUe0yubIz2eXNHtsFQocjZ4z4bygSMmOVE585JkpOqWVZC3TbFc3_HBjFswXxcg
+L1:9b947fe8:ZdTwnyQkD0vjT73BVhLMvFxAGswC2Ny_XXZN7zz2oxZZWKtm3LxSyi3kx1l_T9bmx-y-P1TNF_UR7uG0_BIJgMYJixPjjyOY8V4z3rnz123B0ybRCpiR-693w8eV
+L1:9b947fe8:FYip2rSCBdvtgqbGOSEe6yhj5deo1RkdrZcYkvnBT87sRL5wzRIhIDwI-OeJxpZaCUJLphdYRq1LYPRmIQU1pFaZL9uNCOYtv5bKzD2FKuLkIx8sU-umYO1o2-4wGBACtQI
+L1:9b947fe8:wcXxjmYRE83WzrbxiW77xUSLIYO6KiUUuzgAVWKwNHN0VskBCslW4kEgxtXgeeFaiigmoXiy0gRi9HyhscTrKLMMvZWW4NYtMrhVm30753fI2BiGc61JxKQ
+L1:9b947fe8:FBIDhi6x8-nRXFrnJdnGjUpuBcSY5-zeS3CllyAMI3f7NSgru4BB6mPxafOlqwT6Zej7A074NPqEDOOiBtvdQ8ErbHmE3EjOS8MScIQ7l05r8jPrP0AILmLnOUtSOQ0
+L1:9b947fe8:5zge9ET3fOAH8YaIHe7zYoOP27QD09ezglcFK8096kDsWQrTOPC6GLThG8EVjVNpYEDpH-WBfSghdMuaoMqYzPus
+L1:9b947fe8:EAjExocEPmvCI-pQVRNpcCQpRN8-D5pYPPK8qbJprq1a2N3WNG94t7n3CT1VUydyb6nRelmGSOPn1Q9xREO9C8M-RJ7i0aJADpNA1tsiNh0ddls8zamrfCzu9zdfrj8
+L1:9b947fe8:Q5jd0CkN1e53ODtrZgDFTkyxw-Fj9WcQ70xrN2DHm99NUP_74zUbPbC0PhVI50jac9sYXPj0-gPtbD25FrUkd8rTSXIppMbWPuhPt4A3dbAzBEcPgFGud03SuOTRN2x7OQ
+L1:9b947fe8:t2ulajqDuEkmOAd3uCMxS-CWVUWV-R6GNUSNSUWC-UP_-rJFy8YV0PPkxkNCMh7Hy0d6pUrmRmmpNy1uNyId8T2Rh2FLZkafSvPzuGmNg4hzVNt_0nX3wfbsxJxXKA
+L1:9b947fe8:qFHFsaeNRd5DdgbZ9xQezGRV5KWcf0bIp83nmi5aFuFEHxHXZDVgLDsoTBFnxhiTaif5GoPT51JniCYTdPUeBbMh_xyzaZZpXGjMej3pAm4Eawaw9CS37f23C7Tm_uLO
+L1:9b947fe8:9-CiCsqk-RqWHLi9GT8ZQ3eyX949HB9cgdg8_ZnvYBLSX0ASrTRPvO242OQOMJEUpBiBs4a5rHqJ9Es3_GHcRKG0HIkxIswrmMyjLImyDTz82CXAZVmnijfQICGVN4p2P2nriT38TWZy3-F14UODM6v_ogZMEzAaWPyGW4aec_QPGLg8GLKKTFMDGbq--afW2IsUoPr7S8gzK7c7sKyXVFX8
+L1:9b947fe8:d9jBoWcCn29sMt14jabw-COonNcTSV4D58J8XIK-tp9DuYY7iIYey1mkgKflJSKVn6o2NWE-fzt4Uqm0dFNbwmfn
+L1:9b947fe8:9Mj-QcTPcsQs0eDuusq_FrhKjLU9rh28QtInOJaZGXkTJjAA6axbneeerTX7w8wndqh51IGtW2fuyGy5KuDM44y2z53PuC0X6x2tql9RTb-dvTtytwklNJzV1PcF0ReY
+L1:9b947fe8:CRhXZUSQCS2TTYeT3nz_IkKEeiUypwqr8WqOZaRJ0AA7KMHE_nCQ-ktgf8_rp-RCQlQ4jF2cLhyfL8_iKEzybx3kLW6EblL2T46LyxhXYz0
+L1:9b947fe8:e8JZkKl3WrU1aljED877CxrBKVHbT9p0l49jHILumkU9INfi_TD8XZy9ASj-DfIZFJs8KkeJajpX82uYF2_q-RCZvLvytdHQfcHNHUX8jck-zkS5Y0fnKoUK1_g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:iiE6_G31RDIVcsAI0TZAA_riFZ4rH32mqY39I2BlErdK1VGWjfaQZS3RYQYY-jOkUY3HKuHgCZxclqwKZ7_1UbcLGx_nAuvpw-zbqlOYv2l6LY8GM1jMM12EyWCQ
+L1:9b947fe8:j2sHvihCkraSoDX-HJJCA0ahVf7YjTVRCFgkqg-OJJJMe_fIWyR5W_1S2F1KjF0Fx0LCXlrnsM4akdYHq5zCCb85d6L1SQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:FqJnFByQxboM9dfk_KsEKIjOUmxBuuMcj8fAAW5c8xtYPXIew-yTh1CSIN4PIv-lX84GfblwoTIqK1uMbYBwNb6HE62MAXExcbE0iGQM6tBvxnH8_GT58Nk6vWoc
+L1:9b947fe8:_a-XCF6cg2GNx4BVGCHwYKcR3sZG8IHjiBLiN4eF4k42laB0RvtD5WHS3XzDWHHCAmrUiZb3m7-Hr_D35AtPk1Qi6c0taYHPJhySfHay0O2W5pRbxUyZmpLYb7fACNo
+L1:9b947fe8:7lH6eMBTic2UgWYoWTsE4DzEzYW0HZqkUX8WLyGn5QS8GPGtlPiUs3YaBFEQ6BlPjtnY4HsM93HZxaeYtf08uwu-VjS7wdRqOPR21z3jt26PD0wmKEfXBGtYE3kJszY
+L1:9b947fe8:w-N3Q-FBlIg_v1YHgQA41W9l4UcqarTLuXN1_73rpuxo4j4
+L1:9b947fe8:JfIDwmYswa7YRwUqoOqBfXSPcwMuhPNp1TuYcsrQhFkKUTBvrpV_uTFIBp1zyB4FZxvaxHRliQ_rrSF_U7w1eqfbfEfHDHhBMvVuUGS1C5AZKmQ_AyJDaM8XTMSFV3vL
+L1:9b947fe8:RMSPVOzlmQZoS5PSspglkGYwfEcxqrPcka0Cafvckho3il3y4vF3TrXLX71PqVmWYOFpdse4H_Qp1Ay4WwLPbll1fkCeK-DeLH_jtDgEnSjieoA
+L1:9b947fe8:lof02pPf1ynZo84OEpt-TEhWzEC3VkOp8JeC9mH1PF9K9tySm6J5FGbbT22e1XXBqPh8FMsQWnHBpCLQVna8QyoHSTqU8LyVAUOBLxytNSC-sj84XgMWkJCvj6U
+L1:9b947fe8:CPUF29qpfJrehCYK3b3GvDD_aBeD2IbCOdhrunO7TaMeUjZGcDx2bu4MBJRrP0fOBiAGdBCUS8x0a-ui92Rp-4DqzX4RBj1EtS9ljwfuiU_AMYZWimBsnCh61_8FUvprZLI
+L1:9b947fe8:-8F83Xoms2k23pFCkyk7dBW5TnsjdP-TYnVXYU-wUp47a0mD3YUgD3DKqp19rF5Rl62NBOGwYPmK42zye47xfOTENxonFRs-WZo4kUfTnrfPY0T_mni1gEjW1-veKbEdvQ
+L1:9b947fe8:-cDWfTDINEKsVQ3qjNUi1kaybcMFvofgDBs7G--97IgXV-z7B_j4I-yweiL9tuDIs7pbat7U8Shvsce6s0K4m6qVIC0_dbpPKLsCdeUURerhvuk-y2CrlV1b4crvXg
+L1:9b947fe8:RH6zasYOfpiEG5HV54211lPLbmfNwGcRdAGOc2BXfrJwu90oqpQzdfbeYP2QvavY-A
+L1:9b947fe8:oi5C8wPH1AYsIb1YvJKatZkDTvw2fWurn9abYBOF-PoNNw0SiCTMwK0e2LElmaOqRYVDbNzfdAYlPy7gHFrZlJrG4NTtfsOnojchXqEVzNhUqcELPRzE-ZeSHZMBw-bFrDRt
+L1:9b947fe8:BVmk7hJWiv8NwlzCD7wqyfsXDkOKS9_VzBS-svxSk6CIzssoCQva2AQ7UeF9FFrDbwqU4sFNRmN2U52aaqlMWhtqekiZMTYzngh7SOWHva_i-_PrWi0QN1NmsENntN5jhg
+L1:9b947fe8:idnqCZoRXaoz1EHhe82X78zc3zHsTLdcBzUyHlPVzmC6f4crRxkRw1zmrfQhFVin4M2KQMK2pmbUIE7tFPi_xIg-gd0_6yZq16yQx_ZnEk3Km1eUptNlbPSSdGsNZsdBxQ
+L1:9b947fe8:EuN1g5Upc834uJGgyt51ZpqLkicUgiTpNZrga40AllVdPHEY2u-Y42jIerRGjSKEpjMW53f7aH7aI2LrDO5MrE_E6nqUHG_jPYzFe4LaBdTn1E4X72lnVRUEFlN-4cvZ
+L1:9b947fe8:Jg0bxexm3EbgcTwgysAjU2BwC1NtiK6cGIe3ICSR9efxBVaoOetvnlVastUsoOG1VB6dVAW1EwVI1iezCXxXwcHuDpQ23Hg1SxNP-vFTzSl0gBZrIqjt7Gbclcad_Yta
+L1:9b947fe8:9w8HeWAmpgpgso0BmRxavfrDVtPdKPmAVaotK5-Djpq3hkT-tF2R7zLggYQNagpvd6XDQZiieaT5CHautuMeKZE_7tuvRmw3aggtome_n4nHJNUSjJQ0EJbmwg
+L1:9b947fe8:hazPF4E9onlWcY14Mb0o__Hoz1swccxHRB-qYwUsLSU8PKITjQcCE0bKoyeO3fYYCyJcuXBt16sznDaMk0_cO40t5bFJXnUyhk-JzZSXeD4Cw9zzeX6s3LAPgaWCITex
+L1:9b947fe8:jNrOedqcK_XBTKHa-ryX2PiskAb0AUdfdwCEJAx0LeDvBpUdTbxEKPMD-v7EFNjFO5bDm5Ws2Pi8FkbUsP2OVV-WsGtG7A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:x14ITCvfn5nhPI4vXh8RmAcdZreKmiAKeg3Ex3zY1ymn2MEl6q50
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:cb22oYYof83AD3khjGN31ZfEbyl5lr-iiRXUtn4DCLZ9dM4ptQBIShcHe6vLibyj0096_NuzeXSxELlP-SluGOBgtoPulJ63R-YZO7tS5K-TOeNXANs033DXN77u
+L1:9b947fe8:QcfDvryJl6xWv4e8J39wsT98k2OaZyAqd2LNCeasX1OpcYjsPrC8jCEtixaL4bHTT8zeH9p83g252Z02z8Tkl7p6QabVf70p8STxAyjRMDS6c4gMU37k3JTGAEFhGU0
+L1:9b947fe8:oTSwKimyzx0SPyqfgtbaCcGSnIPh6MYsqdvmi4RVNGX6JqhbnRe2wPnn6bb9ny-XLqBqq5wZLL9OLnCr3l4i8rNxY_N0TQ2lv9Hyy7-gdDSa-ZO2exxeK1tz
+L1:9b947fe8:heAMNZPs9SmMN6wgfBSRNEUl7jG7uHYu5OApfrK-QNtfHg7HGm4pShJR9FjiqQrSgICW9pSTSZW_7LyDRGTVbP20p0qNmSnv75j0usc5uOQsKmrD0V74iU4wCq-_Ug
+L1:9b947fe8:je0imTNIFak6ObKeAn0EydFoiRlrZbGtThyvPiLfv-PV_I1yRWtawcTj7qMUkNx8q0t2vTsh3636WCTnvmfPCP9z5y5mpkcYZdjvz6Gl18Kan-_cLSDLlRB9fjPsJmnELNo
+L1:9b947fe8:z4NlsNmZmJenYn2hJwEPHr5R8KifTReUAdtot7bNdtjFtyE3PqfSksqJbh3pI3oogDde4pCWVK4tHSnPhATGhh9lk9dDnog9dGkipNabj6OkKTkipb8Ph3apcLWKHe0
+L1:9b947fe8:jsqZTeQJVO_4suBqQTMX_MzlVKYXCVOfptPU-3jW9VqiHhMRlRyUi0WYKUsxxTUc8uH-bpuSxP_EaWySDjkBQITNomjUdMNv9HcEmSlZN780p5_t7aXKrJ3u-tiA27s
+L1:9b947fe8:Bitv2MiOmU9nEh2-qk9QQHh7Ot-FcatraHVuWxKKjhX880dt8_BCOaOrsVo40zrBWKpkibpchHDRkqL1m0Tl_rMwI0rWyf4YjpjQcvIkvrRrdI_n_w
+L1:9b947fe8:5C2gfe_bC5p_86axYBNeXbtbEDmF7mje0iWwW2aJ54JgpegOnL1E1EUcf6U4vyXNgMU-8CL8EAWX26tJVTtrma6v2RHfX4SIts7-LIw23m7OPogMQgNxESoU8F9p
+L1:9b947fe8:iLEI98lNUDhGoOXp0RO4U_6BggcDDZ3g-X_QHUsBnfiSSvFK3Vka8R-wlgzB2lv2_npxiGJKdTqwfwLCxU0yDUbiwArAe1iTwmft6-r0KZiIHZyQ0TJVbbyyUr6dLQ
+L1:9b947fe8:5rIqi4vNSCEUaP0THudFweZx1FVn33WBymxrdNbpUx52sOLc3bUYag9MiTTf5Ovxl5_9qZk0bOGBNa9eS1PV
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:IPhKRIeeJrh_X0SfiBfkXzq7smsEveP06AJGeCC99UXHITHmRXT6U8heow
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:c3U9O_vSDKpEuIHsmTPFV48x0pVEbhj882YlI-MIanWUkx9Xp8GnTIPgcBmcKimSnteu5GpvVLlmjIlSV_TBiYQpJWWVrhNsgNwMuCXm9sDPPGnL5CJhYCIC7rE5jBpc
+L1:9b947fe8:QqrMgrtopUii34OhxnOu2hEUaixX_cMleU_PZcYyV3UlPUgLezAMNyagmNAHtbLrHce1-E4XnfcVv3xOWmbc_XGa6IUy_kyQPkteUZrEttxqkimTvNnzCQ
+L1:9b947fe8:MePqlw1Wzwz9DIf2uYXNkVBRydJR1eJRfEYg42ZyTI9Pfwn1CfQ_c6JSbwEQgIWQYMfnG71LeJIyFx_vUo8ZmIBAmE5unzyAUTQtEA3fT-lDqv6ZZOKP46Pae0Km
+L1:9b947fe8:_nnEGKDm-K7BWn3Xrz3JB0BfuRx0B5uznFuMQujGwnvLzWVzgda-VlL8-9RyQ4cC7k5Vf-my_AMblIBPaOl7HtZOsILqyRT2j_aQKGkJ3Hwzg5VKSSQMDu_OsImtEc8
+L1:9b947fe8:KgVc4y57ijUTnB2_5m8Wc44vtvfecCcaVxKY53QDKIIC-7ZAJAACKNLXavKFIhI0i0ui3wT9SU2IIF-JRudciqWw50urh02GwyDRpdvnoj70yNa9Yn5jIFvzQ7uE3w
+L1:9b947fe8:chUfW9Dv4CP4pyM9zfIKTFgtOA4sOBr3lKtCoN60ixUEU5naY6AZPOLjdRNfquiRXtxNxGbrXkqdnL6c1xsXo5qi_rPNgb-B
+L1:9b947fe8:iC5ilAmkdIZ6GuViWNU76J_s_iZklJlcMKHEaRc2q9CXwDs0L5d-dpseK40zzBVXvdU-LE6p1fOStuKFlNzOQd9tdbqi3iyVnjPVH6yz4a8ahMmsv9pe1J5XGPqkob2wVg
+L1:9b947fe8:aqppuazHbaxuF9k6wMxU-u1knxcpQtuwpRlYrfXqgKvVAMRLCGkbPfAw-f6O6g9E00y0K_NhaoJXXdu7Sb3OWwmcsPUc7KWSifUUN79wQwlCxMthP5Fhc2uD1GW_ljt8fQ7I
+L1:9b947fe8:xE6QeY64hfkkBZDDD_62DAF-tfJVuA
+L1:9b947fe8:pDa2nx6KO5DvgUt3BNTEEk9ReAXEB3VMncZdojfw4a_wONlY2fSsVedtDmJYrq2qM9nq6AdxG-UYcHBhpnxqYNmx4PFMC7dS4JK9g5GeYgaliVCgs5vT1f8iCsEw4A
+L1:9b947fe8:J0G0xQh8aM53xc4z0rOrz69HlulBJCC7Ea-3ZpQqUeUejguxaMJ4ugh4-NcHr5bEhPYDaZIlNmhIVLN3oqTxM-Fw6XAYO8xkjzy9tGxn9A_Jkw3mQba4XYgQA6rFEg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:SHUMT_aDyrbyEbF_dyBZApDzPRRnEFhuWYT14gJla7nOekaofFR_IAJZTtL_HmiUgJH9rYmPs_U7grNyXdVt5gxkDhAgE7ChTlE8IapXgKI2Ce6o5NKU7VaFXqdQR8sIfA
+L1:9b947fe8:eAKQXwJ0XSZ_zrLx8I84tbnMAQ5m5h82F5XhXXGoyeRiTej1gGNxEBvQMOEyxHvIyeNmWY5AgnibuzhwzGGT18eYItikqB9rBr_ESEEBPQUnjAkFOIi6UFvrDKh5tCwVaqM
+L1:9b947fe8:5DyTv3RRyRs_GMfl1ddu5544KIBoubKW9WjIstNyM3s5j6Fo1q8V5cCpKbuQQfJjqNQIKA_I367q-f94vKBDK6DrV-ppTv9h_aXRPwieoXQnsx-bjFBzeDjWaRaZ1NSH_Sqq
+L1:9b947fe8:OdmPSFusGZ-jDlN4xeYG1ClpQ8yjcxe_USCw2CMjnZBmUF6PqA-9EwC9JqPDp8AeNi5grDl8iw4fzO311i8QJVizo_zw6Y2Dk7NIy1HHLdOlZ-S2SU_jKb61ddo-MHVm
+L1:9b947fe8:If7OR6DnxhC5FSsDYV1OPk2d25QVf-ynfX3yxr1pEtOLy-Vk-A3wT8PruKTExU0zJPB4DEvulL1A72j5SUA-
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:63-Ryy6hJmML7on4PQ3WKDTslNxqGqpScjNhccj9IvNZj3AXcM3Ctrne0sAZO_ERczf-MUmJKbEB9KkOtHhsD3hpl9tUJQ58HbuqerClZ4QHKgtSaPzYX9dHf07NPiF5
+L1:9b947fe8:mLBWiqF2Ptup_tRIBAb1QxqOFH9pNyoS9NbqO3tZky_OQbCsK2HcGAEvViDwt2RtdzWRB5eEe0cy8UcbYk--mFV8yggIXFv5-FjXmGSi1wMfQ8WSMd5Y2Fo8nESEodUqsQ
+L1:9b947fe8:tb3zfbmp5sTTV53Ot8iI0s5wk-_hkJfyTwV811AIS812i7K_I-2rgMJq7MS0ptzWNLPPIPsUQBCXfcqXTFbkyu2fXDtBs-vbusfQ8yxJBCJ2YmTbU8jgQtALuHPcN3Ld
+L1:9b947fe8:tnwT6KlJg8GxivTsEw-B2Nxzlmq1h5UWDEIq-Ka4i3txqB1eCu28GGqhZxhZqhTxi3AEbkkTq6l0Xw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:phlp8hvHNE534154oVLALzrX4Mnmgw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:LocyJzsE-3_mXR4XybTUx4dbgik11p5IwjRp118h9RWwyzZ-vTuirulqmQtq7INGnbWbl8wAB0V5d5-Q0zXqMGn77RGmC19BRhAbexi61WXq7pbvp4aVCQYO
+L1:9b947fe8:c46bu8wvrvPxPqMQtMpP27KazHkBb4Cf4q81W9vuNZlP9SX2O0N5j9N_5msWzwlyYlALv4WALpYJFQiMTCZJ3k5NYYxKGwQjp2Pj2D6PTLhautBv3gq9MF3ODvZjAyQ
+L1:9b947fe8:P-89IN_cFyQF_cmwKPvoI_ZPgxrU8RDoP9LpSRcGonlFcljJZJHEjdz0ltrNvsZgRdvPk1Vja6sKmCiYpXxMj1fVdh6IX6CBMqsejHckCQ4e-BzW3Vxvkgqcn0nGwpnXyw
+L1:9b947fe8:gl2heGnJORy_pgXyHAny7cu5QwM3LQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:t3gAsD80GG4G-wauwxHb5rOldcjO578e9PiK5kNAj7KmnQHCPUPLPC4rf04v-oszgnR07HFzn7AWviw08Fi-Jfy8S8XaWO2e-KOuPsNw17SrahsY-fWSguDwXIEl5w
+L1:9b947fe8:mUGKToxCYw6mAUkWjhkdqRiJX6fqd1LJmJQkE3vsBhIv8QEgYvj7uNxU0gXXUqiQvqCOLa-Z_o7ql7Gy89USOBRTlZrIiM4y7keqfRFZ5mmnExXfmdlvP3EF5rgxFKo
+L1:9b947fe8:JuIap4sw9pJR9_4BruuoXgQxuf9pDVm54zLLA71zhKDF5btl3f62ccBq145RDm3GAadfdYVmy4hr5-F8pigH1gYNI1UfOIYYLJqRkmEvf51olgooBOyNIcZ0QNFb8m4
+L1:9b947fe8:vB22PD105UCScluVSdJ_Bb7WqBmxKlqD_SR2Np2sgK7FoIyPK_TBTBLX68MIvYNeUkujqKwV0HoPJH-X_jxVyB5pf7IyqQHr2hIZy9uNprpw6K3T
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:SuHw1BsMDtLoKTWZJT_znLGukAGrhhTAVKT8CsqRCgHK9w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:1hd6ws7mCdpoVF8554QRJo17M-W-swOARTghTQpB2BiuOZsOyMJrj05e8zbAiuqJ6JmXVbffk3bwNsws4jCaap6jq4Sg-sBA0Zv2M7ednV9Km4a5RUtwBrbaEhvSUMvP
+L1:9b947fe8:jp9OudJXPBjWFaGIxsZRkSOgZnrb3MsRfz60QITHVe3sqHG1d8LfSrgow1LDFdjKNgRP8kz3-T2dLC9V52KC60pwyEzKNolsKmguex97wQl2TFvk1uz0WF_Csg
+L1:9b947fe8:9VpQ0htl4iWhIsRQZ-J8lOBwXYVf3yqprqDADbqqfX5ZqftfXf66-JsjS-jsyAQb1-MnulIUIf_pJYaFmxzI
+L1:9b947fe8:iN6exgNROK-d8h8SF2oGl0zt8BxFy9FfBRLzOR6SqfJS6DU_feJlYUYlHFBjfOuUnN7H7aa1Q_3IrJrzLiAd6f1QKdovyKrQCMkY3_VYzkmWPFuzzaXrpUR7gAPnB7wdRCk
+L1:9b947fe8:ZsMVMxljM2OJ8Nwrb7ISGppmGgF5XFGsFql7ZB-WHZrSl4lLSiPchGNiqkZDq627O4CIAx-Etg98L1ujnMgvK6pkHwDp7xMr10oscsF0Tug5GCS5U4xbJUP6

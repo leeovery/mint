@@ -1,7 +1,7 @@
-🔧 Changed
-- The commit-msg hook now runs under POSIX sh — it works with Husky and on Linux systems where `sh` is dash.
-- Trunk build workflows (Go, Laravel, Vue) commit tracking updates with `--no-verify` — project developer hooks no longer run in CI.
-
-🐛 Fixed
-- The commit-msg hook is skipped in CI and, with no terminal to prompt on (GUI clients, scripts), warns instead of failing the commit.
-- Trunk builds skip calver and build-number versions that already exist in ECR — no more push failures after a build whose tracking commit failed.
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:EFD5wwvIzt0jJoEXsb-tO4K7v9K22p-Huqdmt8DndCA7Q5TT3yqqrgEZxfD8DcylkDW0fsfp7_OPBXyNpziTnaYBB48aljBEeRvLc7dM72cxS7kfxz20PFopSFBMQbgqlFeREBii7Dq4JGW0GWq96IO6MULSBbp-FVlamOob
+L1:9b947fe8:3owbrZcq1bfWo4hlQQUcU8ibvxOUBRBQ0eVxnk_4yBbFBuEMjlUSAceKwKTpX3qfBdMoc5EWr9q9tcr5FlKlA6J6z-VnD_9SF5vayv8dGF5yNAM0L0Dvt9hUY7P6EIO-HdzGweTirY6dSeJkzqS0gT3ZROlXecl5VIsm8WgLV2anA_ARm0Z2hJsbb-UKobfEhIyJVu30
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:Ht7Ovju0QZF8gJHk0rQ8XzIyN1o2NyBNnpaAk1-u6VMmgKsYLEpi-w86HGf0sFmUyw1HDssPjk9v6QV2IB8RrSbOAQ4otu9ywfn2xkW1wubTH4hpCZlJrheUY4mD-4Z9-O73fuVYSr5p6EPOdCLyTDtc8t-hdrD6dcTzwH_SAXyYEv-n9Z0SgM_lP-sCKP5mXO93JXHl
+L1:9b947fe8:pl3AVNMDD6gjAc3_RUscX7fLeueaMFW0W4_SOPN2HrEwfMygHj3sYIM2CIYimAZ5rHe75jTlJEa5otzKc-HN4V5XcjkaqcN-UCCXgAhuyVMLHisbbO81y2w52_DKO8A0-FvG4IGtyHaTQ75ccs1rOQ8LzNhEFyXhffnH4bWmhNO8FiAECEYyRv7qvemUpNLxgyGGlm08diuf4pLDDEkvZXYWWLI

@@ -1,23 +1,23 @@
-A new Go plugin brings eight opinionated Go skills, and the Laravel skills were rewritten around clearer rules and one pattern per job.
-
-✨ Added
-- Go plugin with eight skills covering architecture, actions, types, interfaces, errors, concurrency, testing and quality, installable with `npx agntc@latest add leeovery/agentic-skills/go`.
-- Laravel multi-tenancy guidance for stancl/tenancy v4, including a tenancy-aware test harness that reuses one testing tenant.
-- Laravel package guidance for building a package with a manager, drivers, a shipped fake and Testbench tests.
-- Laravel quality setup with a house `pint.json` and a Rector config you can copy into a project.
-- Laravel services guidance with a complete Saloon driver example covering config, connector, requests, null driver and tests.
-- Laravel value-object guidance for money using moneyphp/money, with a factory and cast.
-- Nuxt gains 3 skills (18 in total), including a new server-data skill covering Drizzle ORM, Cloudflare D1 and NuxtHub.
-
-🔧 Changed
-- Laravel skills now give explicit rules per pattern, and each says when to reach for situational techniques.
-- Laravel architecture follows the project's existing layout, with flat `app/` for new projects and one route file per surface.
-- Laravel testing uses `test()` with will/can names, container mocks, scoped fakes and factory states.
-- Laravel validation Form Requests only validate, with no `authorize()` or `toDto()`, and are tested with endpoint datasets.
-- Laravel DTO guidance maps data explicitly through typed request helpers and a transformer per surface.
-- Laravel exceptions now carry their own status code and reporting rule through the `Httpable` concern.
-- Laravel jobs, listeners and state machines are thin wrappers that call one action and are named after it.
-- The release script now runs `mint release` and requires `mint` to be installed.
-
-🗑️ Removed
-- Laravel reference files that were folded into the rewritten skills, including the architecture checklist and examples, query-object docs and validation macro setup.
+L1:9b947fe8:HuaVYCisSWA_ItscoMFHdgemWA-XJ86ic_xKKJ7vNr7r4wOu6Mnx5rHgpdcsB-_ni-oHzf1uTxWwBC0M3EfyM6RrKmMhQ0p_bzX2a4TX4ZlnxOvCrViQnlBj1Y8H6tr1qKi2wqdeXGZ-IXWY4BtJkl6Fo3Y9o5xQ7N_d-JVtdpl1rY68t1GpiZFZyVQ2QzD4ZENTj5mISw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:28KIl96TjLmvaSLunfVMGBo2hh1-ku1LaCNiejs9nwswfNdubDblP2gyW5dYXeKhDxvAHZpmCVNhIqxoWX_w5RFxomYU6fgFo_qkS21dnrpNL5SsodYGt4acS05OTaNJ2v1omwTJQHWbBkOGi_3aaTVbesnhvCCGnNrzIRMcCb3ObMrYX1TwRlA9wpR-_eneg2xARBdc-EUbT_H8d_iAFHWd31joS-c-KRMOY1-Xa1-9O1XKQ3d-2yUaSp-PV8P43rF6rBa3158BIyiBfiM
+L1:9b947fe8:93YoLZaLJi5oOlOWUyKFDFZhdHEP8n8trHJ3RH4cv9mf1IrBrtuHW3bRoMKZb9slgxR0DGyAwzThGJwrVGvPiJ9NUCsqBbqlgHTgHXu5DOeo9MOMsWM5cv9U2D1t5YD6YZiGpvyR2VABqi1FJ53s4z8q_DbNwIgQ4Ahvsa1wHEXNraM5QNULRTcyjBwqCg
+L1:9b947fe8:u7CMW9wVZ-FToEjQJPQbNXuhi0D5Q04ud6HQIMh6L8-HlD4PAWIJPhYVqgq9gKy-cgMhP_g5z7ZirlkzODAUQUl4Iq9NUt6hga6IZdSUwtV-tGaDU3VeMtJL-7uXfmnw4plRAxNx-RGkMS79N2820sJjp3OP1J1u1MnEsHBh
+L1:9b947fe8:daNz1Cc21KjGU8cFX_PaKhNDUQdMo9IBszQdDgMjLEk_VExUWO36kbdvgKkKUa7gesl2xrw6SgTPxyXIyTE14BhHwdqTZTLrWWsWT_4LoUVIYQL87KgvddTA0ndXGqeIB7zlf1SWBDU-6FOdmNnNu2E
+L1:9b947fe8:t1VBFl7yvXvBo9S1DgU50qBObIEnDAAuX9wKaNLXfbphKbeNQpAP-p8lPNEHf3qhnzuV-TLpt0pW_dskTmWnKuRMLlnWBC8MH7al5SeHfLdzhVIs2ahJX2JO1A4C9DLhYQ1QvWt1C_GESk-9534qmONu5NPXUvd7KDQ4jaoMf9EcwDqJFExijSht5U5BUw
+L1:9b947fe8:Kx6ZWj0ZyLbk0tnKATTQTsFPOCcLPSVWkgENIVwhB9r0_t3o7a9UqRIVb8z-O33NbH8rMJJ7G2iw6KNRGCOwsg7tfDRlFD4po0LAEM5CKizy8duIyZk-wfjQT9ytX3c9qC0SfYyHMs0
+L1:9b947fe8:9VBmWHt-pkL10RkzPDnZtBFLF37UWMSX2SGeDN9YZKXZEoSuEK8o5UtWT63fcJWTolUpP2gprJO3jCkPINIu7BssE5KJAUU6F1D2UTUI0x3-XmyC7UYEi8l_ed15NPAdJmn0Oin-WDvM433XgBqd9trGOr7m4nBBk9M32z9hLvhmOp1hfkok
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:7foQ6nvj42P3xTeIUfG2ICvpdUA9UMbapgIK4afMnD-04gsjYs6s5G4qzN86wrgwdl0Vk1vxIPLVd8mPkAKH7aI-Sqmm1emLT7H2PvG9ENtd80lAQsYuYSOne20FGcJtCnf7klhNd9A_3yDOBs-0-l_Z9zRv47F_q1z2J2g
+L1:9b947fe8:0qWCapwBgatJG4Vc_KrDCKiE7zW5hqNy0r1PCtvGhwbp3uVAdaanznMj4znKgPXjsDMl8sbAiXqupLYY06Y5Vqh3tcQpMv2dUBBOGPyYIj-4DVVaZIeM0G9YwNxWeTD66oW6mhgnKePt5_eOVkssWzz4sr7e2D7eXAI6sZUuQvJ9-7SiToxFpRy8fPJb05Q
+L1:9b947fe8:_ifDsuCmqlTEtQNLUt5bsEAeNeQF9SfbCyrE3s7T5Pk7H1nYh9DiyXba86Do8z43gjEO_DwJHoQS-srT27uk1HYrh_BIChrdooUbOiokuewJqzDeTts7SzXRRkRgokZc5qFzUaK3Zg30bSVMsj_J9R_GfZsZOg
+L1:9b947fe8:EU1JZnQ-bGyLm0-eO6djAfl6bWLr2iIGFQhmqy7Xy3l9FnKehq7p4Zchak4v5eTYYd7tih87HJTOsNNeEK9gSGFMuHtuscdrbx-dotH9Q12IpNWvM5IxzvE5HxrReLH3Y9hkX7TCCZJNLHfOtiZo8UQLNSe7hHfYTFoVbVjZNb7StUbS7DGjmldP3ag
+L1:9b947fe8:klGU1ldBPSxhtrgBjZVSmMQH__xuZVfd73E9BKxXW2o_-ppmUP3yg53_eEvudv4gNaktW3-MB9LZX2usmZ4iSC3i78PhJiMjOUr5XUhVOSgyJv80sA54K8tMbATzaYdZ75gMxV-YF229rmnIeItzF8uQSDHMLFZJ
+L1:9b947fe8:bLPImwTKY49f2V_zMkzs-sac0zrLQCpfbPRYNBwO7Qjis76jV2a6Ldal-qBGA-yUzbJ-iiudNhJxhKtzBwqxHnr5bO1NX-huJDPhw-QFltfPIXY__IVR8z51N_9-KdLa5q92FU7imCtjvSUp5k3gGEICIUh-Too
+L1:9b947fe8:iXlZPT0hGugHNcrfEmDCtdxSXiNHfvqtApGes8tN382HvZTtTJVotmvA0zXToSNph6NZ7hTitO_PUl54VzdDvSkrtihAyyeaO2Q--xhI88bvxoHEGpOs3aRdNTQv1XlXyQjH7b3AxnEgVBRMIG_soEJ1zU8JuImqaolR
+L1:9b947fe8:9gu6bx8MPNspi3-ByJ_zFw75oYmbUDs3u3HXrEIpi-LbcBhotV7u56vi8cZW9xh-3hGRypCPljeQhIpgK5hyxHdEyVS8WAtYfLnIP38uAEYsbPRlD6OFgaB20VnTw6HHpQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:DM8KSizifUuNw9htFJr0b4I7RQ6IEvlW0_AtNFilxMbG116p7rWF9IfuPbWb1cwuuW3XDFzAuElbC2ynlP8upthA0gpQRsM4PnRGmljTh2yznlg0A78D3UUhiNG3a3sZk4ZsIKsJy84V6v3s4QQnjpgafX-GVuTuVYjyhllEHL7H19QA-ujuNjCzX1EPBHQ8qs4cOnOjmAHxIJNafm4DRIURCs2xNDDoUB4uggUH96-2mmoPOcE

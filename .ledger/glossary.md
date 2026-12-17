@@ -1,25 +1,25 @@
-# Glossary
-
-mint's own words, one meaning each.
-
-- **Release:** one version cut by `mint release`: its tag, its notes on every surface, and the commits it makes (D13).
-- **Releasable:** a folder that releases on its own: a monorepo's folder holding its own `.mint.toml`, or the whole repo where none is below the root (D917).
-- **Shim:** the `release` script a project commits, which runs `mint release` (D5, D7).
-- **Point of no return:** the one `git push --atomic` of the branch and tag; before it everything unwinds, after it mint only warns (D15, D16).
-- **Unwind:** taking back, before the push, only what mint made in the run (D103, D915).
-- **Bookkeeping commit:** the release's one commit of its changelog section and version file, which the tag points at (D99, D100).
-- **Hook:** a shell command `.mint.toml` runs at `preflight`, `pre_tag` or `post_release` (D44, D47).
-- **Notes:** a release's body, the same bytes in the tag, the changelog and the GitHub release (D52).
-- **Headline:** the one sentence above the notes' first section, naming the release's main body of work (D906, D815).
-- **Maintenance line:** the notes of a release with no change users meet, or an empty diff (D868, D352).
-- **Commit-subject list:** the notes made of the release's commit subjects, for `--no-ai`, `fallback` and the floor's `c` (D908).
-- **Change Map:** the summary of where a release's changes landed, in every notes call, a check on coverage (D906, D877).
-- **Exclusion check:** the AI call, before the notes, asking which changed paths don't belong in them (D598).
-- **Answers commit:** the commit of the exclusion check's answers to `.mint.toml`, the one thing an unwind keeps (D620, D624).
-- **Chunked notes:** notes written in parts, one call a part, then merged by one more call (D907, D645).
-- **Floor:** where notes the AI couldn't write end up: choices at a terminal, next moves otherwise (D703, D704).
-- **Preview:** the notes a dry run showed, which `--from-preview` ships (D914).
-- **Source:** where `regenerate` takes a version's notes from: fresh, the tag, the release or a notes file (D912).
-- **Target:** what `regenerate` writes: the GitHub release, the changelog, or both (D133).
-- **The Rail:** mint's pretty output, each run drawn as a rail of stage nodes between two stations (D904).
-- **Plain:** mint's output when piped or under `--plain`: terse lines, no colour or animation (D175, D228).
+L1:9b947fe8:GPzSx6Uwj5-LuLXs9sWK_FimiUTmATfgkwU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:3-R7cElLuZpy_2dFSYfcFL2rF0WjFIEFTeKoWdhaGD2cdV86sa3eAYwtU7k3LYKIIBly
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:u0pvAHcw9ufFcmL7U7zBRvQmjwVCYK-raSQrDXars2KZIAewmUqdn-cwq9EaT9U9HgfvduKHUZOHi8QN5r1-9xrv-hFEhkMoRQvp6wN6cxLpzu0xtKWyJkV5c4szp4-nm2ncQpXVGhTcW0yKuQSUmkgL9cUqK2Uv1qTbVrWdMGrz7ybdHQo
+L1:9b947fe8:N0RLUekEZ6WUde-lJ2xm-7A7v_cZXY6naAdBg1SSocqdQsrOqYNUmtgKFP7qLvRpsgbVvIg1mHhqwD2xpZGppiWkeIXl4GBCMr_03HmB-swiSyCwzld61JzTVLS6NoaCdeVMG40lEbx7zx1jPBCVESKU3Pa1c6YFgV7eIyF4NDQuhIj6Yfg1CMlKZZomDI40apEhd2yrVOCAXHIKiTRuF5I9PQZc4VIc6q4lK_E
+L1:9b947fe8:Ej1wjOBIg6BXx20KlnrQgQ57WWTwn8fuVrmx9xQh4iWD8MSPYqMrgsOEGeysrJmxGg1hepCciyG20I97tdZiTUyvAUArUsKJRsVoUpVopdPvf3NyK3AiPiewrQAI8kbHTv9LiidDBA
+L1:9b947fe8:G-MLJ0dES3m5Kh8QtaXnkuYhCgSLtub4nBXykQfJQUf_uABpuDgU8d2wwkg-qFupIbavDRn4YPNCOUVDC2UwJSuZ714wa4kkrSe2r4SAqfmIopjjL_lPPWqryk8YvdM6lpH-mUnykI75IhfrA_Sso1DYF0cFY0CF_c03z0FHoD3QY_bq40SdSLD03_qJG-8nbZAxiHqhAXfe2JHuoNzi
+L1:9b947fe8:fTmIRXG5hWP7eMUdgLOPedvjzZQUB0_npJ6QfjWE53Ow9nQOWd7Ydl9XRzyf1iUCbF-5mpY1Bl1cO6VjDT1ITT55t3asJue4bz5ZOAXZTIvNaw2wIjsTnSqhRF1H3xhtZb7dXSXn-hE
+L1:9b947fe8:WCE3itCZFpCNYq52Rdhi44S1W04JwObD-_Rvrup0afqwqYmzgSCDs32_7ZoI0RKtREkJ8__p2NqBmokjmYrzLFOBrLM4ZCYs7-n5JPr6KZr8yuYepeFYmO__ibPNSbNmUkyQ43UZAnI3MZD3p3rTJaMEx4-c60cD34ZyTk-Ulr83pBRmZlPdnYvtamW7prKAzWs
+L1:9b947fe8:Raq2PO5DkNJyTQS0f0S1AmWG8A77HXK1JQRCJ8eS3So7BsTbNavFZG3MZ4huWJU-zpyD3QiHoFAFS1tXDrAVsi-6HAzLC8tyhthciUBbo08ezOlY4J82D4kD80VRmGvubPxdSwofYW97-lrKY_NoWuoJf2CL
+L1:9b947fe8:GJQ4AbkQ_C541570NiTD8CzM4MwR3mzJwXgcZK_1YttbDLQmxryMFXFY5dytQdwzmmYx7mJGWkWB8KqvOULXMCHbZSJFVMb1JiDdQIle3886JyrxL_akw08hFGxlJ5tvqF_n3dK54Sh7yk0o990ClqO0cyOW
+L1:9b947fe8:g-0ohVD9F_D138p2IJBhLUHyKVdD9FzfwB_TxzVL-l7U0zuzyZvfmx9Fb10LHk0ataPbPyPqPiYxP2k5ldIPT6CFeLq1fRJeZ4KOb-AoD1RMmylJQE5KY9yHlqHSFfa3r7RsiviUQLwpmG1FmKZr6vMHKCHPxvVBCRz12OoELuscnp9fDA
+L1:9b947fe8:b8i1871Jx7gTEwphfPBcVoiGRLxfgs2Z_XxKNI1FfGAnq68_dHd-A7D3FfOCiPG_mn13K3IqxXpDo_b_5dY4tfRrsyoVnDmQyviptYVd8xyALG5vDazxM6suSUYF09EMUBdLJLr0HfhzZiqsbXh3iYexzAI-g6Cz
+L1:9b947fe8:AhpdFvUyCUeQ6PJoOn-md476oE__meVg2CglW89MTEaUb2SuyrkYfFlL6cpWsziZ9swdXIyO-YmkZVDbiJsFV9mHTtCvR3xWdJMYODDUkbiOSKK23ZCqGGhqH6hIcGtiABm2pIa6xWbiHOSUbSzks9j3NIxispr2WBv1p0Su4vSgdp7VA8XXryAlPUmDnzlfCg
+L1:9b947fe8:MwR-mbVrkl2RG81r_VR8QVU94qCr__NhXdeq2f92ErLbgOEwjVTHNXL6EQaLEij6gi5kjM3Dg8kS47Sqv7LsnHfHuz9XGMBSXY_Bpof38P2TZL90XiqroPIQrI2rmnEs-miGeDRgjas7rPy2c0_lOZ3mTlvKsSCJogyyV8Po_NiwHVfQ_dZdsTc
+L1:9b947fe8:Vn-sJYMFoNNnz_1Eo5g3B4wG7CyxVfBuMdfjhS4CZ0tshSRVGOTdrWCjeqaaI9nOIMxdxduXF2bhFX1TOdOwCpnD8UWewWRPcu5RLJmrqjPryIjcbgn10a5RbZmDlFlg9-TtEAHvRcIwwBzJ0c6EIjNNhpKSwX3DdJRvx2k
+L1:9b947fe8:yuP0luX1N15pAN_UzJewJesDYBQECbhMNc15mF3j54TqXfP5PotmomEk9OZFYVLOPz6-Mykg_F9CFuiL8-Zp7h87DnOV9a3mHeBYYXPSBatLgYp4CFYwJiTOQurh7Kq4oMbVVPtv2LB632PStBXqQj_aXXe2dfTZDOBIAs-fQhLGgsEmCy0q_03FXWEH-Q
+L1:9b947fe8:NcySd8-r1HOyu62DZijv6wJ4ce-ZLirVNlVuEdtfMYej-_x1rjoXLMQNwD9RMfOTaEQmJXwXUwsNNdBRZVUyn1u6pHmBwdL1CP3d5cTWDInI3StE1hE0CM8lReLEyRqVk2IKjHU3VavM4PLIj0FM0_rpXUjtWYf1
+L1:9b947fe8:qHxqZ4A3YWBLZ4vmgsn7H6_hysOd2zRP9X7uz9EraVtOI-wgepVD4IR508X0mio_YUev_Nzidg27vFr9rpghS-VQ3facjTstx_42Pzx-Q83xf4rhJpbcTHcmCM2_j8hcayId2Yeal4CK43qXuFNqTIUaZFwQXK3xaOqSSn-rBCI
+L1:9b947fe8:k5w3A54kczcCF7T4C-UQuzs-K-jE6NzQcO9sC1CCzzoWmUB9MonD1NgYqlt06G7VfXXTV3dv032RDtY9X1Lt23dwxPl6gRDSSSxxansHzMS9cik3Hp0mU_zBslBEAMw
+L1:9b947fe8:4azMvUz3SPmgByUc6zaeJ64FAyjy0OVbZNvQ-zQD20zVmcTjrqMsDnwm04fOjKc0dqNUIwqc6lyHh-AxpMSy8P_8FfUzIfbLxhKJUg8PiiC2kQkZQTOlGI-n-CajiQuyE1y9QnHN8bN5jPv9tNFYkyS6Ql3GpzisFn2FtMEHBgtD2A
+L1:9b947fe8:bCLEvt78I-qiYJYZTn4KlpePOITL1pThFFejz7m8Xfykqt4QrAFAWnV9_sdrPFZUlEojGcZmmj15yn0raAp1ynmiftxFffCZqiThhtYz08cppHwBS0H_EGT3scONLoQ7vkBAyecC1_yoSA
+L1:9b947fe8:y-hOgyuMZCGgUg_nYzZw5cImL_x-DPwIHTgmRgVdkUMm2rPAIpQJVkMyjjNEMYKQrssfhN85oZewjqC-hxxLHQilJmhxM4bAbOx3aBSjBZ4bRf_MloH8l1bGGYPRglStqCv59ZdQFIVSoY-9v39Voy4j4bEmNAw7j7I
+L1:9b947fe8:deP4R_f5M96udy4B2ZEvK0R1m38UNaVsj9XWzjJfUr4J-JPL5td0lhVfJOp0VIeeAKsZ1dSABIV3-vYAxYXcSfZerOfCReTUdv2e9Lz3SlStxdbuoiOTGJsL_8D4a0DlfBY3Gki6XV8AZ1sMmKWQ7RkxLn9fOx4QaEOU

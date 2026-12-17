@@ -1,46 +1,46 @@
-## Discovery Session 001
-
-Date: 2026-06-26
-Work unit: token-aware-diff-sizing
-
-### Description (as of session)
-
-Token-aware diff sizing plus graceful handling of oversized diffs for mint's notes engine, replacing the hard line-count fail with a budget-aware guard and a chunk/summarise fallback.
-
-### Seed
-
-- seeds/2026-06-25-token-aware-diff-sizing.md (inbox:idea)
-
-### Imports
-
-(none)
-
-### Map State at Start
-
-(n/a — single-topic work)
-
-### Exploration
-
-The work originated from an inbox idea about how mint handles oversized release diffs. Two facets framed the shape:
-
-1. **Hard dead-end UX.** When the post-exclusion diff exceeds `max_diff_lines` (default 50000), `mint release` under the default `on_notes_failure=abort` dies with a message that names the cause ("diff too large") and the counts, but gives no remediation hint — nothing points the user at the available escape hatches (raise `max_diff_lines`, add `diff_exclude` globs, set `on_notes_failure=fallback`, or `--no-ai`). The failure reads as a wall.
-
-2. **Line-count is a crude token proxy.** The size guard counts diff lines, but the thing that actually has to fit is the assembled prompt (diff + L1 context + system prompt) against the model's context window. So even an under-limit diff can overflow the model and fail the AI call anyway — the guard catches the extreme case but doesn't guarantee "this fits."
-
-Desired direction (for later phases, not decided here): make the size guard budget/token-aware so the ceiling reflects the real model budget; and for genuinely large releases, degrade gracefully — surface the escape hatches on failure, and/or break the diff into chunks, summarise each, and map-reduce the partials into the final notes — instead of a hard abort. Noted prior art already parked in the tree: `internal/notes/size.go` comments reference a deferred "Change Map + trimmed diff" escalation.
-
-Scope note carried forward: the guard is shared via `notes.CheckDiffSize` / `notes.ErrDiffTooLarge` and consumed by three callers — release, regenerate (per-release skip "diff too large"), and commit (a generate-SKIP) — so any change must account for all three.
-
-Shape settled quickly: the user confirmed this is a single coherent feature, not an epic. The quick "tell the user how to escape the dead-end" fix and the larger token-aware-sizing-plus-chunking redesign read as two facets of one notes-sizing deliverable rather than independent topics.
-
-### Edits
-
-(none)
-
-### Topics Identified
-
-(none)
-
-### Conclusion
-
-Routed to research.
+L1:9b947fe8:_P1HQqaCS3iJgkhFvz5xSKbuAtAsWrW0SnibCXHpSxAKW3kDeIOLvQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:kCf-Pn8pUZAe2xvj8lI0lA3k51GCJyBnTVrsQAilvw0
+L1:9b947fe8:4I7ZpuTQ1WKw3rutJUfOopttEMsCpu2Z2q7JO68JRntnv5gy9JK7uCdjQAy3XdaPz78
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BICT0744MUAdN-Fwvzzk4vvf91pnngvccdmp_bE9U8MLqbAYlBA1x2FNpDPd3co
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:m57Q2zSTcBFUlkG7QCPpY7jtbILdd9WRz7tn5d63imC8Lyn1LP38fU5Q0d30ihQcZOWV7VyGiBVk3GwnhKeyGrRQkDEKOwlpk5G8HRRkQxBqF3DEwTnxuB76rmg6znFf8uNDIh_7XSG49NFr57_wgVUZmngaaY2N442_LJbEzoMtcayqaXaFdUQ7DxfwzdFwteGCEt_0g9rqQAlzaPVkSGytB2jRqkrJkDT0tXCYcnjgOj_JGmXKDXrJNfbd_rDRM_LjfcrhWw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8LxELIeli4oNF4TGdBBSrDxN7lOBkTdH
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:mtiqFBRhPt8woYaHxcuCij81ZuanVfGXVpFZHnZ1pU7K_0EnjgI6jKj3Q39vaVAva-eLOPG0P1tsvHwJkP30dpB7MU6-ctP4grQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:GZm2m9vwACl2PMTqvlBmspS0qAOOAgYheCtc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:46c5gKMHZwX-xHk8Cs4-qjd2Ug6p_SGhyXtGGrL0H-VGuxhwN3o
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:MRrDU4Zj9O0N6wGsEBO-3gfnxF87jxMCf7gvz0qexUDZyi0lO-9a1Dx7Lg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:YwuVhyRhWePB55PvUMRTbvQ2NpKxJ6KKMpHpgljdbQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:1utjI-fL6almQqt8pc7h11wUl3ySUNpk8hUyOhqAPYy4wLu_X71bBJp3GoTpilLM0b7beI9pyNBYpmAuth711c2DxrYJdYKJKTcAexjweYlT8rH9pJBlmQSaB_NnZ5KhJ8rosb1-HoFVSdaql31uUzX0RJf6ra8-qka_4gRqXq1O6gI
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:HrXUeaA9p_YR2gBrlDVZFqun-Po2Wd6BIiTXpnKM0zdWM-CGdmjxE4TtJj_oUM5iHeiDZW-aLkV993YLSJzgZiaHmJtxz0VCeqfEOs9PoEJ24NjbhZ1ZjigNICb5ZS7AGDkxGpR3No0tBdmoI_AbdJSKw7xQ-N8ilAcHRBhSN2D3zZapCyCSnWYvQfrwKrLT3R8F8EnsBV19zGLcpuQ79WHvGOW87lBpv6zj_ehQnwrmdfQJ3D2eMmhafQQanqx8Hkzx3gSBT21-3wyix0yq77pE_DgwqghTLPKX88oECJsDU23v7TQHX_p7YfPpu0MLqbD1AACadexvFNjFfrSSEBMcOjDsdNz2rJtbwI7KLzcMPTWhjD7zMqnRSuN-ZhUVj10CS6pT4hv-0P4XiBefETHhSieaZLEyGDQxnObJqw2nE0ybphs9k95-g08jy-gRvRL6TItiX6C4sNa3MQoHtPFsbW33dU74ttQhhHK6aFf2ib5_MUGMvqAD-AWH44Zf8PxYcad1PxoTnToDfrCfROTqolWXZlbVgRhiuKPv6Sydf6pBYkQqgDg2Lx_BVxR3lqRm3pD1_DqcLjHaufxf9MFuqbjb74yQpkv_1Q7dwA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:4s2__MCnLzu1ofseRlXExKFecf9lhPas-TEf7T9iL01LkRrqHarIeCtgvV1QXHP2Zo-AKVDjUz4J2HkHypUsTOf4PLOjEGjL8AVSMamb-jTsJ85utrksNhviNbEleiRIdrnEDfMumDzQTH7HNdwQ1GQUkjLB5JOeRlFe126c313IDyCi4zu6gn0punN-BSAfBxncGUWgH1kV-Kj1mGUpnSQP6eUqjta_O3a679EnBimHN9GrFXGWVMW_dQqZ9_m5lHgL4emxiUMSNivDyjlgHrvfIwwTWwk8dO2I12J83NCwe0TNCCc-cZZnt8ZIg8QKQmrG0u7utvOVkMxBxLlAnIJyvQlKmfoiX2LLP5lp0z35mWORKeUdBXjNassPLtDiaJO9IpMKqu0hNEmZUUgywBzsjzHY5LZFDv-7jlxlwYsE-1A38OWH61chtcb9xSfUXup7RyvPWZ9ecT7t0JTenX45-X7zJMqRcYlZXASSuZl0eg0yHosq7x5eWw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NeZNZ7hbKNFRrp1fQ5RgrFot5-gaqjc8KgqGpeOW8u5qbT--Q36kBd81V2WjB9BIUzLzLY0j4GdZuTaXuBUDuDAjn47XRVxjAE0cmSpQj05ucAUes2vcvM30AmEZF4M3cYPtX8BgC8AqZ7B_wT05RF9ktAaf-4ISEkz0TM-EkH4e8fjg3fAYL0wWLS0l_OM7p9Ec0iJrfXy9oqbqtS8qtH_-eLuOrU1taJ1UiKtmR-z1MRAIjpSmBOfBSsq2kjc1vMMv_pueMIfDg9a8U-1AFtzHHs4WZx4mlrQ-H1dqTtG_d54qCsFkTEeYxZ8Eef4ZOSP7kh2m-Mt2PnkzAbBsYi1nRJClJls8273qJHdDi4bMEDjh51urkWRYzQWa2XABHvLgPSqz4p5TVqMgsACk6Jwqg2DlVX2TCrsqOGTt7Z4qmErqJhagtY4y0f-Nj3ykzp9PDBmD5KfvIkghdvFO4saGa1YvkZ7E0_0Hw8p-Ra2yubYxeKpuvs4gbkwvHxHysjY9ZcOAi6Rx4eJ549BPb6SwprwHpm4Fg_qWfY0V2gjjt-VODcT_uvA0pFsfpZgCutpHAiRA3-kNo2tfUTxzXXVZ2BQ0DqaIf-pKdxatSSciEpim5XGhQp4vjyE0bcIO9_R_CopfI3ZUjWTH5yCS5xxsd30rT7PMZLwogRQr_NvUyGbUiKc9hhM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:H3AAhTBG1EVdI3QV5Z_Y3yeKLElLZmOsXsZFF0KIUp_ikD_YU2fh0YvoCVBGojMlESzb4Q2eudYSCHB104ilW-aoHnzapqTrZSsnnSq9gleR6STYKsd-EbaF5gZXEPkg_W4JbNREJLlut-AfosJo5wzOoM-sUIlSAewFu41i6INduU2GkB9s-7cu32upsmmtmactibg-oN_75Kb1i3I3UqqoI4E8SYInJN0xVt53z7jXMx7oQplRZOg2d5YXqVWcwppTMLrxcqPX8NQGBM_EEo2yc9eiMknYEMy5wKc6tfJjlrKqK-_KJ6pR-hSw78t4mLPmNnmlZ7IpvGMRcnBzdfDY71elxCDpF2-cGcIsy4a5n4PJX7izZ2k
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:rgmsFhvnXPOGJCCsq-9o70cU0ydElUttxKiMcYnoeVxFkUEfdBlyDwl-9Mp02lqovXU2ZnruvNWlcMP0WonZJ7FtP7RwntCVJdCLyir8aPvVttm7hbma1PZsceaDnOCAnBMXqVmVU5iRkSCH2ZfC8f8JHLxkLmcdzk1xnugPNEs0AzQlpU5EcwFRlMOhrOl7p6VXhyHXj1undWIdh_CcR2CJ9Nnga5pnDQBjANi5jiR42D6ZOwZwRlic3_dANpbkf-4OTqxD0NnnEQpu5n_MD5pagGYa5uNQc-j94u3LqV7IUFo5D0rpmNlvus3D8XBCGrubIcZRJBOdyLycFoZub4FbIe_qfHkufspGWdw3MC0eT0gXETM0h2TEbvGKt6MZ-jfEpjKsu9_oOvLTq24
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2zdEq_2AlevA4LeoZogyqxrpC-mlGhHCJA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:A1hBXJ6uIAlsjEYlAlCXZPVbh3gBn-AgcwCRB4d3T5a9FE4w9A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:RW1KEA41h4DVsS5HrFY3fOxdDkOutvvzX4fILjBi
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:gmnz-7ppRa1Co70BRC9OjMxEehPXowZXEjxEKD_q6psDWSU

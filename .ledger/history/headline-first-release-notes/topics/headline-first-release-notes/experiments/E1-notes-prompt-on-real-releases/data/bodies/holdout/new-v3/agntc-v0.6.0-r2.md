@@ -1,17 +1,17 @@
-The terminal output of every command is redrawn so each run reads as a header, rows showing what happened, and a closing tally.
-
-✨ Added
-- Per-run tally closing the output, counting outcomes with the time the run took.
-- Next section listing the commands that mend a failed or blocked update or reach a newer version.
-- `list` dashboard grouped by repo, showing each install's kind, version, constraint and status, with counts of what needs attention.
-- `list` detail view with the install's version, constraint, commit, install date, contents and status.
-- `add` shows a pack's kind and contents (skills, folders, agents, hooks) in its menu and `--list` output.
-- `add` tells you what it cleared out of an item's way, such as a replaced entry or files agntc didn't install.
-- `init` shows the files it will create as a tree and marks those already there.
-
-🔧 Changed
-- Work in progress now spins on the row it will settle into, and questions are asked under the row they concern, then disappear once answered.
-- `update` shows each repo's pack and skills as one row with the version move, and the members beneath it.
-- `remove` shows what each install holds, grouped by asset folder, and asks one question across all selected installs.
-- Ctrl-C clears the spinner or question, prints what remained to say, and exits cleanly.
-- Colour now follows `NO_COLOR` and `FORCE_COLOR`, and layout adapts to narrow terminals.
+L1:9b947fe8:feCFrp_wUwzAsUVVSN1-jNQ8e7hndWR2vDbA7PT4zR7VnoF9DddIklicNSB9LKaRQZdpttUrdC4fPL5CjsAVQEQGtz26F5CVuG3gllvfRx5YWPRMW13SYF4fGYiqBfPCNa8qjq9WhGKRhQdKoxDlB2Kf0QRj5nR0yeYuYzbCay5PMBnIN9bgyoBE3piJjXA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:B3J4brDyiLZk89uGagQX4pLpmXfLxi-sEAoQTH7D-QZgt6rpdL80wKLYF3Pevnzz9IqHcssuKFkaVHCuYqHVasbPzGt4MfmLhP9eUTUyrNj-5AY2B8yh7bdPNFPBhabDJg
+L1:9b947fe8:KIIrgdyENS55cURnb3oN5cYG1oE866P3WbClnkV2yjI9rFMQe1tUoOAZR1Oeb88I1FwGRp05xyz5Q0mcifq8nj4hg5VJI3YDdSwDrfU6pltzLEnjQ6jrqj_2Om7HYYq6qjOBvYAKgC3Lb2RNhFMYtemk
+L1:9b947fe8:hLHqCjgNbrvGzzrGvOYVr8n5-HZmb4PmFmcE0ESkS8Vf1uOm62vOMGzITaCqOI6OBoC9z2_nZ11A1mCMjH0S5Vb3oILDOVg2ciosumwBC7nqH5a3bEyrle1jb3i6xg2Zhnbu0uL0vgjKV0yDj0mNF04hKlB4PlED4HQdEDS1j8fMQeGlYB6Kfu0IdhoFs4z9K2viaQ0
+L1:9b947fe8:LotSTHVaouXGfDFKu6PdYxIDMTRHMwikdLMWH5XFA8z4P4NrfwcZ4pXWFjjAk30hAJkYkpHNwM1ozS4iuGSpW2MVVMiUev003oDBzkvKY82ABxXO36BfPkpNuLkFqOREExxtlQp748iABtJ1PirUPtT_JHzzofM
+L1:9b947fe8:3rcWz1NHZmjXzKeVuMmTTYKmltaY3m5FNI7lWavkSLyEomJsksSt-Z4h2J1TxdGrwCaaHeByIetWTfbs2JrnyqnJnPVaQ3AUnrvBQ68aBAFZ11bWaCGsCX4WHu0gvSSTZCAC8Bb1f6J7e2TMsU3duNDh6JQ8XjJ3uJs
+L1:9b947fe8:yNP99WU4ld3ITmQOEXyKbcIL7E1mZmHIHG86SgDBJwMP6q3oIAyACpBZyOPLqFtnjxhGyBl62eLcXdJhjaUr4WKviSh6eYZaKQjf4qNPIJ0WSqu9hNEsRxOmdrqKS0ft37af5gDkpHpv7neTv2C9LeDNHYzDHtLs9HJUi_2Liw
+L1:9b947fe8:fVaWIsUOooAzckOyNp-24h1FoaPwpO3kI7jpxiuF98YDd6zCqgGoPZHgNE-umQNF5aRltiCk0ZgXTeioV2ifpVnbgaOZa84ubcaaJFOyd0SIcRyA7-wnYRGtTKKsJx7h
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:LlvGCzMp66nhAryeI4upYb8OVSWd2BHXC9Nao0fzYB5XLJXufbcBY_m2gvv24nWJ5jMf8Fg_6QVJgqgtZNDZeEnso-vn13ZmTFkd628mmOewN-FECpi4XgzIkvAYepmNFrqI8NDgbyOBmIgRT_IECrsZ7LidnI7E0hbp5yk5plUWf1gCY2nxmHj0AvWGZHRbWpFrS7QmmsxZAbC5cDA
+L1:9b947fe8:pFqJr31tBAWXjPW_65wjbTbkq8GbyfQiXpgdqBl4gCepTW8DCPMaxgQJ5bF_4hC-8EmXGTyPBXjsIpHPcrYuqieOD_BdvBURYol6s1TCJlzjfI_P8Ca1X_oEAHq8cUVBZZdWmPo4nglkzsStJWJfiaa_y5eRODxPDHA
+L1:9b947fe8:whRjQrQi35_-G2QofeCxF5WRllv-m0CXbWjdY7RPJ5Si2mEy4QdG03arMz1Debf8wJcBShFuuxhHbpckMpZYvP4SAIrCppNFPg7f2f_iXJkoRm0Vw3i9SCDC9isFSrw7kwieFYclGgWMPeyJ_W6OLqRd3gzDcMS6Jc-pn5j7Y-V-6xruAyk
+L1:9b947fe8:UGI8AlEZT6WBZGR2dEDZxvpEuiSJAH8vYaJjpU2qe-LzZhy9uETj5-dgaqfuI_-BJBMdhgN5oKyNVqVSTHd-pX88YgMYajtjsZRR5eRctmYc92PU5S6Y_SBv_ELQW8sPDlBZkejzFZI
+L1:9b947fe8:HaqmyQT1AnXK9RVWDdMlnRcCX7e1JODtfITrTkf5_SDb4t9pb6-9Avejwki3DqZHB4P01FcIXtwl6RHxgfH68yNcQ1Jy5pvA3C5Hx8gdBe2rWTcCApHBVcANyy8_85AHgQCrEtTiiHAX

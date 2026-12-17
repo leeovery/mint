@@ -1,17 +1,17 @@
-Open several sessions at once, each in its own host-terminal window, from the picker or the command line.
-
-✨ Added
-- Multi-select mode in the session picker — press `m` to mark sessions, Enter to open them all, each in its own terminal window, with the last one attaching in the current window.
-- `portal spawn <sessions...>` opens the given sessions in separate host-terminal windows, confirming each one came up before attaching the last.
-- `portal spawn --detect` prints the host terminal Portal detects, without opening anything.
-- Ghostty on macOS is supported natively for opening windows.
-- `terminals.json` lets you define your own window-opening command (argv template or script) for other terminals, matched by app name, bundle id or glob.
-- Picker banner warns up front when your terminal can't open extra windows (unsupported terminal or no host-local terminal).
-- Opening progress (`Opening n/N…`) shows while windows are being created, and Ctrl-C or Esc cancels while leaving already-opened windows in place.
-- Multi-select footer and a help-modal entry for the new `m` key.
-
-🔧 Changed
-- If a window fails to open, the ones that did open stay open and are unmarked, so pressing Enter again retries only the missing ones.
-- If a selected session disappears before opening, nothing opens and a red banner names it — the remaining marked sessions stay selected.
-- Space preview keeps your marked sessions, dropping any killed in the meantime.
-- Row actions `k`, `r`, `n` and `x` are disabled while in multi-select mode.
+L1:9b947fe8:vpo31uMuJj4BrG17jSczCcfQMxFzchQIydOBXjIM2d6uQ7Wer-YALb9vq7o6MDCcv1mrVVCo7Yzygo2-imI39wsDyQio-rf1tosUcmNe3rvgwDOmH05wLsatsgI3p5K-h8hOG6nXc3LwBWWB5w6yBXusVeQQrUO9SA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:odFwtNz67n8NgQku951uFrxqoVuO-KY1OuQq1lCfrYQdN26S_c7KacVinmPYgCdiraA_8h_LEqDQGwApPSJVeSlK9QpULMUxOU6-3BJV-1--EiSP-I5IBJQrzUlJxCVdaO6xYwFWjwSrsqDLd-0yzPjDAtOY09tqmyAYV5uYAJkHWZwzC20FzoScObwlvj6NE2KmotVxS9TN-hk94Kuzz7EFBEcyJcI161Uvxe3isG5qnJNY_-eltDs4SPAvj_Jw7tQehc4
+L1:9b947fe8:rL4u0Z07fqCLXVz5CPlGuBY2ad2lKKvPYgB3j-rUl4fpURY10BfA2EerMNNCJHBaF5N4BS0Hzplf02oOx2JkViJsr8LL7oBgfAYoeoV7oaZvSC7L6yZPRNkbIVjj7Ob-Q5Q7uRKRZ7eMlAM2zf0l2vPvjWAr1nAbKVW22na5c5oWt5gqd5VgfRqNVPFgx3MEsKbWqBlu1QpaJEZohC4CHvw
+L1:9b947fe8:zHx7lrTdK65-qoRuNWZYF6Z3hZsrludYyASst9kD9PxNEem-bP6xm4X-lxQ8Jclc_nFahFX7sUwQa7rroI5pOgCZIvtJuahhmAeWu-KdOrOVZWcYQ16l6NxyBAD2FZB6cQfS_iODWEy1q0D8
+L1:9b947fe8:w4zlYQIBPG3VHjM8AtU7QgjRb7uO34gPqiSkpJMliOVPWqZd2vVke3NrzmeXxbHzkgG1s__dqGh_svtKj-b_jkPqvmAGGNUB35R-Shg
+L1:9b947fe8:WhGjg4ImMTAT1wladmuUA14mpUImKcn0DsbP9XlMXP0QX6NYL3j94AzDCoIU2eqiNbVH5gL_9fhmvPX8QZPXwtxjnIn9u96weQ6GVU5nivMOhLgp-zqmOIXgpA80mljl1XWhm8fI5kTVS1W4adOQan5Rir4FD4-Xlq73iQkOvVICj1Jn7r-307XhjCA8LuIRynVy-LRysNwhMptSRYvCXyW-xr9Hu879JQ
+L1:9b947fe8:qRlvT2M1_z-Hlsp81PdK6t1MVOvVC4SiPbmhh35K-aWvRdJX_owOQZhnDQ3M9Ztjgi_G0JZLd2l8DELj0J2szjKNmrK0lpSxt-QO5wdp0KQ4jfHXtJOxM03wGQ-499fQ2wO8UUG-VsjQIX5QcuFGMfWuMqGO9-pPhPH0EmxEdnPYiTDbgDpIYLbZfM0
+L1:9b947fe8:onL_jvNQeWYYUWvIhRTfA_TsHjrsGL7zfpdkxqHI8gjUE95vwlZeWlt2bA_8Yf-cfxo5qnx-1gLXgZWjeyrHQXTGAVrP3RKTImqkbayePx9M8m2f9BIezhmUxzMk8ZnpPJF8QYu8m8NZpxIz_bEdy891Mb6FKgpsD_Rnsxtdm29SIHn8gAVf5PPrg1TzaJfr8WaVNgu2_lx95oBMzPxHIgPHstS6
+L1:9b947fe8:HIEffSMAGxMV-ECyEUlCoF2dzykiK9uuQVXEdYt1ZF3X1vxd0jykKMXJZKdtAgWQ5FFYEBxx2p_p6UzrmHz_EkosAuSQ--TEEqxMqLi4w_7p
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:n6MteObUYIet0Pj7p3ZWa4hhYYsTCHoiM7c5Ge6IQoV3EwsPjGFzXqGd-tQzlCP8rx4rPyTmBioPT5OGI0cONXUvZLcCVSxQ9Rvi1h2fyjqYg1r0ldAir1SFM5SXB5gEe40q36iHw5gzKifes1drf-R_-3da906MRmlXvaJ8EGvHPwZ9C08ZN7fZ-RrkWIt2qqsJ7UtI
+L1:9b947fe8:EBa1qbAVAW0nGT9j9KnW_YvlH6-u_NcA-O7_7XYioA93aekz9zBf8Nhvf3ysKNLj67369Xz-Gc3f4nWElX_lgXlfj0g8GFFealdGHGhu3jTRZc8QKiAQcXNreEVCtQ57e5jISu1K9odFqERGJl-207_HtxTdiXn1Upqt2RDxaMSl4hRU16ye2dSJL2G-cdqPtFKIJWbynwI54q4
+L1:9b947fe8:T2CeJOILo_i5ISb5LcZBeG28zQbkbo9L521uCMKpTYGBE6NsQcKGIhNStHkNrdZxZJWXt3ergW5_FY6BIYg8Ak0Eq8Uh514fvwxKv58S3AuliMoEOkgV3sd6Kc4nswH4
+L1:9b947fe8:mrA-HPYRlaXPvEN6_H6BH71BOHNleoowuG38uUyT5udRlft5-3Dxej1rxv6vo3-ng1PXtk6BkiFi6ueaD8knGkDbguPdm5gisgfAzPeKTpzjYdU_3B3uqFxDEHc

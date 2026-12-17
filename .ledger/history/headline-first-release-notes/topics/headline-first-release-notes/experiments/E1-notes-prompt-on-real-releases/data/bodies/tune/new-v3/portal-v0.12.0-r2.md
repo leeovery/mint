@@ -1,23 +1,23 @@
-Search live sessions straight from the command line with `x /term`, attaching outright when only one matches.
-
-💥 Breaking
-- A single-segment absolute directory such as `x /tmp` now searches live sessions instead of minting a session there — mint with `x -p /tmp`.
-
-✨ Added
-- `x /term` searches live session names and directories (case-folded, contiguous match) — one match attaches directly, otherwise the picker opens pre-filtered by the term, and no match is never an error.
-- `x /` opens the picker with the filter focused and ready to type.
-- Search-opened pickers show each session's directory beside its name, abbreviated to `~/…` and shortened from the left when space is tight.
-- Tab completion for the session-opening function: `x <TAB>` offers live session names and `x /po<TAB>` completes search terms (re-evaluate `portal init` output to pick it up).
-- Picking a project while startup is still finishing now waits and mints the session once startup completes, with a banner explaining the wait.
-
-🔧 Changed
-- A `/term` search combined with another target, a command, `-f`, a domain pin or a second search is rejected as a usage error before any tmux server starts.
-- `-f` and other invalid argument combinations are now refused before tmux bootstraps, so refused command lines start nothing.
-- Startup warnings are now written to the terminal when the picker exits if no screen showed them, rather than being lost.
-- A `portal open` picker with a pending command that hits a fatal startup error now exits with the error instead of sitting on a half-bootstrapped picker.
-
-🐛 Fixed
-- A malformed `hooks.json` no longer breaks hook lookups, listings or diagnosis, and no longer lets a hook write overwrite the unreadable registrations.
-- `portal doctor` no longer reports stale hooks as unevaluable when there are no hooks to judge, and reports a skipped prune when the hooks store couldn't be opened.
-- Grouped session views (by project / by tag) no longer make sessions findable by a guessed directory they weren't findable by before.
-- Panes shown by multiple grouped or linked sessions no longer cause inconsistent hook locations.
+L1:9b947fe8:F_rmdpcYLr37qb_-x8ciAMYAi14bmFpbfE0FZJznaxQX2Iv68ccFB4mPDOtoaUrlUsmTPS_8afYRW4nH_uIfJ7AYoxZ9Q_Iw2-uqjMl5y57sPhz4HN7KY-Il1JKhbyLoukX58qo6wpS5AzZuG4V3xc0iNb8c9_9VBLbbccE
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:QxEjey4FlTaA7Yp71ApiFrIYE_jeEos_GHhQ1X-Lb0TuvFrKfk1FWQm02e9gsKrzdFbF2kMoIAa6eiqqdWPjY5B4uo2QeZ8Q2CJwhEXU3-uG2hoEHAQHMgxATyR-QNA6IYx4nzUhy8zRLFUKJoi7wuwLhypwkTqzJIjjU5nExkNSPTySCl4-cuAAlJhNJVXgAi7OKaxYdzCEi30kxHh6
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:dAicv8cgfYLyQIcbXPVOgP9XqAV1DSoDs9ZMoaCLKhMCMkHC1Fi2Gmb7GyR43gvTGtc2KNvlWpQRlm-jRsogQqJ4BxAQpGcv3_V6uHV26eKPz4UnnbszyffthIXyrkzu3mT80272K1oNnDuvoSa-luwifTqTt7ROOqJX3CeqdefBZUAYbPVFt70PrKDTeVB-8L0caIaMoh2UqJAK2Htn1Dgboam23mS_53xt6qaHj6IyhpYjpu0ZC8p_IZRXhPQe-bLjBMNuM4qfaETsSjlUpl-WHwd0cydxmlkjZo0
+L1:9b947fe8:_3-ffaNWPNtOpxRexU7LAncvgkSl3r9M3joXHOiy7bn0JP3AqPIRsoK0VRbE-Pv39q0ApP-_kSsCARynWRGfpGrNula5xSc77QU8lfCFDpWlDg0
+L1:9b947fe8:vIjC_LugyRwoOK4w8sAhJ9o4_wtbyO1VZD_Bc8FCK--8-52-VnXAlzxS3mRW6DWH1fpfIQ0WohPdS-rqaJ26g9rPXSkUOmyuKm2xb-GmlIjVh2s7ilPLEcF3uJxZWyMLlwjSnvXgG2e_umzyfBrIlIwTeZlA41Mhc91nXFYJibHjaz_3Uq5-gLry7IB06megMEiM01DBzQ6834GfA6k
+L1:9b947fe8:NKVdrqbBrHYmfedH2IzKZoDHEPMyvuHVvqQVfCI-P0MLffLHWUXsjfMO1SmWrZVUJp_EgeohNGHlTWdVUB_EzOJPa3nC3AB9pRw4ChCnsP1DyFdzFsYmHqs_0mO4QMR2P1X7F3IErwxSRsdlCgkU4BCD4-jfNy-ZbhMu4v7IrfY-po2ktBaEh8cE32c35YDUaXiF2p7fOyxj9OO4JT5OwseRrNgty2T5gAsZx9lsDrZGEHxz8SmTWNt_wb-Ipzxu
+L1:9b947fe8:lcFbrPrIoTR-DFrskM7UbXMOXH-pLeCoYQVxHbdBdolkZn5BE6Z79KiiStqA7xkbek-cfS5z3gWljXfDchz6J7eFgVRPDGZVTSqE5oZIS4tNI1fVIUkymK7V5xUtwYYamIAEv3chnJP9XldZC2tG0O5rjxailUm43Sj7tpy8teCy1-izuN6kaHK6_sqtfFyzm7zqGpW1fQWv6ttUe2G8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Po_gs-mT8sC0vkHNepWLoToVeW-Ao7abvnGItFAXwACZObV8Gb4CVUsgd6aKJpG0C19e_F4CxMtTgN2h7TjQJikVdAQc-bsg_jpbiCe3qlbopg62eFm0co0MNz-VoFTPh1lgCuJfD9vlWLvtzPEtkq2KD27nXFfMIWby-0Q_YH208h7-BeGUz7laS7AXFI3IeV7MCvN_GU3cDSRdgp1lP3kMnc-vwLZbaKhVd8Y
+L1:9b947fe8:lIEV9xjvq2_bSh7dNFUF-f75MBtdju12BBtTcED3_dRy4AUq3Yg4cN5BJeybsAzGbQEjlywDs3YaST2qLRzmle961QeXoO6gFkiRE-KY4P2aLu23cNuWu69vz9IT1RZu8kvxY9K32TbHFc9SZx4i40zCgT6RPL3jVWyNi99Ad3s1luDLZFJqLPoHK-M_Pw
+L1:9b947fe8:n3pYln-jYxpVXG2LObeDQTlOf_j3PBJ4IT4iUb9lttcDRztHMMCjp83bDAjPQeJrlN8HWO6ly5ODX3NdhrG6qjaEqsRllOVGtKLkUS4EBJpZ7pRyGLnPRcNAAt2kzdQ9os3b0LVY-RxXT_8pTEoKMgbrP79uld5_sbOYRZxm3ClKJzw6pOcobqc8
+L1:9b947fe8:KNPnWLpyB_SsXWR-MJpo7-Er-y9kbgpRT0_U9j8zHdPX4wfh4O6n-0EEn95eufn4meNippkUqfwDXNyqupgLOGTNAKpTJy1dloD_XnIMQIhD6ma4veWl_faODFA97gSTpnEOWXtGm5EOiVFrzd_qsx-Wy54tjhx-1Vg5WX0zGCg3wcVsFrpXDwmy3qbvyjaiJJY6d6END586QRKoPCNGMOEepzSykPm-PpI
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:NuBHAzShqiI8Tv3xlQPw40fUC8OxKRKviOZA9NSEELST6cS0Q1zmrGkipwXdRmg0xE7wcHB0FFmFL4QOTZYe2fbyRR4UiwzekVdu-EfhqWlZ5uLUzCXXt83CxLimIqPSck3C1BuBGm9rkJRVbn431JQzGXZC2SX0JTDYkX_9LtxAbUh4nPIA1TYZ3nl757KuZUX_NcF67Pa4P6KH9PgDZIjF4IGK16t6
+L1:9b947fe8:tIIFmGsqxmLR3iet0fqrinzg6hARXKnaIOV2mxOJG9Yn-QAgt66A9kNRHixHWDhbdrycX48IsFvSWyc8Oz5smRhmUStqvoj25V17x2ZfK5EBx-cdEO6h5VA7d0vXuJY2h5OW-Mrw7MUDa4dFBobtCpJw3Ecwd_O6xW73CEOL1P3PUp71d9qhlhUrzHE1jA-XAkFRy-WUwtAxlhbRgd5An2jyqKa-O4zB838XWSK_kahpk6s67A
+L1:9b947fe8:eqNj6JsACoL5hi3ujRyuoQlIiV-2Y2fldjJk1Ubo7GHd1eYo05ES3SQCJWBQz00z24WW3jqqun67dHYpiS0E2OJzQj0eBtGODs1qdwVC44YGHEhRBWoEjpyJurA6LjkDdF3uoOApGRPthEt8OsyMv93SzV98TCdDbGMOvY8gsjkdxjnOjWT_UTk4RuTwir4H8GF57jfI
+L1:9b947fe8:CMWWlgF6xl7V3DxucexEYp5pRb-BA4q_BfydLHmFlfjRacFtcQKHdsmBjP94v2Zx_HRGlEp-B8ogdcq7dNBooh-PApeIIALoZI35zkUUK15L2leANqHRqCwgn5Cf_nhNvPmhx7XwAloj0Wd585PLHWE

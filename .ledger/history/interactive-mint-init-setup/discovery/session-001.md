@@ -1,72 +1,72 @@
-## Discovery Session 001
-
-Date: 2026-06-14
-Work unit: interactive-mint-init-setup
-
-### Description (as of session)
-
-Make `mint init` interactive — prompt the operator for config keys during
-scaffolding and write a tailored `.mint.toml`, with a non-interactive
-`-y`/non-TTY fallback to the static template.
-
-### Seed
-
-- seeds/2026-06-13-interactive-mint-init-setup.md (inbox:idea)
-
-### Imports
-
-(none)
-
-### Map State at Start
-
-(n/a — single-topic work)
-
-### Exploration
-
-Originated from an inbox idea captured out of the ai-model-selection
-discussion. Today `mint init` is a pure generator: it emits a static,
-commented `.mint.toml` template with no questions asked. The work is to
-make init *interactive* — prompt the operator during scaffolding so the
-generated config is tailored to their answers rather than a one-size
-template they then hand-edit.
-
-The seed prompt was AI model selection (ask which model/command and
-timeout for release notes vs commits, write the per-verb keys straight
-into the scaffold), but the idea generalises: init could also ask about
-`tag_prefix`, the publish provider, `release_branch`, changelog enablement,
-and so on. So this is an init-command UX capability, not a model-selection
-detail.
-
-Shaped as a single coherent feature. New behaviour, one scope (make the
-init command ask questions). It carries a real design surface — which keys
-are worth prompting for, what the defaults are when a prompt is skipped,
-how the interactive and `-y` paths stay in sync, and keeping the prompts
-from becoming a tedious wizard — but it all serves the one deliverable.
-Not a bugfix (nothing broken), too design-heavy to be a quick mechanical
-change, and it ships a concrete capability rather than defining a
-project-wide pattern, so not cross-cutting. User confirmed it's one thing,
-not several.
-
-Known constraints / pointers carried from the seed: `internal/initgen` is
-the pure template generator that would gain optional interactivity;
-`internal/presenter` is the only output/prompt surface (`AskLine` is the
-free-text read, gates go through `Prompt`) — interactivity must route
-through there, never raw stdin; and the "fail loud, never hang" invariant
-means `-y`/non-TTY init must not block waiting for an answer — there has
-to be a clean non-interactive path falling back to sensible defaults
-(presumably today's static template). A noted-but-deferred scope question:
-init may run against a repo that already has a partial `.mint.toml` — does
-it prompt only for missing keys, refuse to clobber, or offer to update?
-Flagged as a larger surface, not to solve at discovery.
-
-### Edits
-
-(none)
-
-### Topics Identified
-
-(none)
-
-### Conclusion
-
-Routed to discussion.
+L1:9b947fe8:_P1HQqaCS3iJgkhFvz5xSKbuAtAsWrW0SnibCXHpSxAKW3kDeIOLvQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:A7T33ch88lB_PpdyLe9gwBLnIEQ-R9VKu_n0LLa-9UI
+L1:9b947fe8:EE395i40534wfH81T5c7DuTIPTiDnzDbPdIXX08YK_w4sfTqGJnIyl791glwhcS2oVg7_RgZ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BICT0744MUAdN-Fwvzzk4vvf91pnngvccdmp_bE9U8MLqbAYlBA1x2FNpDPd3co
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5ZFS34Sm_EivaUxeEYpsuS2Lx2yE5dGCmMRmUxiQUnSdogZ6xS7ZlObzu8MZ87gT5J2GgECt8XAoxR4o9APxe_zIiimyMIEMSNs-wArGFcedT0grFLwGJ4Yx3Q
+L1:9b947fe8:9AVf3KJur3Bep708tl8ckYEK1qk9MyNRrbShVtp-Sg0QhZcNdlonwSIPwRnfWL1xzPymCNEN3Ykvm53dM8VE_5FRMA_F7acx6XfN9qoooMtoCeORrQ
+L1:9b947fe8:GYgJfddIxDv9KxfZrTTLRMIJoIAABUO_8yZ03i-beSLZRYf1SjfWA_gHoluuX_23oZ7Dh8GNU-H8q5HgEg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8LxELIeli4oNF4TGdBBSrDxN7lOBkTdH
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:pN-eysjr2VJSwhh9uWbBsiHrsQhe8Wd918htkZ0HJUefQjYn7-nfvRq1bmDIhuJ8ag4gOYIdcUCCL6PvotxrmrAboNKNcAwC8H6TwviZ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:GZm2m9vwACl2PMTqvlBmspS0qAOOAgYheCtc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:46c5gKMHZwX-xHk8Cs4-qjd2Ug6p_SGhyXtGGrL0H-VGuxhwN3o
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:MRrDU4Zj9O0N6wGsEBO-3gfnxF87jxMCf7gvz0qexUDZyi0lO-9a1Dx7Lg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:YwuVhyRhWePB55PvUMRTbvQ2NpKxJ6KKMpHpgljdbQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:p1rlMb3A2jvsduReFlfRA2ig4-59rJM1f8kqNz51hxMMN3GyWhWUXBHR-H6S719vSi_rH6zQREhrcxXxxuJBGauVNxNso7xLw0nl4V213ydH5JkH
+L1:9b947fe8:ydgVxckSTNqQclP8kB6xcIQyLXnmxTRocHcNc33fO57tvASZT-j8GRZJjd10Nxb8yC8wlo8lsUlmI_SXCIVWGlzV-6ballQOswzKyCkj4mgUa7hNCQ
+L1:9b947fe8:OXZO4KXrYRD4gUL-4g9LasmtPiYXOhFoMtlhI54S0tV43cERttKlEf1UKUphm6onBStQtnui4EMaH-5ocrhxgJJOmS2IJ7TITHEKfstzwEGlT7UREtq3
+L1:9b947fe8:zk4LqZZ3WROOuOKYBq7owyRS_v7XU17KBz5KoGAAqAPqJBU4XAaHBG2zpHUVfAk8AwV_Ki8VAp8acOg0lxUmrBdkuZnxeuea2qDuHLZfepyzECij8nidCGQ
+L1:9b947fe8:T1hmhDsdcUlIjERpm5m95Pvr7yjYY_aWur2ZkNtMAHdAQS2hmYUHbp25wEp23ohZEMo2PYG4EO_TxL4dSo9RC5hhxrFtmV4ZapTMAl8POnFmlej0
+L1:9b947fe8:9oAAEfz1VZPEWR8vBEd0YDzYgw9fK2v7sDUDbW-VqQK1o439KUdhVJnAphW5
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:__DPkdeIaPPqmsiKUGgNxeROBQYk1KKb2e_UB8J6CUV9hMB4KfhOzBbmkO5S99ZSAgR0G9sAfPTdVewGL2qV2H62zavRlGCiSTXHYZDpk0KpG1o
+L1:9b947fe8:X4hEU_6qUEFp17RdYnej-2xSU18fay7x6F8GadB5cAGPOcrkNHLjgY9iY0bpsPr7QKBrebg3r6JmI5GTmpRnIah2-lP-_TB7RBjgRFIKDiS1TzmG9qo
+L1:9b947fe8:HNLXFGj0q82ODSuucx9VVkElPeGXlf3FwFx7VHofsG5h4DC2eJxEfgjj37tiSKB1KL7s4O1iQLi1VvP9s9fOjUf6poLVFFuC2g7PffjKweeCWYK3OqGW
+L1:9b947fe8:pkc4Fk9UalZFcVtGKmYIpdsZhFH5JdGNQKTPEz3WEn4rZ3cooK9LuM9U_Meh9ceCuefH1L9c2aGC9_GTulI2OFpG326YBru8loShuWkyG6ENRAQivjJV9wfXCQ
+L1:9b947fe8:8ibySH7dRW2iEYxRw79PSU8CO-9ABE0h7GExLSDAldWmyVCHaF_8TUqEZ7Q746553-nvTn146GAz3NTm5YiHBPGiV6Zbo_knCKDpNqRmUVSb5bfkmdr_aWZl
+L1:9b947fe8:HUS68xkQjPDjKVtwLVGbwZp_3gf_vvY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:HusbQpYj3rs73Ncs9RvRa0W2T5x16Pjudnew-d6ugyONtDRK5AMFgq6GlvIVizilY-wBJU2YjvhzuXRbSnjoyZjpJwU4tQf3jO79kTs5lN1Xh-2fUx_t
+L1:9b947fe8:kWN5WwRoH3JgMbdgLkrH-DPY217B0V9Y3poWBINTZ-awvMpPkS2Pw4AiubLZ6Uf5ivYP7S5zYgr5BySOiOQhI4Q8mRENF_PCYngqkfMg2Yeb6Dt7zdFOS-9XoeM
+L1:9b947fe8:NSC-HSOP9u6zX4KzMmhCkuIw3FleYUgOtT69ukdd_JN55vEJkCZP7sy0BpekdQj-Ad8waUWWJyfWdP5umvkauT--SIVg9r0iuYXn5WC1oXBkiSfuRiQqCg
+L1:9b947fe8:St9yqJ3jvyW5xcGX_IYK4DvFDfk4Atwi65Yte_YS8_6LR17rEuEWYENKuF3BPRcEcc1X7HULmEyTgOojURPUMvfXL7x0vBzHyH9R9Qrz6P8aZ1-DTi6GDQ
+L1:9b947fe8:HdrC7dGwCJDsKr6Kxocy8wLtdVFGytvZi6QyZqYvrQ5hvL3ldG-SYmdoYojDjpb2zv3tVHIXR_KfZU2MK3KC11pNFvUdx-Xcndbm85VURRbjkne-1k5-8js
+L1:9b947fe8:sb5gv8t-3FcupteX4MSKBmtaL5JSRXlOwHY_CCAiEHcfrCdzrlrLchDd_7YC7FiT8OTyF2Ymsw9t7HsNiRgfiG0f4on_JOHdBWT-l6vjvzApad7Wy-goTw
+L1:9b947fe8:vwM3gd1X_ozgAQNSB-oUmrr5ljsE6I79Fyie3I1Kl7P7uZceRTpC7ley9uFhwhd6mqh61iAoAYP8c8sV1iCikIF-hEG4UNOnl8w3rXj3Lf3J
+L1:9b947fe8:mIvAiFChQsz4EJMF7Wit38K7_h9xw0_xun8-U9206W48Kp4jqUCACFyvwrm9Jz7I10ZkweJOK4yTslFZyshhIex5Gd94blyp5z5JyCjEpttIL5J_ANfIritg
+L1:9b947fe8:Jz4CpmK6ChXR3LpL8Uq6oB5bEKfPx6rlaQEWpQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5qZC5vSc4peqnSIRXxpVCjgEUALWoVHdrrNeFVKZMP5cD2AnSsQBbht14SIcmtiHxpYHxteViyFnwbLx6zOTzGQ-VBRKzkCBVaLd6BNosbC7GJPrcJjOu04
+L1:9b947fe8:QqRt97ZshYmQm3vwh-RWknlcOWO-4R6gStBJRmaEtLxIvywLQZBArEQmUm31iMpGOcCMTLIWmpbfNHWmEp1tyMI9OUtfHeZ1ChaxJktjtzrzKZg
+L1:9b947fe8:1gcl-nDd419svbDeQx7PIBJBQsSKbYY4hrB4W7HZLI-3kUK8vigkwsgxvOCV_qZ4GwEvNcSojvEYMfrtHCetZIzXlwQ-Ozos6f43eg6LZbUFaXTj6a20KQ
+L1:9b947fe8:NjBFj3uq8s_SDJ33jMHp2sty9kL60ono_Auba-tRKnty_Oru7WG3NRNM7hynX5rMfqJzjf7ErJSzrY9ZE_KKWc0X5C56bz9fcEaNUMItAxd8i3u0evEL
+L1:9b947fe8:M3fO65dMeDRLOGAY3DCYXlALqafZQ_-LkIig1sKBBQRDMCVd5H-8t3pwPIoZ9gltxVa6Z8t7MjW_vr59wP7knTmG99qZK_AmYjsCHP4uA9pJAcFoJlSzZwU
+L1:9b947fe8:FV7NQMVzK87AG4OPJlJNvPuGaV1CRuyk95yU5v0yNYG7Eiy_VWPOl5kudj8JBUu_hb-yTVW27ku-N0h_Sfu6VBfwJAwInrT6ivpEFM51sDYMIMsLFwyPIaXq
+L1:9b947fe8:EVinxu3leHjSitZYmKN4YMhNjVoM0tdYX2-jaQDW-Cr5o5skYjDrUof0zMBcSGfUJNtwYgDmbO9FR1Quyrc9LE7gbbfCHrKsrUmkzyal2iXF5_bj
+L1:9b947fe8:_5KpAD94MJILyv2mpzt5VEFaxXCHFQ1fUirUEkrS4l04jmE3vpPe1N2pvz_zb_j2ttiVfTlupIuYMa97JrTOU4d9e-fZrvJOcUDAG8ekscRMIcbzyA_m50mI
+L1:9b947fe8:FDlWnQUVe5nICOHKX-hK8cMgiOv1j9Vf1IRUYLJPRxghSfclUgRCuhf2BT8B29qm-WeILiailafexX6u9whaHkyoNftSOfdrqKl8NrAn1by76FXQKxv2iHPThzs
+L1:9b947fe8:PEbShK-W3pCgIuiHCNcxLV4hmjNjs86MUzNXggotfEgr1aM-GfPRbowpYWM752ZdkYTo1qQL7LdJ7WnMZ-C7Ybp22YX2B5F4pyJeDhU1pdwp1U6BYxeA
+L1:9b947fe8:WRLAp32loXOUSq5N55VxR45Hy61HTFlXPQBkraQSlHZvKXyDITkbO42oRSHRT0s_eny0Ds4AXlLOxt7BJbGSj9wD3WZl3sM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2zdEq_2AlevA4LeoZogyqxrpC-mlGhHCJA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:A1hBXJ6uIAlsjEYlAlCXZPVbh3gBn-AgcwCRB4d3T5a9FE4w9A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:RW1KEA41h4DVsS5HrFY3fOxdDkOutvvzX4fILjBi
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:wfMgQUw_egGcR_h1gR991KL18hOUJYmbaV6kExzbDF--97MkYw

@@ -1,36 +1,36 @@
-{
-  "name": "headline-first-release-notes",
-  "work_type": "feature",
-  "status": "completed",
-  "created": "2026-10-21",
-  "description": "Release notes portray what a release actually did: they open by naming its main work, order changes by their weight to the user, and state only true, user-facing changes in the right section",
-  "phases": {
-    "discussion": {
-      "items": {
-        "headline-first-release-notes": {
-          "status": "completed"
-        }
-      }
-    },
-    "experiment": {
-      "items": {
-        "headline-first-release-notes": {
-          "status": "completed",
-          "experiments": {
-            "E1": {
-              "slug": "notes-prompt-on-real-releases",
-              "status": "concluded",
-              "verdict": "Short of the bar: rewritten prompt passes breaking changes; lead and headline, order within sections, section placement, user-facing only, true to the release need more prompt work; guard rail broken (missing items) — not taken as tested"
-            }
-          }
-        }
-      }
-    }
-  },
-  "completed_at": "2026-10-25",
-  "spec": {
-    "joined": [
-      "headline-first-release-notes"
-    ]
-  }
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:2yybHqJO-JqpFvT2MIOgO6iXwo_NQtGVm_SaifcIo2-fCTVC7B0VYCcDIyT0YYM3c12shyz5Ry-S
+L1:9b947fe8:GkHDht1wFRGqYyItyInD_OFu_dLTu4xSpTwWPZ0wHgfTqt2x-ZyrChE
+L1:9b947fe8:KyS4E4Tx1F0pQIHdZvGtyjBZ5HkH8Tbh8yEot7Ov7HPXyW0OWjqnqQ
+L1:9b947fe8:_6aBvt4xb1r16AY2y2onCDBCK0UqZwr7DGps_kyfs1ln-XDbUQtNvybz
+L1:9b947fe8:jcLBSGXitljmRpMt7u34Y_mA387N_g-9HSdVRP3Y_L-K9qKULXm3vH-Ct2UF2gJzjtLwigE-L1XQymUyniRDoLwSXXrExbKiZUL5ay31wiJCObTvjVGh2BvHA4z5xbntaZ3RRl4f2eUTJmguKcWJAiXCVmc6vOJIzy429ZSpIJnJU9YIRvv1u6ejVZsBOLBLbBAYnAmddhUe9fwCemXPC1tM7pAspLDHkF9OxT4fGPrYezoW2CIfCgmUirPycJo1s0TEPVwuGru-tSXkmFrqUBqmwuQBACeni1ZxFJKy3jRI-Q
+L1:9b947fe8:qOEiXkxk0Ujxj0yrvqIKQdYa_Cln8zutfzwGxwA
+L1:9b947fe8:QjfaxyGhu7HpniNgPoqLA9EukwUp0a4L2h5Yl6EHWvn1Qyc
+L1:9b947fe8:OQlKDHfzc3VtVCqfP1OnqbvoomBsO3L94fAazQeMVJw
+L1:9b947fe8:DSdr5D6yHxU8zZG5iZYgArPxmpBPHa2OAU4cL76QpLmGed_7WYn61bJT-sFj5IQEShZeKuelDh3C
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:Eh6g20iwrSWDK-PkftofvdIezIBxtX3QcQ
+L1:9b947fe8:JyPy_xTKPY_LLb1NMI7H-8md5PjBoj8
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:ja3TEx5FzWNpgfXSTVNF0RqroJSDhrVdR6h6Ru-D4xJOPx0
+L1:9b947fe8:OQlKDHfzc3VtVCqfP1OnqbvoomBsO3L94fAazQeMVJw
+L1:9b947fe8:DSdr5D6yHxU8zZG5iZYgArPxmpBPHa2OAU4cL76QpLmGed_7WYn61bJT-sFj5IQEShZeKuelDh3C
+L1:9b947fe8:eMv76-LaMFBvKon9xsx8aywwRkuMOlZup-mb94oUlPN7aoiafjBksa6BpRxPzAP4
+L1:9b947fe8:wggqhYysGNnPpMzzKCi7_XEoOnN0-AQYi2LfPQ-qgNcGdzYuU9cFsQ5s
+L1:9b947fe8:nXdWd0XPn8Eyw--8zKYSqG4h0WinkGndbRSBekBe1koUFuE
+L1:9b947fe8:_tgdcUi_yzf5go8w0op8hrfnYVm2Fppyvt3DOj3JW-0KGR81qrruC05i8hPjMMXm1pkBts57R_PwovaDoWaheYNq4syLCQ
+L1:9b947fe8:MljU4pTKccxJhrPa-ptt8h9U947oj-KoryfnmcGeWB22yYocaEGYqRw1zF1bRh8YM62wTQ
+L1:9b947fe8:U60ZZ4HMzSarRdZzrEzAEQhkvllfv9bfpmmQyF5M5bi6bg25yYkf8R0fdWZEAMrbRuajaiDI88vCdOwVrIuGbpZ2gk64Dw7loRJRk4L3LYfPex-cG0gwfO-70cofF1F6wy8G2DQc1NJJCozp1fOduwrE6oPyERbQWo_-R-LrbApbLK8U3xAaNQKCqNZFSEhqa174w6kzePvzv_cuLfCUUPFWSklHYexegr0LlDDpwfJdBnI2W420O6tULhInD-FrVTVMbk-yS8Od4TDnAYWFbso2bOiMtcjhovuLzru3EkolQbn0llY-0twwpbbY6mmXQ5SCMAHHrPdn5TXBolnmJygiFDVNyg2EXqh1jUgquQdi7CNT2tM2I4-c
+L1:9b947fe8:GP0EdmiHGrLBUicnWy9Y4bOvne8lr4HoY8xZFBw
+L1:9b947fe8:XcuMJ55OtOclKsnQYzzV35CcdOnLuP0xyNH1
+L1:9b947fe8:Eh6g20iwrSWDK-PkftofvdIezIBxtX3QcQ
+L1:9b947fe8:JyPy_xTKPY_LLb1NMI7H-8md5PjBoj8
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:n6ALhhrMqo3_WiT5bbm2tPj1mOeLlXOxVbxql-24HcLLRxzq1xbot98JWmBCKyc
+L1:9b947fe8:glj7RK-_u6zxFf0smql1vj7F2Om3FR-ddGT_
+L1:9b947fe8:YI5n0gSNMBo8ZcZB9KqpB9cR9IQrZQiZbuEJqh3UiA
+L1:9b947fe8:AFrqWFU6hWYX5W11Tm5BMKhEuMPdsK_4kVzPZO5JD3daXI8zFcp8W2Hpano5Xg7pnMd43A
+L1:9b947fe8:EM2DxvGNnYPPFCQ5cUqk5HzG2cLT
+L1:9b947fe8:pMRa1MDSmLICtwhhh6Q1tmPzrw
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

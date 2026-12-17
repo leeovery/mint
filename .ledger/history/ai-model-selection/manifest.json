@@ -1,29 +1,29 @@
-{
-  "name": "ai-model-selection",
-  "work_type": "feature",
-  "status": "completed",
-  "created": "2026-06-13",
-  "description": "Pin a model in mint's default AI command and decide the AI model/command config shape per verb (top-level vs per-verb override)",
-  "phases": {
-    "discussion": {
-      "items": {
-        "ai-model-selection": {
-          "status": "completed"
-        }
-      }
-    }
-  },
-  "seeds": [
-    {
-      "path": "seeds/2026-06-11-ai-model-selection.md",
-      "source": "inbox:idea",
-      "seeded_at": "2026-06-13T13:56:06Z"
-    }
-  ],
-  "completed_at": "2026-06-14",
-  "spec": {
-    "joined": [
-      "ai-model-selection"
-    ]
-  }
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:bqBN6_4dagLKkTWR0KuxocUsGndIGft6v_hpDClzE1qOjmQ-fNF-ew8f8ySczYo
+L1:9b947fe8:GkHDht1wFRGqYyItyInD_OFu_dLTu4xSpTwWPZ0wHgfTqt2x-ZyrChE
+L1:9b947fe8:KyS4E4Tx1F0pQIHdZvGtyjBZ5HkH8Tbh8yEot7Ov7HPXyW0OWjqnqQ
+L1:9b947fe8:Ubw4t7n5llIw1VKBpOY-1zKrTPmjUuG_ZATlBLtrHuifNEKU3JJ-DiFY
+L1:9b947fe8:MTWZ-EflKbVOxljCLnzhxLfq1AznGP6Y5q-3KLFVFmHDWSYEUXDV1JKUI8sA32svXiZklFYJUrL_CPVKxMpixLpOGucdUmTQmLgcA0rBHXXn6fJdtrUy0o52BDafnpnmsyQzDoNqs6MtsIXmqXvS7eodILkOTo7P48sLWtzo9dW8UA5vFkSnzaEaxuutsw4qwzqoWa8W9beHEEJFuMXw9G1Iuw
+L1:9b947fe8:qOEiXkxk0Ujxj0yrvqIKQdYa_Cln8zutfzwGxwA
+L1:9b947fe8:QjfaxyGhu7HpniNgPoqLA9EukwUp0a4L2h5Yl6EHWvn1Qyc
+L1:9b947fe8:OQlKDHfzc3VtVCqfP1OnqbvoomBsO3L94fAazQeMVJw
+L1:9b947fe8:BfVQmprADKaoVBqVMDo3PWXlRnbULK8uKjDcrOhoiLg8dTGbhzwdjIHD90Bc_5I
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:Eh6g20iwrSWDK-PkftofvdIezIBxtX3QcQ
+L1:9b947fe8:JyPy_xTKPY_LLb1NMI7H-8md5PjBoj8
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:rX-ssS4uAy5SUF5Vrv3CI3BzoSxWchPXZ_eYzQ
+L1:9b947fe8:f1pj9c8qnrkyE_7GQmFwH9iGOiNl
+L1:9b947fe8:laHtmVJAVb9q7v7nBfJodlR-_7v1oug0um6aM0HeQ0fai9OGSL5A4WYlkmtfuurcAkS_JAD76SICFPRLZF6rFNn_bXB_Dx4
+L1:9b947fe8:S2W62SEmyPQIwFjhCCV8WF9wtPgGeyO3iZpnsZ6VQ7iDy-yBJndJALsExg4u
+L1:9b947fe8:trTTfpa4lbiAXM_Q0Eiggh1eTys2vDQyFA4k2YWcqjdPVVu0R6ih41lLcEBd4lsPTK-kezPzWB3y
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:xDP0r7A-C5dcM1BYk8u27d-uus0
+L1:9b947fe8:MQGP4xIR6--3LRpBRJq2vXNOUDtat8_BRdHOvtZoFwacP9lw_7O2MO44VmXg8Ko
+L1:9b947fe8:glj7RK-_u6zxFf0smql1vj7F2Om3FR-ddGT_
+L1:9b947fe8:YI5n0gSNMBo8ZcZB9KqpB9cR9IQrZQiZbuEJqh3UiA
+L1:9b947fe8:G_flsGBk2N6Bd1BAACreNELYrc6UauniHLaX_R9UfSL6CzyCHE5Nr8AL
+L1:9b947fe8:EM2DxvGNnYPPFCQ5cUqk5HzG2cLT
+L1:9b947fe8:pMRa1MDSmLICtwhhh6Q1tmPzrw
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

@@ -1,13 +1,13 @@
-Opening past days in the Log and session pages is faster, because finished days are now digested once and read back from saved results instead of re-reading every raw line.
-
-✨ Added
-- Finished days are now digested in the background, so session pages and the Log's past days load from saved results and fall back to the raw lines when none stand.
-
-🔧 Changed
-- The Log reads past days back through its filters, so reaching further back only reads the days that can hold matching requests.
-- A session's turn details read only the days and stretches of the ledger that the turn spans.
-- COMING UP on the Runway view no longer numbers accounts when the account column is collapsed — the numbers are gone from the lines and the help text.
-
-🐛 Fixed
-- The Log's find no longer applies a stale read of day summaries after it has been closed.
-- The Log's Events no longer show days that were only partly read through a request filter.
+L1:9b947fe8:D-QnqoBVgARFZX97c4k-osad361GxRvyMcFfhpRm0TPsytb1-aOBcesY4F3YPWM1VCE8fWUM-Ryihed4D45DBCjcUjLCYrxVcLDmxnIigjETD4VvYPjy0shGoVvBSSW08uTzjedqo_3_Za2F0JZHauCeQS6Vjl51qSYmf0bhHTvUhcrkVjSJzukuYGUmbIiB1QuLPRCTMjMvvmZ_JrsJCj_tW-6pR7_OJVSwykgyTKgSTaLkouRZKkDGGjw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:YO7-kQoNcApmHpFEcioS9NDdHeaC-eonYICPH4r7N5D1h8Vl7yKXqTYRA_hNQj07vWncCpvttCClMphEiS-aS6FqevB3_3b8hShdDbO5DD2v4KFlAVkvz5RzQoFbiY62Y0XA6aN9foyWljvuYMyWtb4e8BUmxCJ_Hc6on4jMe3BkoD5JhRNe0CYVu-_B25o6DAgBnZ_oEHUrXOUwIJkOrN0_khuU-aCq2COsbC5xZI0RncUG
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:GNESfSENkjWiTN6BZ1TRX8R32Bdm9b2EiPM6OfVxJ_efwR9j304f_fjJHk4wkb-B_NCzWg8hHo4f1ZMHv1TN4LQpsRQpUxiDhP4vUtCKmnD6BrkX9S_gK9qxTWd9MBt33iw1L_ksWCtVAvd-jT0Esu03_--7NWMY8VJHAdZNWYhL7Axb9NNa1OBve4tjyLgqOw
+L1:9b947fe8:pUEdaNWo5OXCbkaHINw-IPgNsmGShmBiLFqSsUPzxVMhfATzMJWut5xVMasD_-gzav0JGD2mOyEx2NVpPLPxRREGo2cfwKva2wFcu3dyaMFd6rfnEk2b6FHeeqkX2p8eZyrwpSrW4zg-5kIT_94
+L1:9b947fe8:CelpZAfJ00rvLO27fI2s1vwGEkV4SXH7cu1xBiP39OmvKHQDpN_GiafKF9OjonlTL31sdAXUNkDxqV-OB4UkHZcAdYadlvEl8sNy9tmrPPQTjKybZUcDP0shsbT2IdKktxxOFZOkx38YjXxyfXDIePeBsaxH9Hk8Z40ylo86Uu5hH6T5YhoHvISUXiiUKzvJF2-Gt8xaDDU0kJd2cF7Sg8-qxkq0VpBGkA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:mo2VhqZceObxlmCrrpLFuukVPM4kYuE77KUeVbKjAmOGJolYEIPG8oXyyJ0s7_h2IXh1-6MzqpB-8SEtd7V2AJ9zsEr7yFySPsv-MFOLUaGcTCNN_O_dPCYJhsFoip5wLPHbr1bENNbLHA
+L1:9b947fe8:s7xEYJ9vMAMT16hWkdcfF7sO6vDSio1yUfBVcXVDKxmJYrYnysNZk1BIwYzFz5fbGNmzXalyvFwB5nXVRzOfAeKVgMxL_Ey46p1hRDWUf-RLkx4PL5XZFkVt0b7NfGwBfuJLGmDljU2D_70

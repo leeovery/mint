@@ -1,23 +1,23 @@
-✨ Added
-- Clickable menu buttons above the prompt in Claude Code's terminal app — click a row to pick it, click again (or press Enter) to send; typing still works everywhere.
-- A second Claude Code mod that redraws a sent answer in the transcript as the question and the answer, instead of Claude Code's generic "plugin sent a message" framing.
-- Workflow sessions now get Claude Code's `SendUserMessage` tool and run without thinking summaries or the "say what you're doing" nudge, so prescribed output reaches the screen reliably.
-- A new Claude Code Setup step at `/workflow-start` — it switches the mod on in the project's settings and asks for a one-time restart, or tells you when Claude Code hasn't picked it up.
-- Gate buttons survive a restart or `claude --resume`, returning to the gate you left as long as the conversation hasn't moved on.
-- A per-conversation folder beside your workflows config, tidied automatically once Claude Code deletes the conversation.
-- `npm run mod:types`, `typecheck:mod` and `test:mod` for working on the mods.
-
-🔧 Changed
-- Every menu now asks a question, and all remaining hand-written menus (spec confirmation, dismissed topics, complexity check, plan format, cross-cutting, and more) are engine-rendered.
-- Picking from a list now uses numbered rows with a real back row across the inbox, manage, completed, working-set and baseline doc pickers.
-- A question or comment at a gate now sets the gate aside until you're ready to move on, and replies that change what happens next are confirmed first.
-- Plain displays now use `text` code fences so they no longer draw in the menu colour.
-- Agents the workflow waits on now end the turn with a one-line "dispatched" sentence, and every dispatch states whether it runs in the background.
-- Setup steps in `/workflow-start` are renumbered and the baseline and session-label prompts now carry their own step headings.
-- The baseline assessment is now offered at your first working session, after the restart.
-- Tmux resume positions move into the conversation folder.
-
-🐛 Fixed
-- Menus no longer appear for views that were fetched only for their data, such as continue-skill start-up dumps, the discussion defer gate and the roadmap read.
-- The discussion close no longer asks to defer when the map has nothing on it.
-- After specification regrouping, the entry now routes correctly when every grouping already maps to a specification.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:xZ-ku1J23RvKzJbybXe3gk-1D_GGrOP2yrkwqHQ2sL3bAmdq60Hp2Sx0O0m_1wUDvLqDGSpiZC2BbDvj51XqoLlUtmQf9tRU7s8gViaEnlLRCOenOx7UkkzLocO92YkiIw9MuRZYAN_UWXOptrsuXI4f4k5n92IUXb1o_JkBNNs1qVRBrYO6tXQQO4j5VjP8ItqMHqUl8uhE6-zkrodr67xZ2Yn7yaydDvRfDGl6klu-88PxOlQkHg
+L1:9b947fe8:FxDh3oZKqwyOZaM75mgOIWHrYkCQE-Jzg9sxktaDxLSKpRGELHpBFpAOsk35fe0D2jsN9eUk0piUhKwOhNRsemg2vGrSwctPUhGky8VCAgl0FaYbJqTA7X0HBDk4grH6CdZx9SQ6QLNao2tklgZZLZs8K2T3AS1icZz2gZemM5C0qPbFW8a44gT_sWq2yJlAi2D1o1cl1n1xaz9o7tZZCGx2x5PglFY_v5yAICy38KmnM0UkIem-sR0
+L1:9b947fe8:qlTfydC3B-GDhnUTJ1ckvgIcEyhKtEU_jRy7KiVo0Rx3KcJTXEZ4vxLFyGRPatzmSSDtqw0xM6EUIUsJDCTxADu1BNvpgy8uvk3v-a55xXjqRjJqEmy7hY-I6ptJTok-ykXVt5I9-Fx04Au1vVyQeARuWe3Sy5zMq53BtUPREnVsjIyPbAEMD9Xm46df_ul-nDhb62QXc2jmU1lZI-V10_WPY1fVul4dVWtjy0cBhPSkNL7GASxFV0zneddo-k8rAbCL5IJtPoKcU-U
+L1:9b947fe8:Y-9E_ylPaNp8PM7RYOMsOKyR0yG7d5nspod5g13bkgkh7hn0RpsD5EFGt48vFoOdo5nqFNlvmCpShe6Vp7hPeuz07nYjKWu-ryyP1bfn21SmMaH6Bj03REw8pgMNjsajYq_gEAT2M7TNhq5iMECHdItvMhIfalC4nSg3r4yI-HlvQIVVf_dFV3eASl7KC-Anp-3PvLfTUTbg2u_2lju7cZdUd9C002x_Pi9IFKreAEBdF_w4ymA4iQyYmuWwa-ciHIORcnKqoxx0t7XS
+L1:9b947fe8:LGNQ2ebUMmAAUM43dlgRgSik7_Ccvsk5bo-BuJxnzUke9f7Oh7ABl-57Mw9UNAL5hyxLpJgS-zJceT9Ymss4yEKh51ogejZr0sf0dsWmVyj6aZnfnMfncANDlOICHzs5FI7Qo5RBGAyckj6XiZjxbIfQy6mjlBS6abUnEWmMErs12OgqwtDs6SB_sybDpItr5Qk
+L1:9b947fe8:9AcHxeOSVx-Z3iag4cckAQiN8s9yS9wBG4wIvuDbL_A8evbQsgKgMUu6fmhgwHkaN_PaFe5vtp9bdMf7MNG3UmYHUzZA2e7ONwF4fujgumU4E8HO00Riwosc_YqQCkMd91TGzF-ZP0jidJBYRkuJo1MrHxTI1gG62XFlPG9CckoZRfc3jIXRyME
+L1:9b947fe8:8AqlZ5CAB6Y7AIdrROhpIt5qI4M5SMi1PDv1TqXDi-0k0ZSQU62x6w_mrPY-FkkMg5SYD6dqiBr_h1mql61r64wQW9M_ZZKCdtoTI1Ncf5X2umHMNlcT56hi1H84Fw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:VgaRLNRvGmqAV3JhLa94S1LZBYAiNWIZ7d4naJxXDIIk1_5oyla_UnQZ20COQ4T-CbbuG5X7ngCvU9mWjjHMLV_xOZbQDSOtif85hN_P0q1lIAs5deA889BbxcGF1BTAci-60rOtGIumHVnWNSHTlLU5-f5iJ_A399rtj9rTNfwWU17esTJ0bRtPpCwiu1ZIiRHSplkNSH9zdtNDdnD_dj5Q8qI2cqpLmF5ohdYfCJf73g6Jykl6qdmq2d76in5YHa4hkA1lSy-b
+L1:9b947fe8:TsfAa7CxEUHuVJriVaEWA6O-l0LhpVy8xsGOY4yMBWlwzNmoM-hC_xiQgBLEdabFxIWUL9uuwmxI7DQN9NUb5VfyeIcrqSHKOL-_FRtKC25JdcMNDLe1NHaTSb4_FVhsneBKQefZ-ixBxYCxzklieKMUA3gMwUxt8mhAIMPfUYB2KLJ6hceJo-DL5Q-L8vG7zWX4Co6aZD3ORDwk
+L1:9b947fe8:xyRbSRS8EbfnvpuVOwW-nRoUmjJJauQLwJbmV4jF6ipIa1-Q6f3q184cl50a8xkJZhTvT3U3LYg1UPId-FKfSD39-XpGKcCWTXJ0lDNVI3S56rdv7ZIDCqVJAepWAxUcdQsOpfCRfOLtIgCe8tHMxdpaBYYhsf1Xtl2paGd8BUCDvAfbo0wPENd43z5yGVCfXmhNVKhbLbNUYuAJkrAcmu2hQ-J_Nec
+L1:9b947fe8:4ijozANjY-cO3loosoFMW6dhrwjtWYHOXzwGtqq6n2MUYJuMIZJ0XKXBKKRJTnKmxksflQnPXKEFaiyfhIqY7rAMVfBjHPwxzrPiaOOemb6WhSC8xvUM6EGr1O1XhdwjvHfDOCm5
+L1:9b947fe8:dyqnbLvf5T8gfX5Ur6iCgBG9_tIYLiWVXBniKvg00I2aMqUSw_XKPMdd2Lkdgc-5UgHlRrys4VUI6lFhTE2qvifVjfHeUX-cur8nR0EfilA7Pb_WqrQuzskRfccgxXUTZo2L4kZwCt_oFqK6NWvNRwixE2YV7NkmSIUEhFK-kAWRb-5uOmVnswv_e4JHABIkfFpH4TXEtW5HIpLewew2PDc5Zg
+L1:9b947fe8:rWvwY43JDnuIpWkLQUpAcIY-NE9-OoLmnwN-Jp-vEISsbc2RoWsmI1l-GFHOl2tAnWBxLJBwAnsrO7QBdajw7RP8pzCBirVNRsTaAy_5YWDmlQR_hgsS6z7mCk18_woMOb8AIfoRAaIE3Ydle7SspaI0nhuZwjHrH0VmKMX9OzjllLa0jOkszQBvFcNsZhc
+L1:9b947fe8:jv7zwU0XyEG4m7Rtr4vEzBGzYuUlnDNVuUnCoRURDgD1QApXFtc3Sn9RmyYy2UDWWvu5S29IBXIPFR9lvT1sv6TQfb1RY6mN_ZsA-L8Dmmpqdv_P5fC0OUXFI7W94xHCGd8amoCdkl7roA
+L1:9b947fe8:QVj-gtCZR8HUu9epsIRjQLPisDzRgcFCP0qei--qGfOkgNiK2mzJlQby0TMkWDl7A2YlNibkSvPmz-wWKhtl6f3_m8ALnyKIb-w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:nZzLs2IxJNvvOToM59sHCEyDHmng3ozyIVfu6ETbg9_COjVr5vk1XXxp3pT3dL22G8eymYVTLpqsDoM5YA84lKlAjezvIA7DF2DssE6lVlsgJ09aBIewINS-em1LPHaK5JJkNjF6ks6AIVsQDIFTsoHygh_KUP1DZIGc4IT8AZ8-uterO_3Q_ZJja4Pz7KznnM1bluACXZiw7BmsezmzLqsi4fbvq8C3xaU4J2LAZv0
+L1:9b947fe8:eq-NTnYiTaV_xuZg2OyvRnJ27ndskkfoigNqHbYMRMbNtNGG-k39F214Tr_sJqDxhgEfbWXjIDijmgjGprIcPJIlbH166xm8zdbWFuSX0dRaAgyJvnvoZl0ZbclGvg
+L1:9b947fe8:BFW6smPUpcgpPMiRN2u97DA3HN9G9Z7Sw4FzQO1S-iPi1f4IKpVaVrITqlyk1UR4X9MKk3yGRZLtydtld_fhBRzarFxYmMR8n99VGHVMDozB3z5d0-aoC6uVrOjii8H7nPgZ0HvZkqctqyEkslwp3hiuVq345vKAHDx5e6UV1EmcA_IqMA

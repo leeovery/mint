@@ -1,18 +1,18 @@
-✨ Added
-- Product roadmap — a project-level layer above work units for product conversations, with horizons you name yourself (MVP, v1, someday) and capability-sized items that carry pointers back to the thinking behind them.
-- New `/workflow-roadmap` skill with genesis, open, and pull modes, plus an `r/roadmap` row on the start menu once a roadmap exists.
-- Pull into delivery — pick one or more waiting items and a work unit is born already fenced to them, with any remaining items named and left visibly waiting.
-- Park an idea with "that's a v2 thing" during epic discovery or a discussion — it lands on the roadmap in the horizon you name, and the roadmap is created on first use.
-- Epic harvests can now sort material two ways, into this epic's topics or onto the roadmap, and pull a waiting item forward into an in-flight epic as a topic.
-- Item lifecycle on the roadmap is computed from the work unit it joined (waiting, in flight, shipped), so the roadmap never disagrees with delivery.
-- Roadmap session logs and imports are indexed in the knowledge base, and product-level imports have their own project-level home.
-- Start screen shows the roadmap's horizons with counts, and never renders as empty when a roadmap exists with no work in flight.
-- `engine roadmap` commands for items, horizons, pulls, sessions and imports, plus `engine commit --roadmap` and new `render` surfaces for the roadmap views and gates.
-- Recognition at shaping — if new work matches a waiting roadmap item or a forgotten inbox capture, discovery offers the pull or read-in instead of creating a twin.
-
-🔧 Changed
-- Discovery now routes product-altitude conversations (no single piece of work on the table) out to the roadmap before any work unit exists.
-- Cancelling a topic or work unit hands its pulled roadmap items back to waiting with their history intact, and absorbing a feature re-points the joins to the epic topic.
-- Pulled items refuse re-bucketing or removal, since redirecting in-flight work is the work unit's decision, while summary edits and horizon relabeling stay open.
-- Several static gates (name confirm, shape confirm, synthesis confirm, knowledge query failure) are now engine-rendered instead of hand-drawn in prose.
-- Reports and voice guidance gain a condition-first rule and a ban on minimizers and marketing words.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:uIrDnh_p1ZvfuSXEOPVA7hmuhFFGR7M_2T8XHmatx7Ouk5Ki9aDD6XtyA9ZNDNbSCC6Ul3XI_lzDDnYlXHTVmBhtvi-X2nTvvP-xYMvSpr8M4mV8iW_ZUld1PIX-BjVBJeoMas-Sim7UFohhbPVsXof0iYn0ML-xXHPvNssNK4nQrXSn5WECICSsdnO4DoY1oMx1SqKi7Zq9QL7zeGw-Qj0KWo_AxmLqeQgEP3cukG9Y3IYe8jMgfTNu4a140uQ2q69cxz00tgcnwLQnTM6WMELmjQ__WA50Yh2RISvqkTQIkY157XIiaPIasg
+L1:9b947fe8:ZuQRmhskrhyZxTaz5TwE2UgqvDnBgxLcS3m25iBd0LjouI5XzeIhzR4ezwIsZhEHQyENNp3j0Jui2WWEZmgVZjJ7u8i96JH0Qf3n_Qmof-X6Fzgg5ydsbM-e3DUWnKKnCZmxzskmd0QMHMRbxW2IbBrTtxX_nNoQDmd5VFuzVZEaH74LJFfqIqIrOtWx_xlDdsRJXg
+L1:9b947fe8:RgIIBG5lR_IvY1U6vB7cgRGAmUm3bYWfRWxhsaKX0onz39ycAic5j4V5sEIw1XHrYKnMpoktLG4saH0KFXUqu6szObJrbtSm1b14ZEp5UJh7hpequkV7C9TV38qZ1ILQawwjq3dVv2iJiZ0MZmoZunh8q-fAJlzFMxiiHaSXIP-nyQjGKEtv6rcUN-2Rfb31jwHRLJgacluy4FhCLsCpo4YKLXOxCdXVUIuaMp3gkCI
+L1:9b947fe8:vhCWYAWDWAj_Di0DHf8Ao2pOuiqiseRhntzdnrvGzn5nCSeU-SI7GToLUKYqsAOgGb4vZ6Eba_Q5zzJhu8i65vdSENENuDT95bHYyHInJj4hrR79BEtCPm4ey-cODVqcNCnMDI2bu1jGNMQpfrO4l1C-CBIQykwqXJ7qi2vN8ryCsTvZAcxNQSH46B16Zbc2BdmVk4SKNpSHeiZRoMr0V6pjRoyvecHgo2XnWY_wXOmY1J_aj4kfxNPNFw
+L1:9b947fe8:-ix_tSD_mX1cvlbNVLQ8SWBOuAqEZJ_3LUg0i32vhtWHK_mphiF6P4H0gFmlFFafW5hb4kTFIoe3MYFja-TvlI2baxF1qhntgkUtXnNDxwhFDBNT2pEuptlsApIhDjhlz7qKNgTWHMKs-yc9JcTgDIiIXM3bAb9KNoZG1dmWn5hlECwAphBR9vGT4ib2uN1vSfc7i8IyrkIjwsLsO3ob6BW96JDwLtLKxnZ8QPQu6Q
+L1:9b947fe8:aR_stBoEESQxTh6n0an2F-AnvwKZ195YbN8hl3cwJkb1OZKFuig8iQcDV1f4Yto49XgPki7pjzjyYD9x_Va8umrlHcwpFlw250YcJGkpLZ2hv_dYOi09wteVR0ECAOrjOq_wdtnwNXJ8RYNynXZHpFE0XBy8muKIwqM2Q-wJB2tde85ZGMaVFOt7NxbD8HYllIylNH98hzvBrmaSj-hOfo4p2fa4
+L1:9b947fe8:_XkhsrE1qxz-1NB0RVlKxWGUuiA0FFtkDpFBcSvv7GPSKwClLAKpDiIbe-UIAPgnCpjXpRMJDZ6FtX2zX8QT1ViFiT-SWjCnZySKIZcowa7xbqHrKMDqD66fVjeoeFwcnHLFQavHMvsjOWs79rsag1sXWXacxKO4nCcQy3SkIDbJSbBvtk_Du3DdGAYq6Wmbo3U
+L1:9b947fe8:A0YInkeAlOgODsAjaqZQsl79EBuEEzc3gJwhao8XiqmEmbsSJzktqj8e2coBkZJ6BYhqOOghh5-fn6cAqvIPWO6XVyPtSvqHt8kgekGN0fm2qbJiz97CxkFfIeva5zVkUfLie-2zcac4db4MBnToW-H7uzEVKTnKZcqzm55yMuXZa1WyAiRmqKT-F6GpqaWXRw
+L1:9b947fe8:JhG1X2UwRxi0IS1O_OfXySrveeCth0LtjVgNIaho9kJ4RJ1JWVORmLaxOGP8I5eIt4Hd22j-c3Ce8Faokvju6xWa_NYpCzBMiTRT2lcKgLYdYwDzyI2ynjs7e4jco4lnz9xSjrPFPMc6Ki2FMyrk4gC0g7aNE8Yoksz2BVJ_paMoq5SV4W7nx7Mbwh37KE2T4xp-xj19tHjTH5l9CV5nNw2T9O5qvz0rW3ad4ayoP3KePyi-GCvq
+L1:9b947fe8:WkyK1-_f6_HARpZNxLMQSkjEfDyPZBEGD9nNp9YUuiuel2OlT-eduBSAX8Sq8Tu_MhuVX4UDmeMGJhu23xmaxhRjyjXXpojUT6FYcTFl73CFn_MgVnbV92N1cLXcruCiGOMachBDIW4gXynG-g8APTt52gCvxBYX_brSe9OE-TLtDiz3wmXmh6lskWw__u1GgxWCuaM0vz27a-4QR6xKK6H3e7eyYxmCRq1NdFyRNvwmNhrbqvM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:LCWxQuShOqxCzXYYDakUjLYdcJTN1XuxbVEG5pIpvyx2tOwhVD87yPnqC87PBfihLBqZmNsmtZcj5fp8Ld5sC6pElEXydB54MjeGWbmECBTLD9VPrgngdXouA4y_jWN90vcj-a0CsbzFBaScvkOQ-ftGroYpBuW7n9Pl3eBJfNSID_vJfBTmOVSP2qAg5igKFzdCs4hxe3et8M6Z
+L1:9b947fe8:Gxcy3S2kr1ZSLz0iC2yDSb2SiWtFT0161n3GNnj9iyChFeeVcfRF2E0ktG-6TIs31Hd9XZnl0GqJpdT9Z2EILBgO5rI7L1_KZte9SWK_29ED_OaPsV8Vcf2SITSRSC1IVr1ZqcuByEiL5jRBT_Rfst-sTjSICPb35I9MpU-S4r5GsJ_M60NlmBc-wTe9nYncFiCWJ0xKrddOTF_QbzAzbl-IYu3ic66wpIvNpjI8eRkgNQlsA4cniLri
+L1:9b947fe8:ZpQhKX6__qWJAmq4GrUx8cG-X4QKf86N8i1vvBYuFrym3dZuBEUjxpHLSZ2jXKvIfDnE9n9PBBtI2EuJn_N1Uq2_6Irk_q6iE3XV502n7bTVWH49_pooSKAUiwSrlIAoDn6NGc6GrmImj-nqtKV3uGPsjfF0darle9bTY-aPHUe-l-8a37f1tBI51q_0y7ur_sL3b52r72XrZKWO8wBtI5EWjYB6DXRsVIkhst-jWDK5Vw
+L1:9b947fe8:JayedbeVre4Mjjkv-3MgexB7AIr3nXBUL8l6bQHvPbm4bfUP6fNpl9Xly3plcnOBAfJHUmZSgURWPAznBNciWxDfKarYSm4qGeUXzt51cyn7A0n3ecdaFIMWiqqsX8rtaSDQtCvM1nd3n84NLR43flgUGSjRtSM02JB3VYJ_MlK2BCWVRk8kL6tdoU8TCfR49kzp0-rfH1Y2BaqXFKenn1pmuueSfGiJ
+L1:9b947fe8:TDGdrLy-rVdWDdYWAYHQkpyGuN_Tpy91ZgyCmjQ0eU6JNUyMn6tLnjtuGPrw158h4SayQRDrEoAh3iam84r-Ki9NC6YQSWQp0hrLbn_iGILDkWrwrUF85gEfSf_jSfQr-6XjqJd47kgzLY9cOka7rvwcdasZ

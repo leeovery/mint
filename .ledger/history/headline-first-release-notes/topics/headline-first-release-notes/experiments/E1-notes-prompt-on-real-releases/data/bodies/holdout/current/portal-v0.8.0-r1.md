@@ -1,25 +1,25 @@
-✨ Added
-- Modern Vivid TUI reskin — a colourful picker on its own mode-matched light/dark canvas, with restyled header, section headers, footer, modals, and loading screen.
-- Light/dark canvas auto-detection via OSC 11, or pin it with `"appearance": "auto" | "light" | "dark"` in `prefs.json`; `NO_COLOR` renders without any canvas.
-- Per-page `?` help modal listing the page's full keymap, including an overlay version on the scrollback preview.
-- Honest cold-boot loading screen — the tmux server starts and sessions restore while the TUI is already running, showing live step progress and a "Restoring sessions N / M" counter.
-- In-TUI fatal error frame when startup fails, and restore warnings now appear as a notice band after the picker loads instead of being flushed to stderr.
-- Notice bands for inline flashes, the "No tags yet" signpost, and a command-pending banner on the Projects page.
-- Centred empty states for no sessions, no projects, and no filter matches, each with a tailored footer.
-- Contextual filter footers and a locked orange `/ query` header while a filter is applied.
-- Offline `capturetool` visual-capture harness and `vhs` tapes for re-capturing reference screenshots of each screen.
-
-🔧 Changed
-- Navigation is now arrows only (`↑`/`↓`, `Ctrl+↑`/`Ctrl+↓` to page) — vim aliases, `PgUp`/`PgDn`/`Home`/`End` and uppercase bindings are gone.
-- `k` kills a session, `d` deletes a project, and `x` toggles between Sessions and Projects in both directions; `p` and `s` no longer switch pages.
-- Kill and delete confirmations are dismissed with `Esc` only; `n` no longer cancels.
-- The edit-project modal has navigate and edit modes, and every Name, Alias and Tag change now saves immediately with no confirm step.
-- Preview navigation is now `←`/`→` for windows and `Tab` for panes, in a full-screen cyan "peek mode" frame with `Window x/y · Pane x/y` counters.
-- Tags are now case-sensitive and stored exactly as typed.
-- Modals clear the page to the canvas and show a centred panel rather than overlaying the list.
-- Upgraded to Bubble Tea v2, Lipgloss v2 and Bubbles v2.
-- The README was refreshed with screenshots and a new Getting Started section.
-
-🐛 Fixed
-- Cold-boot picker no longer shows a stale, empty session list — sessions are re-enumerated after restore completes.
-- Terminal background is restored on exit, including on terminals that ignore the OSC 111 reset, without re-sticking the canvas colour.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:E7fzTsKEi4B8kX7ayLznuCm0wm8JQbu_UhsQrCiw9f30bXRQegyxi93nI6-_IvNI55be7nXOmWvhU1SFD105Sqc1V3_ogXvejw9J76kw-Tt4muo3Y6cwCYGdW8MF68EGk70BkjpMYrRqRUs4UtyzJ1Xmdu_oIaUrhHme449c-4wcD96dLw2_tJVYlcIrFQ2L_iaRHX-H7J5utzNfMrFke7MhtfABVX5z2Fkr-f3qy_4XEdzNViI
+L1:9b947fe8:pTaDv229nZJYXnubGNZpTjlkpJ4TohxKARAG2q-siTcqWwxGqg2GZZEKHioczG4LiMHeg5z-XDEG1HlKaCnnywEQWrK3gLoXBMb1lBMz1Q-MH1Tz1u_SrElT4pR5jLzoQnX7IvjJ7vARzpnxXqWkq2v7puM8mKMn59EIX1CsMzR-AORfm9_8rsPo5iDQ6HY3ErVgDVLNa-ZXlmfpgViT8M0uMXS-68Fq0Wm0qRSrOg
+L1:9b947fe8:IPaTxrd65P096KZVWr3-bqpioNGPFzn1NNC2sl0rO_93SvJknLxcA7BtvRimFIq0r6SWB6wGmHVV_5spOFaupOujiWM4HEsaq0LXNKkRRtAyrtLYRVngY7nZys4Ys6DE0KFOamAUnYxK1WBFgANKBJ96TKgeByXACaHB5HWxsvzA
+L1:9b947fe8:x1rzolfy9tW6dKYYbsgZjuDj0wYXfrSlD5vTfZCnLWwSrwPddpkRzIkSW_yrgU_zrsC-C_4fNzb3GnRhwtkH4zqbTX5Vhsc7C2tiQ8iv84EaJpFR_246rptj9C_7jFRqfShYGujpEiz0IHZoeXeFbvMAWSgJ3CI94MlFV0VkLGatMmZbG_a6aPGDaTy1HoPhRu99Or8uiBZIOrH1yHzDsCYabM-2Q_tnHc7wI5r-v2wFogqGDpoLnB2CTQHMNKI7MG3RRYIbX-o
+L1:9b947fe8:GxQ0YQzsFic4B-sO7wf160Rp1SfThokV-YPpTg4i0FEW1-YJxFHU4QhbFrgTe67ENSkWeZ6h6AH1CfbM1VqPDxafjJz3jlg3-lbLd10IgbdxERpksEEShwZv_cfB9W0F6F2awLN9_qOlH39BD7y1Ub0NBGWgCDdkxmRyQnp14T_danXtmOishYNGvyM6tI0HhFhsrhOyncrvGTjTH6VTTbfshYOg7jHtSig
+L1:9b947fe8:vq_Lx3RdFv-khGzoIHbQORJE522_K0sURORUHxDicN8IPQo5Lq0-WGHegysfmjO1Gpr4i2Yy_nl5PFGmJz8MZUaZkPb3U-XO9SzHgCZ3PNClUMSqXHdZ9Pnvi7mo5Pnc0YFWoXXRcjn1ez9rFA_ZZtP592-0bNUpFSHOULYjrpW4
+L1:9b947fe8:jeKdUYcfCJYBY7lOAHIKMF0LU0GpsufPWAKrZmjvYnwJYtcoGE4DyJwi12u-w44DqCfrJoYHpyimhCzHSkKJCcIVF8KOraYJ3Tta4yWufXhhhGMO6Evo3mKFaLzRsGRmNf8vrup15JWmOqiMmaXHMYh2lyM6-kFA
+L1:9b947fe8:R9iU4rXp6LAj-0PdsqbKmN7qRvg4ASmt1wXlUbBXrVxAxVHxpr9YlFKeKmk1zBkGyIi61Wr24iA8S3ewEo0-XYzmJUA5Yaw9H_BqJDYX6f96_ndSpOCsryDpyy6-51gPqvwAHfPDIi9z2yQ
+L1:9b947fe8:nbtxFOuK22oLQnSGRct4vQm24eahMLXFJOBMrghCObHwWN6MCh6dDYQKCE_95Q641RztgKZsUmLDUscDreLv3PBdw3ZpDOCIIm6gfFKRmD5DWmGlheqn1T7rErVyo9cZhLk49omi-b2E13j8NvdlQrKgE7Qz4SPvI6R-sf83yEhl6TnDbQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:l49yU1Tgdm1_fvJLzX7cYJD8Oy4fqfJmnAck0Wj3mXQmq5xJjcULxIpv9GMtwBZNNCVlkkE0Guc_an6ipSyI5IYyF_nyGvyq9bYMxTyb8XefCeREuvgCTasNwbDwo27euR5lRgN1PKOCQfvpk6uxy483Wmwo0JjB0Vy2tEMrnhPuWKo2w2h7M6G3N4j7fZXkVmL__xJ3s1sXDb59LBpWAYk6on8VyCltQg
+L1:9b947fe8:6Arp2yOO_eQDH-4yyOD1QHqn46aMsWYND8Tatx8_h-L9pZ3wVyjjTw0rUyi5Prmr-y10byWzC5g0gUiLmeegZLh7d7cjZn-tjmqJa1v6byn9T3onvFHT4ZOBMOJmQbSWqHiS8fJn1bsUgaiIuTyT6oG306fCuuak3dsLZGwmxlGdzKiouw9LeBEJ2wamlC_1O20XOmaeIvyW0nNjZw0QUcmOMg
+L1:9b947fe8:9qWneSN99ryUmdnkLoN9D5kbd7m7nnqxvT7LDlzzwSTTelCBCmvc-kDlJE4Mx1Zj_3yWOeiNvdLqcL2p2l_gVXv1Zig6Y6cOtSRipIcS7cUyWadgJs4EYuxGcYFuNXyosNhHzek
+L1:9b947fe8:C3daI9R7WvZifBCDJtOg-ssUQahds6w5gukVVlWuYCs4450Qiw3RLpko2tFLd341gYutSHRANK1XY8-QP8GOznSRqbwn54GChZaE0jMgwZGNZWSpg7dvuWgikzgc7gGr7sns7qUFL2tJFKKjm1ymDOok5blgnKXZNl26YblK5R4fBaEufhMFE809XPd7i798qgPyWiD7
+L1:9b947fe8:Wivia4q8CiWM0itWUY_32pe2nFHl9AlCPHt5MrXxL2fQuMM7_f-3Q-w51VKuk9ohUZQBi37fTbuH132pzqc3s8Kyn7hy7_G2uHngurN76ONWLK3ATjRUqYaEOJYiIUt3WcL-5bNcAVJb9LauRkBpBE7Bi5avsQi_x4C1_cHeonSrGx_f6Li-BBqYp22wfYvZw-hEnPKUTuIf4swiwPzdgf4Jr-aCI64d
+L1:9b947fe8:iowdD--q87qjAX2WhuKz6q39Nc77Pa1PGjhGFEmh8PhuQajiW19xf9_VNGktLHBDzV_ervW6dupqw_-aKGhGCvq6u_Y-cJBf9vs
+L1:9b947fe8:07PDiyndHQvKoSL3ohQpVgcZJFVdUz8mi937bDtLh04h-HMoUKNOxcJ312VI9QexMkre4Xa9Y76EVO632FPWlMR-skATn0j7rJV6jfRwUn21iD5lSudHJhp0VPmmGFRAHF6RHGCOoXSbGcJcSO9Z
+L1:9b947fe8:kkb3fqxl1hq6oysP2JmLV8_VftwxtWLk2DEYpfdDSOE6s9yxBrQqyF8Gk3K3AoOU0RoaTCAJ2UU20CTWXPdYmkEa-jRvnKbW
+L1:9b947fe8:JSDCiMEzryoISJx7OSUL41dPnEfSjum_nCMerhryYxw0UfRxR0EPZTw1a650nF6k38JIcLUpVdNwRK1ssXmz3BpiVR4w63zI4QJECNi4mE5dMouaJ3CqrgYO1xweGw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:S6ZIyjoRHjoDzaHn4RIkIrsRjICcW-ZmWAbGSGl_7MpgInsYwz2ygmxTzej9q0gdtb88jxxYyhNLDmKPigBCldouZcPJCvSsprV03Ts5afRTWr_H-YW9JAKyeQkM4H5ix2a4OSMD6cDeayT-rv_x6mmLO22gOJpqNawH5O59BLt7tc7xVj8
+L1:9b947fe8:KOu-lroARbRtbZ1BOGS4s4FjwhzbUUqgvYC_vKng9PEOb9yhheCln4ef0T5RN8X7KYSt5wXEkJpL8BmbokN42HLgtNz2JL5zD_pHAYA7Rxej9XivoyO5ISIJH1yqvLvQuEU0PYWLZUkRdPX6RyLkMsWDRby7UyCuNgK6_xJPdpuV0k5lsg02vNZBrkzVWVXxTQ8nv4sDFA

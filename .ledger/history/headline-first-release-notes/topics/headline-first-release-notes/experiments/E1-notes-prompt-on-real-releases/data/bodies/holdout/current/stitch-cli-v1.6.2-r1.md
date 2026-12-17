@@ -1,6 +1,6 @@
-✨ Added
-- Configurable AI model — set `stitch config set ai.model sonnet` globally, or `ai.model` in `.stitch/config.json` per project, to pin the model used for AI features.
-
-🔧 Changed
-- The commit-msg hook now honours the configured AI model at runtime — no reinstall needed after changing it.
-- The `release` script is now a thin wrapper around `mint release` — requires `mint` to be installed (`brew install leeovery/tools/mint`).
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:fUfKqKWsgnKjFOfnT790-tqZ6niev64qAiOVv6K86z4RhgUsa6yZT_RTAyMJAQhEn85KADt4AAN4FmVaK71ObHjx_BfA6bqtMsZvH4H8AVVkVsDjGpuQF3tIf6YewN9TaJYd14IwcZ_Q6aztheVhuSa2si0le2NuhwuM6lbMJFWsx2YLPxqde8GaDY3HtyT62G602PSW5HFOFnI80qTXMYl6GRTiN70HdEhRWK2N_TkhAMXKm2iY1A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:MAoqugflaqGIZUxT9DYwrRMZTIb9s0ZHB2oqByVp8bm_SM3RU6g281TsBRx8ccJvaa5JX6LHxz6xJTZeuB9ZvQe5p4waqBnAy_CM6xWJEJE7L_FA-TG5gMM-QZLoa2O00O80u2aKj4BPe5puDz1G-CStaHUoH1NdImpC5xf3_A
+L1:9b947fe8:gqjATXuxZRXDloSFe3HkImhkxMJkkLvfMC1HLP8NhlOuesa8geizg91oqjPxh4yDNCZuLL9T8mPz96MvBIF-R7yt8VeTRw5lzcSTqZrKgghp89FEqFKh4PEDMviZz0gZVTw8lQ67WjTWhTysPO-f9SohmSIrcSxCE5M_3K2Yw4BWfcFbEZcgCBsxD8wrjkFOoC_GiYokJB8Kxwwq

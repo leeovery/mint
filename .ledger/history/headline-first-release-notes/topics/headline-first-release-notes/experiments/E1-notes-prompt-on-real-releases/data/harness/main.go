@@ -1,222 +1,222 @@
-// Command e1harness builds one release's notes input the way mint's regenerate
-// fresh path builds it (the prev..tag diff and Change Map, with the release's own
-// at-tag exclusions), composes it with one arm's instructions and closing reminder,
-// and sends it through mint's own AI transport with the shipped default command.
-//
-// It is an experiment instrument, not product code: it lives in the experiment
-// record and is built into the mint module through `go build -overlay` (see
-// build.sh), so it imports mint's internal packages without touching the tree.
-//
-// The two arms differ ONLY in the instructions and the reminder. The current arm
-// composes with notes.ComposePrompt(notes.DefaultPrompt, …), byte-for-byte what
-// mint ships; the new arm joins the same four parts in the same order with the
-// candidate texts read from files.
-package main
-
-import (
-	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
-	"errors"
-	"flag"
-	"fmt"
-	"os"
-	"strings"
-	"time"
-
-	"github.com/pelletier/go-toml/v2"
-
-	"mint/internal/ai"
-	"mint/internal/config"
-	"mint/internal/notes"
-	"mint/internal/runner"
-)
-
-// tagConfig is a LENIENT read of the release's .mint.toml as it stood at the tag:
-// only the keys that shape the notes diff, at either level, unknown keys ignored
-// (old schemas carry keys today's strict decoder rejects).
-type tagConfig struct {
-	DiffExclude    []string `toml:"diff_exclude"`
-	VersionFile    string   `toml:"version_file"`
-	VersionPattern string   `toml:"version_pattern"`
-	Release        struct {
-		DiffExclude    []string `toml:"diff_exclude"`
-		VersionFile    string   `toml:"version_file"`
-		VersionPattern string   `toml:"version_pattern"`
-	} `toml:"release"`
-}
-
-type meta struct {
-	Repo               string   `json:"repo"`
-	Prev               string   `json:"prev"`
-	Tag                string   `json:"tag"`
-	Arm                string   `json:"arm"`
-	InstructionsSHA256 string   `json:"instructions_sha256"`
-	ReminderSHA256     string   `json:"reminder_sha256"`
-	ExcludeGlobs       []string `json:"exclude_globs"`
-	VersionFile        string   `json:"version_file"`
-	VersionPatternSet  bool     `json:"version_pattern_set"`
-	PromptBytes        int      `json:"prompt_bytes"`
-	PromptSHA256       string   `json:"prompt_sha256"`
-	InputSHA256        string   `json:"input_sha256"`
-	AICommand          string   `json:"ai_command"`
-	TimeoutSeconds     float64  `json:"timeout_seconds"`
-	Started            string   `json:"started"`
-	Finished           string   `json:"finished"`
-	Seconds            float64  `json:"seconds"`
-	BodyBytes          int      `json:"body_bytes"`
-	Error              string   `json:"error,omitempty"`
-}
-
-func main() {
-	repo := flag.String("repo", "", "release repo root")
-	prev := flag.String("prev", "", "previous tag")
-	tag := flag.String("tag", "", "release tag")
-	arm := flag.String("arm", "", "current | new")
-	instructionsFile := flag.String("instructions", "", "new arm: instructions file")
-	reminderFile := flag.String("reminder", "", "new arm: closing reminder file")
-	promptOut := flag.String("prompt-out", "", "write the composed prompt here")
-	inputOut := flag.String("input-out", "", "write the Change Map + diff (what the AI was given besides instructions) here")
-	bodyOut := flag.String("body-out", "", "write the notes body here")
-	metaOut := flag.String("meta-out", "", "write the run metadata (JSON) here")
-	timeout := flag.Duration("timeout", 600*time.Second, "per-attempt AI deadline")
-	assembleOnly := flag.Bool("assemble-only", false, "build and write the prompt, make no AI call")
-	flag.Parse()
-
-	m := meta{Repo: *repo, Prev: *prev, Tag: *tag, Arm: *arm, AICommand: config.DefaultAICommand, TimeoutSeconds: timeout.Seconds()}
-	err := run(&m, *instructionsFile, *reminderFile, *promptOut, *inputOut, *bodyOut, *timeout, *assembleOnly)
-	if err != nil {
-		m.Error = err.Error()
-	}
-	if *metaOut != "" {
-		data, _ := json.MarshalIndent(m, "", "  ")
-		if werr := os.WriteFile(*metaOut, append(data, '\n'), 0o644); werr != nil {
-			fmt.Fprintln(os.Stderr, "writing meta:", werr)
-			os.Exit(1)
-		}
-	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-}
-
-func run(m *meta, instructionsFile, reminderFile, promptOut, inputOut, bodyOut string, timeout time.Duration, assembleOnly bool) error {
-	ctx := context.Background()
-	r := runner.NewExecRunner()
-
-	instructions, reminder, err := armTexts(m.Arm, instructionsFile, reminderFile)
-	if err != nil {
-		return err
-	}
-	m.InstructionsSHA256, m.ReminderSHA256 = digest(instructions), digest(reminder)
-
-	cfg, err := readTagConfig(ctx, r, m.Repo, m.Tag)
-	if err != nil {
-		return err
-	}
-	exclude := notes.ExcludeConfig{
-		Globs:          append(append([]string{}, cfg.DiffExclude...), cfg.Release.DiffExclude...),
-		VersionFile:    firstNonEmpty(cfg.Release.VersionFile, cfg.VersionFile),
-		VersionPattern: firstNonEmpty(cfg.Release.VersionPattern, cfg.VersionPattern),
-	}
-	m.ExcludeGlobs, m.VersionFile, m.VersionPatternSet = exclude.Globs, exclude.VersionFile, exclude.VersionPattern != ""
-
-	asm := notes.NewAssembler(r, m.Repo, exclude)
-	diffRange := m.Prev + ".." + m.Tag
-	diff, err := asm.AssembleRange(ctx, diffRange)
-	if err != nil {
-		return err
-	}
-	if notes.IsDegenerate(diff) {
-		return errors.New("empty post-exclusion diff")
-	}
-	changeMap, err := asm.BuildChangeMapForRange(ctx, diffRange, config.DefaultMaxPromptBytes)
-	if err != nil {
-		return err
-	}
-
-	var prompt string
-	if m.Arm == "current" {
-		prompt = notes.ComposePrompt(notes.DefaultPrompt, changeMap, diff)
-	} else {
-		prompt = strings.Join([]string{instructions, changeMap, diff, reminder}, "\n\n")
-	}
-	input := changeMap + "\n\n" + diff
-	m.PromptBytes, m.PromptSHA256, m.InputSHA256 = len(prompt), digest(prompt), digest(input)
-	if err := writeIf(promptOut, prompt); err != nil {
-		return err
-	}
-	if err := writeIf(inputOut, input); err != nil {
-		return err
-	}
-	if assembleOnly {
-		return nil
-	}
-
-	transport := ai.NewTransport(r, ai.Config{AICommand: config.DefaultAICommand, Timeout: &timeout})
-	start := time.Now()
-	m.Started = start.UTC().Format(time.RFC3339)
-	body, genErr := transport.Generate(ctx, prompt)
-	end := time.Now()
-	m.Finished, m.Seconds, m.BodyBytes = end.UTC().Format(time.RFC3339), end.Sub(start).Seconds(), len(body)
-	if genErr != nil {
-		return fmt.Errorf("generating notes: %w", genErr)
-	}
-	return writeIf(bodyOut, body)
-}
-
-// armTexts returns the arm's instructions and closing reminder: mint's shipped
-// constants for the current arm, the candidate files for the new arm.
-func armTexts(arm, instructionsFile, reminderFile string) (string, string, error) {
-	switch arm {
-	case "current":
-		return notes.DefaultPrompt, notes.OutputReminder, nil
-	case "new":
-		instructions, err := os.ReadFile(instructionsFile)
-		if err != nil {
-			return "", "", err
-		}
-		reminder, err := os.ReadFile(reminderFile)
-		if err != nil {
-			return "", "", err
-		}
-		return strings.TrimRight(string(instructions), "\n"), strings.TrimRight(string(reminder), "\n"), nil
-	default:
-		return "", "", fmt.Errorf("unknown arm %q", arm)
-	}
-}
-
-func readTagConfig(ctx context.Context, r runner.CommandRunner, repo, tag string) (tagConfig, error) {
-	var cfg tagConfig
-	res, err := r.RunInDir(ctx, repo, nil, "git", "show", tag+":.mint.toml")
-	if err != nil {
-		return cfg, nil // no .mint.toml at the tag: built-in excludes only
-	}
-	if err := toml.Unmarshal([]byte(res.Stdout), &cfg); err != nil {
-		return cfg, fmt.Errorf("reading %s:.mint.toml: %w", tag, err)
-	}
-	return cfg, nil
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if v != "" {
-			return v
-		}
-	}
-	return ""
-}
-
-func digest(s string) string {
-	sum := sha256.Sum256([]byte(s))
-	return hex.EncodeToString(sum[:])
-}
-
-func writeIf(path, content string) error {
-	if path == "" {
-		return nil
-	}
-	return os.WriteFile(path, []byte(content), 0o644)
-}
+L1:9b947fe8:knMyxxyFWz6QJye4OK-ytyUkMTNW6ThYwkIOz_OZ4sRDoYivm_9Ch2YmF_rMkIQZtwYaUk2QLh9dDSDl0OybYBACcQzXVoZ3InQ5uhFPjNRKdY54aVonfA7mhQkcnvo
+L1:9b947fe8:CtAZp-J8IlJ_66aYdG8ecr5engexHjy1oafOXP5Z2hREcDnVnAVtas0IrqFk1QXZ60XPGaEYFS8UOHxse-KTawSDIFTjs0HIcLOFQUrs6PXjV9OvwGF9f3aFESSNbgZ_f7U
+L1:9b947fe8:JXvT6ddiX-ThTarnxgOuq_xMBTX3LuQztJWVttv7PwldKfFcuoB929YzxD2ugzdOxvX1klqEHYOy7ECBf5ySCyKvmo_SiHX_BFTjZ8hdWea36ppO9B6O-fpb6Ts3mKYiQOz08g
+L1:9b947fe8:shdXhzIzFxIy52D2wmVR8NSS6Vep-TJSyyAw_TrorO1ivz8lTiftRBVW_vw7ZRF-fAMXD2jRLbroBREMjnhvQMQxCbEd9V44ddrWOXuwCWYmrb99AUbJicAJJeSwxQv3Sg
+L1:9b947fe8:UZVJERFhu6VDEVVZZVPnV833
+L1:9b947fe8:vBjv5hnSDUVcLrwASfVb9Dn3Z72cVjf1419KSVP0fLDz5n_MSVatRfvXXm4JItAhFilKEyfcaKMnSj4DI2zwsZU5Fb4Owlcout7zaMeL9zLllaIdsCHi3-X5a9iKiYw
+L1:9b947fe8:vzAiX8zdKMfQIhUdfaHhwJ9p1L1_sA4moKaNacSHJwi46NjnPk34FD2heswoWgIaUR1lOkfQSJx0Is5Ilw9z39G6gLfDneLPt6q2Ve1ZGWOifxFUyRJjN285Mcw
+L1:9b947fe8:p_qs2OGH95_A5Z5Z0pyL7caE_gB89w9XUifYKs_Eph-W9qJC88fk7jguLN-8Eny8ZEfusvg4oLqDOIhdGnFd8KADgsaAllKH42eQy4S8EiOpqPdZ4iFmzA9eH3cYS4M
+L1:9b947fe8:UZVJERFhu6VDEVVZZVPnV833
+L1:9b947fe8:Gsl8ezlVoJuRX-GJeDk9eQ1EBO4_eXoQ_JN26tPuZslRlk3qiP6GyBaXBSxqovo1jkXChoEQqAIHqdF0POetk4Uele_0mgIIsuhX0J-N6xIme3Vh30X8kTxh2UXylibABw
+L1:9b947fe8:Ym_czrS-gCeWbiwgu-y1z9lAyDYt_XH9b53RyAU_aHRcXrOyFhP3cMfNq1TQvWetDAA7E3MkV6CFbZ-rrv47ZN5aQ0t4b5Cr17b-nX10nRYzkB__0k3d3GlVGeLwXIvGepM
+L1:9b947fe8:fYpBpxGAFPDMAPyIZ3ASCT2MQzGAQ_7wyPCaWc9EXfHVMfm4aMV0j7Vc25EsQiPFoMGzE5l_v9otpTXpXdflhegettrDLPJl2qHgOZP2TGGZXat2i3dKXrvNdo2KRd8
+L1:9b947fe8:fnZvQjouB4_0Jyv3HqywxuwqUH2AjMO_hwhkceNIV0RhjpYBcOIXIjGcKAGxgUPXezBP
+L1:9b947fe8:7KNSu4KcyYJHLH866MQI1PvRrQ47vKWQKcgCbQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:gZqP7toknbjcNuiNtp8ym8SQizAzYSx_
+L1:9b947fe8:ySXcRtBd4Ol3ek422cHEyvS8PpUDXK_gBJs
+L1:9b947fe8:h8bOO6BXwV6nAD9W-8EkcNg0CWJt0mOSQVFKiXKMnTY
+L1:9b947fe8:XTdAmU1rXG75CeOgrTxRbtAhu1WMbK402l57v8dE-Q
+L1:9b947fe8:1Q0KSvMem1c46jBhlR5-bpXcbvHN7Hu-rAUiMHu4bXM
+L1:9b947fe8:_bqe_KKwXaLtd-BWc2qD6sJWmVYby1Jutw
+L1:9b947fe8:dYJJFPuS0JkyJHfAr1VOjxHG4sfRmCY
+L1:9b947fe8:bG_t8nDgKFN0M1dDFNyYKEBheLj4eQ
+L1:9b947fe8:dnYLAH4QEZPDN9YCM3IkUwP0_p83
+L1:9b947fe8:gl5ib1hozDm9P62MiUa5iuKpAA5pYVyt0_U
+L1:9b947fe8:yyS7bnqveOQUT-ehogum8n1no6FaHvU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aGkFxxeflJHwLe_XGfDqRLgvgTyMKI910fFG1M_Vwdv4-bUNiYWunJKRR8A70_iqi1I
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:nha9avfwDXIrapnJgj-PtbXaPlGsp5ozDys-Zk21cC0_9AI
+L1:9b947fe8:JbmJaw9cA6BWJrRaxqUdhSrFfTbU_S1wDf9P2H4i6q7rAKQzVk_f
+L1:9b947fe8:Ys-Ww1vWxwqj_dBwWOks42n8dY-mWjUWsqLX_uCz2ESpatWMwi8
+L1:9b947fe8:4_wUnda8BfGYveAO8yGAxOj8IAqP8mj9bU7D685uc93PqLGPDTpP
+L1:9b947fe8:QP2lw6XSws3lAgPZ4jmF-1s
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:pNBmvCkQY6VCFO42m8QVWOpy9d1SA3e-XZneB7I1Bju3yGLa5UUnAMK2pvH12CTtFu6KbXeKPX3YNOpNO5bbecSZa5Q320OFz27AH5MQpJUraNWyZW7HnDIVKfH84mzWM60
+L1:9b947fe8:DYzwD9Gk-aT32vIKM3pNOqcCEeM4-HyzoiyE9qDbuPfDaX5kARO_m5BpKJSUa_dE6kvwgQJTet1Kba6Tb6dEg8xL6nQLzmHK7Dz5uSIPSCdi4RR-t6MtuUj0SbACtl3qHg
+L1:9b947fe8:ZAICLscH2Urs2rL7ZLS434kYX45Rwf-OtWvkf3CLOj0n_eru_swHOqnG0HD9eik0IuDap6TIaz6weVmS89mlfd08jPFrHUHjVD8p
+L1:9b947fe8:domjPvowq8cLKXIqxq-At_9FGMXwruJK_AS1F7-kHiK_No91JZ_X
+L1:9b947fe8:INzQxy-2joiPTBi0ID17nB8oU4wV5BTlAcRg234pc3ocBBS8yWDcky2p39xvmKTUZZeq2moP_n8_LY1AuNg
+L1:9b947fe8:1q7Rf0hksY8Yl4dg538VIAQhoy4UREcQPQZX9deyqr5ah7T20Z0pk2fcCxZuAMQeyMHl8MXz_BlqooPmIRg
+L1:9b947fe8:8DnM3TLk-XOcs0XV517LkZA7JVn_NYieVv-ECxZZo137BVjGpf5mVxypTWiwzyI01bvYHU5vNPx1autZf2qNF8A
+L1:9b947fe8:OpzMECOkKW72F89Uzs-6-_awTexLu-wgZD6FSm-lHE-Vq-H4MWSdvw
+L1:9b947fe8:L0TSIX19SEM50X0BaTbQB0BmGfqruFukLo8MCk-7Vv0e-sM4CXohGEoGUdGxEFzLPyYCVzvBQ_-8ZQsv1XXq
+L1:9b947fe8:z-qooQBW7qkQvJuxOcDf18MYPn6qqJ7roqyel9-LO7LZTQ0WcckP4MthDQoojPkr0Qs7yQyB656nzEH5uFoq
+L1:9b947fe8:jDycUVpfeiZfbszt0YmInzXD1wAfjvsTroVvqMpQgTxZktthQlvKK0z4yALBti7v6D4QcYLAV7sUa1qZBtY4LubB
+L1:9b947fe8:koW8PTRKFznBCPmTzt9KeWMkncV3pTzxvCQBLU69wRTsQf8
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:d4WNzS1qdOExhozhmywrJ9-AUS1GE9R0LY_0vvtWdBtZbQ
+L1:9b947fe8:s2yPpRa702TUuwRjQ-hySDLkwVuAgKWdKy-eWJodY8BnUqKfABccTvzfj5eyzLQ87OU29aqb9B5xHw
+L1:9b947fe8:FwCJPWwPQwUijF2supF6dnvyg28YReHhfxoEoYR-P1guItG_CjcIbip8pHo23SkIQeOBdzJ03cjIgw
+L1:9b947fe8:6RF_kesr3v7mL1bOojYE38tTNyV7-6T9KWdKCyYa_x1LeRRt6GEeNpnbCxuU_QkDHkoXriNMQO7f
+L1:9b947fe8:YNx9x_EVXkHhuCfd1NA2VY5vfLh21EXUlt9Ob825L9sivmmfwk8RZZjnqejyvjVq8qbVFUWOhGNm
+L1:9b947fe8:NqkrV-w7cqFL38j-VFwR2ESC8J3vRHdZyJLIImUhefgDfJumgaJCXQ0jYfSKoWqJmO7exWJnWr2af6L6tU0ziRj1xg3G3Jx0og
+L1:9b947fe8:UdQJbuNbu4HeVgTCSHsXsMCZD2IuwnoHK7ojMZb2weawyKDf3Z21WrUygsxWc41PBH8jNKZjCOJWKCZHoIvGRPHGV_G0
+L1:9b947fe8:bRotRu6_VNabxOq_1eCHOPIFHzi5B7a0xPCi6PPBbOn8w9evC-DFHh1BkBKLe6102ljjfcSewBEAv4VfD_f9Pf9ktA
+L1:9b947fe8:Q2YhFHlxiotLAqQA1s0qmb3amvNOgE5g8FcYgekG5gamiLLO0PGtlfmxwDAcsF5TXsSdNvsjbncOggnCh29WZd9C
+L1:9b947fe8:iA2PpZe8NTucXz43gqq0AfoMZr930lAKMjxtBWDNOKZjs32XSYXqDqUMEF5mpUKbS1mS92U--Rcgc1ldytNkvzHwxtDZpxu-Xw
+L1:9b947fe8:go18h4jCmfSVT9wQjti3DYxlWmdf2S3Jux7crRay8XFLS_6tNmfdPNAPa5u1vxL-RO7NQ1aXyAPSOSek3XkutaXf
+L1:9b947fe8:9g1mRplyPtC6hVh2pqbAjT2fSwWuEXp_j0GvNUzI1WiYpTs4htmeujYVOmmmujkW0hh_ynAqSwWEb9XNBzs3K8QPMQ
+L1:9b947fe8:ribEVJMneu0iR7eIj1yTl2doP1J736ey94FVpm5_NXPo4d7rRC_1bEXgbhMvZ9r8YaPglltb8AmVtAbb-4QFSq7P
+L1:9b947fe8:uLQc4jNdfA7tBaXsgTSbzUX88CMm5KWbiI8oUywBcxwYA08OjWPDBIzVnFYb1aFs60cQn1SmsOOE0EgmBqaWWA
+L1:9b947fe8:z6wU1-x3IeK7iyEqzqwScSbkvGm_MMBhmtwuWYHJBtwflL0ttQAYWnfBEbLZdl4HuLE5KdH0Tar44USDhjoMsuQg_Ni1
+L1:9b947fe8:u3mA8DOfg3cJT1G5RsW2l0LIYTZGSTySgaqRL_psmj6oxMZnhJ8Q9vu-kI2EFyG953QTyMFDeljuC_5Wiw
+L1:9b947fe8:1d8F_0zyHdlDobxH5sMmBaLlOz4IjBIy988-gaTdKteDuaggdMKfZzM7Ph-dPqRm9LaTgxv-xIJj0lBgac8
+L1:9b947fe8:PFD0V-0jm2dgoH7hsY1LJekAuVefNk4qP6muFj257eL7nRsUHFRTdJ6zaa0y3LPfyGpFQfR3LSltND_kNQ
+L1:9b947fe8:9lYYO5Hwfahp9XbZHs1LhdIBERp4aggXJvbFOi64xq8V5ZLDLXcl7srI895BUBJsBuKWts4zWv8Ivf2-_R5FvA
+L1:9b947fe8:1wP6K9o2qbHFuULQqL_K5FeDZI-WCsFwlB_Rbe6ik-jyzDMm_WtYpHqGC8T9fniv-OYz9_2LlI-KgMmsRaAi1YujsIR3
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NjLYB5ljQtMPihmTeAVFUNn0S3JeoxLlVqdnUiM
+L1:9b947fe8:0wCJNY61fpNOvsn00nARpsPBY5s2UabpXIQsbCBOLg1GC1Hqfo9SGTJ5ZcWeGhGemr68r2Z4tO_7Nc5Gsw6DBgoSJ4B0
+L1:9b947fe8:ra3Olk0q2lfnZZnrIK-dxMHeGpqQOr182y7i7Hc92oRAoRSVQnjhH7PZsiIo4r5Wbxcr92MfCeRkLDSPKx1M7A
+L1:9b947fe8:bnRbKV_rfj6mdr7_ukSgvLcnyRaYrr41Giz1SySxeFjc3KZZ47wo0nE5kxgxzUQT0jsw-B6R1mZdAd-u9Q
+L1:9b947fe8:oWuOKsytRfWxlLAH_xTpoO5QDmeYYb_JZbsRtHT_OhQD4xLbsxNeKhNNcaDHuE-3sM8qfQjzNMweX0Y8_WOE
+L1:9b947fe8:JnP2k4AoCRKPndU6HfuOHSzpUjP0jSHTMHGqKUVbiXptKlrrrJGAjNl0OckYV4verZiKdb2QHmY1fj8B8A1c7EkBm_7B1mlOb2GzPG98-mtq3HkK2Bh7E-Y7QZfyXV_vfT0
+L1:9b947fe8:kc2VtDZ4zgasDqsIVyFcvoqKjSuOW4k8i0VMzSQCanopZHfuH03aRtsFwD3WjOowzmctN3T_LB-OHDeUc3xbLxvmiay-eRj45NP5d1DSObKN8-zP-To2IBfD-zfNIw
+L1:9b947fe8:yIxMfpMvnZrEAa9uoWja5AHiyMkCE_uQUJHrD141Gb-AwquR1imwfkzBYk4hqQ2Rj6fwepw5LDaXUhMWQR4n6MkorqURSClXr0mnJNz1lN-v_yDVJ4aD16Amt5PX
+L1:9b947fe8:dB3RYu4nkg1xrrBgA4WFePd-6AnoUX_8bzEvXRnoMYMAWg0ZaZvXVABz3c9VDa45sCSW4-F_gPlkOC7S2u3Wp6E5R9xW6pC7Oi0rTqEvFPdtwP7i0W8TKP0jRCCTquVBESpDs0BUmblZEGLYqQgJhLv1wA3UhG1RWaJ8VfZPEDs5Tnf_h20_Pjyx
+L1:9b947fe8:xBP0KIuerezgqu-FSoud5SerFYmqguE-Je4E3IWnIYq0fOLRdUTlY7Tt3bZ0jggxOc7-5bdugqmlWug7Lz--7ICrQNrUrtoRFPbLpCsppDVrP17b
+L1:9b947fe8:6prXz2tK3RFgnS4roM_5USkAGH-_EU5Hrgqa2ULvnGllPplhb8BdeU35WxbNAGdlRr5jrsx3McR0u30nFlSuUqrlIGOqdEQAZVTlxVHbVORHOg9Dom2kjwxICc1G
+L1:9b947fe8:gKyKJENUu9xSY8guaLVntBPwTwQU7U2L16WA6ITst3z70aH5U0MgDDxe8UNlZRob5Lr9KjW2F3PG3ZRtAB_A9lmvuzMSe7wUJfVd9ZmR1s6JyMsLg-hxOMbqmMNp9e9N
+L1:9b947fe8:rEVuHYIg9RRIryJmvNrK3SfoH1jRfITiG3586AwQo1BqBS61r2HM9-xVaBCJ--3CWCtj2BShlt-hYQNDlkw9KsuaXYAFzeYDctdTZpnM5iJU0sorTfLb7T7sbiRboN_LZmMZPanOXFxWqZYvpP5sRK0
+L1:9b947fe8:ep20cNUut0aD7yQtTdY2swc7GKH9CTWEJjaUdRo
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:CQDYOROhShXTD-Y96M_jMRljhWuzdl3lC8CPiR6GtA5D7o_LvfY_wRAUEmjNya2K_O3KBOVLFN92_AO9V90kpITlHD0FJovLExb0VrploDhPS-nsDZxP5u_RJsUwoNesl2Yd9ecapT-U4R58JxJZXSu_u-ELUdaZUpltob2LfQGngofttoRIlsZzJzkE74sYHw
+L1:9b947fe8:mrcKDvGeUq7XyfuR8gtHbdyadQXZz5SA0n68nGRnVggrp_svd166anUcmcfPrkuzMfkcqsTeAsdPkd79VzHXHF7M01NdvNzJ9DHQEF1Y6uUOAPbLe8OatbI8UqdaOLZ_1VR_Daj7oiMOkmxDPx4zl6z0IuX61XBSr29k
+L1:9b947fe8:0JV9EZbZcWtiKksjEsLWwcB9bHA-KxZCbkNVGWb47To
+L1:9b947fe8:b4NVQHb7o7q6VILTorFtybSPJH4tqSWaYJGioUFhckpZCKSBBHr9
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:gNWSPuIXgW4LdUof4YeMEWcuPpODfHZy0M5ZKwezALbgtHJh
+L1:9b947fe8:OL9CO3syxw-FVzpNMcvGBsnQG8OEi3wwQtQ46fnoiqyqSIiK9cpXSzOhRe5lf3EBcy4X6m-dpwyIFv1H
+L1:9b947fe8:oYrAsjS5R5wuM6rGuNIaLFhLLS5CJzAWz95ABHWsmvA5EFHoCRqMF38AwuFaJbEd_EbfC52Cbcespo5DomiN6JrBjVrUVPG7hirnBy-k5O5TYoM9CyGpxEVOunRW
+L1:9b947fe8:MncRygN8L2mkMryRYO3PuAyTcXFDO3j0wZgSFVulqHnAZyheJO_rvwKAVsxGKTytJt3pvbZZrXVtS1hQa10dTcE
+L1:9b947fe8:J8CmgcaOw4r3npJIp0eQalIaeAmyAZmwKhADKbg
+L1:9b947fe8:WhlKL61QT8dCdTrKigDMj9iN4A
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:0JV9EZbZcWtiKksjEsLWwcB9bHA-KxZCbkNVGWb47To
+L1:9b947fe8:KcAOSNcJKZbmpXVOd91f5TDxwWjFnigl2VmBMeBCfxZEFJdW5HZRdfNdO1ECuQ
+L1:9b947fe8:_TODSpPoF9nM-I0bSJ_kUYjxXni7tEHGWoDeFw
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:MjQXSw37uKp5VViC52xz3CeKTEMnn3BpMqaCrq4vURRXsrvCAJQz83O4M851iIALRo5XLHO6_HoW_rmLBBJNzJ_6wTC_Hyiu99Gj81FMAEm2ZFQ-ZPYqvDSkJanNrsisr0_WUcnoQMnPnukgfiGeJHVTkGAGHunVae0C9v5TyL3Yw_KFbG5hEoOK9fTyAWefydsWf7sQKbU
+L1:9b947fe8:EaDSakVGIXlfRerwyyXE0mJ1pHUy_hmoD7HeNPHS9awzJF3gWe7a1vvdscA
+L1:9b947fe8:PJygQmcBWyQfQFQwFduz0vFKd8y9TmfL_5t-juIFo0zMVdCE1UGDP4sqKpg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:nK3I0F1TTkEm2oC64XXGPNgASejQRQ-PQdKJTBF_WCcFPw4_SPGJPCdThJRL5DaAlCrHNyIuGzGlnd7d-JWYewdBPg6wHQ9FzHZD_MQmPrh0NR5H6NnFyPG149hrtTg
+L1:9b947fe8:0JV9EZbZcWtiKksjEsLWwcB9bHA-KxZCbkNVGWb47To
+L1:9b947fe8:GZpQLrckNLS4aSvrPzWeBF0G1gahTPYJoN7wqg
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:ZFQ4hHU_rNLbuVHRO1E5q4UTJNTqQIcki9_BtYlPKuoXGhj9jisfZ6Lq9Fwbb1LGVOuXZS-ZFg5OGcQVgsK6n8kloIRju10Pcsgax2lslIJ9WxuRow7iw4HuTinLuWna
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:oSbj9bAeOl1z6VP3_tnShCPhB2_0FBCYXbxS3GyNUSX_gcpb4Y96BaSUZQPjGsyq9Xhq-z8Dp4f4gPKl0nF_DLQ
+L1:9b947fe8:0JV9EZbZcWtiKksjEsLWwcB9bHA-KxZCbkNVGWb47To
+L1:9b947fe8:GZpQLrckNLS4aSvrPzWeBF0G1gahTPYJoN7wqg
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:732O4Hbzb8vm3MLKBkCRc53AL-uhrhrhzhyqN7DmEXsQQKt7v-1p26MSlxPYRI2o
+L1:9b947fe8:npVytI6UaQEsA3lfdluta2uYrO7AvqQtMeX0hDoixMcH0wv5EZtZaIlGLU6MlDydvrv8Ochjpc3v4CyT904SyIWPdJAbbmJvKcFPu5ZQRKF7G4O5SpuoFqwZQMPr9Y4Yq2gtT7kkmdJDN05W6g
+L1:9b947fe8:FGJd-HWOODhYV17NllVHQX66-MU6WV9CNvLzZ0A2jS9tF9K4921H7PBu8o-aTfiorv1k_9HePMVaBoV70yAYf72TDc3abtSY2SVuu9m6JSLsU-sGrdxrsqWl
+L1:9b947fe8:VNmuBM0Oid_X-T1-jRyZWUN7tKId57SloyO4ABuaaWGpcCBfTaGy1bEU65DUDkO3LvJVWi-M47iYYPufIvSHuokzAFaRwgLSjtdNIG5UiN8nCBL2bqd9FuHoPTf0oYUw
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:Hn5eVl0ETD-yNi11ok0bSI15PaYyJU24RClAy7KLfbM0BM4d3y598EpbbobUT80FkIPi62iJM_ti2qiVe68SVMmti6ilH7XCBTYT8rfA5muSOsmTUPOFCXxYj7w08Nq6KMPpaLHSePUfUQlcrN0b09C9Zn98J7BPxkvhMxqb5lMgIzOdWxo
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:A7-PB-zbr-yJMoAiSCDi8UjdSYnDYd2VDzpRivwHG_ajRYgj2iPSFhuW9esXYYHHIjVxeu1zJO3wRn6LKyU
+L1:9b947fe8:wLDgwz0KOrBKePCXA040sMAtWggy8iCoVC0FegCA2UDhtmPnlShEJukrFE0Bc16-5qfj
+L1:9b947fe8:F1yS15-DEgiN61F2iA_BnMbPCDGELa8P8bLBTobiouSveauqIMUZDhBOF8ff8MRZeSXZJfoa1vdJ19znANP1
+L1:9b947fe8:0JV9EZbZcWtiKksjEsLWwcB9bHA-KxZCbkNVGWb47To
+L1:9b947fe8:GZpQLrckNLS4aSvrPzWeBF0G1gahTPYJoN7wqg
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:OyT70VY2ia9mfZW3Ww3qP6CG_NEpjnuBSN2XRjOLyM_fW6jx-OWzoxBenOp0HA
+L1:9b947fe8:5R-JIYaaMY8EomRo7DS73IdF7CNJTOieHak09pYQvMcx7SONV30O0b-_pLw7OjDeFB1igzjdxW3b7buTIBORqA
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:U4W-2mPaog35RaqYTrsnPrW5FL8z2p-XxiNED6Np_w5xFg1bff1cZIkDI97Is-ORf4uJh3s8JHTTPFIX7CToeGwt9Igy-2VsSElfFetVw6_-Tw2QzB6j7SIVyCiFFbTMg0WII0ZwWvQKFCo
+L1:9b947fe8:0JV9EZbZcWtiKksjEsLWwcB9bHA-KxZCbkNVGWb47To
+L1:9b947fe8:GZpQLrckNLS4aSvrPzWeBF0G1gahTPYJoN7wqg
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:46xKTFfoXAnIboIZtseiwmbJl5vY_X73Ywlps4J3_RSuGA
+L1:9b947fe8:ScQ5pi9Zz1UecBu_MXgnB0sIo30N2NUkVEIhc2orlAC0hY3xb-GAew
+L1:9b947fe8:GFnr72NmsBaCkmEkUWbK9LLbp7DbJu0L7BBo10EG_Uw8qpq0_nywjyUYHh4j8mUpavmYJn5UY4JmYdGveawecAyR5ehin1mT_xxeq4sHkaCJV67b
+L1:9b947fe8:R6tUMib698zr2lZFTgj-51A93Luk_LHRQA
+L1:9b947fe8:q0Xr9pdDQL5rf3LR8XtGWzU_SpVUBv9JXbV_Z8Pl8U9wRC21mwl1HWyPyx1o4uHPDbTWHAvfO3uMRUbtT2orEL5cQRYlRnk2v3lo5oy_knmWqdeF1XBbjf77ZJU1mjuanqM
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:5gEEw1Wby2_jZy_lUdu3rC6SmxvP9TZK87PFertkRQEmocsiqNEJShBaKMEOb5TihwEy
+L1:9b947fe8:Mzp0nDWaQ2ud5WwX07r7TqABmyMLgcyc7mezfRI8HPCcBET13yx_MuGknA3HG8GFL2HX0YH0-XuQavKoJJ4uuT_U1iF-YTs8JNRgQmtY5_I3atVpANlq707fFYfVrdi2i8iV-4TsFZeRGA
+L1:9b947fe8:d2_Y3CYWuZpzaE9Q3FsJYCGCg4voxGB_LZcJY8bseQnTcf6-jMGqR5fEMF7mDbaKh3SO71cDXkbxCpcAOdlmroN8Iw
+L1:9b947fe8:GZpQLrckNLS4aSvrPzWeBF0G1gahTPYJoN7wqg
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:Y_xbsRbWGrarp0bs2dRPEC3oA--ZaiFV6GfoRY15Y3kUTuXv_niC4EM_2OfZJ3jKpUPTdym4X6veIKop0980qQ4
+L1:9b947fe8:GZpQLrckNLS4aSvrPzWeBF0G1gahTPYJoN7wqg
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:3b8svR-qAt20hp5OXH_ztZnAauhrSSyYfDjAX_w5wIBFww
+L1:9b947fe8:GheVoFC1_ZQPQVZwFApXDTOd6_4xXB3cdEC0Ig
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XUL0p0UYY6NZ3nRQdi9w43Bo69YxydWxf8LIqAlkcXz6DfDzsfE4ngRE7e8KZx65Izu1oqT9jzGviMCeFOpCDHMcXV-gDzQtRK7oajwewToF4nQMWwqSTLGpfcxugCRqlIFJOI7QMhAjXAl0K7dnQCLX
+L1:9b947fe8:3gyFYZ3e4uLv_NYEIfDEcMXff9qF2p3NbGyxfmTa9tqDu7oP
+L1:9b947fe8:rUYTNy7sLaYRpj7_koNdccDYYMhRf2x8vnd57PjRgocYt8x0tY0TiWvvgfVBa_RVbiERxeE0Ub7ZPPGHmw
+L1:9b947fe8:UrgEZtenTBSuCeWI_jSyOBCkk2J2rXWHY_-Fc9hDxgNWH-BYrkZEnqvPi5QfVXWE4xowg_2s1pK0HgWawTClMg
+L1:9b947fe8:kP7jijB81sNcd9bh99aEAvVUN-8B6-tcVOMaUtccmz_neA
+L1:9b947fe8:Nu0KJYtb4shvDvv143JGxr8e6XgCGVxs5yPh1AnK013s8UiNs1b6M3lkR7TtqV835y8S1drPMQ4OpF0VstmD644TkJsR8oAgGMVtsalyfKzRqVxKXky82HlMxKjUue1LxxM7M31HWwLEeKul_hHiIfT9-eQo6wF-rA
+L1:9b947fe8:JrEjJCwz7Bs2Z9vukyfuNCl_a34OYdZBC6nB2E6FyUQkxhw
+L1:9b947fe8:ILglYWRXdDVc7wRainrzMeQ4cFzcMIPIP2FuuaayslqMxBZXnPngNk9qFtZ2ZD6t8W-Kz_KXMZP4m3TMX9egP_9fow
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:oGscRbtb4XpiXthj_z0stL9FgCoe1pz87lUTObMs0qcrqkYTudLu867nTNtAxg
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:VUxxrOFyuD85ThWr4lkgooL7ZAytyMM-q5npIgxDaisIov9LmCE2vzs4YkVx0xAB7VYtIN-RoipEWy3N81hSxw9l6ovqaOIQMyzHW5bXSqcroF0Jxd_xKsV2esbeUgM
+L1:9b947fe8:xg14iVIWLcrABYmg8_3DJRDpOe1k3uCyQ9g3K2XtMoccIN3A9T-sHrbH2Es-38i2wwBNkKG_hBGWu3NkB-MIqbQVPxtRKmXOGyoiHKJvIg4RUSRwMrQ
+L1:9b947fe8:QENqtjkxkAGGex2xJ_jfQryBFRQC0liVAZ_otjVtHR8bJgRVxkq8o3Y1o5PkUlI-Kq6VdkqmQpw_Y571NGchM2KRG5XfDBFR71S85wSoeu-3BXJHyzgmt-3YBxNz1ooZSVal
+L1:9b947fe8:dpwgyoO3IWE23IAt-JMca7OEYEEJhCZV-1h9DY0
+L1:9b947fe8:0bSCV-VLib25EOaEW3UuhWTmo844opkLsb6hPJgbRcU
+L1:9b947fe8:12C9HBg3sqdDtzusB0_Ii6Td5etQqcJ36Pizj-o3__PHVArQEH14Uj8DLdVlUp-aRXjVNproYfbekoWNqieUk1oEPCQoyV0
+L1:9b947fe8:zgoLIsj9tP5qsxuZBrLQ2IMTYKDemtsTiFq0xw
+L1:9b947fe8:vyZ0JdvHtCUJQ3gQGpWjiHaMoAm4dKyK6rMUggbwIOYeFxE-wJggKrHGJ2Ez7ZFsulZa9c5Jz5tBEF5nJFmy9IYm2ks
+L1:9b947fe8:pnKPZRn9YTAa4b16xq6TYfdGPPcS1iyGiQonDjBS4JYz
+L1:9b947fe8:5sD-1Q2JnN36UsL_uVg7M2zqkPU_8eHxdZFjjXkr3XBzjZlYpg
+L1:9b947fe8:WhlKL61QT8dCdTrKigDMj9iN4A
+L1:9b947fe8:7BPTABRfhN4wyi7FfMc2HM3deB32nZHWHAkeKPlcM_b45EERWSKGEP-AVNUEZMm8biDKdg2XDgZujpcC
+L1:9b947fe8:pnKPZRn9YTAa4b16xq6TYfdGPPcS1iyGiQonDjBS4JYz
+L1:9b947fe8:5sD-1Q2JnN36UsL_uVg7M2zqkPU_8eHxdZFjjXkr3XBzjZlYpg
+L1:9b947fe8:WhlKL61QT8dCdTrKigDMj9iN4A
+L1:9b947fe8:0qVll0WLGPOSVCXuwloL9fhwPNzFZFz1JmPRqPtsBBSDjLEJRVt08dkl_r_diRnXeowmk3267kiNMIk36ZhvKSwuBt-p9-ijsXUSZ9TRjMr29ZGuqCNgxVTyzRwWrHlnBEiCw0gmGw_QIcp1xgG_tOqIJQP5aA
+L1:9b947fe8:ougMLLcshDmZ7oQr9Unizzp_RKND9GIgeA
+L1:9b947fe8:tY6PGljdunR8gxEL1_OvJzqeQF4bcNfRrmaqt_M6DRi8gjbqaTYupJeXpcYV2Kpvojx2yHGr2D0H-7JmpV807Fuf
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xvsMSERXTdybe60C62JFLl1A986XloTf8PT9nMez4JH6yz-2zhy65Yc81FaWB6iZqnerBrs1p_8Qp1PWvlBu4kH-iFUUrsBLwKPyBgwADSNIFjzLugeGzDQR-cz1nMpb72j1xHR4HSmv7LoIrfbFiM84LQR1ug
+L1:9b947fe8:f1QF1LFgM6QZvjPhWmWKhuVHU1HmH-nfDDd2i5uWTxDpCg
+L1:9b947fe8:yW2BENrWVBG6PNG9X2J8zIHVydtnLSlZLnYcHqYcwtEKFOA9TG4cu7FMcBayW58e3iKbhBmh50mV7F5roGAP7BqI_So6GeauduQEir0Tw9jLVcuQZ_3cYbw
+L1:9b947fe8:0JV9EZbZcWtiKksjEsLWwcB9bHA-KxZCbkNVGWb47To
+L1:9b947fe8:3Fr-tbwkzlKz3CWpV7JGDJbFG4pfZ2ErhHwD517aG_0AYr8L1I2xMBon2JJ6P42gpA9a0UUhX069W9JezPibw3UyLnZIpzAiIjuJAJ_5JRuoVI3yGw
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:MeHzLrFuGyDSUPYIqO7upoYOQRWPCZ3QVUZsHW9luj1gbYXLbxcr-8cKGwg2n4CmA8PF5NycEUAuOhxuW1c9of7PetylnFakfNdR02j019rr
+L1:9b947fe8:iZYHGg9A6HdWWGXpByYBK4jEJG9idVKeUStExtN7HKXIo7S5LSuUkuN3QvZkIsbM49L7Ch9wY7ypf7uWmTbZRUGWsDnlsG72_NDsQIgE2w
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:Xd01qSfnvn_3tkj_YOTvxxfV8YKNtc2oGkAipkONKqI
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ekDktPJ4mAqlmPTqg1pPU45NVo6vUpmF0j4mhOWqWmK_M6eBgK5s9AeeCJjp_YyCW1VSmFE6tzi6R-2CMg
+L1:9b947fe8:aMBiujhrAe5UvpAqiRyTV_3eJR8ITMkoaH-3cc2AVF4_Pj2RQxA5CmPZUA
+L1:9b947fe8:vo8lLDpM9tt9tgtLrtuM2S5Tng-vMJVePsl9FYxp
+L1:9b947fe8:oS5V3xFiYqJKYximcl30iEov5pKiyuR_spWs
+L1:9b947fe8:WhlKL61QT8dCdTrKigDMj9iN4A
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:r7xhZkRfc5aH2M6d75N2eMezk6trtZ5u0kY
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:smW2AFGi0o-2CbI-gVYdY_DZcUoiMY9LnNOLn0yKoyKFSU8yi-g5M2GY9yQtYw
+L1:9b947fe8:jcsz-qgDR7trrY2CAsT9Z4RphLj9qcA5hmoSLXZLwyc3Yk-aFJKyI4rpVab6N7DS
+L1:9b947fe8:M_dupm6D3gDjoLe992PGRSMIsafwZaLud1uks9Z0g3IgqVAonLCRmBV_vyfPAzMMmfI
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:kKTrfBLFGtB5hJjJLZPNHKhF3HOxgVME7_w2o6p03XjXhcyt2GzAVd5_OnFjp8OFFCjPaY4P3cvoBw
+L1:9b947fe8:H7cV6-hDptx-5cBCxzrXbl6qsyqeFMiFYBYKLNJD2sw
+L1:9b947fe8:GheVoFC1_ZQPQVZwFApXDTOd6_4xXB3cdEC0Ig
+L1:9b947fe8:tVOehY-L81WpHdL1do8Wz2dj
+L1:9b947fe8:t_-NigTgAu2Cj_Nl_LNfOcCYC1UfKvh1F5ar-v_ainzlkRjzlzzw1ptqkajcpO4KIKRcL4H26H9d3tBl2tuMomat
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

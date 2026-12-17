@@ -1,12 +1,12 @@
-Embedding-provider rate limits no longer fail knowledge indexing and setup outright — the CLI now waits them out.
-
-✨ Added
-- Rate-limited embedding requests wait the time the provider names and retry, up to five times and 60 seconds in total per command.
-
-🔧 Changed
-- Accounts out of quota now fail immediately with a clear message and a pointer to add credit, instead of being treated as a rate limit.
-- Setup shows new hints for quota and persistent rate-limit errors when validating a provider.
-
-🐛 Fixed
-- Planning no longer queries the knowledge base for cross-cutting context when no completed cross-cutting spec exists, and skips straight on when no cross-cutting work units exist.
-- An invalid `--boost` directive on `knowledge query` now reports a clear error instead of being handled inconsistently.
+L1:9b947fe8:SWXDYvj3t9Z_-wIu2-MOKW2ec0thq6mpRCxrkKgd9mhEs3woDaqfhCc_7EeruN6lSuBd-uCkCJHOcVqnT2Pfyei9ivQuYRpDPg51eqXSwV-5LT_EL8c3Q5XWVeNEsrSsiC0iIAojoFzo6pnbjxyx8JUKbqbzyb3VDD42mq5zKgWvJh4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:9bQnNAJqXso7nZ_ytQ1affvIIBeejRs95UoVGlJEdj6jEJOlI_BLpf3Q2pIUNhW-sBIrk4ZX7-go45Qdf4brN1naEYGZ6ud1Rg3Owi5sT8H7JKsBLaePhizh-ER2ARhCjnwKx22JOy9RhVYMHYYuOQ4Aigx2J5rre192ktjbWNcirpYiej6Wg4h5wkkF_Sl_H_mB
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:YVpjoR57tk5P5mcGIm3F1Z6kJFBn5QCD2uj0WVjgR9st200WtJNX0sfYhLcWJqyvsxaUBnCUih_4uHWjSz9b0yjL2Y70waVRIaPBOU4b24WDO-5_--2Xz9Y1XHgVUvNp_YXniKlAOHKD2Qww_rxPbf1wgDh9GxoqQZZfHb5wt_LIsvh3mqv8-x-gEyOrzB6rpCsi77b2wHA
+L1:9b947fe8:C60omGbNs-MqyNVqkpT3HOorTECqxlshUAsjJhRRk0ldx1jERLeJDQKdpNluKuyeebHCusgdV2MFyvYArH_nDEHXYIjWuyJEVGkIt1D64ehckF-9257T7hbtMraI3JHRZspnAoxxRc7RpPoYKBc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:Akp5DIE9k_dmlVkFp3fzMu-3pC2mYPWHJcfMJ0uEZ_Pp6voOQjjW7ciB0HZaY4bUaSUFqRJccESNAX6TUgUSpy0NmtO4w9g19DUi-k7hgbh8mAyNL5u61LYJWds-Tx9Q5OGtGTaPHm5BekJclB-vYe7kkAVqlvtZ85FHuAyMdb4vZ9uR_TMtBZljU_Q8x059oo9opi-5x_nCsohm2l0pT78aMwvOPdf1Ycz8qNhYDyG17GAocJKb5OfbH8t1ffGQKWaoOQ
+L1:9b947fe8:4driI4odfFlI0Gjg2px0g4yRT8UzjcJiQp2qZnKCCoNUx1t8gJXDT6PMjq54JvJs2RoX5Tro6wO2U7Z027c1KGPzTtcp1LdtuBhpc0eXO-GVEOQoeLLC6lM8DN1jV57mncEWdiheaqTCjkAg9PEtV2v7Y69k_QMtmxSU632sGVJ_kGDNXo7eKQ

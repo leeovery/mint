@@ -1,8 +1,8 @@
-🔧 Changed
-- The commit-msg hook skips itself in CI (when `$CI` is set), so automated commits are never blocked.
-- The commit-msg hook warns on stderr and lets the commit through when no terminal is available — GUI clients and scripts no longer fail on a prompt.
-- Trunk build workflows commit tracking updates with `--no-verify` — project git hooks such as Husky no longer break CI builds.
-
-🐛 Fixed
-- The commit-msg hook now works under Husky and Linux `sh` — it no longer fails on `[[ ]]` syntax errors.
-- Trunk build workflows skip past versions already in ECR — a build whose tracking commit failed no longer causes later builds to fail on an immutable tag.
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:YZZUkeMUNOZTiagSYQ9kCdKHzjOnb96LNpfXidPidReZEyrHazdrI9LjtlBJHdSu6cpjMk4TM3rWtbsaMsgO7B4KlHh0xDynzqii4g8RFh8hHynY8vUJQe3TqdlsCebSMu9eMdr9cPleaHNIgD4RF6gPyhbV
+L1:9b947fe8:W5v6BZ4K4AWt06gzb318VbcoXjkhjOMgvq2W7ipb5-GRQVPB2-UzEzQLyVvDSFXJdXFJZfV1m4WoLoDZpyvJgVClrn1WB0CXd25DmUlZM4Ed11bdshnXqURqVd9LxFMRosFpHevVnI6ULgZrekbRbWxmF-gxRRygjYC5fBbDxTIHxQuY_au1n9rX8ce3CBh3_UHbucEZ9ZfUn4Z3IA6UpqZJbZGz1So
+L1:9b947fe8:mVF4QpSVJAPGuj2eOnKiBzK-BdaY7GrhtN7istTBHgRZFqwdq8vEBZtt716DpBlzgkhqfxH0suOX_ViChG66xtA9cjhi6u6myNYcxbTE20HzSWB7YuoyuZaV86bEZEcHjuadn9kolyoPT8jUjZnjzkyu_zBGpITKIpfIMTu6RCkvlawUcBPA-LQr3IRMoE54Mg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:IPs9Wfxu1VpTbBQCLnHiTVYMI5RQgdkH30amGsIj3p05CFcsWoyzFbmS6QazBLysdx6uXuSrQTq0Q4smL8tqTwKaLYpVIdw3wehArpzHBHq84Opv32GDZYVQmrGmt1M4aofPASDyS0Sj8OcY5y1ICj6R25kLWHVDiWAx
+L1:9b947fe8:lpxvv5b9MaHhALS8br4Zmja3WE-vp4HE-0fHWM9ZSLCvXP8mz_HCHD0DvDXeJw-3eruC2Hn1zPd-Ug-p8l28ywF8_yVHaSv9a34itACjpJrCBZWu-s4AsgyJVR2rM9HVz0IUCTLuY2SvDH6mPVHC-z8utpinN6jvC9y1IrIu1aw9w6mRxH5ZVSNpkhF_tFaU4bwYPh7Vfd7l_lLs6GjALwlebA3wbbhGJDReA2E

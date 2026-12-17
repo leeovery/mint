@@ -1,9 +1,9 @@
-# `--dry-run --autostash` briefly mutates the tree via real git stash
-
-`internal/engine/release.go:345-349` — `--autostash` is not gated on `!opts.DryRun`, so `--dry-run --autostash` with dirty WIP briefly mutates the working tree via a real `git stash push` / `pop`. The net result is unchanged, but it is in tension with the spec's "a dry run never reaches the Mutator / the repo is unchanged after a dry run" guarantee.
-
-Decide whether dry-run should skip the autostash entirely (so dry-run is provably mutation-free), or whether the transient stash/pop is acceptable given the net-unchanged outcome.
-
-Non-blocking. A decision item.
-
-Source: review of mint-release-tool/mint-release-tool (Recommendation #30)
+L1:9b947fe8:8iMVENO7wAW5-6aiHv4KXt3Ppy6J3HQH5tknocwAGKkVHXUUsNusz03pQl73ntPCFKQSGuRL5Cv3tXOR0zqPFHhdTjcOWVi1VI6qKghFqD88fFWXXw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NBaZAm9FHOgz7pvEUz_38RVbzoHQHkmR6eeOJNhmWe7Upct_obAs_pS7HAGppOZ0GpA9I6QiBxvYk-EpdHmTfDBWYtwnMqJeQ2epRpD0d-U3oxPRIDAp1QraqZCIzmpokQTiXGbE-nm-JhRNkFBg3bZ64boBsR1J7yMK0Q0gIerZ-HrUa6lHrVYde8e_pf_aaTP4YLzj8rxCm3R5INzihdHOB-vKOnTfZAM6S3pHtinQcFRif3Z7v-lfgmxzQz1s1bG0S3RvjNsP9HdfRqoUly_BlrKWegFFtUoe_ZrJuMRa_vprgZVqbjNk1YQhzYRpyaS_t1laDOJztSUobDdJvid0sWFOWZXesOlsKM3LfBXBQYZ8qxmtBVQKVw3TXFcLW8nxXJw2DUQeHml7ACPaw0JRpwhgksMf9buMkq7wHwbDm0TeGje8-uD86ErXfTnB994T6ZZswWwdd8II_PVvZJ-Yele4b_221A1Uv5b35RfV
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Je-RaR-wrgTr7evtarKFm5bSQItlBVlGdcT2RQzGYYPN_ff7_6ai9ZBVi8xYGANaIderIl86NUcgZQJTfhUs-l4_GzpOeBiMKsmLNyxY_LCd_CT4KKdOHB33sgAUNUjJsP9vOLO8J0jRTTUzvMinKs5dy1qTkxeKkDAacjFgrJ2-MFYOV2TjfWfOQl_E5ebtnGdLg9pXRy9hJhWTilpeRXbfrdduL7ucO17JQe7Z2SMdEqi93exKvmH8AeQrg8mShq0d
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:u0TKlTODXq-DZronbVKktzb5XxOl1uDnqFA9ysyZsmnOs2n_2nRqFpj_dLTWnA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:WaBiKJscdj7bGTX6crLkMuZ1q3cFlvGla3vEqbQ0qJ-tA6MQvpwhODH7InPo00M2Qp4WgVkhERDYnsCs1Hiynho1N0rQBkpMhgTzPcMbdsA9DlHlaz8bht-K

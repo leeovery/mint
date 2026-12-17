@@ -1,17 +1,17 @@
-✨ Added
-- Per-topic discovery briefs — at the end of an epic's discovery, each topic gets a brief capturing soft decisions, rejected paths, and open questions that research and discussion read as their starting context.
-- Reconcile advisory — when a brief is regenerated after downstream research or discussion has started, that work is flagged for review rather than overwritten.
-- Epic discovery session logs are now indexed into the knowledge base — earlier exploration is searchable by later phases and sibling epics.
-- Re-entering an epic's discovery now briefs you on recent sessions first — you resume the conversation instead of restarting from the topic list.
-- Ambient harvest nudge — when an epic's discovery conversation converges, a light aside tells you topics can be pulled out whenever you're ready.
-- Migration that moves existing discovery session logs into a `sessions/` folder.
-
-🔧 Changed
-- Epic discovery is now a substantive, challenging design conversation that works through decisions, rather than a breadth-only sketch.
-- Discovery session logs are now a running record of the conversation, including rejected paths and in-session findings, rather than a brief summary.
-- Discovery session logs moved to `discovery/sessions/session-NNN.md`.
-- README rewritten around a two-step install and `/workflow-start` as the single entry point, with the knowledge-base setup tucked into a collapsible section and the feature descriptions condensed.
-
-🗑️ Removed
-- The Workflow Explorer interactive page and its GitHub Pages deployment.
-- Internal planning and design documents (discovery map phases, knowledge base plans, incoming, and spec-groupings plans).
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:0OcC9BFByv8C0Mj2ZtFK55IwdxSJ-RJRoNKRxajgq9Qt3MzYp9kz-nFkRLRxV63MfOWeqJJxeCYPVcWbfDAV1FPsjVqVctFj_SHP5_-P5bdTBMlChc6JjqAZ3yPvUikPd_384_wy7JId0LTH873r491EoF1Pn2IlXanGvMVEBID6Eu4NzhvG8Om7viBjnSB8hxKG9zAsSsN0LVMwVtwmf9c1WzS5stv5UBZuXResVqyOIUr85QjkWVhy4p4ajmrEJDRwZyj5k1vbm7RyN3dn02HQfjNx60cLXT9564B-_S8g74k1iw
+L1:9b947fe8:1hRAvZ8MmrYWQBGVhBmkMJXJdx4ZPRR7Kkc1GfkWniwvDe4g_4gK2GBFG_zGjLyLe0gxI5cKDI9xJD0c2lYHLuGba5Ex6OHpmJ4hbuGlJd58YB_AosrMIV8W0anEtNaknsyH1rhkYTFNo7NzvCFsHqIHRKrtkMRuwiuxRP8pszEN24Fs82U0hacOHdGsIxf2zXiMRlHiZdMA2QpHihboqGwj2TIGC0cq6M9l6nNVXxnhfA
+L1:9b947fe8:awBqTG6fd-Cw9LHiv6MgG8wbJGUsqKAGTasO0o3jYrlw0moo0WbBaVZ8qhd6mg9Ws0WDr86DMm40lx7NVNdnjnzSJ73nAIMDZ6hUiAWxAMs2YV0ST6hi_zONAN2MrwtYV1EGePrWzj9_-cC6vDsJ0dnXkWspxc8wgMwj512CcbZTw-YaA_p4EeBmXkM-B4Kwfd0VeGfpEsqjK5HafSk
+L1:9b947fe8:u8Yaq17dIdL5Vta-jhi0LvYSmgtnERi_n-sc34NwSTdVlqHlC7OR2koJ-j93NW8-oSJ57sLte7ChhVWM9vOsSQjEBioQwuqY5C0nKuT7xNYyFlnk2zTBvccThCBCDhoo7r_HKzVTDx00mceqFtCRaOYzbzv9KlY2cKBVMOrZu2QuUVA_DSEcq8XruI3Fi6t2Nspxev8D-A0WOudGLZdv4iGXo7w
+L1:9b947fe8:OeeFP9ZDvOEHToseBP0e_AYPO147yZd82n5CON75OJ7ntQ2Ba9V4lLqGkUHzdC_eSis36fb_hPxKmJR8ZQPux6tT0UF-17kBkAMCrI1BTU1-zkCdgY-1JqbnHcQjrDMdMmv3fKP2bNlgPxb9Wm13RiXOSANR_CnvKVs-yVvcGVsMsmXNL9AO1s7mPHn0DcLdM1jVDWu35ZZ-AnEdc4e8LtbFx7w
+L1:9b947fe8:fNZsHNvuRokYzrkggjRk0kd5na4ug2oRr65yHpGNoNzspyILoJA4vrMYGvk8q72_knV63TtHNdzu5uxXjBr_edha4kCq-BYQZY5wMuwO2r7AyShSe308jK2uESXCVN6z2Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:s28GfdwpJiH0EZh6vXOf6arf65Q0yx0HsbVNsWhE3iENMIC9UjHg5uH4WefAWFW2oJ0_f3bKx_7OKfg9RMbNvMH0Z1KI8PtZh9oEL9N2OaDoCrKyrbMQECyWu1oqEhwkYc0_hdQRhY1Acr45v-b-V1k8PJLWfrDa4TbJiOFP2olRi0dsHKkeCu1-irlYtNL6oVMs9Loe7w
+L1:9b947fe8:2vwUImsziN8JrkGk2JuXO2xj3FPpgQGqbEIWfOiMS_4so53RWt2vvFvQqaPQbJ-Ix5p7UQ62QHBiZtqJDUpqyP6uEgpHkgtKxuj_7vUkEtFl9PAvqU-FsaHdUEGeVnT0uQnI9vGpu9N1z-ZgyVfz0_AdnpRF013a51GNXaPachVyjM_7vjRVtBokk0iDCFKC1tEZh6GhjHFBtZV0HiixaVPLmXn6
+L1:9b947fe8:JoIQMGTPenX-Jve7N65ZIBeCmI_ciBDcM2RhS0ArhtV27jNKcyBSCNOtK1cSEcEpg0CjsqSY04O-uBUAcpQg9IyVNgfplg9xJPn7B9Y9OntZ2X9tVY0
+L1:9b947fe8:hVto3_qkNUMyjgkGjm4drzHKQT7n2ntIyLmqy2S4VhdZG4NWT8V66leGtjEDFK1uX58lHSjsfoMcHP4MrRIOsk-IhuR22F_0gtRAfChbaS7jhbmrOzvYpFR6_veWiMm4HfGmrkyf67meuebGtSOV6iN6ER7NklyOAl-IxWUz-JdFCHlOrSpdr6oJDDaMrMa4haTAj2-aLdmOyyWlz8c8HDloVNsSnz3UIUWJ_L0qQwHcF5NCsCkdtowV8-rXL7btcsdAeawNazqns_PLX2eh8sc7pvcl
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:hJNx64um54_PhXJaSCc4Kdu8MVnZAi1qLUO5qjAmudElZgq7bMBtYMtunc90PX3QMVs8uWkabxilFbUoKghHev_UxK6ImUhAh1y_JF6adg4rtT2rC7mhXxE
+L1:9b947fe8:O0BH_UfyUpb_rCAgEblnhoXcNUDEL_2Ol9QeqUYmZuIL8x5edc4S_2Ag1nl1VYDUrHyqAO5XT9E0sy6AdQUhjVRz_qIq0z8clZIuCokY0Q1X9BIYkYmfxpe342VtK224Aj8xLMNNYcknj9fhhXMyt0g5Xqq26vr7ObTrXp0ehXm1y2XuASJM62U0

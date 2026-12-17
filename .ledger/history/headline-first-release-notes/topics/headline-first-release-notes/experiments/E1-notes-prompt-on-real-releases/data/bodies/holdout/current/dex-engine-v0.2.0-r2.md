@@ -1,23 +1,23 @@
-✨ Added
-- Per-instance lens in `lens.md` — each dex now reads shared content for what you say it reads for, and a dex with no lens is a general knowledge dex that reads everything for its plain substance.
-- Directives (`dex-directive list | show | done`) — judgment-based upgrade work the engine ships, performed by the run after sync and recorded only once its check passes.
-- Directive 1 moves an owner-written CLAUDE.md into `lens.md` and the Discord server and channels into config, and directive 2 rewrites the README from the template.
-- A `discord` key in `state/config.json` holding the server and channels a Discord pull exports, with guided setup when it is absent.
-- Lens notes on lint and the sync report — flags a `lens.md` that still holds the seed's placeholders or can't be read, without ever failing the check.
-
-🔧 Changed
-- Nothing is rejected for its subject any more — every share becomes an item and is dropped only if it yields nothing through the lens, with the reason named in the run report.
-- CLAUDE.md is now engine-owned and identical in every instance — sync overwrites it only once git history holds the previous copy, so an uncommitted edit is never lost.
-- `dex-new` seeds a named `lens.md` and README and records every shipped directive as done, so new instances start fully current.
-- `dex-inbox`, `dex-normalize`, `dex-enrich` and `dex-exclude` refuse to run while a directive is pending and point you at `dex-directive list`.
-- `dex-exclude` now removes a dropped item's media and pass records along with its corpus file, enrichment, digest and ledger entries.
-- `dex-serve` instructions carry each instance's lens, and a capture goes into the instance you name, with the chat asking which one when several are connected.
-- The inbox release checks read the stored `origin` URL, so a `url.insteadOf` rewrite no longer hides a GitHub repository.
-- Setup now asks what the dex should read for instead of interviewing you for a scope list.
-- Instructions run commonly aliased tools such as `ls` and `find` past any shell alias.
-
-🐛 Fixed
-- The "Describe these" report now names the exact `bin/dex enrich item describe` command to run instead of a file path to hand-write.
-
-🗑️ Removed
-- The "In scope" list in CLAUDE.md and README, and the owner's scope check at the door, replaced by the lens.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:geDvAiBh_4KtV7gWuIGHYIB1zBhFetY42yMzjG2RB2AhbTBNV0_BHWSu7fiF8gpJFAa_iGG6fNMoN0VOWKTDvpVZlZ9oMx1SpGwtp3hFTStUPtaJCB9AtwEt81yTKjvJrKpRvIGTmMPjOP-Ih-5MFh-b2T08mXit0oV2hHeimsbFxJtVlaHLtlSOwa04r-0uzwipff81yGnn5ferk018OTBackAe4EMvwZ2pv0iXxy-0aTgbRbCHEwjtRIgFnTugyvXkpBbkm_qBcUqpO9hZMyHRTOsfXw
+L1:9b947fe8:e2lYc21hYojP1TlLw_cc3Jx_xJ6kmjBR4SenDxf6NlANYH4Q4s3AjmWgF7omhiGDyzOj1yG1-QGJfG-zzCznd2aZiw3EIPwsmIYCI7SYOTyF0yhanPYiqy6M3CasWXwcnMY7zzM74T9FhxzGGqDLWfC8YwOUZQ7gjFrVGe6Tvs26BsGaLv8uavymVcC_CFSkpq6yojKvAR4seXq5cm-zcMfQX0HuRa2h_vED6N7WmpVJ46esfEheyOmbZmw
+L1:9b947fe8:SgCYVX85RZwUPR6F9IK5iexIosc2Uq13R993Qcmt2GjQ8esohMj6l7ZDOI4xPAWe3pZiDDSqasHvNlvIsjHUp_p5bhLGv8DZrjztLgGj9g9pO08WLT1dazsP0G8aA28YpG-fYuIKfRw2pMbfFnUXrgX4eE1_NAEcEduCGmqM2IGdeMBZ1MtNAOVx2r_fzOl9hrSQN0AaWtfynHUnEtHtk5lxNFj5UTzqSWArT78SuWltJGoMLQ
+L1:9b947fe8:PYYzXbJecVZeKE9CqXUQc5YXzVXzxQus-QfYuMPgIkdNkOg9E4hWxjxu1YRkgaCPaecRbLqTxiYnsTAUYhnmG1t3Axyh9Dwj9pdkqNj-dgiZwHI_hJJ8vKxKo1sVDK648STiWqL_Y5TwttzIp27r9RKNmxbv6g296wC93mNcRISgzAI3KpAQ-dBmYd130ZUP3Khj9po
+L1:9b947fe8:At6FjKVruO4QG2pET5BlQnRMzq37235fSo4alnHn5-LNeFvZmbZyQede8_jGicrU6NmlBtg8kMGebkMUmgy1LhrFjLdRxuLxfOGF9lg5_nOnItQUSQA9IRkxCD3vcmYYgk3iL16mDSzxKz6i260gejWzHhd9d5b9pbJ5_Tk_nN-WngQ88W_f4AGorzIWheWi7-JPVBEQhuJU6-vXnsaVIS8RV1XLF_u32Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:D00UVtuYhuQo6WoznFhqniT-Fzo1qt4EgNPl_jFsO3UI2_pCQDkVMGodcQtIrAqyP_jxKS4t2CQpxrrMBpsgGaecJS4ej3El4Mhg7x40meeBMpY-83uWLHhX040UtWeAneQhetzEpnN8ca_7rSnqFt5obnlfi37QkEz2lATG1MEhXKl7Vg9MQGyj5545iE2TsXSrZ1wNNUuxBD980xRJWXjnIfJy3c9ZPuotlDs52lhroNnDDa1ATnMOCTk8AJbSPew
+L1:9b947fe8:QcGGQX9L9q7Bg2y9xX3-J-QIQdAm24QQVoQWszvLtFBS8SE7lnvd2SFp6MPzJZZVc8_nG9KEUQNGUcClnGsMHBPfLr15gXvFZ7dRfmkNy4r9PUWt93q3E7yats1LA8EFHD_VGJf05faoArEz4e-wHdk1pUQHeVZ_qIa0Fi8AQfZiE6uaAxT7LPY4FIQS4QRgJ8yYBOpSIl1T_QfvbzrCU9G-cEQoY1rX3-jgN0syAtm02CTqQ2tecOWDTQ
+L1:9b947fe8:6X3tewzm9kPnFUSmxH1hl-QAUgylhVo41WVePP2121zFl08Yz6amiTmHHZY7z-RY-ueiiMoRwOaHitn71GMb55sLVmYWX1silS5PHbNQnJsR10oa3NhT6gOQIGLMm7YphxQOxAu5dkYOLgZUFutjnSqi3rNl5svY2RRZ6albYTDylEi7gDzg8dNKyniIn-4jQA
+L1:9b947fe8:dH2qGrany3ecykR4Z4jhiGtdZgxiO2Ra5YSGGdl2xCi2Zg6stPyaL7YIiT3EXuVzoHcwGqbgXlef2GEBoIRBrnBn9lCwXtMfJ6kj8vPGm2FAsAkaxcKk_fCQgtN0htpaQTVCWRN04ka4a0l1VdGZ2T6kAfvfab9sob5CeV3XU6UxsyhJFvnSsnXFXvLul9bRgNv4BYhAwwSnfC8ZW5DYAg
+L1:9b947fe8:P8jwAF5XoHJSfhjDoh1dQX4tjsvH6JicoQUrUcg0M79SCSbRgfw4UaQALtKbjb-HwOnH0jEVIxRJbwY9_PLN0QuWa-UmsUqYBJnFqYp6LTYjSaFWyr0Ssvb384ehSVTIUC_v2y1ypVqb2-VJ9NEZROQnosfdc8tQSBYDrmBEXkxF10-nkghgfNlnU8Sf2UHZnCx_FhoJ
+L1:9b947fe8:3mbVi4qy0Nn8JVVavoDcvdU0-RWTvSzxd9eqkOEGx814ZPn64-KDch4oKewkflG74QD1-iCdFPcFV1g8MeHppNqyyg2VUQ4fwsw1RUBBMYrSuOH9DhoV3P6BoTz3G8V0BqqHhqr32Gt-5fHZQZGpItgTBwDhLKaCXVqn4Xy3hcLsZCD7VKuXABK9Vkhd8gNiSXc0rtnBLsJx6cqmiO8z-rYAec3cuUzSDqleQYGSlJQ
+L1:9b947fe8:BvcElSI0GcjkxfIeJr499lwyAJcPo1rrxQCrVmjcWfnyijemTd0INnxgrNBWTGgWsPFgMob_g49f47zDUtU-54ldOa7N0M5ZINJaz1CpCLoZ6Q9WnbiQWfYGX78dlHFWIGY0ytj6eicCd-QZt-rGE_r7xcoOH8scziGJge7E8NykbFdB8oiWnhy0
+L1:9b947fe8:AxbQcYA0j2WxwQkUiNZNWKHl-Sk3ZmKPmmkbIjTM54hRxmNxVD5h7n-jEgs3Wmr89AzN2vpvC_dfbtsXWDTayB2NUGpe_j5g3YepYmPMScEKGRJ3KX26nctHUo0-5jYWHMLRhaGZQvVVYZ0
+L1:9b947fe8:ZgCsWXT90-YEO89q7VsIeGEqIu7_q1BSuoz-mUsO2G0LjPfq8uUXwJuHsLGaLlvZhUMppFXzjMtMagPHJJFJ76ZiwHx9vxKo7_WRM4_9X_qxmfhaXXPpQe_jDq7aLsJPxiVfoRxboA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:WlWfnaenuRXdfvlDE9hZZcmrOI0gjDtYcyfsW6QZtzMPy9zvx1MuvXw_mrhz3aKC1m1i7afJlxR2KCLKLMaMM0ofVoozDe2DoVHtZwjfA_VXbjhP03-pxHsj2HKak9L78tXJpDECOCZN0z3BhUieWf8pCDrpV4NQR2tsP1jFyUYGzKp2vv0_xoZ6M6hKWKNLewGdxVU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:oCD7_pm44Cdam5ZguFZ77hf9TrGSXD4FfVOeP37Jj_Vk-Rz1_0wWX9Ya8yw8LA42jh-z_2B2a75jK-A-o-UTRLGsdmK-EzgF4LV4t1ztrGe3fH-BUSnY8PQcZiEMwUMlpO2S0FkbuyM0XWEIdQjdU0QnT2ZL3jJEXK-hftY

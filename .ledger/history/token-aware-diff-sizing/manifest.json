@@ -1,29 +1,29 @@
-{
-  "name": "token-aware-diff-sizing",
-  "work_type": "feature",
-  "status": "completed",
-  "created": "2026-06-26",
-  "description": "Token-aware diff sizing plus graceful handling of oversized diffs for mint's notes engine, replacing the hard line-count fail with a budget-aware guard and a chunk/summarise fallback",
-  "phases": {
-    "discussion": {
-      "items": {
-        "token-aware-diff-sizing": {
-          "status": "completed"
-        }
-      }
-    }
-  },
-  "seeds": [
-    {
-      "path": "seeds/2026-06-25-token-aware-diff-sizing.md",
-      "source": "inbox:idea",
-      "seeded_at": "2026-06-26T08:25:16Z"
-    }
-  ],
-  "completed_at": "2026-10-21",
-  "spec": {
-    "joined": [
-      "token-aware-diff-sizing"
-    ]
-  }
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:blG0w9VN0jPW6FeU_winjy-NehEZFbRgNRu5aHyJ4v2rcXbfD6hsRcKwwuoJ6AMA6qyM2w
+L1:9b947fe8:GkHDht1wFRGqYyItyInD_OFu_dLTu4xSpTwWPZ0wHgfTqt2x-ZyrChE
+L1:9b947fe8:KyS4E4Tx1F0pQIHdZvGtyjBZ5HkH8Tbh8yEot7Ov7HPXyW0OWjqnqQ
+L1:9b947fe8:HFU4AcHxvIEF3-5YnlkftsCwptr2nRKt3g1J2pnn3fwiMWID8V-Vrs-N
+L1:9b947fe8:2Dr9AptKRoW2Dxe1rdNP6QDTykA8iugTteGZ1rJruyIWiR3z75kIFmn9Hgu5EZ9-VOOEkQBjo3dUaXDHn7bqLZuMNz0nFLzIQX5mY-tR1BgSagFbNZFK-ogqZz6jmhmHkyG_fAOCJrMty0Qy-AadOMauHB4qyp4hxoYiDRFv1EXjHGRh02sXek4Ey-KNnHOCBq6-bP0oS9INveMhoUs2Ps8VAQVsqi4vqTsDhYZrK9QdLZ2l3aKsv0GBNCoHfI3hknb7U5gmgzd__2rmNuL-swQRALuCEgqoRSc
+L1:9b947fe8:qOEiXkxk0Ujxj0yrvqIKQdYa_Cln8zutfzwGxwA
+L1:9b947fe8:QjfaxyGhu7HpniNgPoqLA9EukwUp0a4L2h5Yl6EHWvn1Qyc
+L1:9b947fe8:OQlKDHfzc3VtVCqfP1OnqbvoomBsO3L94fAazQeMVJw
+L1:9b947fe8:CFnOPDT-UiMEAMMcsDjkj1Tx25nmiJy8yNQ9ZrZYohTNmQlzO3JRWK7j8HojzVLft8_ICQ
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:Eh6g20iwrSWDK-PkftofvdIezIBxtX3QcQ
+L1:9b947fe8:JyPy_xTKPY_LLb1NMI7H-8md5PjBoj8
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:rX-ssS4uAy5SUF5Vrv3CI3BzoSxWchPXZ_eYzQ
+L1:9b947fe8:f1pj9c8qnrkyE_7GQmFwH9iGOiNl
+L1:9b947fe8:KRLBC_UO-4sWMinbFCN52Bxzb2VQt76hlfP1KlAzW7SNcosaquijzklyeW12fSGhdfrH2uR7WmCX_E-DZcMZU_gTzOY6P4JXplrpAQ
+L1:9b947fe8:S2W62SEmyPQIwFjhCCV8WF9wtPgGeyO3iZpnsZ6VQ7iDy-yBJndJALsExg4u
+L1:9b947fe8:l16rJVOVNF2WjlO7GPlq8aTeUqmmBdtOSE5FrUxXYu1_Me0TWyX-kEU68cn8WLGIzi7CyQBaGTjM
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:xDP0r7A-C5dcM1BYk8u27d-uus0
+L1:9b947fe8:MM1Oi7eiqeL6lCZ7AwPl6DbSdMlYwJL-iz07eUdvYFj7CB-ikTy099DWo6Sh47M
+L1:9b947fe8:glj7RK-_u6zxFf0smql1vj7F2Om3FR-ddGT_
+L1:9b947fe8:YI5n0gSNMBo8ZcZB9KqpB9cR9IQrZQiZbuEJqh3UiA
+L1:9b947fe8:IX57u8DJQM1xCSqjr3VDj_iUI-HUKyDeDfPgd6NBgIqEJYB7IfrcTH8vVqKEc_U
+L1:9b947fe8:EM2DxvGNnYPPFCQ5cUqk5HzG2cLT
+L1:9b947fe8:pMRa1MDSmLICtwhhh6Q1tmPzrw
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

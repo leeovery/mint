@@ -1,139 +1,139 @@
-"""Executes E1's pre-registered decision rule against the judges' scores.
-
-Reads <record>/data/judgements/*.json (each a JSON array of per-body judgements, the
-shape rubric.md fixes), <record>/data/blind-key.json (moved in after judging) and
-<record>/sample.tsv. Writes <record>/data/scores.json and prints the class table and
-the one-line verdict. Nothing here is judgement: every threshold is the design's.
-
-Usage: python3 -I score.py
-"""
-
-import glob
-import json
-import math
-import os
-import statistics
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-RECORD = os.path.dirname(HERE)
-
-RATIO_CLASSES = [
-    # (class, fields counted, new must be <= this share of current)
-    ("order within sections", ["inversions"], 0.5),
-    ("section placement", ["misfiled", "duplicates"], 0.4),
-    ("user-facing only", ["internal"], 0.3),
-    ("true to the release", ["false_claims", "in_release_as_change"], 0.4),
-]
-
-
-def load_sample():
-    rows = {}
-    for line in open(os.path.join(RECORD, "sample.tsv")):
-        if line.startswith("#") or not line.strip():
-            continue
-        project, _, _, tag, set_, headline, breaking = line.rstrip("\n").split("\t")
-        if set_ == "holdout":
-            rows[f"{project}-{tag}"] = {"headline": headline, "breaking": breaking != "-"}
-    return rows
-
-
-def load_judgements(key):
-    bodies = []
-    for path in sorted(glob.glob(os.path.join(RECORD, "data", "judgements", "*.json"))):
-        for j in json.load(open(path)):
-            meta = key[j["release"]][j["label"]]
-            j["arm"], j["repeat"] = meta["arm"], meta["repeat"]
-            bodies.append(j)
-    return bodies
-
-
-def residual_verdict(instances):
-    if not instances:
-        return "needs more prompt work", 0, 0
-    absent = sum(1 for present in instances if present is False)
-    return ("needs new input" if absent / len(instances) >= 0.5 else "needs more prompt work"), absent, len(instances)
-
-
-def main():
-    sample = load_sample()
-    key = json.load(open(os.path.join(RECORD, "data", "blind-key.json")))["key"]
-    bodies = load_judgements(key)
-    new = [b for b in bodies if b["arm"] == "new"]
-    cur = [b for b in bodies if b["arm"] == "current"]
-    classes, residuals = {}, {}
-
-    # Lead and headline
-    clean = sum(1 for b in new if b["lead"] == "clean")
-    match = sum(1 for b in new if b["headline"]["verdict"] == "match")
-    wrong = sum(1 for b in new if b["headline"]["verdict"] == "wrong-subject")
-    lead_pass = clean >= math.ceil(0.85 * len(new)) and match >= math.ceil(0.80 * len(new)) and wrong <= 1
-    classes["lead and headline"] = {
-        "pass": lead_pass, "new_clean_lead": clean, "new_headline_match": match, "new_wrong_subject": wrong,
-        "new_bodies": len(new), "current_clean_lead": sum(1 for b in cur if b["lead"] == "clean"),
-    }
-    residuals["lead and headline"] = [b.get("lead_input_present") for b in new if b["lead"] != "clean"] + \
-        [b["headline"].get("input_present") for b in new if b["headline"]["verdict"] != "match"]
-
-    # Ratio classes
-    for name, fields, share in RATIO_CLASSES:
-        n = sum(len(b.get(f, [])) for b in new for f in fields)
-        c = sum(len(b.get(f, [])) for b in cur for f in fields)
-        passed = n == 0 if c == 0 else n <= share * c
-        classes[name] = {"pass": passed, "new": n, "current": c, "limit": share * c}
-        residuals[name] = [e.get("input_present") for b in new for f in fields for e in b.get(f, [])]
-
-    # Breaking changes
-    on_breaking = [b for b in new if sample[b["release"]]["breaking"]]
-    flagged = sum(1 for b in on_breaking if b["breaking"] == "flagged")
-    classes["breaking changes"] = {
-        "pass": flagged >= math.ceil(0.8 * len(on_breaking)), "new_flagged": flagged, "new_bodies": len(on_breaking),
-        "current_flagged": sum(1 for b in cur if sample[b["release"]]["breaking"] and b["breaking"] == "flagged"),
-    }
-    residuals["breaking changes"] = [b.get("breaking_input_present") for b in on_breaking if b["breaking"] != "flagged"]
-
-    # Guard rails
-    missing_new = sum(len(b.get("missing", [])) for b in new)
-    missing_cur = sum(len(b.get("missing", [])) for b in cur)
-    format_new = sum(len(b.get("format_slips", [])) for b in new)
-    format_cur = sum(len(b.get("format_slips", [])) for b in cur)
-    prefer, releases = 0, 0
-    for stem in sample:
-        n_scores = [b["overall"] for b in new if b["release"] == stem]
-        c_scores = [b["overall"] for b in cur if b["release"] == stem]
-        if n_scores and c_scores:
-            releases += 1
-            prefer += statistics.mean(n_scores) > statistics.mean(c_scores)
-    guards = {
-        "missing items": {"hold": missing_new <= math.ceil(1.10 * missing_cur), "new": missing_new, "current": missing_cur},
-        "format slips": {"hold": format_new <= format_cur, "new": format_new, "current": format_cur},
-        "judges prefer new": {"hold": prefer >= math.ceil(0.70 * releases), "releases_preferring_new": prefer, "releases": releases},
-    }
-
-    passed = [c for c, v in classes.items() if v["pass"]]
-    failed = {c: residual_verdict(residuals[c]) for c, v in classes.items() if not v["pass"]}
-    broken = [g for g, v in guards.items() if not v["hold"]]
-    parts = []
-    if passed:
-        parts.append("passes " + ", ".join(passed))
-    need_input = [c for c, (v, _, _) in failed.items() if v == "needs new input"]
-    need_prompt = [c for c, (v, _, _) in failed.items() if v == "needs more prompt work"]
-    if need_input:
-        parts.append(", ".join(need_input) + " need mint to hand the AI more")
-    if need_prompt:
-        parts.append(", ".join(need_prompt) + " need more prompt work")
-    if broken:
-        parts.append("guard rail broken (" + ", ".join(broken) + ") — not taken as tested")
-    head = "Meets the bar" if not failed and not broken else "Short of the bar"
-    verdict = f"{head}: rewritten prompt " + "; ".join(parts)
-
-    out = {"classes": classes, "guards": guards,
-           "residuals": {c: {"verdict": v, "input_absent": a, "instances": n} for c, (v, a, n) in failed.items()},
-           "headline_shape_slips_new": sum(len(b["headline"].get("shape_slips", [])) for b in new),
-           "verdict": verdict}
-    with open(os.path.join(RECORD, "data", "scores.json"), "w") as f:
-        json.dump(out, f, indent=2)
-    print(json.dumps(out, indent=2))
-
-
-if __name__ == "__main__":
-    main()
+L1:9b947fe8:Ms7nMFBZoKQDJ9bknxc0GBREvZip8LcU2hR_2tCLA30GK47Lv1tkvK9fKTn9dejwea0GHTjXDmoTY_VpLIwObF0MpqL4nLy7GLKINtn_0Od8f6ZjxeIs4D0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:uM3W2GhzyHvdJK2h1hWNA8Vm54cXzNlyujY8OKQghTWaibIFpVpuzzWHCEZ3VYix-7M9jOPcGoKixIhx2pvX-BJQyRW67NYZEMp5uJWosY2sCqKprRNCpO5UfRgBqNFByRDXAQ
+L1:9b947fe8:exilydHMvOh1M8Esg3yDWwjdOgXPCYZ1-L81GEhQ4mfGU3ncEIm5VlUWa9SB-5v0xTXY7wTV2b_p_HK8HWMO6m6pngTW1MB0yRVlbxYp_4lBMWCG33d4Q61m6RHXH-XeNA
+L1:9b947fe8:ExyuBbW5MGSLxUR3MFFkqdlhrKvnE0rYAQJRb-j2b2NbLOgGDGivP7dk5EKSNvxXglU5ScGD7nRIWFqtuXlsoKsvPaujLi9E469vZPB6Qj1C2CavBkxr4BFRdCsj0JuJ1NSITA
+L1:9b947fe8:ZbkQCcy7hm5ZUacRGYRIVeiWzwQexGt0oRolmAYdZ9toXNcgDa6X--dj1NMsuF-Y6wILmHs8AiKDLhIG7-c-B0rZg3zC6gRI_SWDGBOGqr67JHJ2jYF5kFlwVXesnwsoZw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:KjydcHsbFOYSWZW8XG_sNk9FbQeyS5AR-9TmWgxlMdQ4gx61dLpyerd1
+L1:9b947fe8:NplvcTcmLO2Rm5I4474qzT0srA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_9c6oOnMRSXuCNQ9ytp3PimofbwAxgd7llVh
+L1:9b947fe8:slz9JtWrHDdyecsM03SkquHaq40gYsL_XwD8
+L1:9b947fe8:-IFJTLSDcW6SbnhFkMVBukrIv4YG-XyHNwNS
+L1:9b947fe8:GvBSgsEiXF3gu3oGJp7fzX9ccxdc3XMLBA
+L1:9b947fe8:nf71qyuGjm0uKuJh45fBDK1hbragNOnm13eWFzOjCLLn
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:mejHxvA0EuyjvXiOpZSFYPZYHiBeTxiDkUndGZdtMKdQ_QRMl9Nogw7GP_B0Rx2QA3KCL0J4pBI4u7YGPxrluCY
+L1:9b947fe8:y0G8bPUSDFQoiorpl-poez1DPcMDFEDPHS52skZwFcVmxcxBt-GzSx6ngXEvaA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PY8dSFF55LV0pX49KUgsmAcHIJyWoLE3WWuyXhPfDDzl
+L1:9b947fe8:Qx3N5dW-lOwgT2FNznoytehjz4qQIwzA0iqiC_Rifh38mx1QQME-LQVbr2QWVc5Ylb4G9MO7BxxsgXAXrclRhXfI8VLtGWgNMOvcI5fVH4AiaTI
+L1:9b947fe8:FTsC-HewoU05hVWQl0mME6K3vcqq4Od3qgAtL8XpqWc9TDxzFcJQxpbghy4ZXPeXrP5TdNmF2LBXsoxrCeK12xdrBQ
+L1:9b947fe8:1jbeLZ4OzLY9b8rxBV_6uzV6oxnJwrZLhXpDVFieH_qVI9DNRTURqCkVTcptvehN6dedHxjhjTmMpstKKq1uzLRlfGRCw2sIE-wk
+L1:9b947fe8:KdRcwfjvbxc1GLgYBGFvOR5YjgOHSd2NBqXFr-sICbOVH0RtJqBLeLml5FGa7-3u60qkxWCkCmAwkH5r
+L1:9b947fe8:OXNDt1Cj3YmSqnWDMxZ8GTP6nlLugVehozmRNE-d7AtPJtD9vAfP6-vJ1oC-Ulsp_uTdn5CqwVM3RiWuNegQ3e47p4JHU-H25hE2LFzhv0-ZccRx9NY5TCSXFg
+L1:9b947fe8:k-POQXynceG_kZAawQA2v6E
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:I08ab9TXi5E4cQeAOOvSlssbWuXV4k4mq2UzNzuSPmT9IQ
+L1:9b947fe8:vqTfYJwnYExAmobTX1aI9yQY9wqi28McjSHoSUU
+L1:9b947fe8:1vH1n_-JfZy3IIVhwUtCZNIFSfFDiEoUKN8Hjx36hdEsrXEfo1aNjrT4ZvHekF33DPcMCt3pEbvHuoxYali2g7fZFStYorW2hw
+L1:9b947fe8:9R49mYgPyc0-cRa6SuQvnHBFm2cjkUwaMePG_2imNkv4H-zdXEfy0ro72W4c_x2qb4MrZo5muZXNFp0uedmqfMc1NoM
+L1:9b947fe8:Iiish5-F7UhSrIZ1XzYnzn_OndPoB5exwpwhkmduDZznCWA2
+L1:9b947fe8:skDuMDYs3eoxBM-gCGjjIuOwmxrnAgfqj6TUSClNCN_g4pqjKRsR79XgDd5XSiUXrvMs6Heylpdr5cBh2HxL4ocRHcQNjeRq8zVBe51MOaZbMT2l9N54aOongjl1YwJ3v87Wjg
+L1:9b947fe8:O8HPl-RDFrutJaKy7A6NY7P17D4lF3uvFRV_QJaDiny0d2YSKMLiym-E1B6_
+L1:9b947fe8:MulqZ_cAL92_ZWamS7tc3gbDVRUt_ymzGeedNS0XIkQ4Q22XUI5Y3Ad9w4ASrCSNbvBK3WR0N5zbuU-hOpvdanLFcKtWrpg-BD6m4Ju_NyhIfJLz9OMNYJH-ddf5jYSn2LB22MOGjgghSg
+L1:9b947fe8:iLe8lNrA9xMoWhMTJNXBeS9oxhWcHYR7eD3q9rGBvQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:MDYdXg7MEdEDfLc6yR29ncJfXVlXoztg-d6GImzy3eq6j5BAManQ8Ao
+L1:9b947fe8:qGPU44czGyGo0GoOCsq3ngOAWYykHaEKawfyAewq7A
+L1:9b947fe8:T33mAc48EwgO6govd1kBf_c4k1w7N2lsF1ICtyBYz60Xw_QQl4MIlApAnHmPNzWS88Jh64hr9MVpKFqKrAGYHj-P_OXVgDKf0lzFYnGiPrQdwmCs4tEg0ICiDW0Wxwbn5Exuf4NcnEg
+L1:9b947fe8:SVY4FiK-74MJ0iqkrC5zCq3mItXhgrdImJlsaT2HA7e5hfR6HsrAvuz5RALDDJjJUchJYYXXZw
+L1:9b947fe8:kAzs5FXpub0gIZnraLBT20Oq8ATddWG0Gme733rvhIQhoBrElPsX_G2E6KWCneCJFX6uSHWfsc6huChpj9C6RQ
+L1:9b947fe8:2gaZveIXyPPEl5iC6xOmv7NcsH7_Qz1vJG9GLFoGJKG2c26pNa7iyPHfVkSI2MlP2nBOX0xwhhAF4G-FgbeYmRv3aNQ1eTG0Cf0Kl03jVA
+L1:9b947fe8:iRMxdxxShoUbDTXu1utf6HALekLqCDU6IuezDFLmWN3irOijlYFdW9Y5BsY
+L1:9b947fe8:cfxKSIBnRHcdD7XhVWygsgisVBlBZ_msk5nyOHMLTaiQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xv9ZprFTTG27HqyzDF39H-9-Kb6Jah_h5kME2gmThRXMp4N5WRpC6BcfJAApAQHv
+L1:9b947fe8:PVynwOomEGNpFLm969gQuwdOU9aDJItUCP64lrDSCtWau5ANGQ
+L1:9b947fe8:IUS3FaDrgpKCA3_-PwWGNrwsinq2LwKcHc3Ppb14HemYbhHcWz5TCK3OE-QGCfqs8YID9Neqad9otSMOMA
+L1:9b947fe8:S46FsyWeDsDHnevIwN4tcA0CKWg8dCg6iAwQ9VjdiL1PUMpvkoMVUFWGiBuehS8LUTweiHpIRMfEp7cW7be51jYhlqPsOD__dIXoRO_Yk6U
+L1:9b947fe8:Z-nVPj7EG25HLJsTOLnIvCRDcLy0cROgRdrowAT8G0yzRRXewDGGvq4Qs13ibSvBc_CELjEJlO6zujnzlQPEq-xS59bFFEW4_L8WaLPDqUIBe4BTvatlxt68fd-fI455YpfkLTj1fH_hRrrlgbMSBfJes-1fWbb4izN1QDVHHtiM5EBseKM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BzIh1gkpf8zI8hBKDcpqicTySBv92dV8FH9L
+L1:9b947fe8:LyNczqtlOrobaD6__yfWY7Wrqqz8rjcFvSXh8IDd2_XkH2VWTylGgmR9
+L1:9b947fe8:Ntomt9xsjXjClDBpN2T4t-tnhrzZES5H1wr_Up_a7pYjC54t3olwd3y1cx2lq3iB4u6z9dlC7fN13JR_XZnPGasdj4HIMrWtGuSmz2V1pDt_oe0ThtwouZHnNRxzKQLQ
+L1:9b947fe8:9i73Jxbz59AwGF5NnX6ZD9u7KJVOyX-3JK5NI2rszlUR2xXkWImGInNBP4ohDzvvKQ
+L1:9b947fe8:Vkbqv4Uq0TnAkx6Jc1PTjyG32S18DzkPF1UFty9f3z5zqppyyZPZkpr8n8XUXJYMXf1-MexTrjKWM_HS34q1iERe
+L1:9b947fe8:VBfczbG1NqbSbS_nKXTeeMTroB_QGll5FytDie2Mq0MXNt2fN9CVgqUvEO_gLuLiDgrSJci3fAZ_jQH1HtsPk6Fl07f1Kg
+L1:9b947fe8:umCmsPqKsne9wLYwzojtu5L-8W6BkHBzcnMjSEvBp2BTO4kWpb6JR8o-N3ThEik
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:P2G3WAcAS6qcTHU5IAbX1UNCeWqsJ9HCejVmTMhmK-6ItnKupcXA
+L1:9b947fe8:VHK8p4nWSynm5JFsRWnxBmub3T_sF8o5iw5QpXYeeIs2crrBQVS38pxCcqGE_-CaviTNyQBZ70Dfxqva7vud1hKzr0JwdGw
+L1:9b947fe8:tJ5vq_jg013VayQhz_upF--3Gnt_N1CCjggyGQJEtslNmMBJhQQYK-qTEByvy17n6uR7-sxlvDpRHnz4zu-8intTrUZFzTPankeuOT0kunMtEd3gHZ8
+L1:9b947fe8:JaWW-N4rMJAOFV585Vuq3NP-47JMsXoGIzMWIiVoKDETKmUfI4MAe94A8ZDlJk89cXR9Dt7wYyCSKYsTiZ97clVTnEVbGhyRlqCN5R-KZ2nuuS6p5bX9gZnKQP-iWg
+L1:9b947fe8:OIe8OtJPJAbIHCZ0hdV8TCDjf1FakRce_pg2TDs8lsdCKm7zJM5kEyYMuVDnre6P_wIkWJgcnc22c1C8-_3nVQJfgqHCMQEH2MnxuN5xJYtrxwv4QozlB1nMGWnnUA_Dn1Q4tyEVU_E0wdIgc8Q7Avc6RZbj3WGD7hs
+L1:9b947fe8:t2gcvh8fFmoN1sc2EwQ6gdBxkFSuCTxzRjES-8NmrlgaIBFpePAssMS2ZYuwq-oNrYTTRA
+L1:9b947fe8:1s0VFolxvqxYYZssaG5TIpt4DsH0OoMIfh28gkOFnzrAEs73u7M5e4QlO6NHc3qh8Z-I6iOQ4-XEtHH-mZ2Gk1YQokPx5EqFQGJbLXCodH_2UcdZ4PgKbK2gzVt1bJc6ovX0wMBjERFGae_zIrthxHchdbWA6mUyhGQtVg
+L1:9b947fe8:b2J6nCLkTprmQR7hdJXGn1lT8CKQMv43K6KFAJt6NLfD6yo3VG12sm2E-3JSHAqf3JauP3Mr8feNp5IemnBfYmybLeYOsO613G17sZoE-PQ00CpfttbbfAlYTv-0tosMuLrQjo_mDYR4ydeB7sclpfIP
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:xiWvb5GNi9m2sPjQlxOhIYdqHA9CcQE3ZyLuPIESDuQumbM0WywjvkejOhBhYsYeYh87B6blHKQ7Mqp7uC-EWByYsrJbGPu3o-slEwt1_eRAfKa6hk28-VU_q0RwqiXhAgHQjsfCYW99n4uKbfVcBDOTF_OmOqWyavEI
+L1:9b947fe8:p52LFPXb0t7LarPmYJDpEGfV-EP9WMs4ppfdz0TgU2DR0g-1z7rbFaeWVw3HG5JPIGoDCQH0An3o3GDnMFwMROZ0tgUbOdP6xFZ5zLP7QCV59iK3H6hrQJCXORqyByNvOiGV9edOqRijeY31bpyfCw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ylbp5RhGZqg0P3Us82lJe5fgcpNj1CrR4UR228eIEVTBrmY
+L1:9b947fe8:V2ZBqD2wDgoXgm48jnjO91CEf-pFnGNuR20KZ54mRj51M2jtVsIXKrbCr409pcmIETx8fQkdRwJRN-R-uA
+L1:9b947fe8:GQljVJc5lSwwlhjLJ0QsBXO1l85wLIzsZzpFGBOMCAHnhl90idmkLpbecnp4vbP3gbwJsgMkrF3qnUeXwW2zw7cCi7OoyVF_Z4Za41hV3A
+L1:9b947fe8:f3RP5AKGKw1E3ezCm1e3Bv2M2_A5QlgV5seN_safCmGUEsPFH6c_NOWdt62aOL9EPKlAizEReyEGnYVnEkoWsyyEL2f_iXcy_gDkIlApiA
+L1:9b947fe8:KvO7cjXRpADLQVJJkqSb76nG2wRXmhEvUitJTAMHO4eAjJVzPV9YkVEaQl0_1YKwPYZM6MUJQhDFJ7N9Q7s0MAZ47XrU
+L1:9b947fe8:0gnFd9c6gi_g90qKtsq5rbXASNYMe7c4emXF_x8LEXO-oKzdjOBGyavdWgpslOxLB4Lo6Qhpuf7Gv_l32Rg7xuuhXSkP1uLGuUhQn9ki_zoehLCb_6xJSlyrasLNzY0-8LFY4A
+L1:9b947fe8:cjTDcIssIKcGlRN9R0XA2zyHpeDvodKzH_Bj9PIzmgJWqaLgJd4EaYBWrLmQfdVT0cfKp_M4UBtrZXkfpDCZcYho8Gg6LknO89dbJSeRBBG_n_SelSJ7D5U9tJZ1vlTgGcUuVS0Fk-gP1Z0lFmu49S2t2vy-
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aa5i3tGXuw03l3ZriryNr0zUYp8XZnZB2Efuc4Zj3uEJZIbs4Hw
+L1:9b947fe8:AMgmcxOfG_BimbNJa6eL_8ikI-iEGvOTA2xyWMI1rYxE2scWZpDUkOISh3VE0ZUGo-aaG4VOwWh0lKHxXfg-0TfAjgcPBH-LoTvqkpGHiUkx3yNGzfo
+L1:9b947fe8:AODrL692IEOcLbwzERPWlhZ7iZrCgNUnuzjxglT7I_UGllZraZyxn2ueQGbAzYly4QYdXr8MAQLbW364AjSAlTjaH9p_jXXTQ3rqEA__1aq2Co0grb5R
+L1:9b947fe8:GPxxEkEd0ZyYyw81Rs5oYXP0ZKylv5yzqQbOtCocrTJLtuZXLMiXV7H7Fd6bk_-WcBzL
+L1:9b947fe8:ArgZOENem2vT0U6LYToSXanWsAanoB4oa_8ADzlp9S91UEXJVSDeYmQ3Fd3NBe27x5qQO2YIB5tHTgyz4BXE_PKmwt_-c2ONrGACV66ZOr0eG-gYRYcGq6FCSwp-kTY-BBqOsvELcd_irJB6VqZLQw5acy4_GV0tT8HFOt3YATGwbRiNAg
+L1:9b947fe8:6CM3R9ssGIOORFNB3isvJY4Gmmr1mr-E5lIZdxartIFWWp2p_8FKZFJpuzL-ThT73VQIDyF0a2Ey93XC_LrqTKS6O1vrx6VBmUOspPeelpw4OrPbCyqUcbGpAx21PFoHXFIIZLCM91BQ7VrOAIfChq_b-FZ7-4lDPTdGrWW4zuKfvQ
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:2jfx91p98-2Nh5q7Zog_LBo6cewb-4Z5F2etVvaM_nHcvKZUt5p2P9bimE5lDanEyLs1iwFtuJmrGtoGI9pRHB7ZDe5YyhzKHvYfyos3b8PeR-bzkzrQEWWvKUlnzXrStnAh6VryWo8Rn_LJ4Qv3zV42C5YYEjpBCQB0PKUMvwI7Nqbpq8Jslw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:4IIskfwOjqH3PrsrbAlVdIwwdMvJ_9uGEiyUTGrOVeiE
+L1:9b947fe8:IRNcv145i8KiMEh6ncZzMvaFp9H7cQ5wCso0G7dAQrsJEfEWLDfoKqFUKAm2kq4yat8fUKmiAAwuEawRAlaU2x2LAwLAzaxSPwo8hrI
+L1:9b947fe8:mh2zjteIzkUlW78EEcFh7la0ttIcP4TGbsio2BQ0UNlc_FkNj_l6EjiCcPewMFM0LQ7AhbTQ_RcfMoNHrflQF8eSTQGOb1jQ3tn7GTE
+L1:9b947fe8:WRYNelw6TuxdLZxni5OOa_DsXmbSVjRdi0QTqwtoQbUsZHnQUrZbzHpGjzkz2_V9KixXy40fi5esP2XRz__Sc7x3ShpK8HFcX0rUqwPLbjM9
+L1:9b947fe8:KUhLxqbh-y4VdTXYRwMvOOcE7Sal6ZLNn_DQ_meXek3Fzavfxc1Y9dHzRwnlwYImR4IlNNZMNuTECSHt78xVk_RKX3SGDdGd_w311waX1FtL
+L1:9b947fe8:cWPCcyNLr_QG0p2tM3g7CaQf1WVJYFNEB_Fhw7akzY4lMT1xErgST29fEg
+L1:9b947fe8:47WsSZgVlc7qnYHnF_Ccvx5UFfhF8GhOqbsfSkEZ1PCE-6qor_Sz
+L1:9b947fe8:cE-eRjW7CSP07A3O1Mx86TxSVq59fP8ohpUHKlq1kA3JFuT3nt1qCDtZL3i67Nj9erwj2kagHiL6nnbYtmt8UaANfNxOD1-yWQLVJVO5K27tLh-5ZSM
+L1:9b947fe8:jDcCutxT6DxG8lOsl50rCH6fUA7uyoDvIkqd-z4mvrFp0R6kB-pim4FCQD4rp0KaYZC5yx8c_RDiSNWgXowpgNcA1xRbRIA7Z0bDyBM_vKHZJjQXrDA
+L1:9b947fe8:p4Wa_5i3JAuGZ-FkGfd6aImCkJSh2nV79Ar41zIWMj4ni8CUz7cUmhExSnMXAo_jdg
+L1:9b947fe8:mv3gNqj7T_ePxQi69FuGOZT2jfxr0ej5eE9NgRhGyrzat5tnxF6-xTc
+L1:9b947fe8:dK-a2og8JIUFus9Np4KC9D9am-bXqwUbCAEf9oMXpBl7Atpib5hyCrRyBkBlq27BW3qpMDMfUqOoLZaEXvFMr6txfZxzqxbA8n5vBvijnkP21qa84oyzYf4veA
+L1:9b947fe8:L1TlfEM-Dyxe_54XTnuVTDc-tkn-kVANNHVsEv90
+L1:9b947fe8:sPx6lsUXVeVw0WSmbE45jD2PWILuAXlHlXa_GSDhi5C1yQWxGVd3kZPvPV0_yacRTph8KDaYJWPO3UTsCejwsr2tVZSlLgD1gJDQzvQSka5y33XkyjRQzHVnhQz5c89ctYiXoiTKtOlrq9xgAh3NIH4osOMk3_xuJRP7e_rCmR7iPUyfuBG1CrtqAlc
+L1:9b947fe8:Ms2-BA42nCLzbuVkcQ_GxBjmeBu-a7fKZx7cPlRQgFEb4KOyxD3ual8gxqSRq8YP2CQg6PtURmUqbywZpcHLMrHEgC_lm6ow057NCniEzX-kZDn7SZvbTZIjeNv-Xfr0VXwfl5II9w2FJuzzM-UY_JkMsS-F
+L1:9b947fe8:9gZOS6jVwZYhBHsvhM4De1IvuldCEt_1tX1SDVl6wThMKjGflgcY6bQdv0swfCITnsXbG8ESXxnFQtVqIhO9wXXCvJAtm5JtpESiAY9FViuY1KT1OfPv0XKrX79yRb_OXX-7Ug6TPZi6pdVO6gddRwJrLonK01AZaT_vPtxm1OTjwBqcGXnKRiGtAn_AFmltprSqHu4
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:1orV99n_bVzA4ZH26FlA6Cgbf0f-VWombbwXE-IN9y4T9sG26XFZVWIQ56emvfufr_PhVJQBj62J3NajAziAyJ9Pjf65J5hRxA
+L1:9b947fe8:HeebF17PFh8uB6llto7jBUHyiJvUnsPSA9Jn5Q2h7_K-yynfNyI6URMn8y1Vmj66mt1-wm18x7M_ZCaRaxKytf0S29wk3lMfEZwAs1waVZYMaHBB40Y20G2_TwjFtZPLjTjsA0VP0t5uWZeSlQ
+L1:9b947fe8:HAsaUWc-jHdDymIyst0QrTEys2IIMt-8oxqZW6ex7pNSsvTcfyPgesEqsddLVh7tuOuyTCmNAx-am8rS_C_ddWKT2chA6_K2lEfEbg
+L1:9b947fe8:bbeXniJ3usDoHJO0zHTi7Ba-lxqTfsjM5vJaE68A
+L1:9b947fe8:fOYXQCWPYoIAjBR2-H4dOQY_WNKhO3ooykHkJ8mc
+L1:9b947fe8:EGRHuW2JZJZdiAylT03p077qaWgQ2Hy7Nf5whztS3YU5xSxMgnoObcNIO2FM4kV6x8r8OOquz-EPc_V0Nk26dy_haA
+L1:9b947fe8:DyImr9zto6LHRH4nWGDnRShAGhmEBaWpDID5jBKsavpk2B_XzTZn43y7hjVWhTheljBpm5VKxTFZJNcD5NuHYxISFiCvfP1XZvWQ3H7KMIOBGND-IMZMmt7fe9N6P4gAVA
+L1:9b947fe8:udx53LyxmwAnARUSsM2E85ScAmXTkxSIQgY0gkyQQzd6LV9AUf7ztntVnlbzxiyBRuJu2d8R0R6yv_REQm1DXCkAiz7qqlp2YbPsG0UR7Shrr8Kj35q2opRWnCAqeuuccg5f19RBALXS
+L1:9b947fe8:EXjx2XcufScQRCdteZkwVgYmDRkfcTudkw728K1vLtWIpw
+L1:9b947fe8:JeEf44GKOusM9oyEi8MkUQ0HipJ4pCrEsLka3F5gHmve0-n97r4uyCOuD4tOC4Z98gXCNWHGIF8lBOL-Pq_uaBpY6V4yl9xzK0d4SeIO6Bo9gUYNfeWK4D9B1gNolg
+L1:9b947fe8:NWDIPxtd15CtSt7mCqm76gxnlGCNNz21OVqDXz9fqEjtdIM
+L1:9b947fe8:cKVTKFfPqDPAXAEqsvSSZdFQZXYE9XTkOW9_TGGupDXlSijEzT2pKvSOBmSXhsiZXOv4kOq_vipWxLa_4WqwzDa4KSY82i293EhJHJfgvL3QnzKfBX46
+L1:9b947fe8:PC-wJhEy0lIdeV3gLyCuquc1LpgD9CzHX6oVOD65
+L1:9b947fe8:PAXvrwAt1ejpulU8AGUSFdbVgk1GzZZD1wJUDUTFRemzaFhKVhGp8ZY3RgU8miDIi7TbKULmfGM2R9nFNI6yRJTo9RVPu6F7x6kLXBP5X1lxNcWQiCqpEeIuaeEomWtRf2ce_xE474iMHNjW9A
+L1:9b947fe8:W_LEIbFkMvs1mYtZ2vBsYxQnLiBHrkr92Dq0EibpbB7yhvLYYlzG68rSTEf-fIwoeBI4geYVcVezDdBI5V3iv5-1BUUL3jRUP0_9uoAT1NqTdW4GMe1GNTynMezNeng
+L1:9b947fe8:MrF7JnIAybvq9krXe5NqUB_hECTeXlUGRix4uAfyxsoHONXKweRm_Z3uuZWMz8u-E66xM9t8aqkX0HfXAm_qQydXNTXht7UiJa-NoSM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Ur0df6m_DRVuO-J9D2jjgH8Sw9ASR_akddAU_SAU0RudKxIABRglckZ0cpI64xmokuye5_FYkhORv4sF0qfZbA
+L1:9b947fe8:WUfsDJZhlTYPftUvcSbPLMUs6BX7rd2jE6VxYfaN1w38_RABeZN2FhXl9h8Rh4LHIeOJ9CjAHXjY9cU333QfrQE8mtG-kSekNzMLLViD1RN4ShO8PQJ1rFczDyKr9vymZVYAf0YldQAf_I8dp8FhUcBWn5T309b-LJIFWkViQ4I62Q
+L1:9b947fe8:lqhL1BCigKjDuCJxVDD4LwI1e5qX8-2XekmY2oE-R6NXTCTIjYdSWWb08Wv5k2P4DQ4a7_GnFNe71_mS6HhMdJzIXeLKZkCJvzjAqR7aI9AaX3MmE9OvmLv5WYnVlVsNgfP3z-ujh-RoQGeq00mhZycFtQ
+L1:9b947fe8:_5svLB04lfGc6pF93F65DdTg57o-3jXJSYaTGOk4m5PZRqqcXaFDc2E1W3Qxqw
+L1:9b947fe8:W0rOoW8DCR-Z5YmHCgFfGxe31dsaFOUZMJDVZfVyGXpMz4b0jCGfQ76Lrp8rTAtDcPC4vMevBsREC7duRUMcKfmTVzUCMAJmah72Zhsj_5bOgWGp0A
+L1:9b947fe8:aspvFtuXIx58KFvTOTy9H9X3t1rsMgCDBQUP4sJ9maJszqMNxMUBBaiGy-mFh0mDdyMR
+L1:9b947fe8:JwMSpthPGZbsAdyx-flA4wqfYAGFGGylrrv9o8rPiS5z9f3d8uI19c35iulP8nljvL2OHQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Rp282Q5TcFTJv9o9RzJVVDHBjWdLy-K4ntYhQqi8E63kD8x_1kYBnP_B
+L1:9b947fe8:BFvcYtCyhuDxP2s_pDCCrDaOJLDRhWtcbgk

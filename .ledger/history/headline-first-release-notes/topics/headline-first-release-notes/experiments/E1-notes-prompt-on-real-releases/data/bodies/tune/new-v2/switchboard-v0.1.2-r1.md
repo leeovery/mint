@@ -1,17 +1,17 @@
-Look back over your past requests and what they cost, without the router running.
-
-💥 Breaking
-- The readings history and request ledger now keep 400 days by default, not 14 and 90 — set `keep` under `[history]` or `[ledger]` if you want less on disk.
-
-✨ Added
-- `switchboard requests` lists the requests the router has routed, with `--session`, `--account`, `--since` and `--json` to narrow or script it.
-- `switchboard history` shows each day by account and model with requests, tokens, sessions, moves, limits reached and what they'd have cost through the API.
-- Each day of the request ledger is summarised in `day-<date>.json` an hour after it ends, and the summary is kept for good after the day's lines are pruned.
-- `keep = "forever"` under `[history]` and `[ledger]` never removes a day's file, and counts above 400d are now allowed.
-
-🔧 Changed
-- The dashboard's day chart now marks each day's start correctly where clocks change at midnight.
-- Token counts now run to billions, as "1.2B", wherever they are shown.
-
-🐛 Fixed
-- A token pasted where a command, a help topic, a flag value or an invalid `--since` or interval goes is no longer echoed back in error messages — it shows as `[redacted]`.
+L1:9b947fe8:CkHbQy3YjCc1EHQjGGYiTDQyVRAbvpNfv5hVKBR99luhwww-RQKk4_xnpxvjvfdk5IuBeLXYMwzng2QLuSrMv0g62PSwr-m1L4wFh1bacgXi6BpMXpWImjys9QgkY_gJIw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:dggdF7ZYb5uWBrE4kg9ji2-4Ebrk2QIEBjesmyZFlb46HhM-nhcV8GFG2kINSKCZnzSCMIHvBm23jWSdUySJ8MfRrS_CzHECZhQ5LwRGdk-9WWXAki4dHg4dEumpFm4-ja4uhJOzgBaoXryQWWQqupsggrzoyOSl1k8L3fAtCboWjQ8ha3PkAU-jdRWHv0zBHaU9SPHVm59jV5FyIS9XJ6yoy_6D9Z0cNb8FbbGL
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:Yzpo2V6Bd-3CXPfbcAUvCVJmxCaDyxFxNm178tmyU8sO0Xczu2TKy8mtkIFZWIlxqa41WpgE-0RqLOInyI9soj1RunBzDdYdjYqVIC8fLeFUAFV_VCimD4paG3KLs66BSMZ2uyIM08c0ZNvOXDBiaA_wQ4sN-aVn4hv6fXIFGtWP50WH_7nJsX9t4-fpHowtBJGekuFKSHG9l896PAtqQw
+L1:9b947fe8:b4nRBbeSfjl5_HVlQfKL50sPqigjYiJ_arFJ-byWAK7VrkG1iVlVN4SlZmdrlf8wMP84OEXrETqwgY1-xIKanUjBF2N9XsbCWqZqp-YLMjsb2bJWOzORmlL3MIgSUXsPlLSalF2ol-w2hfhUxHOIpbV1475mrgpjCIWv-PqT860aWtygWlC5KeeNjiuFKwmok4_Ke6lG5YMMYgcj5razn1ZFDPGtlmICG8hwsOY
+L1:9b947fe8:eV5uuuAllKVKpovIbX0Xuqr2KbPRxl7m80nRxC0bR-YpEZubVVIpdelgHcJVZLM0tZFyEXo0gu0V76THF84j4MzMFVrBdQMoz_YFopSMDSxN7I8ydCwQkgUx6kKwZeu8WZiuuc4Pg-PXbRrBnc9TN5s3BB1c4u_wBOM42b6PrxvLgkx-5HoOXK5kuLxVlYNLUTFs2OjVlErfowUVNzWgGMCCdJRh-4pyJ_vZTi4
+L1:9b947fe8:dk2yxQ47rydsIVLRP0Sna5UFeLHF75reVL6vuXLLEMB8_fseKhwyBu5t4cv7rXNEeq6qWoqGW28gxtAwGWkmq7LOif5HtQwqoiyp1xvYbJ08O6zKvnoy63Pop-5gEDSoQmkgwoXnH-iG0hIH9V5x74aLnfVZ9gySKOUUs-IOcpwEISnlCyk4jg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:LwikQSI8fmlNKQN3FLtpcVjMAoVZ3yVNrdXDHzA2Ds8Jl7cXXO_4nT-TiKG16qFaK8Jw-G1cO_4KFPLFiMyjRAEAtIoqmr12LsqQgEiRVCIm6eAwqc6gBJwzpQQIk0j25WILfKDY7XZdkMdn21v-hjM
+L1:9b947fe8:K0OAEdeOoCZ1oJLVooKOxNjNg_lAI5F36U8xSNydm8KmU-j9osJreL7kUmAH9LyoT0Oy1L57JUW0Yxhg1EbxH2BAO9xz26x10D2Iu8bPnTYByYb3ZuoC
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:fxxdi6UtL8fz-y9lVVBRIT4HbHUzq4elh5MbEycqGsR9PNoeOnZpVRRYd2I4uXkWZxHG124U2cjfBtaOg-Ya50_f-vg3PBJkbXvc-swrOtlhvVfJFmfM2VV1bS3kbL0rioU8YUivDuPK0MY9V5MT3m7LVt73lVUhbi_UJ4Nw-69HKsrySglOP1ep04hJwmlPZ6ZH9g6LDCzaq3d-SegCImSSJfeIgLXN40ZM3CNGxJIA3ZIUeiTYiikOntPehA

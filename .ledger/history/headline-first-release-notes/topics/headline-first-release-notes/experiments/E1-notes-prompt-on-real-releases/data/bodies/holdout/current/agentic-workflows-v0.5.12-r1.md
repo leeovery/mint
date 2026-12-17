@@ -1,16 +1,16 @@
-✨ Added
-- Per-topic discovery briefs — at the end of an epic's discovery, each topic gets a brief of soft decisions, rejected paths and open questions that seeds its research or discussion.
-- Reconcile advisory — if a brief is regenerated after downstream research or discussion has started, you get a non-blocking notice and the existing work is never overwritten.
-- Epic discovery session logs are now indexed in the knowledge base — past exploration is searchable by later phases and sibling epics.
-- Discovery gains a gentle "ready to pull topics" nudge when the conversation converges — you decide when to harvest.
-- Re-entering an epic's discovery now briefs you on where the previous sessions left off.
-
-🔧 Changed
-- Epic discovery is now a deeper, more challenging design conversation that works through decisions, not just a breadth-first sketch.
-- Discovery session logs now live in `discovery/sessions/`, with a migration that moves existing logs automatically.
-- README getting-started rewritten around a two-step install and `/workflow-start`, with knowledge-base setup details folded away.
-- README feature and phase descriptions condensed.
-
-🗑️ Removed
-- The Workflow Explorer HTML page and its GitHub Pages deployment.
-- Internal planning and design documents (discovery map, knowledge base, incoming, spec groupings).
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:8Pgb_OAfr4f3oSzIjxVS9KfAD4BswWmY0HWGAvrxwfmYLM30nfdi1_QXlyX26PHdQ47LZ5KsfUT6JGKF-0aPFFE8-_5KSAqUckDH5OE-zbwf9tRTRDu33ilDCLN52GzyLp77pIxkQSVf2H1eYBLQS-zI0wnv37wJpqahu6o4d67cXdZOdkpzVuFd8j4OhJJiHvyus1PqsVMfwnRZlzC7l0tPVBEIhfmw1DQg3_SAqNMyTw3ndpUSY890q0P5HCYhp5PH1wO2Ew
+L1:9b947fe8:s4PVgutbbtPTBTdG81VDCTvqzwRzvfCOb_JlY_RplVlG1ZjYl-DU--1bat89_EDkURAqmHlCNN3PlpgzJhMimu-I1n8TocH0X1jajXfFBXI3pvFc5Doqsi-mGsUtenP97vg4vaq97Cq5IpWQosVP9lvOapRrlc2mTq9gXWNjMRVbmpr4a8r_k7VNVpmT-d8t5LAaQXHWmep2tKAOzMxmHNsaYbQ2ICgHA8257RP_HcZDrOSGz4dzzFxNcaiJ9w7oIQ
+L1:9b947fe8:AhV9zW95ZzvKsCDjWtX2WexDZ0uwwb65OvbmB5OSvRjyiTH0e6U6uNmeNIx3x_7JYcFwzw1GlCzsD2BbaSO7NPlVTwP3CKl9zO0sqLZzIzOlxdWxws0yD071NoYSdd0iyKKpkHBcKYpiIcqEek6E18lWfgwwE1OQ0jiuGZKy9W4FRH5rKo7h22kGxWCdAH3fHICJNWPcvhl5
+L1:9b947fe8:qqGcNq-Qk1BmWztRY2yZ8NlAaA4gCM1rtK0evMGw_T-B4lcMONAEDDsMH7H8tYCnTX4rNRO4i8tEdsW0MWdNzt_0ABRI0sOsngnpE16VXspb1cZ9vBWAZnijvqEeOU1FuKuBjbIWZVT0HuBwffFKRQ32ppEFFN4Om1-eXVHYeosO7KF9qtzG
+L1:9b947fe8:mrKkoUTTikYE9HRsBzSFXKjNRH1C53_Or4EFeJOgFeMuaFfEUMYl_bBLCNDZZMSlK2Nj9GcsKceX9W6y8vM0JutjDaIgas2duwsk4qdLIIpQaQjAAlMWRKLJQvcqXiWDolL-R-TtJJoD
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:K1PHtA8jJzi3RUxXROwvJrMh8B0zUtd9jj79miuFVy290ERiZ7mzAB89vY1OFQkuJGrlrkC9fNI3iwrKw1EZRx5HY5OcdzwohKyGSntwWgE2s7CMUMXag1mzkmZ__QAT2d3gcdTDiETjQCsqTCNxai0MLr1d8VgN5JMFZFVAwlZW92i2K4Ji27vUmekgZ6c_ZexDIMk
+L1:9b947fe8:12jq6ogf2b75nMixaOxOso-liXRuHHw7TpnOhjnT5a42xuxCYJgVxnyh4B4gDUAjKvQ-N6ebi4rArp04EiBB6LfOzf38ovuFTb4xnN5SLi1kps9u5C-Yolcz1y9jumJ5156pdeociPDVR2dbhsfLi3B6tBHoT64J6ncGp-C2dl2kzEJB
+L1:9b947fe8:TFFTzRZQ88gi706vnRCb88JlGkrCbop6AkVt01bY-o8sz2rzd6gNNd3sabT-pZSuH5h_J0GHpaGTEWy0r17EPzBNW35dAvaDYSPs70gq96BXyHfGZi8PJEXj3cfLtNkix5faVhsMm_dfK9Flpv59eGNprQH7Rx-ERi9_djsBrr8_c1118HAaXrHjnhVXSlXil88
+L1:9b947fe8:Tls6rDcnPgX7eJkpF2wmeICKU7UFch7C9UXuxvxe_3j6q0wAAPuxjqto9VHT7bybjs_iRSe94fVp8EpV9kQkk2_N
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:P0ZNvR_wzKB9O2Fkjzs8yLoV1nL0zf22jRsuH4aIiO02rH8q_y5UB4XiN4xczI2qiP61IC50LndFRGdDRoSXsEPigPsSxSrpB75pkDl-LG-3GQ
+L1:9b947fe8:uq5IPsfE5rKyic5nZn83uqva48cj4Z60LBp3ifkIw-sP1n_-m7grstY9ClRt-PZz_UnuWXU1igND8_gC7XRRhwo15F_bJk00zlhCtzc69a1OkQx5qQkARxAXbZY1hC9WtT4BnabC-Kuz_Y2bAlNhZshsJw

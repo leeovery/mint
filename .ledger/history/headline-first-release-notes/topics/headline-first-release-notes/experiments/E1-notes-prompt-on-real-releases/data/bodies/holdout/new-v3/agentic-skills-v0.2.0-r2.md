@@ -1,22 +1,22 @@
-Adds a Go plugin and rewrites the Laravel skills so they state their rules with reasons and keep situational techniques separate.
-
-✨ Added
-- New Go plugin with eight skills covering architecture, actions, types, interfaces, errors, concurrency, testing and quality, installable with `npx agntc@latest add leeovery/agentic-skills/go`.
-- Laravel multi-tenancy skill now covers stancl/tenancy v4, with a tenancy-aware test harness and reference files for the test setup.
-- Laravel packages skill now covers building a package with package-tools, a manager with drivers, a shipped fake and Testbench tests.
-- Laravel quality skill ships a house `pint.json` and a `rector.php` to copy into projects.
-- Laravel routing skill ships a `ConditionalRouteBinder` for routes that need different model lookups.
-- Laravel services skill adds a full Saloon driver walkthrough with config, connector, requests and tests.
-- Laravel testing skill adds model factory and test setup references.
-- Laravel value objects skill adds a money reference built on moneyphp/money.
-
-🔧 Changed
-- Laravel skills are rewritten around explicit rules with their reasons, and situational techniques now sit in a "reach for these when the situation calls for it" section.
-- Laravel architecture skill is now a map of which class does which job, with a flat `app/` layout for new projects.
-- Laravel controllers, routing and DTO skills now use singular controllers, explicit named routes, `->can()` on every route, and explicit typed DTO mapping through per-surface transformers.
-- Laravel validation, testing and quality skills now use Form Requests that only validate, `test()` with `will`/`can` names, container mocks, and Pint, Rector and type coverage instead of PHPStan by default.
-- Laravel exceptions skill now has domain exceptions carry their own status code and reporting rule.
-- Laravel README updated for the new skill descriptions, and the repository README now lists the Go plugin alongside Laravel and Nuxt.
-
-🗑️ Removed
-- Laravel reference files that duplicated skill content, including the architecture references, `laravel-quality` code-style and type-safety references, and the old validation, jobs and routing guides.
+L1:9b947fe8:Wi0MFe_3L9JtHjtM2MIBWbEWctaHGdwpBMJLFl2UO5PCCwPSK5qw6AK24jDi2Xg3LznoSBoZJgQI3Ll4vZPsHzwwSdR5O0v1atfXtfQhSUGL3ks8cGycy8ZW0jhi8lMpu968lCq7m8PTpoAgRlH0X7qW0dXjSsS0WuClQL-4gCmkCAwojJ97VSEuVE1HnmJJIQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:R3A3tSChkw9rRzWis4olOw-BPJDfXcJeENhXjUC0T93il_i-ebsqgrfirqJbpTWkD2rLo4fOx_OhIC5PF6jdf2qxruMrIfJsBzVbXgejpFVRhuV8tmb7vPOAyFwmYUS9X5ROESuZzJHeWKonekjG673K7FI3MiM6hWZBBfNDa6beHHMsmsYyZirXXD7KA_EsDv721BsKSH5ppT_l2P7R5lLUWIF3IsSlkJok-DzgUJwuarKC1UkIJ6Nm3Kj1QrII0U8u7k5zDA_m8fECLJQEO_XG
+L1:9b947fe8:gY1HhfUO5KZuPQxtnBBFJQomlc9_531lHIA6F5mUBi4wert3P8RVjAV-N_8bT14yKSeY3uWPXJGgF2NBsgCcuab8wfy0b8wONXPOjLt0sodQST4VvKs3NFJ2sj0NGs_7q-WF4xMCsbQdeK3aO0W3cgiHzmjXbwzwOPqqbUrtRW3cWEgLpD8PU5WN8vbjftBuy7u65EQ
+L1:9b947fe8:KF0Jq0f5lphu9EvnBdVy-sjpMoseJccIA5ZqEYOiT9zj7F4s7RdOhHsKvsc2bhHKTqLMSfECrnXPq1wW3FG-v0FiWzwwFipRij6GXmNXAj3h5Ob1obeKpOcb-1pkTvbu_LYnpqzCr-Rc5xK7jvfd77IhkTNacBtpQ_CozpidFqCQDWRKuY4hWanCMTdr0PjUAx_3PPAr
+L1:9b947fe8:y-cUn_xSymDLXPKWqGOpWva-wXUac3_90unBjiZ-nNPd6HplPceLnTPcTvpH3_cG2FiC1A7DMW7j7AmDb3OGePLWCH5u2aESIQWEcF4F4o4vs5VL2GGiPt7lNXlb_a9veGwL00EQcFrjzj4
+L1:9b947fe8:jTd_aNc1OKTs9sfusy8rLZ5GAuL2ZzmRR7WpqBZffjdsH-IxgqmZEWYGjrCqM3w51cJ7_7berOxlENMJfEM0VmC5t8Kks0e7g-AIgaqNlpyaQUGbae6GC-EDftrN2Vj47yIdVog6jogAQzxlrdyDJRTyjRlTrQ
+L1:9b947fe8:iGAptanUtnIiC5_1ruwKxaREwIG7PaTeGzuK-puQIuV1ysqV1nvhjtPRgj_pI9stIUXiaOPWNgFzJyeCJf8E6wt-vQGGB6hFStZyOHTT08Gt0odzSrsrpIPtyfCeoPeBkeehKPySV5saqQya4YrFBw4AGDKuqVwIhfY
+L1:9b947fe8:VoOG6cWgZ7-SRuqRehwz7cIkZGtNCSPqxgvnjyJ2Q8D93M6Z-WgLVsXdzyX2-tqICQXTJQJ9EIoCRrz3aHWmCcnAPzQbNmotgZA2b6Sqqdw5EIN1zQ
+L1:9b947fe8:6GpbmXJyTTRh_kLD3xQ_Imlm1eCvU9DJ40yvf57REtfjq2UkVQYhpCMYPwfru95r_ipW14zk23oGCvzP1V5P-Zvzws2Xtlfvd3OQPlYkrhXv0Te2dv8DaIGVqVQw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:uQLX74s1hpDYar5r8umeIUDSiVUYxLb_X4NPQrjpbeSXbqzCN0lAM1QYKggMGfJ3D2EJI94rTdscjjJg6aS4_2TQuEALQa6YYpbZQ8mvTwenZTM6LUdNo7lEaemh2D8Q4QdMER3fZWNpJ5CIDeAInVMYv6kIwTUHSH5Uq43RjWfQu9_K_dPDGg9eGOJnC5JoN1UnPs5R1csCCqhsvpkoBBfdqpUuQdDniC3CYRDEn_8Zf2iVzsqLcf-bfw
+L1:9b947fe8:pi3WJfdCnzztLdT1Sy4n_loEv-32Hl1u71a5fo7Y2srLKbCxsCM6m7i3deEzjyB7lMUa8R0Dyb4z5hcxDRd9equoCDhMiGCz5e_FXnvUJ9Oq6HYuMhWrbozy43hAiSttbnL1eid7Y7VkdJyAZoHNy1d066_IH8WhV9pwItmaE3iNY3ZV
+L1:9b947fe8:QJ6Q8qs85m2JromubJoz1qf3dsSWeOZKFrAwKj36NWxaQ89B4B5tll_5zJnketjaRHtEzQyPXHcjnD_iub1v_ga9hVynmpxXzYQTt5cCARGnKnK31ekXDpTiEcy4fzSMfD3UownLOcVitKSD5hwWnjWTwpgHoMNyld9jCL8_x2OBaPaZjiP1K4qP-SJ7QGyRxmKderSv3Hvdt748INoJOzRHHOfxwTpwRYyj3rhgzKtMeNrqfCtxLAEv5TLClHEh9EJ4QEC5gitljKwcHQ
+L1:9b947fe8:8AqqWB1dz_6HBB1mR7GTQKWtQlCW6Jmtx-xKeju_n9FY-bcTsFqGTJd1DFglgPWFbAs2O4vpYbUufgkKl2OVsMNXG0lsm0pqHVtB_RtvAoUgAbxD-ZvVUFT1qUnkTzq2pE4qj_Ma1rfc46HIJTYbsXN4KQkgCradPaR_EtFPwXyKhgpV9jztx2mxgYp1RCETNQM_MGZ8F6xEn2d8QmkQkCTCTHJtsUco1hBRctUpFDp5MVgyyKV2bRkhDjVa7Y9OePuCVt2umPkcOXzsRu9_chwYKo9fs5ZmrFsufWyFBA
+L1:9b947fe8:sh3cI_kLsYAQ9uVp5W04iQPr9F3OkpbJagys5Ca0_wskoii_DE3Hof9bJshctidhL0Z_Gqq00mCkpaV0DbP6-9TYxStxYvCXZ0uCpi5k21gl71n1Lk7Gz93TZMcAn-skfzFlIvIgsM-qrdPd3CMA8N5xX_s
+L1:9b947fe8:Xt7sORGADPAtxkBnuUeAGUijV9YH5I6pkUBp3Z10Hn1nTtZIbLhobOx2bwbCYEYbNs2uOmSTrnOSGL65a4RYuOUl0zTfCPkefQPIp7Q7Mkj_hxtstO2n2uj0ZFLgpITC4jhtCYKSDlMbPiSIVz80s2WLwoHzExQRujzdMpahSDYwN-R8-YpsYQxDD22_5pe2e0Uh3uHE
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:rS4Q1HI2QZwrJmNnAYUCR_Tg7jDCNnWZsFjDvPait5Vw2NXqjnHeZgU292Jy8Ob0Xsjgzw6jr-p4o0s8QRQgIFtCgi41GSyuMSAHreNyc3CkiN2kgUTS-FMxxEbJHedWYdZCqNDChAyeGrovcRIkjdxnDr3mc8QiUYjtVw_2Wbpq3WaPqYl146coiHBHhB-MISPlWy7uqgecK_eD3DdK9w43JosPW3V1RE64V975LQFxD4N0JSc1WBN8-O0vlQDHZw5TyBr_8xsqnxowX5uKM-AAuXFWtppgyg

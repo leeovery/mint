@@ -1,7 +1,7 @@
-Let an AI agent configure mint for your project with the new `mint setup` command.
-
-✨ Added
-- `mint setup` prints a version-matched setup guide that an AI agent follows to inspect your project and propose a `.mint.toml` — it runs from any directory, no git repo needed.
-
-🔧 Changed
-- `mint init` now writes a minimal `.mint.toml` with an empty body and a short header pointing to the docs and `mint setup`, instead of a fully commented template of every key.
+L1:9b947fe8:PeN5Zq-LdVp2PgQSq28SzNQIxmAEybRa-GwlCFePPH1E-AC_ZUFokRhxawaqy6b5Sir-ihHwi3I_CeUOspbDEklVqq7y3O7M85gg7eLtzS4pGKX6CSkC87grSpKUmTqaFn0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:9Q1B5TeoTguvwEeo0s8andgYG9i8IDolYh19nlQ_abLyX8ID_Tw4kswMPQUjE-IIcD8RxKilPhLQEv0ezZmaLZjtToFV3-26zahaQW5B04G6xFYFFa4XFW7ex0NkhJBoVL5Ld6Yo9hC1M7IvUDnvei5uvbRgYGob9su_fyG-oZCiJ_KHsiyuqFR4t-lBn3gBb4v0vNrjzdJvozXv5lAOuzkNiJnQIqVU4yqLNW6tjwXQf0uE8Gqcnzo8fVjpRx6xg6eU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:R6XgEQtpjfwcXJpU4xwfCTWDL3PD7BYRTt9NOLDRi28Yiq2TTgS4UVP1sTOAxpISG_L18ZebUVTHSaf_fd9itGfbwIdc18X4UxMWVeAS9dO_WEUMb-5GL6jmb-TtMiHYaLWCT67bvMrEZQybNDiIiw820X0CCUNXiFYylWcqJGG8VKKFhoQoLBdCnM1R3LSDK1gY8xkdzsJTVYj9iEtH7cW2IIGEwob9vbzjDpNvVTEmvijV7lnuV1AQGfRJpZ-a

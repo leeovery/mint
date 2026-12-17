@@ -1,31 +1,31 @@
-Starting a session no longer waits on the knowledge base's embedding step, because vectors now fill in the background.
-
-✨ Added
-- Knowledge vectors fill in the background — a finished document is searchable by keyword at once and gets its semantic vectors moments later.
-- Knowledge problems are now reported rather than silent — an ignored config setting, a provider key that does not resolve, or a vector fill that fell short shows up in the next search note, `status`, and the start-of-session warnings.
-- Local embedding models are documented as an unsupported but working route, with guidance on which models held up.
-- `commit --migrations` records everything migrations changed in one reviewed commit, including removals.
-- Discovery's topic proposal now shows a short description of each topic beside its summary.
-- Migration summaries render through a dedicated display.
-- Knowledge query failures show the failed query's error output alongside how to diagnose it.
-
-🔧 Changed
-- The knowledge base is now reached through `engine knowledge <verb>` — the separate `workflow-knowledge` skill and its bundled CLI are gone, and nothing needs building any more.
-- Setup now changes only the provider settings in the config, so switching providers keeps your tuning values.
-- Mistaken knowledge config settings are ignored and named instead of stopping searches.
-- Questions asked at a gate now set it aside until you say you are ready, and the assistant asks in conversation before putting the gate back.
-- Postpone and cancel requests are taken as said, and what the sitting discussed is written into the document first.
-- Resumed discussion and research sessions open with a "picking back up" message instead of the fresh-start one.
-- Discovery records only what the conversation settled as decisions; points you left open stay open questions.
-- Agent file paths are given as installed from the project root rather than relative to the instruction file.
-
-🐛 Fixed
-- Unstarted implementations no longer record empty linter and project-skill lists as if you had confirmed them, so those setup steps ask when they should; a migration clears the stale empties.
-- Roadmap items now refuse sources that do not exist yet, and a park no longer records a source before its session log exists.
-- Resumed discovery sessions edit their existing log instead of opening a second one.
-- Parking from a discovery session is now committed.
-- A planning session's spec corrections are now reported before the revised designs are produced.
-- The knowledge directory is untracked from git by a migration, so a stale tracked store no longer lingers.
-
-🗑️ Removed
-- The `npm run build` step and the bundled `knowledge.cjs` CLI.
+L1:9b947fe8:RP0oZ8Df-E0Z0dxPx5wJqFf18aRD-vRo1MpKCirbs_RIIXU3pUS150ZWjFAzNP6F--VvanvZT5tMpNEHUUFZfe5dbdF_kznjqn-jKNArfd8wFu2fg64Xu_Mmoe3s2y-NSEO2r0qDraoMD_J2ybOj35Tfa-nPhQCV3lnYbZgfzpYBypiH4NM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:TIYdYavAyT8Y1AhRbCKIQ4zd1E-I8tV_iLGmw5znKYf_wrlnHEWNmo5VBZLVfRNjqGar6H0ov3SEDzU_V6rtR3xmuDyA0ZGqvup8mmysPoB4Uh5bfoRR5WuxpLgpCbUuQLksL79xt7YTADeadXwFhEQSKFqCvpwX8RzCQfxuN-ixNcaViA5WavJqCq6iynW8VLfkoprhq3IVMtBPCn2UwQ
+L1:9b947fe8:wwffMG3da7Xkz-myj_6WkigLdmdtRrcl5Lu62rSyl9XSSot2G7ar4gVDKx6-vAViWOzJt_T2a6GQq4DwgI-jCQcCYdj5YXpXFT2NvsRnvWY4qJnUNsa0UNCvPQVFKgW_z9PiTm1Xwf7cU7xy3u4ow2UKjn7jPMId-5e_0ux9F7CWMFRw0yFM056f7tLp2u1ZfEhy9fg14Mm0d1Pktm2cLOyQzsdmyccoD7GBZrpX827gElxxKnK_Mbb1MlCaPzUkBUOPWhRfKHaZSrgr8Q7-nwmG_UOh_cyzrdhD13bNqc965wgXLlYhxokeLDELCDlz6WPNoBnCxvwjO3JzZg
+L1:9b947fe8:i6O5RdfFZ18xvTXxFfaN3DpTmIkBKy_HWlFKYK8OvG6wKivC2uVLoES7G1vIUwT1irlR4zq_0Kct1IQlMajIlqONm51jLtOzQEOlsG6rUR7ebHbWbRM_WfnTqJva8UV5tNZLLUSvNChYRwcJFDORVk60tOL3lP9-F0pYrjfyj0wSYt4
+L1:9b947fe8:76vdPaBbO0Z3Us_rQBr-YJW5Bta7r1DRxFszumbJ-ww-SPM0yB6skzZyPPrhM2fUr_wTWu2CcYEha34DQ2nE3gUZUxv8nahJ1CEWjp7e3kCnyvn4n6pJ7XK05fmrKOgomELG6Ct07a_cGkCOs2H-2VoOYbLLsQNYFw
+L1:9b947fe8:5VmrmdRDkrSCYYhymOgZFB-C5H3Ek-j82tNkfXr_mSgNVq1Q1rr_9fBlSD1be4qO55RiabHa8am-haEbzC8_q3NLCIlYH8FXLTyO5TyEKVPAzNUvvFsfjqYITpCKdJJsZeYZPqdT39_iXXeq
+L1:9b947fe8:JUG6h_1yM2OArcKP7YVfhncwu5vG3NR30CPva66jIAe-zGezASPjcvVelVd-C3n5ZiJ5y2tIUDQKliqLWAjhnivlq0pep-iw_w
+L1:9b947fe8:d341uFcgNMe3uAOpF8WQGVXl2T0vtWIpO8tHM7j3yFyVfhLDcMlELtCvmfl_bCDomxBS2qxaXtc6vk7_lsHkMidx1uc5g48FxZh2E9mqEYBoAiez3NihNMg_cEoGYM7q-CFeYFvuj5cWrsMA1w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:8fGc-vI9ngxQOKqdYmoImlcj64HP1gMWrYvJYXbwuqjTcUFt8qM9B3FAwKQg2hqoWxAB1NoQcW9KEkC49ireO1Zpe-QyagmdmgkjMh2qwQDUnixI17QEC8suR0Is5Owk59NgxJ9hHN8kOTUJyzYR46NQKkoF5w_zW-gAA-AjR_5sYQC5ijEs8_UDRMqX6hI_I1kdhqkbqrfl51hacnS9G9sUOJIyB8oL0NtO2_b7PKhblRjPnuCm8U1p6UqfMwvN602VRA
+L1:9b947fe8:lR57z_Uj8xUP8qyiTRAfhP4nDl747IPYJTDPFBH_Q1FSW8w53S1K4gh3j0BvWWTYAGGgwgLTPB84Wkg7vOWs_FCeaJseX-ByWFQEk7C1lOoJHUA9H-6XwRkDnGOzgRAdJ_31XaVUybM_JBAeyfn-1c_-h41ZRW5KakPO_e4Y
+L1:9b947fe8:kgMsRYizMj_9_LHwX2EBDhREV-RlVMQognuYKOrWhJSqD-C-NraFNxsMW5ayDDY25NyQJUlpX-cdjrIeyFP-eqxTKyW0Jc6ZdKObufabIR9rZ19KdtStEEGiaqlc1-c2cfK5lm26BCE
+L1:9b947fe8:RxMxzSVuk4drvUJSMHi7qhLm_S9wxIdBAfM6bvslXEdTw5bs1nAjaIp_y3fPf69wo7m745khhfWM840-7Pe1tWQsEmOMjQXu4k9__HeAWBwn_SF9uA-9ZFODJIjoYHTe2FmlH_v_LQsixQ0ULwIlXVCUsfbGlQ7v4bkK3JdPoxKvStP9VBSKeCbAFk0EIp-yv50MBcqIOASxb0wOUKo
+L1:9b947fe8:9BwVpA-rCPAqRrBlShSxcm0RMeF1sMEmK4uAmJHza6bru-XHjLlhWywBiby7AuXOteU1okYhDX_Zk4MZPqtHVskzIs4ivV3qd65FoyMgzT8oLFejyUG7cJ6CZe2Bala39f_hcwDBAtRaGnLsQhRuIHL92-ktmmA4cEHsYwWpyDPlQ8Sy
+L1:9b947fe8:Nm4IoDhHrWsVjybn6bvWHCUdxk3CR7SVW2kd9UliEBWRSRU5cn5XXHKa6mVts5TDLQsuHurnGPvdD1grVEHruS9qYF1rvvFkkPncKkx_MyOWBpFEY3vdswfe5Yb_Z4QCbVYH7dZubkxrgcgFydPEkZlb7ZcoS2wgAnUpTJ1Vbxo
+L1:9b947fe8:QvNXqbdXulSvM3ChwNfhwIkj1bBKwqNO4yFNOl_48jJLODqTl-mdbtFSEqAdbcZUtCS6hL1XvVtiIIO6px2cbzFKaF0I6eB4DJKaK91SbQOdZ00_EbGTuDVWwefQYekYiO6D5Y6w4xd2KtAPdn_R7hbnV7lRyNKteU7oTh1P
+L1:9b947fe8:dZSGyinOFxFu2KZUQ_Mt_OSWispYP-YpzIXRjSuShhHsOrYbB--ID1SduDszvg_jJugVJlJ98lI-HIkdpinpUuN22F7OTZtnYN6Py9PSsXxzchA3IvyQcIYj1czBk81L_1q0qs-dnns6S6n-2CAFESXK9sGnCttxm6sgd9c
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:O38c0mDhhBElSBIn0gN_o5BFeeETz1xswPSLS-SMaFPRUrhO8xE6Q24gMBwwseuoCHHg04_CWqaugxGImoBVvgpSV6tGOg4jRYv0ORZVmBwJeNEBhJ9jRtp-Lsw3PUp50ZryME21mcSBLa8MLHVYiQMGs0HASXiL2_pS2_DRTWiSHlSFVybNSUCGlixEHHgNCJ0RB3st890uHNlE1xzGQBIZa89s-HAZE6uHilPNXMpuDfgcRK-RNXa87AI8OjUSJw3EeS878FWn7Awd0F1BHg
+L1:9b947fe8:u-ngxzLiZ9yNZIYQiNxVQKEggbh3Z_PFGNkDxlJFejUn5d2kztwL7PhalLYlnep9_qmw9Aa47TyNofXF6UEpyUG11uaB5c3WB0b2WW2sM-ePG8vykr-R-qXAkBFIw5cGJ7PcgANlfay3TPwTDCFY_ofAkIbRsmz-vBFsC9rRDFJS5Tm5xWULPxX77G7yCg
+L1:9b947fe8:Q6eJCUBuOaiQTFEVxTf3kRiN8il_VFLVTbQPlTjClEd5qHAOfgQb3UkARCBhcbtudcrNaG1R39exXs0hvSJT24lSscwt3DSn9eHpXLSP94r8vMGtJx_vlqeS5sfwFzkRQB-aoOM
+L1:9b947fe8:363x7wWLMM3SIcC54mz60frh8HE1ON4-Pl1sBK-I6EjPld_1nA3p1JjuSWS7wJum9vvPP4cIgLopCawld8QPYelGau0
+L1:9b947fe8:CUMU-2eIAhIvwGDTpEbBP8OZTfq8vZBx1K0HELLQK4Lp1YWBrUl_nc8PFSC_1zRYKZbPXNVLEczGAl_wzkiDqjTrfwGj3AiyGBjW0Iex8REUcT_2nw-IT8R--KKLXdUM_VLrF8f3C36OApR1aDA3jbI
+L1:9b947fe8:OWQrH8JMRsYgxHE2o_N08E55du_fSEKgtIp1_didpXvUD8h5CfIkxCG9sUR1mS8U304MnnpD27Svt0vqk1NpW3CerHi2JE568zlZjKpL98PUkeogPLJYJrhkPsHWr2eLF6oLlkB9UNWlJe0aJYn1f16Btdtw01-wn_kZ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:2FDkcUEIrqLRw455UoGHsWqvLIKaMssHwZgaP1OtF5dw0nBDROd7A_X1zJUpLq9mQ8WQiRFW1arhlZkOsz0CnAt1U9et8SgQkaraVfbEuA

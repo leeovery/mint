@@ -1,10 +1,10 @@
-✨ Added
-- New `laravel-event-sourcing` skill — aggregates that act as their own state machine, with projectors and reactors, on spatie/laravel-event-sourcing.
-- Copy-in reference files for event sourcing: a state-guard trait, an `OperationAllowedFrom` attribute and an `IllegalTransition` exception.
-- New `laravel-workflows` skill — long-running processes on Durable Workflow that only sequence, with each step an activity calling an action.
-
-🔧 Changed
-- Architecture map now routes event-sourced models and signal- or timer-driven processes to the new skills.
-- The actions guard-first rule now makes an exception for event-sourced models, where the aggregate does the guarding.
-- Enums, jobs and state-machines skills now cross-reference event sourcing and workflows, and the state-machines skill is scoped to models that aren't event-sourced.
-- Plugin READMEs now list 22 Laravel skills, including a new "Event Sourcing and Workflows" group.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:kS1HDeHO4q9OuLwMX3e_B_DAbmgIGN5ky82yr_Rx54y7s9bEvjWOkVdSMe_85UigcYmZARZ_s1FFHWJae515gAW2nzYljmL86SO7ntTcwyplOqRUPidGe2YRf3Z8meQOJfyxB6XN5pK63zoULrCaynVzxMnrgCmmleCNDE6l5vbhWeyMJRUKmJOa6iRjalUX6WReaT4vDTphvE81EC-CQ0M1EIhldhy5
+L1:9b947fe8:-40PIs22pOGOLxuY-D6OswR70sWstg-FlFxVUQbjOf5v5gZg63Pxq6m6Yj5wa_Amut5M7rh2WEfbZCrkwn0DGH0vkw8RXGVo_5ZcGGkBrk-jWYf-zHvNQAVNpaDFpV9PsmaJJPiczg0U0bdXstbKcFmNLDeSQ9iPvqw2bm6bpWJvmQ1PKd15YGCzXPB-Wd6W9SLOYBxewdDUib9_
+L1:9b947fe8:tcvq9lYYjsTzE7Xagmn8nLZ1izc8Aene2PYCny1Xe8JtMXc1LZynuv7E8hspq_zHVn6j-s7plkVL1uPXruW277HuO3-e5JQTWT1EatXpZpKcwDat28rG_tSDjdtRUjhKNn4CyvrEmcrXVKuit-StugpvW7--dHWBx9djKmEErWZ8BqV-ch4HMJgqDKS1-XUaE3_KrSMRww_uLI5RjFXJwg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Fxbpce_kTf4DBXawVIvCe5kD5O39DiAvqhuloT1t6YcpI-m4UJhcokS_iB4S0WsJrTArL5p4O_vdjvKRWIQZhLba7vTWHnFIGvHb2xzRBTlsB7edq5Tuw89Ukz8WMKarl4nSWN1LqaVhiiODS7kY3lF3IQtv1v_F467z
+L1:9b947fe8:Gw6D3e4ES_Tyda2WbqWwrSYN-V2EHQBKliegxEwrujxbALOZYuuaS-aYX8qu7b9wDOEgRd9XCFsRMi3c-6s1RtSykU2CD6Pq2MHuNTFWhhntqZjvpLn_uE-fY0QSCVPx3x-etj3rVw0TI8W8lNbsD6V1tCtqq9q7HV8il3kafyWYUiLzwyY
+L1:9b947fe8:4guoH73knkRtbJxONZKto97wgr86-xNdEhxRiT7q900nHGJpGmYSD9WeOf0FQrUvxq4FghoA16y4LpX9DUNOLzNoTXoEGytOyd64EOrKLZEoSzI0sQB8PXKvYoT-gX59p55Xw33B3WJvrEUgWdTVJMFxm4jA4VYsbWyatW3vHuQApz_yFlsWZu3U6hYFHNZPyp7XxoikSbtSsGpFQT-ZDS7IC8PlQFgqSjsyVqDvb0J3wRGeUQ
+L1:9b947fe8:Tc1NAlR3UJjJiYjUi4YZ1qj4YyZ9Uk68x2YOXPGsYluc-eYk1sknm-1DghmZqbmYFnfCrsNZFM3BxBXw0h9wPBr_uSx1Ux1Dp2qm7csGbQVDQqX4e_Enox4TzDt7TpxpKLg1OO7DAd3XZUO-kHavJA-a

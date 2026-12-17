@@ -1,13 +1,13 @@
-Pages without a recognisable article container now keep their headings and lists when fetched.
-
-🔧 Changed
-- Fetched articles that trafilatura cannot find a body for are read a second time with the whole page body as the article — headings and lists are kept instead of only paragraphs.
-- `enrich fetch` of a URL held by another item whose unit closed dead, skipped, or done with nothing landed now re-fetches it under its owner instead of refusing it.
-- `enrich fetch` of a URL still queued or blocked under another item now says it is owed, not that it "already enriches".
-
-🐛 Fixed
-- A renamed item keeps its shared enrichment unit instead of a co-owner taking it and writing a second copy.
-- Lint no longer reports a renamed item's own enrichment file as misfiled under its co-owner.
-- Articles with a small matched box, such as a newsletter signup, ahead of the real content no longer lose their headings and lists.
-- Fetching a dead pre-rename unit from another item now lands the page under the live item id instead of a dead one.
-- The parked-URL note for an unfetchable `enrich fetch` URL now states the cause.
+L1:9b947fe8:YV3gfH9m1-QxIuniZQzQwI89Y6wdU1b041-bvUmR5a_kRXICYimgfYRkHSonMv5HMCN1PY5TdXupME3MJHUxXWmYf32poFZGXOetOc0HxOwdGWjLwtBBGVpbOV6RpW0zyiOcQDl_J699P96N9kM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:MOVxswNd-im9uPkLdXQxOKjeCxYQN3kBDNy7zXBBUXF0CR-TnSbYVFf-Qjdi-n1FFZJVmV0lVXWV3TqFTQcxP7oFftmucRBEDR2HCfcPmjDtq5dIv_AB0no_WpjSvjGyvTrKdHExueni02-PSMVsZUU7RcRPMF0dY11BNa2-xvLM1Eb6hZFnU4QciaozxB4iz7SdU4SG5J23UiENz6KZiU0ozl8VmYcZDgv5b9VDP_1IVJcEaeRTudpg6f8MJgaZQOnezQM
+L1:9b947fe8:MkIfBAW5kw_W5xwherzzLDY9Sc1R5A8huGVa4fsZZHkLoM-P4FfPfofuLhMPK1lvzLdRokLaCNq4MUR83OwLJD4Xbmay3cPvJNY3kg5Oiit2_YE5xpagr9IgB4dzjw3yuvW-2Wjff0xYBfI2JhPjncM4nbxFK8wOFq22HmQjnMJcZnTatqiMEgw0iCoJzKtoNWXR-ZhxbXObDEmswlwIpUe2lBBugCN3qWna15OkFhZBIXupPg
+L1:9b947fe8:4dhTw5VmQKjNKgQWgOmD5ZnT10WvlQScZpsx0cwLajAQql1684zHIFCs9w6DQJ-MaZ02nolvHH57UF9EMOW1rvUvKtQaO7maNvnz3duZn8_iwuD_Wp4I0t841ggGDHcrrvNtbHVxiMB0O4QVoUHxu6HlyCygQU4TBL0HTatAslljn2z91YWX_M0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:HepAnBVuf7M3zlK9eDGIvUGqCvyRpD_QXdo8mDEcnGVbInluhzWo-yMG-yeYOujtxe4u01k_kwevtYY4JoNYQkv_O3hkFkGfES3l_ttFh6eins14wDiWGWkuejTUTHg9CaSjFUiV8uREURVmOu7n7csK2NXkUiPjyMvbPQ
+L1:9b947fe8:YdF_PnW4bBEOo44Wr4PALeNVQRme-ONMGaAqcFxWqGz266Hfx2c9-iCi5pzAFL5FV_TlmlO3h25MpLM7XSnlB-wLUTFAX-hEReXNuI-jsMLVYyKswNkK-Ok_vJYR884SfQgkMYUyVgoSDxNbHw
+L1:9b947fe8:wSTNOpZFpmER1hlE4sKZ62pVxucp_H1HQmFHQv0yQK5z4WzFHWDrCaRMJAnyfYgg6SQZHszOcLkVSS9CNgVCNXr52mzh2OvxFKJM9BFiUM3A07lsg7JlmXBxmOBCGAqI5n2eO-uE65f6rMqd1agukSvPqTUoxaqWF9YnXAzNHgr-PrGD4o9thq3hIZCbaEzsRiKjRA
+L1:9b947fe8:_YSm7X5rUuJk91n4wTqMiv2u6XTqfnV5b2F9zpVgQZt6W_O1b1ZWoVFiaGO_Hmp9TyBxTV3YiHqkS5Yps_I32g2FoRwDB1beKelrIMyiL16B6p7hNu1K22XhVBmUaXWE_9fch20oWmMBfonupxX6O1ipY-qSxcQ47QLuLKNOlTq0QaQ-
+L1:9b947fe8:z_TMH14XNrWMoqk0XoQ8dVXmrBHQWpAPl87VGprWOBz0d_qeFfQUSwU1Dx4kgwIbJtVbNsqLamvEKpUp_SKoBbA48giOSgMfEjSy1WMhCRnyaheqrLGuvpsrPcLHwtzMfg

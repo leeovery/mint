@@ -1,23 +1,23 @@
-# Plain-mode prompts ignore Ctrl-C until Enter is pressed
-
-When mint runs in plain mode with an interactive stdin, pressing Ctrl-C at a prompt does not stop the run. That covers `--plain` at a terminal, or a release piped through something like `mint release | tee log`. Mint sits blocked at the prompt as if hung, and nothing happens until the operator presses Enter or stdin closes. Every plain-mode prompt behaves this way: the release review gate, the version confirm, the notes floor's `c` / `e` / `a` choice, the exclusion-check pauses and free-text reads. Pretty mode is not affected, because its raw-mode keypress read sees Ctrl-C itself.
-
-The first Ctrl-C is caught by mint's signal handling (`cmd/mint/main.go:74`), and all it does is cancel the run's context. The plain prompt is blocked reading a line from stdin (`readChoice` in `internal/presenter/prompt.go:87`) and is not tied to that context, so the read carries on waiting. The exclusion pause's adapter also discards the context it is handed (`internal/engine/release.go:1190`).
-
-What happens after that depends on the prompt:
-
-- **Exclusion-check pauses:** when the operator finally presses Enter, the check notices the cancel straight after the pause returns (`internal/notes/exclusioncheck.go:185`), and the run aborts with nothing recorded.
-- **Review gate and notes floor:** the Enter is taken as an answer before the cancel is noticed. At the review gate that is the default, accept.
-- **A second Ctrl-C:** it kills the process outright, because mint restores default SIGINT handling after the first one (`cmd/mint/main.go:84-88`). That kill skips the surgical unwind, so a commit mint made of the `pre_tag` hook's artifacts earlier in the run is left on the branch.
-
-The token-aware-diff-sizing specification (§6.6) says a Ctrl-C during the exclusion pauses cancels the run. In plain mode that holds only once Enter is pressed. More broadly, the operator gets no way to back out promptly at any plain-mode prompt. The obvious escalation, pressing Ctrl-C again, either commits to an answer they did not mean or leaves a stray commit behind.
-
-The defect predates the token-aware-diff-sizing work; the new exclusion pauses inherited it. It was raised in that work's review, cycle 2 (source finding `1-purpose-and-scope-2-the-lean-default-ai-command-3-quote-aware-ai-command-parsing-4-the-per-call-size-cap-5-per-verb-exclusion-lists-6-the-exclusion-check-7-routing-a-release-s-notes-8-chunked-generation-1`, banked as out-of-scope A2). It was filed here rather than fixed in that review.
-
-Guards to keep in mind around the presenter's input handling:
-
-- The presenter's sources may not import `syscall` or `os/exec`: `TestPromptPathImportsNoSubprocessDependency`.
-- The `-y` and non-TTY paths must never read stdin: the `failingReader` no-stdin-read tests.
-- `Prompt` and `AskLine` share one buffered reader that consumes lines in order: `TestPlainPromptThenAskLineConsumeConsecutiveLines`.
-
-Files involved: `internal/presenter/prompt.go`, `internal/presenter/plain.go`, `internal/engine/release.go`, `cmd/mint/main.go`, `internal/notes/exclusioncheck.go`.
+L1:9b947fe8:ccVTZH3VQ3VlnvRFeLT3xkt4l2EymLw_-aV0SlgKWcvEDjp-JaCCBhRcdh72av5MptxR7BjzXsA17zkiLKIJx4HNLm09Q6iLQg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:bGsl5ODKu20CdwJCg0U3a7CAc1bi4HpBQA2cxfULYNR8xJ_DCQStqo0sXlJMN4FHv1laRzKoQ0ZygiTgmxNC6Uy7jjK83K2HFyTwUJ4fTTtRou3sOC7c6iiK2yLzW5xZrEZ6BSKmjqJVNv5bzJFZsBySM7lFhvMDefgQAWxPwAe-Qo4U93QGUNsT9AWAUjbIapUOFKpdBCEt-KGGa38Ij2GEqeYBHEz4mES3XAV-JEdjz-mTYNP6z-dTGtzhtHbY9KOaOlZDM8GyEsLt3sY4Fg1CZcrQCWf94oePJ8Set7vB_nOETgIM8N5uaDGbMyprYKelSsXYF9iFaL6whQxLM9BT8QR3Mju1ndXI79l_3tLdBDLjf_DBsku5VMuHMjV2828Pl5SQ4sFwLHpTJIozOHFRRRAD2NQjEpZ4FEtBCj9DtUhyDrkMKATzyd9LdyxdOvwcshCNfgkNg5ZmOkHlm2Hk6yeqfl652tf3w_di_Hgb9zquHMeSEyJBRiMj0m3IfPK-4JlIvwqjHsTol_yo-Ht4gk0JWkoG7neeBqvmcW_HAHSv0r8WTAtGvNHntYLzpZfrPwfk007AMnnYhI0_1S51PxZNyJS0E6aV-lif3n7DXaXNDwjG_zB8zR-klze4B40nqHaJcJJ2l57ERrV0T2nMXVO8z2ha2mbImFaH5jFAQLNDed0z1TJKrnN1V-UGsq3FfYMczqNrs4NgQGYEtN5YbRZKiJioTxU763ZVU0O38ZwxnO70xzl31swDfwa0-ECPIVMEddiANXTyEj0jsxllRJBP1sK0hFG9
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:y7WkNv644lP97NpTL74z6PPhVMsBCvYD-6mEmAS3aDX4lp0wuMw0u-ToybZSE7TLE_nA9fUtgWAVor-hzHRi9VShgUsSOeR8OPuUbSONEjbjWbnBI0JmN9eWgqia8bwSWjW32v3SNvJ2kvJ8WRWzlp5hZagNH58opTEp9iJGQfAjzs9NMKGzZXkll0kE8VbIkDR2j9L50SWt9qJeOKpMyqLGsDK9otYsPis5kD2hnfjtP2ijhHkeTV6ixKrvkye919HeoMsOdSHYPV9DgklwjhEndagHzqEcODCSt7vM19OntHpUXMo_5Y3fTmKXf6TYq032kIW4vYLK6rycLEQ9COJB_fHi6FToJbsNQt99TKH7I3EywIgp8kS227Fmfeh-cox2RzBOyyrtXcYYpl4VSKHhYqaAnfFT9Ut2ymNlfJxTtujExBWcAPozIrpPQ6ZLltRzGYJnKZzvdbDzfLmFihJn8q6mAF9ziWZm8nGOW3cH7Awl5LisEJO1S8jQ3zwopXOOllp4q9aCib4iIHIZdwMnEyWfyoQJ2yAe7fqOCQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:N7or11UmGX0x3IOGrXxh8SoZsfNgjVEmsXwxICXYdMuuB1ug0Ezp9zyTfl5Q_fqvWRln2nBtm1__3btvSKc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:KdBTzlTfRXRRc0iHQhzIZZAD7guZ76REBhkP2O2pCDNlzngiIc1ETlR_LjDBlhDmjz0sYHIIWMaebY4JVGolCI0OIUJBPdKhf9Ynn40CqFJJlaTPi17s6okX2z9Gx2tTAAZjjERKq2zNY4uH0z0189JtqryoOxdaFHEUCeqNvVQ--0kndo37w2e3T1J8iF6Bz77_Bdt9Y9lK8Mu_lIEMZMDJtoWrca9DlCW2AqGc7Y7h6z9bkC55ys77YXQKng13c8x1tvdrFmFHYd8zQMbhgScenDjmATg20IurgcKrbSlu_HZvHps1hA
+L1:9b947fe8:fMdoaP83jMkNyIuQyJllIdcOKt56H9QBA4MLV9A41uK8GU5MQfOxci7YmaGWRg4xZhXAK-jFof1y4m19MDe4QjPmaLXdrmdr9Ms2XI9Tvd7u3ja0FKT9Hz9t3jZ3NyTfQ9bRbc8nEPkzMt1iY5ymnt5fvqspKpXKhCLElQwzvIdjS1KRGGpClncJ0sw_v0wsMw_TI8aNto8_AAHLrhyxSg
+L1:9b947fe8:hLAOCQWUc4o18yh6m_hpM1mzlGVulazkjs9bkrUw8KLAMDYUj-3Zmlmk4pGl4Don8iqSlxx_XpeiUpdDIKEyOdO5WKUM0iY-b-7XluIvL0d6XsKjO0bHShWChyXddIMlI20EpQAQlH4KC8ZH8rM_KrJT5-wzDBytsCq1emOdjXub8W60zyytIwa_pMOTHVB65n__bUnotnF8u3zgl9CS3p54JBIMRwJlnqcVV8n2bsutUCbtvHcUdhvFTPSmPFeMvTYih26wJoVfer-9oDiFrSJkm7vjv2ySDxb5cUq-0_MXsxz1-Hhes3kSaWWxBwYoI3d8Qj0k91f2Fu2L4xKXLQFwLlF9Xw1b_EFu2iV88I-uB_NtT0p4a2-JYO28sz6b9faovb8e86eXVg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ktt481pBzMRtcE742-mvmpsTIr4ly4IjilSu6RkITP6cRx3tJRp8MGFGneL-jKwWEo7xMYwf6PXEuMSQqlktYrZb-ZqjQVlpJ21G2ebeXbAD758T45xr1KKi-hzNsKqc-hXgycBBmolvOiLVQyFSMEl9Sw4hv5gQ5KnpxFzxKtuaRe2BcSAvtoOgNeBStNQZDNtyZeCMBIpBSZGqiJgRhrwbIFA7SGJfu5q3J3OL5cLf3IdSBA8Pcnj7bQHTUpKXnOWUO90Jr2Cf4Wh51A4Lyi42Zw4SR4zFHVZ749dm6Bt-T_HmJ6-m65W__8Y8D55fWJYMl3RvYjtvRByQjo-KtUajxXcAe82vqSDe-2Er7wd0Ot1Kc3iVfvwwtr7ht0L9BXSZBEkglSiuVqmuYcdyS1I0X3fwm7VdYUHPXgUDehfkzTyhlNjKUkHjjTDsznl5kdeAHCz-cJe-94ImIMjhefwuq5T7HLNl5pprXP3aM9zGF5iUQ1x7TTwKA19Lmo5BrwZopXE
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:cvfNAIWSe1Lghb3DrbG9RbNsOl-P2MGToB-HwFLM7hBE8sp7pMIdl7U04s032kW_YolDnu5z6YnsxBamnI66ZZUTukad404zyUjhW_xE64gctsRRPymQuaJe_Ffvhp2LapSijujxV2u9XhG9Klkn06-ZefMdqMC8NVNLouWOpZ8WNCPrfUnqsAwFNWI2adGXZqnrokXTZMl4k85BFTg_JMZB4tA3b5WTPtAjhyda4QHDrY4T1A1LCVpqrnXxQys7Jq5-4-JSqy31mYyL-2ja-fz_9KtSyFcIO3jnSONG54S6T4iuYYH_t_Lw3EWF_g3VNnhKuD_2-2Zif2wJKCi1djhIKCS83n1SMc3CaUix_4YzpA90SixrmdEVEge1Ov0Zr_dH04r6K_SYXJQX2Y7GSZjdaoiTF7JiXxoNdWz0egH-gNhq9LpAsDeBWArO_py-R8HYlZtKYmJlo7kOo5JQntp6nHFAgfo7wrL5B2LmgwZbS50UIa57b-FNM0jEuqGmZ7Rz1aOe4G3C3FmJHZhX8Zh_lYp1YMvW8TAZ_yaIcm9KQpX8slc3Amc3Trpx2cMN4f1qFKu79p_SKyKNhCVOsEtCovxE4CXyR2ao
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:11sCOioAYqRd2bDRSoZLdTbGQJWkNZE4ZvVt-OczN0ZV_kV1z4ps4HSY4sPpK59bPDMcqaDyAqirvGUPW7LMzn0yi1ZuCUYWn9gXGx4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:fs7Wp-M4J56pc6QChd9BNHfW1lQ4_sJHz8Ej8hbWgaPw_pXTS_FXDOm7V9qwpksasySkUKOl3ej-QI91keZgNiFpzV9fs5pUNFdvXGJKCGj_k1MYhcAlmx7DV34xgrgf_SNzYjKWWB3OOfoOiKh7sBdk32hqoqUH7U_tf0NzDA
+L1:9b947fe8:gFrS5d0nKjfkpg7J2aGZupz1-Vtkycz00d0wNE2x2wfU-k4uWWWcfm2FgSA80G81afCe5tHn3KB5YtWZwe0EK8K7Ne0UsE7EFxPfUCrL5ozvTmH7O-5i71aI2AYoaHMK4xMzi1g-j3TWna2c
+L1:9b947fe8:glYj0ZBwRTpEqoKE9wDNZV3TfqpEg8ViB6FFq3dItc8WNoIEImtZ7BB9XEaNx89xSCM6ceOD_r6RgxZtg2Ufx5ZIDOwHHK4sFyi4ZNUTmqLhO_B1_ZS65LBLMH-Thu77uN3M459OMb3XUmuogpRn75RwBFIOgnD-jnHnPy0y5I6QPvTxNx_l2-GafzNOg0QMpA_em3o
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:v_wqbLYBgoVDvA0XmKPOvbfhF1lL3XCNf6SVuux9jb7qctZAesUcLLyzzbSSqTy2_uO8miyi5hhcC9R09VxKxqldYSqAb_MFLD_VKdHOBAvZZSezNWGzOSkzmNTi5vucsjPuKnuRvatDzSKkAXYWKfl8DxIvXIxf_L53cg6QeB44_hoOCLdmFm6WupUHuKWD_-DqxIDF7itJ9GrwlYB1uT20Te1sHUSOPbeg1FAQ3SITsLEW

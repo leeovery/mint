@@ -1,9 +1,9 @@
-🔧 Changed
-- The commit-msg hook is skipped in CI (`$CI` set) — automated commits are no longer prompted or blocked.
-- Trunk build workflows now commit tracking updates with `--no-verify` — project git hooks such as Husky no longer run in CI.
-
-🐛 Fixed
-- The commit-msg hook now works under Husky and Linux `sh` — it no longer fails on `[[ ]]` syntax errors.
-- The commit-msg hook no longer fails commits from GUI clients and scripts — with no terminal to prompt on, it warns on stderr and lets the commit through.
-- Trunk builds no longer fail on push when a version already exists in ECR — they skip ahead to the next free calver or build-number version.
-- Merge and internal stitch commit detection now checks only the subject line, not the whole commit message.
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:2CEaLxg93HADIlTUWqPMwyYmeNC2mCTu5vcPr-w8nfFKSbqsuz6vqjMsnlfCh1qLJ7MhwW_VNyR8l6Qgj_-f3CxvUfot8jbaIz3tl4anJf-eiJWMffOmHqut6GDl40Trq6jZY9mGNnTDBlmi0E0OBcm0dJI6dm_i5yfq
+L1:9b947fe8:5OD6_RqwN8nVR7egeuVP6XcDYTNLDZbJSE4mCd5BNcv9MaYrkRFU62xSgLb7RfAQZ9ihlbzfAS-JJ4S9OGaBoO9yvAFWaDPE1UNAMM5-emhSS7TCpf1jn4SCldH_NlKVQpIgcmrczVkSjaIdL9Nvbe05iu2PjPlKWI7nn2Mz0LcDPUKzNJtMwnQDj8HMlb8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:IPs9Wfxu1VpTbBQCLnHiTVYMI5RQgdkH30amGsIj3p05CFcsWoyzFbmS6QazBLysdx6uXuSrQTq0Q4smL8tqTwKaLYpVIdw3wehArpzHBHq84Opv32GDZYVQmrGmt1M4aofPASDyS0Sj8OcY5y1ICj6R25kLWHVDiWAx
+L1:9b947fe8:7dNvguLZZtuie90hc4E9wJINKhuKD5WtJomi4R723R4hEVkp71N3K_VOZBgVbRuOVwGJVQETYwpOO255DVBUIMI88BcSXsA0Rpztt-cIdjMDc0bF1CzU6gxcBHe-PO0GusUYVk_XmnE_jo6QgUd4ZKCO7s0LX3wT7wr9W2bk501UxWy3ve3mjcPjhkFDgDYNXR2ZOIAZFMvD_5oT2bbexAo6UDrDSFaLNA2DrCI
+L1:9b947fe8:Hs6MV1Ry7xO-tVYlMvAorEp6-iOC2YwlxTSVrzuIB74lwdTRqDyyAgNUJmy0pigm7_j0oi6ricylMYIJbSf8uJCmgNXG_UqB7XiFtMoL-S5Kf748ohNlxnA8Ok0th26jQSBJ8RjoumhD6qgDuBO_Ogj8aZc7c9f7Ec-IhTCDdqHRcUZksH2eyIbqS4eY0Py8JrD9q1aQnu2DU11zkLAN
+L1:9b947fe8:QqphfNrMu5-FlziMQEk6XIhDxBa9D3G-zkYirbfGdxRPPuFr5uLTh352lP2keRbm5UXMBoyD0C9RHO3ijhO6TBEPU5QwGQs04kRU2DB0FjjmFaYTMfKlDQ0gp5zWfvHuKOKdrIAq9U266IqPtOQWGVICkIBTcvWEHMA6FA

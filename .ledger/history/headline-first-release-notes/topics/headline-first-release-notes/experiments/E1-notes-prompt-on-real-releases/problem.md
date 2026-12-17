@@ -1,19 +1,19 @@
-# Problem
-
-mint writes a release's notes with one AI call (or, for a diff too large for one call, chunk calls and a merge) from its default notes prompt. The notes ship byte-identical as the annotated tag's body, a `CHANGELOG.md` section and the provider release body. On real releases they often fail to portray what the release did.
-
-An audit of 31 AI-written releases across nine projects on this machine — every one on the default prompt, all since the 2026-06-13 format — compared each release's notes with what the release actually was, judged from full history: `.workflows/headline-first-release-notes/imports/release-notes-audit.md`. It found the main work scattered over many bullets and sections with no line stating the whole; work that reshapes existing behaviour buried under the fixed section order; inversions within sections; false or stale claims drawn from documentation, comment or test edits; work built in the release presented as a change or fix to the previous one; internal and dev-only changes presented to users; misfiled sections; buried breaking changes; and Change Map salience signals that barely work.
-
-The discussion has decided part of the fix — a one-sentence headline, with rules for its shape, when it appears and how it is picked (Headline Shape, No Clear Headline, Picking The Headline in `.workflows/headline-first-release-notes/discussion/headline-first-release-notes.md`) — and has taken the ordering and accuracy failures into the same feature (Scope, same file). The user's bar for the result: notes that are good, readable, coherent, useful, accurate and well ordered.
-
-What we need to learn: whether a rewritten notes prompt can produce notes that meet that bar on these real releases, and which of the audited failures a prompt cannot fix on its own because the AI lacks something mint does not hand it today.
-
-The space around it:
-
-- The audited releases and the auditors' account of each one's ground truth and failures.
-- What the AI sees today, and nothing else: the instructions (the default prompt, `DefaultPrompt` in `internal/notes/prompt.go`, with any `[release].context`), the Change Map (`internal/notes/changemap.go`), the post-exclusion diff, and the closing `OutputReminder`; on a chunked release, the chunk and merge framing (`internal/notes/chunk.go`).
-- Fixed ground: bodies ship byte-identical and mint never edits them; the diff is the sole source of truth for what changed (commit history was ruled out as an input in the mint-release-tool work); every call fits under `max_prompt_bytes`.
-
-What we hope: a prompt the specification can take as tested rather than guessed, and a clear answer on which failures need mint to change what it hands the AI.
-
-Spawned from the "headline-first-release-notes" discussion, at the audit of 31 released notes, on 2026-10-21.
+L1:9b947fe8:0k-gMmUxkI2uk5WcdhzFIa3fVWL6ysl3eg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:9WtVYbg3IgqmfMVFFjdZi67dbn-ILlxcJiO0CKL7vaWwEsJrsYGixzGOJEs3jQ1xdtUZ9vYFZnE9uwrhPKc4s_oiWCJngMR-Osh85y4PT2jqqtcS5icmo0PFLC6uaB99eOXcbk6iAvl6w6Ekn_A8Vm7C-slxPwQUevD5ERVYO3oBzF6FAENO3K7My08WcuEkRGMqKxKHgL6qfNXxxcLzypFQukVYNdqT_E4wGLo-XCZOQze_y1Ywv7bgrnFDAdmjAqWWrq0tkeDsKEpI3O-txfmRuVN0L3GOrR4V1AHVtiIAkzASnKjWaGXo0oOMtzwfc06jFJTJwewJtTNGVOHEdUjXAW1JfVBB55Hr8EsFDbYYv1FVLn01WubwbNiC-tMrKGfTItMQBibjt95i93x0tGTUuGJ7VQoWXRSCrpDiSgwFlYuSdKf58B-DBhqJ-wKRA3ok
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:RQJ6PR2Ok2Y0J97t28QCgrZR2Uqf9xPEwlBw99f7d2XUl0xYWz2bYLu72slJe1pomXSiOavns07oWyA_2rc3x1vZD4-YDRr6GnvlGTXJ9oPOm04gAbfOHTeSl__ZIGKrz4qrey5CmFUeggl9vMNd0sHeLEYz0biXazim18ALFpUahlhqjkrbLmwsXXDxpOEvTkU1OKFdjZbp2uLezaS4tA0c6hDDkrT6YmV_ZInVeVkpdyMCtsBkX24MIxEadgkC4mMU9wV7pYnJTEcUJY8Ul1HOGBv1ZxdxAB8aS4TRt-Okz7qv1InhK0kadkGt4Kz8eCJfJwqvcIUOpIP6YzPoUg-17eAXoSFjoa5DI4P41qT6c39SgXKAeKDxv_yx7n4zEkDAh-H0AeiCEG-LXZVtgg5t2MAfPloy6KF4_zqeRW6-rgV9Y4UhMh9kSlFHdR4ZDcMWRw4J6LiwHQ03z1P_WuLK2HxkIRYoPBsx5sNsYz2xqOxVgkBLNPEdVZb0XonuSWQ07IZ_3PkE2l6a4PNmyY9aPpyK-0VgIuNSb7VKgqu1uZcRX0ldBSubnX_gh-p6PDnNyB6d5IY9BjXMzs6JXaf2VCuZaA-KJk3sPLF6rGkTbYDrwQcQDsQvawkFNqLM9x97R2HIX7Lpz_STCjP-5AXPj-XKY3o4UtTEcIqsh_46vb997FbBJgRPVKdHuppp0-DZ5RPkr6c3W-5zE_we6okMDg7x9K4opZNws0ZadhvSlt4cL-mz1Rs5IQVyvqMJmGP_eyDP8r7ru8WVx-aPs5kxfZo-pV6REQBRDBaGCQnIxwC0B58lD427mpYK2pwBf8MYkpEhkutrzgCGj9Ws45AUv7KCXMSwljvWweaZ3igL8FLR5_exr2xr5W4s7P0U_q7AFR3L6imSSPc_aOt8219_-m0R_6hnsZkkHTFtlktPFt4zLc7rOsub5T52xkmu6_gt7wCabH3jhqS3wDzpBVr-tivOZVUBAtBICJ-fjncYLjjjKMDcW1GBuDpBIC2jgihl17qaY1gOycEonHLjXuwqGAVvAcr_2e62iLIqqapEkHMONDf328aoBizfefu1jw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:gKRBbSZZ_mhwYSOdGJuDQ52_NxAD4yvq-8_g0vxlrlGPtC04yP23W5MNrU2MEURYqqDyGSYlM6S7or-zpq4IcuzsKyFAt0h-8OUSYwLM-BZyj3d7zKYIIjuVI8T6ajSqlyT0elbw_N2ziYh565K4gjeEdgg87QgSJS5KJzT9DvPstlD1l-4EQMS-CTG5vif8GRzovzrHphnBqHDPvoVOInhPkdrMCch31gsK50ChMinFjrJJp1feV0xEZMfFzavhrHmn1P4JkaHlCY2IsM-UMpMxa1e-xF-cpdl6tRHglzz7KjBYycepciY_XTTc66-dbLb1QsB5ddHUZwQxwKvUW3GXLHH9PDVxTn3j_V8l_B6pLW46Hs9UicmceugX-pC1OTjdgtsDUZmcNzgDrpe9vp1Gn5x26f0LuqHwfJ5njNx_fQdzVzyKvusd7CjBQeQQxuW2BxkHfjqifqaXUGAcgdp_ujZLOQaA3RwQxjaoo69wj4krkzdwIge7ZjbfrywZic8aflqOcFFaNrzQ0zxWfCuKxBXdNLgUoisKTnDdc65ACjLCBn7BMg-owSYWRBPf7DpwLNPtD9x-w5D2fv89OXQHCuKXhGiD7JrtuYu8-fCwhPf61FiedZlsKPAzrbZXPvxUsDtAxYjYY-avtbaATx9k
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ssSVGtFbN0bUQgp_EYV0L_ul68dqT86z4jYNKyfz22h50UifBd4PqlHP_sVMpQqXZmfgjfdSecvC32NbkZyZJ8JDtXuIGwZpMcuLX4SOXLwORJjDEfzzccL7nLNKbciUTmqA6RGDV0A2bY0PW6E_jkh079h2Fwlg9v9D_u-NbgwTfow7urwwSrOL_XbF_CxIOR4KRtX2fmj6fNnHxRCiNgEvKKpdvGtJFekQNFpc5cYU4OYp3UIfpLm_b1nU71Brd_Tx-x8wT4Q4KF2bPZN2O4OLGs3JJmOCAzCf4MygttromVgt3fgMuQn_-hlDiJQ0MOkaGdx2u6dpV91s95MczDk
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:-FbxVl-LRcX35sJvNEBcEnuYycqlXPQmYXxbAvFpUZtAILiF
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:IGCUfRkkcW07lTXPPR5gDqTqNQHcx3kUTKZUUTt7tKXtCgJZj3b8nv-Jw_c_eU7SF4sSBiFH7-EcgSZgJ1UZCHzFU5InUM0qmuOjF_ttohQBx9Mt6ewDmihm4QEMb1JJaChT_or6N-XS
+L1:9b947fe8:FJp1DmzgldjTY08rcfjlXF0WoR0aYknlPfmdvq0hV1Yhi6NYFBzFz1rSF6UsM2_Y6K9z2lvU-os6p3ggV6uXJIs86tBLDad9bNMAJVNgseV_KIrlzZ2DZJZQyuUEdw5iOLJSw06EdBfW22EwzRzO0HFk6K78TCelC_Rdgk0hfMphAVicufTYZ1_3-0_iy6OSsbL2GtLHb60uCxwgXnccbPGLQI_Fm6B1UOdfLjV4FA7uI2Rnc-WbmUPM8o4_VWj64jMwehVqTeWd1vyBUm02gfEu1b2e3RgkSmzE4nJZAsZN1aixQcJ5kHtvTDyUp83rlHuHR7JrVHL7otQA9EaTRP_4AG23aMsp08gh6Y7_2s-dCnazLJTOGQ_VofNcvqpeyPlmYMcC0W887Wsk_cNscNwRKBLbeESAP5ziW4BOtux5R0Uaf9-XXw1KqLa5k376lKRCZbRgweK9MEjy_WK2UiZN52M5y5uy7A
+L1:9b947fe8:GI0bY2xR4rIWDZqQMSL645tKYmKzI5G_E8OFHByQ7UgxcX-r2-qNATzSzowEezNSQLCySMt84NtmQyoXlmMBFnrmZzbktDmgFesHIiw5IBG102MIJNjNnxm-K6ZAMSyE-VzwGmHHsFGx6MHzCZemGdbvJKC83aC1FRvGgTLawsaJUmvQbupgK3z_oFsSKnLYxntA-laiSLkpUbUZMYsPCAukw0QQUALpVEFjexMHdRH7Q3DzASrwWiXyM-gmdel_-_4cXq96_EmZL_4dovppaZ_MybU9oQ9G7Q4l6ljrXppmdK5EgE96xvFqG4yBWZY5OhV9BoC_Q6agzkXXYKHS
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2tXywqtWpv8JyLSvwOCxUDUHnCx9QQnwv1sJSVgrgVMth-tpswXNEvlqhB9Pbr5fo15eqkfNizD0xIXylFmBAp_BNH-V4fzF-CQq2zhVFs8FL_xJWE4ARGlq2_BU8PkRMPSeAu2YxkBgq3mYuvk3gQ-yvAhxbW5rPscjOV1nhvQKP1oXBm8_6_5MJniLegSTm3KC-OvuRm_fNKo2kWKUqcFKkoXLfTKXhnbpTUV-Mg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:WFnz4EngHpyc0DKfMlmbj7kq5oPg4ZPk1OjzS27RfUvtklTYGEVposlJRf0K_G7GBPMp3oEn1qrh1O41LgtjU2C2lcF5kSv7Oe8UyoCxTGEy4jGIm2ki-EkUqWoi6Ls03rqe5_g6qepbewE0g3PMAacWLNNTjhQxQ1kpG8A

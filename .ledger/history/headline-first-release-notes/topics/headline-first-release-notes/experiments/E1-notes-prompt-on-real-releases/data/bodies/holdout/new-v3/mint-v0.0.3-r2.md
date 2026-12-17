@@ -1,13 +1,13 @@
-Control which AI command and timeout each of `mint release` and `mint commit` uses, with a pinned default model.
-
-💥 Breaking
-- The default AI command is now `claude -p --model sonnet` instead of `claude -p` — set `ai_command = "claude -p"` in `.mint.toml` to keep using your Claude CLI's own default model.
-
-✨ Added
-- Per-verb `ai_command` override under `[release]` and `[commit]` — each falls back to the top-level value, then the default; `mint regenerate` uses `[release]`.
-- New `timeout` setting (seconds) at the top level and per verb — raise it for slow AI commands, or set `0` for no limit.
-- `mint init` template now includes the `timeout` key and commented per-verb `ai_command` and `timeout` overrides.
-
-🔧 Changed
-- A timeout is reported immediately as a failure and is never retried.
-- A blank `ai_command` at any level now falls through to the next level instead of being used as-is.
+L1:9b947fe8:ul9R_sVvqe-2icA6uea3tGhmGetQaT473-1Qsqufi4RkHvV1UGJv8g_UFta76Xb3hCqdSO1_jMIfpKzM_gO1QUorC1ALUVdKXNF31MCpgIvxce1Uyzmgy98TmrX7DkAtpvQ1KaAcfkLCz0T8PBqfqKpcL_0c2C236LcQpQQibrk
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:1zQ6Zgh-L4BzimcVyyZWu9-v923WLLrL_mLMs8uG_JAYKk45f_iRH18mit1-S520tDYiND2ZDwr3nOEWIaCxZP7m2rjgenuCu5RVkx2WlIFN1VuNquHSj2EIqi6hlahYjISuQr4dWGiadVuB8SnoNlTP-siL-xEoBSWgb7fez2Mdwi4neFXhDaQqrHkHtrKZUaSbgQZGVpq1hf2OS6pfxQmHuejwfqmZzuEf3rmc6IjytLUoegfn26jX0T2hp42RHTRPFu7qSw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:VChFtE5F1ullJ2y79EbFq6Gvfj8KjxsGLd2RFZG9Nhk3lYQdord1lkT44ui06-pyZpm5VdJxHmqpnEBFtmCQVt-RYyFuyh0GwLAQhvrIu1ydZypeqjSn2-V26AWNfYdDBA0Qzd8ouPOxlthybERlmLk22o0x1Jx-cm7wREjNSDoxgLCHZ2OGMmE_1c62V-tg4-rKsLwXCxJAivCH5gvHRc8lPMoKokKWfjodTUlTaybIfvY
+L1:9b947fe8:gjSLvWe3e3jE2t9XTJOtdNUNjxLaD-OaTu8V1I2yaICiuvMVk57p87P5q3JQ5t0Qe6EY6z1eXLt4Ffofvyokr9WK2CCq2ESAoJJOPYFSDAlS_ioM49kzqUwVpCwCFrRbY2wxnYNJtMJP0JfNU_1FS3Q-Ld958_IdMZ7z4nuSNhmxCDGyafSrG_jwkg
+L1:9b947fe8:f-JThouRABvdYh36WnT3O87Lcc4sVuMBWfHgLin5MApFNCD6VWU6N2RvkKHqlvyPgMjvMEf6Stnw05uGQi_10ikH4MAmIdr76SMdzB9cr57NeqlyRfk_ZEIm4YAlkVhG0Ey26dTznLp2MF8uCGE7ICGhXpQa_v2MXBTX1szZ1_PiKw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:lrJF7AQZtileU3dvoaJN4QFgTpyMEdTekcNBxSAzRB-DBo8ohr6zTOQKd7ugc8YKBzrGrjijY1iVDpTk7lznNXuNMYLrJmehCQdEJN2gsag11FwbAIU
+L1:9b947fe8:vAWI07xyohi5LBqvokugo5VQit0txyyObTAOosCTy7GsVke4_nda-5tkCZiPtjlM4tOm3dErMwatfaMczRUMZ6pJxy9dYORCIR-0XOESMXqsVAawZK5QbNR9wbgA9V-8JBWHCryav9_Ajhi08URg2vNQzkc

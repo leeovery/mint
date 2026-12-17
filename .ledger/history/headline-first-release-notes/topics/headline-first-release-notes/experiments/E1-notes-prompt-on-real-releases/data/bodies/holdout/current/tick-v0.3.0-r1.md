@@ -1,25 +1,25 @@
-✨ Added
-- `tick show --field` (alias `--fields`) selects which fields to print — one name returns the bare value, several return a trimmed document.
-- Narrow list sections by position, e.g. `--field notes.2`, with real note indexes preserved.
-- `--` end-of-flags marker — everything after it is treated as text, so titles and notes starting with a dash or spelling a global flag work.
-- Flags now accept the attached form `--flag=value`, so values like `--` or `--json` can be passed literally.
-- `create` and `update` output now includes a `changed` section listing tasks whose status moved (e.g. a done parent reopened).
-- Notes in `show` output now carry a 1-based `index` matching what `note remove` accepts.
-
-🔧 Changed
-- `start`, `done`, `cancel` and `reopen` print one `changed` table (TOON) or list (JSON) with an `auto` flag marking cascaded tasks.
-- TOON output is now valid, decodable TOON: single objects become named fields, tags/refs are inline lists, and descriptions are quoted single values.
-- `stats` TOON output uses top-level fields instead of a `stats` row.
-- `dep tree` always returns a populated document in TOON and JSON (empty graphs return zero counts), includes cycles and dangling blockers, and uses `trees` instead of `roots` in JSON.
-- Focused `dep tree` documents open with the target's id, title and status and always include both `blocked_by` and `blocks` sections.
-- TOON `dep tree` emits one edge per stored dependency, with summary values as top-level fields.
-- JSON `dep add`/`dep remove` output uses a `blocker` key instead of `blocked_by`.
-- `--ready` and `--blocked` now include in-progress tasks.
-- `migrate` trims leading and trailing whitespace from imported titles and descriptions, and accepts `--from=beads`.
-- `note add` accepts dash-leading text without needing the marker unless it spells a global flag.
-- Help output aligns flag columns and documents the new `show` flags and the `--` marker.
-
-🐛 Fixed
-- Notes are listed in stored order rather than sorted by timestamp, so indexes match `note remove`.
-- TOON output containing control characters it cannot encode now fails with an error naming the task and field, instead of printing a silently incorrect document.
-- Pretty and JSON output no longer drop or misreport data for tasks hidden by cycles or missing blockers in `dep tree`.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:OUZ1GoAFWdeOXPdSoc4Q48Aiho66da2PXXa0b1xileaIuhl29YU-TZlttzMzoQ2xRl9ZDcvQ5ZbkaWXlhaDcaKj_9we_I9GUDg0BFR7d7ehA9W4EC9Bncqbhtn5D5w7IIkVs-pO2A_pL4dgHDIvnHjHNKq6VucUR9syTQ8pGUttS1f8QPVtyCIw6mHGxWG9VyP5TyQPTHbgshM0EH4U
+L1:9b947fe8:-udYcl1T0th86CKg5Sa0y0mcEVGvcZOJjumOdtN5chVJA9rNEU0LcCP6EFbFw05-WxlsFRzEaMbKiW2QVrZxkbieSgsdOb5wyqWk2kO5JCvFo-7dD2RG4d4F04hhl8lq1RItQmEfTVUKPIMv-w
+L1:9b947fe8:8Vtav2iQJFltHDc6ksC8VtJjXZd_H0LNDqp99wQdOMP_nyB2Kd4lAvDDynGbcDfn1PNGmGuS9T3d6vnEaj2UXSaU4xaRGeFJHXmuUSgYjfRKiUurK4KVn_Raxx9lUYpGecWeTceY7AkTwkXUF7Kp9pnOqcFjWSIqJxHhk16WoeUQncKeiZC8OFNnuDZ-VTg40aUgcdyYjaePpXa1do2Q
+L1:9b947fe8:_ZnMX24VPWIxGbiLtgOLzoRBifAtm1fV9EXgMrTWh2B4s_3xgDjtMD507S_PDe_IBROsvBT35tM2UzG_Js8e1lW6XPrM8NPtVCxhZT9y7RItY3M6Dt_phVI-WFwMWxF_n8y2KZAveNetHOCyZ-8giQGrl4hjc1mUUrcAtCE
+L1:9b947fe8:EdbjXYaepJbQ7Om2KjYEBN2B0Lk9qZBGklADJkfa8VveECFQAC4ypQB3roW5j63ha9N0_v_Oszz6a3HlVdqv8KBd9L_rftcKieM_8dCjGGbTgqQFkrMsLJlCCm-2Q0yQhkJ667PrKHLkZe_Ykwoo--ECrCOdaVBWV_L-g5s4YlulbE8LjU9NHff0OO4m0aE
+L1:9b947fe8:8isl7m_QAwqU_rGbB3-u257zyqemNYnfoaKV3Ilqv8rVNzRLOzx3X5BrajMCdhAVRixhx8G4AjM-aIvdcaplrx9KJFagH5CJsnlorVfT_hLq454etgKfpcZKhD-kBsxX3mTADpI8MZAt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:bB2FGf8PAF-FhBDl-wlRQW0BEyt3Nh4upTVprGJ2hqTKujKxqsM3Xgu4miK093jT5NcHVUXZ8QPZXNhnD8FEMTAEhdlOx9jGnR6D7bJNVylF0Oi2vABDL72XXpP-nmPB0Wm38o5ab0gN6V0P70PVSdf1r6eKteq1sO3mwLtWsJeFa8hU2C2XIm47xEpz2FJ7i3kKGA
+L1:9b947fe8:h4Uou_upotuOh8HESFVfDLL-3VrrWshF2aTsC_nbymyfsIS4VPwErh92mdYCSfoUB0rgzM-eF76WJoeIifK3qAFEQwYJvq6BQ0VhZ90AltDNfXLNuLtdgw3zmTIfdpgqdHnGebZjwZqI25m0-BJz3lolg66eedrQvPJZrBtcIPtDmdhStMItLEUu7TNZ9OIJ51HQ8p0ZXk47sBSOfqJEVCpc66q1wg
+L1:9b947fe8:buemwu2njyTzDbcV9JwvxSx2rVe6hWVw8cs-d5agJMqvP6Pj9C0Pi2wceIPDkAHQrUvoFhFnSG3jxEzHTNH56hLRmXNfXEo-F8dRQAvFUB50EqjUPg
+L1:9b947fe8:p7AKzxAVLoVrYtrchC5AHbV0WhwO41-N6p7zoMluexHpqAEOtLSKD_2ixM3k-7NUeOemAVBCerPri_DNGT0pV91aeF4VojV9Lr1ifedDuG6RqZmGwbKHZ2PIbXP9DjsvYEwOsfy1YnDmidzcb_5dDdjWx0J-uAz_1J6CivmVOZiPDuQTojBltLAF0N8yIcWHlMW14gcF9rc4pspi_lUSgWmRKO8gKTBvcuLEpVDQlJ4l75eOru76Bx_426R-r96ZzB9aeMJqMmY
+L1:9b947fe8:TTkLAhQakOLBy4huS34RKhi210uBqvwvh_LvWqNnUwVP7_-doJWss0WcbDeTh2gxfOOlJBmuW5pqzSZxyh3yc2BjudTHO7Fg_Q0X5OLVea35Fy9wLmtsDcdaYRDJGjule9ibovA7xZmHHb2hxGJ7aPFxDo4juAHOwGPQLw72qqfTdCRhAuoqMQZ2KvixW1Q7gMXgzCP7
+L1:9b947fe8:OQF3Xtn98NS6-aDE4R2z3tNAaNOkMmItVImQ5GlBxchPfhUNx3P9dUnlPtJBMIwAsDFIiQTroPNV6l2SW4-FCpaNco9qFMd3wpvR9sS2isQh4GAtmUPas7uFkD0K8rzNx3R74Rr2eM98ZvLP7bni8g
+L1:9b947fe8:rJe6AVMD_DOYDkq23JtxIo6phbav9TwCQbhUpYzA6k1O1qWEkZV-sangHcXqYpwsOZh0-ubDwZvI2JjQtB6d8vuZ0StZ4wj5soDP2pSrpUpXWRB6TH8YF4afbAyuuiY8QQ0
+L1:9b947fe8:uUyDqeF2xDSFRyaOjDwL401T_7pNS58ujGPcTWyiaAb5LCi93rLyNyd_XX7VGyiIiIghKwsu8deIDdKCihJBp2aM-DXS95TcAmQ
+L1:9b947fe8:uwuCEeShNibx5Tj7l4mQtKYDSuOUaDUFKp9b2QIUFwUtHvRAdWyUD1NhOMSsmp630fYqEoYTP65num2DfTqys2LBhR3Gj8iqwWo9EuH5ksrvIgP1Ojaw2-9agMzV0uf8il_PpqLTHSCrUOSaHRM-zEMDxNj1JfHc456xnf6zdIUE6m9d
+L1:9b947fe8:WsIwNKXDIEWLvcmVrB-kkDy4tE_Ox3KD_NPNYPheWfLCOuk3f2z3avBvdvSAeLgIjWAReXtpUGajk_lXIROm6jksWYFBQlaH7uX-cOYfqJ7v1AOqDgLKvhQi7ezr-Zo-9LsledSmduDchKYaKSedP7g
+L1:9b947fe8:1_IixH4-zm5qCWTFje3XyPSAbee7B_LR7rxYsfSVC_u8wYTSSqwiRXojl4AuGmfznbfhb9rbF_k7X7U1sm2EORMKm20RZEpyNU8jT8dJzHTHuH97zNXykSE_7u3RsrKTu6HixCIQWlb9
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:nHsMTNV7V-xWKkRwgK6SE0F_nxFKlma9dW6YWUDrkSqYrxXzmRRTf8Lf-CDVSJyYSiHsXaht7XYv5xeGpJJznJCQQOUqpsxNqbjrIoaMIZ2lA_b-DOkOGT0hls7R9_IERutw63ZrG2POFEr9VHzheu5wuA
+L1:9b947fe8:52WF9bLkpEqvwrEOSG9X0PpwKPdnd_OpNn9oivfilYA3dkZh50ywsgBQCTmRMqXM7GlLuyhD12LfJCRAM1trjMLkquoLFwn6hsMVPzKBIYkSWQg8NPYNZ2L4ms7VtWZidK2ZmJngebZC7oZSuLz1L5X-7mWtr4k6JLfapRH1YXzJ9yPq58yZo67PbYPfH8CshOjBa2Yj7kq8ydvBeaJOep3I8g1BSFT858XAFCt5iAI7ig
+L1:9b947fe8:aFaj2NJnAkvtZahYZTHlLsXpFVNavvXx6QE2pDK6J1LBElVYok0NZfwVzb3Wwcx5JlwSqo3GrJtzkrPmBkj4bkToT2XjMFabIM_O08RQB0NRNpVW0KD7z1v48PbE5t2fCwgeEY6Dfeo4b8n9_J3BzplofehU-VAfcq_mJeanXlDAeVsTVeEV

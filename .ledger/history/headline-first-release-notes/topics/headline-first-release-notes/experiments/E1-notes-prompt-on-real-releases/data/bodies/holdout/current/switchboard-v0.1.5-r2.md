@@ -1,21 +1,21 @@
-✨ Added
-- `switchboard sessions` lists today's sessions — where each runs, what it's doing, its requests and what they'd have cost through the API — and `sessions <id>` shows one session's accounts, moves and turns.
-- `switchboard events` shows what the router decided and noticed (sessions moved, limits, caps, pins, health), with `-f` to follow new events live.
-- `switchboard history` now adds per-account totals, plan cost against worth, weekly peaks, and a verdict on whether you have as many accounts as your use needs.
-- `history --windows` prints each account's window readings over the days asked for.
-- Set `plan` on an account, `week_starts` at the top level, and `[prices]` overrides in the config to price plans and models for history and sessions.
-- The router now reads accounts on its own rounds — any account unread for half an hour, and each one 5 minutes before its week resets — so usage stays current and a week's last use isn't missed.
-- `status` now includes each window's even pace and allowance, the pool of room new sessions can use, and a soonest-first list of what's coming up.
-- `--pretty` on `status`, `usage`, `requests`, `history`, `sessions` and `events` prints the human-readable form even off a terminal.
-
-🔧 Changed
-- `status`, `usage`, `requests`, `history`, `sessions` and `events` print JSON by default whenever output isn't a terminal, so agents need no `--json` flag.
-- `--json` now forces JSON even on a terminal, and can't be combined with `--pretty` (or `--watch` on `usage`).
-- `history` counts only real messages as requests, leaving out Claude Code's quota checks and token counts, and shows weeks reset in each account's daily notes.
-- Days with no requests but account readings or week resets are now summarised too, so a week that ended on a quiet day keeps its peak.
-- The request ledger no longer prunes a day's lines before that day's summary is written.
-- The bundled Claude skill is updated to cover the new commands and the JSON-by-default behaviour.
-
-🐛 Fixed
-- Accounts that gain a token or switch to a new one start with fresh probe history rather than inheriting old failures and backoff.
-- Table output no longer pads trailing empty cells.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:ZeSI3jindFqIlmyB9_gNpLgX7mi6D9b8cY7MPw0n9F2FAwfjrmTaQUMMJxT1IIscDYi_0hk8A2nXb1J4MTfkgT2o7YWQeXT7efb7dUfuCLjBfbTj1_q5hbyp16aPWEUEjM5na9sPGujPwiIes_fM4iSj_-yaF6yDsdO0uNO6OmXCLtfzrWS-Lp2cpjE3LYZ8uoRMSSBLkQ4U-N5jawrNReXkfABuMEvIm3h3grQEsAQm-qn-w02ynpKn_kRij3lBupG_pfm6jfSMj6jYJC90PKwOuFWiMWCizBc_IfPI9QQK7CA
+L1:9b947fe8:osoJQr5e8aQufaMjeab5E9HLX-WapPr1MX0LRjb3FjSztT7f9YzWeewby6__v62xNaazysU0GNXElNe2wBB2MKvgUFHTv5qCpmsmwfHK4YtvFgeMeIX2ztu0onnR8a6HwoUrhxWHRTM9uw80yRd0zHo1Tho7sQFgGT70uUCmLqzp9ZbWEoCu-kOICFJC5JUFhoxBsbWxXTMZ1fYKdEoMFYMgbg
+L1:9b947fe8:yhTSTxaEESOXOn6Fe_4GWx9CuAimIdF5lEEkDXdTnwhBTm_jkwtCOmDRl3WoK7D9yy2pmELKYROWip_q_MLU37Cc9s7rd8y7M3TTyl8PoxgsB5Kybr7T4Mj7_byQcEuwfUXblI84w0R8jgFLRlJ5lwKfTzisJBBw7DruOcxH49Mt9wNeFuhPoSyRLIUe1jiygNF0cdH-fFtkRGRFWkb_bzMKJdpVnXKk1VUgEzld9KJ5
+L1:9b947fe8:k6UdsKu14rOqxN7mVuXzXS7b5JpH3cPYeA_ipjhLHxsYhvLOMwJ_TG6EqN6114IDXbgSrun2QKAhAfUTT2O-fr7GlPRen1465mNAZ2XAFLutQvrthh0_KkUd8ZMenAZFFtWJzA
+L1:9b947fe8:0bJtgrnYSDIzFQ_4pPa_IPbsG1EbNpkciKuPRtFoRJXYnNAIaQDlNYVBm-gq2G6MRbfiV7odCUTZJ4rSaZAC4CB388t3iC507x4HUvhVosOsKmqWLgWOtV0Zvpffg2-tFQU_6zZI9Cb1bptFho-pmgZjD37c0s0QY6AnaW4jM4ziImIK2TJc5Pu34Ef8gLhZ9qT1Suuzh2V3lZWQijOmhs0CXe3d2A
+L1:9b947fe8:UdHpCQzdtpwkz80RAsvZkcf5WnOki3C2ls_xfWvTgH4mvThEQCnDfpnQciK_xokMfWNG_LIbK1RsEsfmgjpc3oyZr9TL-LLoGHynJh0zHWkavf5MQkTQQbD8YoXaHjOoST3QmluAJ9KWYPjxRr5i6rku4FWz2MsjjCY0mNU0pXblzuJuaOlSol93Ts7WuVNkbSSA28LdodAJ1552FjynwE31XF-Xmj4NCtziGza3sQ0PTUbNeELozvGf8QitfudJO9Q8UJk2-0K7oS3RolrB8LTgWXaTA2w
+L1:9b947fe8:Gzu2VYKDvwl06eONIOaijeKgBfuM1x4bA7FGECsLWRA98AwYhgjcmEtOP9g-lSRDKcRPf33hPzUUgdRl21iLVIFTOSt3f9_xvJ7Ke-UnZ4aTdu8DWDrIiTcQhtQnk6OcQcy7-jz2JG7YY1r_Qev8MfGoD06tMdAftwGkVCPByZVO4bn3wQKa4ZO3jETgARI8PciQR7F6diuLFE-cYe_CuHaYZA
+L1:9b947fe8:cs9Z3rBG3YpsBLjWX3l95Fh0dCIgi9d0bxJA8AQWjD9TxlaT997SeT_FJbgESj7kn1Sd6EaVfBc8vQFX79mBfMEhA7nRuWTEBUWn9jOD_RI5lZjVq497KzxUXPFhMvURGBKzeEaNFwsNivVG0yH3exrzrgJEpzvsE5_zwiWLqEtGN6VKtctaDyjBmtlxsH4e2HnFmpw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:PXGB8IZ5cnszrwE2zm9uCqFSnaf5xJrYxhLMrgY9c8uHFKe_000MZ4GjuyMxUauE9XVkSf10_b41LVMzXTUMauXcfh2SFkRr0wPFSmtekTLCbRnf186lwzw4zdpDzWIQRQq4qxwnMSSNI7xXyi2CBYv1uAkH8z_3FBJFX6WcZq6E4F24XU8pBEW3QCZBOf9v-Kl67ol2CRu-disDB9AeWllCZ_KHFqJpnYhaxQ
+L1:9b947fe8:_aB3fL3Z1XoA2fqhApzRztBzIC86cfP4cWndJvwkIvFffrRp_8Re4W6fh68E8FVVOF2O0cwjmFdRxSi3tW0MTU6W5Xpm7kEPW4NEdEjBBOpe4kdcbFjiR8IgFxlCz8puTbTh_YtrYmnCtoEalpt2jpxEUMnI7Fmn9-wBrstYKw
+L1:9b947fe8:7nCvADt-HOc4Gpsnoh2KoePzx7qB7b33i3PnY3777QyaYX-5xYLRmxm1Ou1qDASCMKAu0axbMstorZXny_-sP7pOd3faRSx7dr_j6VUpt04juCVu2_B2-l2crzCtmAyp2ncHAm67rWDrZ_sByh--cxypcl7pcTex30hQ1drefCmsReAUzJYWiVtS8xq5R5SDrsaZPXHuhfTGRINtS_uwfAbkG3K3xUOQXalULHGO5Q8
+L1:9b947fe8:rPbuccEI_GK45Lgl-Juk1L0FakReIdKfc4Cg-8ODi8jCvCEzDnwt-4P2-kjztDHnjGGHbYaHNpsP3orPtx5OMQyLQMrDPJrSI0qI6PkgEYQ0HjdUu9kr2zO9hReIbQuK-dKV4CSokHPnHmgBcUuYrAIwQePEn-J7femWEKjB3Rtq-TihEVyvtUZYCAifuTSyCf1Q392W8w
+L1:9b947fe8:Z42MDIVOFXLqM4mwYN2EXmYf9DZZAvqjfDqy7ud9il3LaRN_EpqWBH0M_cfiMaEKxalSrkpLY40i9HqVTnqO54uipvWT6lhHt2cwV9WHwf2DBWt26OJKEiB6T1A-YnwLpyg30k7zhc9L
+L1:9b947fe8:oUtXx8vSmgXQDeSFtGFKBKiJRXbVIBILtr1UV9KPbTkX5bazLv82K_1pIZ5RXTNXe6z9cLmkdu-UEMCLddccDn1qUyz7vfSsmWeXsEV-4zvR4KIDT6QKU724IBWb6Q0bG5vBW0B9b2LoMUL4Nx-hXEM7
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:V3dKW12J5KQFG1cHFXXG97qCQxmPGKv9wbDTpG0EuEkJxxYUd_3e3f2RGUENjLhQYLvN-aoOocNOvnrU1Ir2TvqgPgDuTe6yQ8aLMhkgAIC9MUoM6hcPZe2j93FBp58ZoCrFgo7wlvyZQ2rYnDguyCNIrMeYcAwhymH01m03JwEMXYQXQkkAugMlt8Px0B4t_PsQ
+L1:9b947fe8:E5MjiQAtabX03-ldppzCeXDn-zsB7CHN2VVWh9OKtW8rGVcr-2bsYfvrDFm3q5YcuoIagdZ_hU8oAo58_ghS1CHqig

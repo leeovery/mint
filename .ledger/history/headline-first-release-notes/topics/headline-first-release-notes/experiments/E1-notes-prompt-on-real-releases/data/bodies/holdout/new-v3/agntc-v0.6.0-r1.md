@@ -1,22 +1,22 @@
-Every command now draws its own terminal output: a header, a row for each thing it did with its contents as a tree, and a closing tally.
-
-✨ Added
-- Next section at the end of a run lists what you can do about it — the newer version's command, or the `remove` and `add` that mend an update that couldn't go ahead.
-- Closing tally counts a run's outcomes with the time it took, shown when a run has more than one outcome or anything under Next.
-- `list` dashboard groups installs by repo with kind, version, constraint and status, plus a footer counting what wants attention.
-- `list` detail view shows an install's version, constraint, commit, install date, contents and update status.
-- `add --list` shows each pack with its skill, folder, agent and hook counts.
-- `init` shows the files it will create as a tree before asking, and leaves files that already exist alone.
-- Colour follows `NO_COLOR` and `FORCE_COLOR`, and Ctrl-C clears the spinner or question and exits cleanly.
-
-🔧 Changed
-- Questions now appear under the row they are about and disappear once answered, instead of printing boxes and prompts in the scroll.
-- Progress spins on the row it belongs to (`cloning…`, `updating to v1.3.0…`) and settles into the result.
-- `update` shows each repo's pack and skills as one row with their version move, and groups left alone (up to date, newer tags, check failed) as one row each.
-- `remove` shows each install's contents by asset folder, and its question counts what will go (`Remove it and its 2 skills?`).
-- `list` actions (update, change version, remove) now run under the same rows as the commands, and the session ends with a tally of what changed.
-- Files in the way during `add` are asked about under the install's row, listing the files.
-- Help and version output are unchanged, but the banner is no longer printed when a command runs.
-
-🐛 Fixed
-- Failures that the previous release printed in two styles now print once, with their cause and remedy laid out under the error.
+L1:9b947fe8:0zB4wTJsSBN--tSrLfDGiqN9tXHGit_E6EyaTvuERDZTAXUkfaHrWPJosWu9bIlELELi7T8Jl1_gSi8jeLW-Zz3uuIMpeK9w9BkxG3KAqf8fD5cO__cxqSsOzZJjTCZ--1j9lfx_Ayv1b2lWJgdGq0IYw_58Ao4zuo8eAdZSH0Yuf739wkujmoNuhBICrdg3YiANW1XFuQ4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:INvdGesl2eLU40rgOa96iXyfvuCnsGrY_tWobSvxKNOLZ-wPijyskO9KN-1oYZdcAHw518cb9iS7GwOWZ_Mef6dPKPnZwM73KcllOAn6mkW1M0L_1uk4pjURP5ruTGu3tEaBTX2rL_253YeM1Z3sFw9ZJLjfWBMvZcw6b304UHWfhbsNWNSp69Ui09ajWheANgH2l8TeFYGb6PSx7JijLhLoMb0v9cs-4zPSZfyAmJvRuuWjiUuWkg
+L1:9b947fe8:YK_5QGXlZIIJ0OkyNkvnuqbIASXiOC6L03tI4kVRQQcJ2TcKCPaOcHNt382AxQdr8zp9dueAwHiLziSgbMEJPamt72I2GWktwDnnlID-dhYU4yOMySG0RS1y6qkgDS4Fh7F-bwcL8WsrQfD8otI1Avto4cpXo7MbqS5xE0zQQ7D5SuEDo8D-eqVtfG8o7jGRdA
+L1:9b947fe8:m7yqWjtGQ_iKtgMcT5DfFWb9FVG8ehsBmJTrblBVfQe2vg2DPIF4VFFxEVuj5l-Pazkv8tyny05j1Moha11CrMOle17nsv4MlVVGGajnNMIxGVRXbz0jFMwOyE2DYhLwx6dQhv__f8mUpGAAURwRSXWk0zL43pxOumu1mbGOitv9kdumzM6b94Y9DedDS2EByUQ
+L1:9b947fe8:yAaJTCNcmCrjdgvhZjKaGY44c5bX1qzwd59gzSkxpovAVVscERnyKrVmVrLq9DswbtDUMz9uErCqOZ9H-yM6mS9N54Du-pgTmb6x6OV2bgdJ-muw1gvsUsmEO9ubwT-DPsKrdBFi1jBzIpbM-LaF9WkUAJwMOsZYjwLAcFtt
+L1:9b947fe8:o-n687VyyHRmKpSTwIkQMvyRE_SkLfB3n_VPjGOwYa321TGBblGZmMORjizimHUNK0aSUh8sR0BpgkVCUVhKj-vPZ0FGh-QESbqBoSRfi_mN9jqgfLpEGkV_LAQp
+L1:9b947fe8:hgykvdbpN_QaUjef60srf_45yNovhZFo5IIYGAhBfUxqy_seh0DQf5H7VjN96nj1be43BGv-3cUbaEVsbw7SbRGpVtXDbiHXjhMtL7u07uB4nvK55NwzI7I0dz_jUcUQNB2N9l5kGcDNLUhPIWwIVoHTihM2sEuSFnKQ
+L1:9b947fe8:ZYFrJBFKpIhTLg1lmyIpiPDDdET5NdnbR2sy8PwoL02lRP5ulq8OK5zrLrMZtOCbj3eVDk_2_ooCrYfSqm0BWCRc8QlNsXfrZrnWwRPQGnocOz2KkFJWHZdhJKtzfxgupkZZDAIYVBrlfFG_AZHQ2lChaIAUqhBK-r_A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:s5flb8zEyEPlAOJBLsXhb1SWdIoojopv2zoDLWdAycsKdni60nUOk292j4Aqdzc9Eu6ev-KjqWQRssNLj4PBwhmqrXGZ2XtCqMFd35g0nf7y3XeJXhYPp3e8af3CUyk1ISHDca3V-rhjzPG6kTboseH_7qRKTDnqZ4gVQPNjZTh_AiZfHUCrBJkvSVaiDw4876YMlTc
+L1:9b947fe8:mFZJCe2a914SezMlcQxSR54t8J3kV2sugCMIvfe6wKZiwEb92GgeJnomYixZn5c5YUIFbaeXMmyLNkny8twUQy6HLv6oXSeeIXSJUvvBcvv0IHCHLGGQhpoUFM00ROUMf_YCHY89jhzuw2YGLOInvij9fs5s7IK45S6pj2Jl
+L1:9b947fe8:w5WwMb95A86OazKW4dehu45sdTtzo4NQe8ibBmi_AsOa-AEJonmwStdf3CEg-t5iCPm1GM9ukHYktWwbvahAgGZG2Tp0t1usbRRnRGa0uKo9IhUJ02XDonIXgdSYODTl6zqeMLas-o3wiH1sLTE2QIpim8aRg1DgP2JfFOF-OOdx-hOHOrIoJBuwinAlRCiAYQn5b39WioGDtl9R6_fJ-Br_NWQ3L5aa4BiBghgZ
+L1:9b947fe8:L8PgQ9iPTMTUWIawRHlQN-H8ZhxnGtyd3UWBXLAizfyHXWjryRJInyEO-ei4sZYJkD0A75eL6Qte_XgV6q1Y4Radk6d8yxjjGknJwhB5DUDDRzCwLkW8Sgcq-Zeg7aLnPwUp9oqXXuE06VfcPFErJwVTccpfwsVSkTtwl-Q_3AegGdJ0rr9WwIuAz3js-Ik
+L1:9b947fe8:nYDR1Tej4ftboiHnMjBfyQNgXBAlx1R_HGhODEBr97RGnbRYIpUUryidAtobBua_XJlhelxk3NlQ0SD9AznNMgxvzM8DpxEKmQb1g64wYNM0SLI1Ugn1kPjFgYNs9-7y4IIokmAWjvujU9C9bFFhvAJkck-WMnJ7pQNB7EwY7ID2NLmFXf5obINQmpUR7JNStqnvJfEsL9_UiGfBYhAskSk
+L1:9b947fe8:H70hbkAfotLD_CCrrahLXHbGJrnkYFOdERgcAlRMyo-D12L528Wauma4ifslGDHDxtTU1oCsznRIWwm2lb4AIzYz3p2AeumtiUsKCvIt1krZ7To3Gv0ENQvFHM7zWLCcKopKCY5c6lUGc7s
+L1:9b947fe8:fHcbJnrOkLSY4U95zlMxiE_QuGV64_7pBeXyAOjE8PRTr5THa7da03uchx_QniaoKMmqeNCZOQWQysFUv_eqN05jlwU4QodZoNrUP0Z8ZY1NtqagB_9xFKj5oEezJDIgKezBmuFtyVA6z1ICaYTf7YQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:4B3n5qBrLHWMIdFvq5tjrIr-c93FFVMfAnC9TuzmxULisiI4BDdWL-vxBVVpw33Y3iKKoS9SGshpkXTqAXoWNr1jxix1c8SDUShKd7HnUyHVToj8IRdPHg2z4rjRLq9IiBjI0i1yvVTnvij2Mqh9z3S8UawEUOa9SzekP-7M1IUIvDGqzfRzgYaZUo0KEuNT

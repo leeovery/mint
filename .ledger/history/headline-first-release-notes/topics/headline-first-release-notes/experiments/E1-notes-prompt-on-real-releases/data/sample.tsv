@@ -1,32 +1,32 @@
-# project	repo	prev	tag	set	headline	breaking
-agentic-workflows	/Users/leeovery/Code/agentic-workflows	v0.5.13	v0.6.0	holdout	expected	-
-agentic-workflows	/Users/leeovery/Code/agentic-workflows	v0.7.80	v0.8.0	holdout	expected	-
-agentic-workflows	/Users/leeovery/Code/agentic-workflows	v0.5.11	v0.5.12	holdout	expected	-
-agentic-workflows	/Users/leeovery/Code/agentic-workflows	v0.8.2	v0.8.3	holdout	expected	-
-agentic-workflows	/Users/leeovery/Code/agentic-workflows	v0.8.11	v0.8.12	holdout	expected	-
-agentic-workflows	/Users/leeovery/Code/agentic-workflows	v0.6.70	v0.7.0	holdout	expected	-
-agentic-workflows	/Users/leeovery/Code/agentic-workflows	v0.7.79	v0.7.80	holdout	either	-
-dex-engine	/Users/leeovery/Code/dex/dex-engine	v0.2.1	v0.2.2	holdout	expected	-
-dex-engine	/Users/leeovery/Code/dex/dex-engine	v0.1.17	v0.2.0	holdout	expected	-
-dex-engine	/Users/leeovery/Code/dex/dex-engine	v0.1.12	v0.1.13	holdout	expected-unless-one-bullet	-
-dex-engine	/Users/leeovery/Code/dex/dex-engine	v0.2.8	v0.2.9	tune	not-expected	-
-portal	/Users/leeovery/Code/portal	v0.7.7	v0.8.0	holdout	expected	vim navigation keys removed
-portal	/Users/leeovery/Code/portal	v0.11.0	v0.11.1	holdout	expected	hooks saved in the old format stop firing after upgrade (no migration ships)
-portal	/Users/leeovery/Code/portal	v0.8.5	v0.9.0	holdout	expected-unless-one-bullet	-
-portal	/Users/leeovery/Code/portal	v0.11.1	v0.12.0	tune	expected	x /tmp is now read as a search
-switchboard	/Users/leeovery/Code/switchboard	v0.0.6	v0.1.0	holdout	expected	reserves become opt-in, changing default routing
-switchboard	/Users/leeovery/Code/switchboard	v0.2.5	v0.2.6	holdout	expected	-
-switchboard	/Users/leeovery/Code/switchboard	v0.1.4	v0.1.5	holdout	expected	output piped off a terminal switches from text to JSON
-switchboard	/Users/leeovery/Code/switchboard	v0.1.1	v0.1.2	tune	expected	-
-agntc	/Users/leeovery/Code/agntc	v0.5.3	v0.6.0	holdout	either	-
-agntc	/Users/leeovery/Code/agntc	v0.3.3	v0.4.0	holdout	expected-unless-one-bullet	-
-agntc	/Users/leeovery/Code/agntc	v0.5.1	v0.5.2	holdout	expected	-
-mint	/Users/leeovery/Code/mint	v0.0.5	v0.0.6	tune	expected-unless-one-bullet	-
-mint	/Users/leeovery/Code/mint	v0.0.1	v0.0.2	holdout	expected	-
-mint	/Users/leeovery/Code/mint	v0.0.2	v0.0.3	holdout	expected-unless-one-bullet	-
-tick	/Users/leeovery/Code/tick	v0.2.9	v0.3.0	holdout	expected-unless-one-bullet	task descriptions are now an escaped, quoted TOON string instead of an indented block
-tick	/Users/leeovery/Code/tick	v0.3.1	v0.3.2	tune	expected	-
-stitch-cli	/Users/leeovery/Code/stitch-cli	v1.6.1	v1.6.2	holdout	not-expected	-
-stitch-cli	/Users/leeovery/Code/stitch-cli	v1.6.5	v1.6.6	holdout	expected	-
-agentic-skills	/Users/leeovery/Code/agentic-skills	v0.1.4	v0.2.0	holdout	expected	-
-agentic-skills	/Users/leeovery/Code/agentic-skills	v0.2.1	v0.2.2	holdout	either	-
+L1:9b947fe8:Xg7jXYPFdI3o1H9b5QzDOW-53m3HS-1HV8tsjf20RbbQ7JkO5niBwz4FFH5RKU0MppFuEwQ7nyBZgNYL4Q
+L1:9b947fe8:gHEges6xVgREzry0oSfVEMEmQYPn-DOWppNt98ShIl73fhBWUR4xzevbkGOeWYuD55m4EIOs4VfiYv6IIqtJymiQmadwZPHF9YZSiP1Ta7CesImF5QGthMokLmM3frKT2lEAT9ZdkZPM_Q
+L1:9b947fe8:HWEqRrIzEdqAEr9H1-o0_LzwJYXR9Y_3PaagmR4ytdOZuMn5Mg8337lo8bRGA0vGLddUY1CbG4cjOLBKNDRs5i8HzvKqmEerJ_asvw7gmFUim1V7EvxaB_PDB5F3NyAzUVIvmFoC9RwjPw
+L1:9b947fe8:aENdnViwJWvoAZJgB7oZqcMnfe7NqHzY3lUPEZm8taM0GlNxsaBpWLHvdFNoMlrHI6ZgYvFvTV9InITOigY9JuKLSP2d8FpyR3ZPBJDTM15wGyDab-odd6IUZRBsvJ7gg9Z6IOZlULuCFYs
+L1:9b947fe8:qyJK4EJ5E9FskuN2NV4cY1mPwDs7efaZ32zFAK7gvRcfhJoP9KHj2YY-IxSzFIAc94mEvkUB115wP7L4pEfwPpLG67K4icWu_jpoorSniRZE1cQF_Z57uzqjC15E1xXYH2r2tunsWOKg
+L1:9b947fe8:y7GKsg9cderWdQ7FEZJYOJikZZdXnfQikAfoN62spyFXFsOVE2CJ8Ae09mTVb9O1zG_7YBtYJLT1UAQV4LLfrAeTE070jSL26JEmiD29vfDO2PwR0_uUGPcGEqAqpkY9MBKqtW5tIzKdXgY
+L1:9b947fe8:kFVCSrtFT7igslJZHqgUn1_L_0wAkLYxUu-dJaDElvb-jEtdMcHQa6_Qft-wdaXE6tuefsxE5xSRaLzJ-Y70c7tGuP_DaJbWPoC2eOJPUxKl6DDio6ImVQHqeRa8K5XfDaaQ_f7MSyl97Q
+L1:9b947fe8:NJRtgirj0glIKfTFd9iduWuVSK9zniBiGcnsPhrPtSWw5dXqLuYtdEZbvxT3o2JC9E-6BA1WWPYnGpn_95vZQdjY3JLJshpMKkrcUjyG3qwFC-8LCwzgUNqKnOhuh8DR_q6_G11ftFgo
+L1:9b947fe8:WUwka5zdy2e0MKPPS24La7YoC_4J1SVjyAQ1APKtRHvxVM6BgZhH_6svf5y0QhX6d3DvRrgGlZqmsR7qh4ccaymI3vDYqHWDNIH9w0kVxpJkKrgedvuf34Et6exZ84E
+L1:9b947fe8:mXyOD0NkbB7Cm816dpdFsNwUTmH8dmHNyeVGDfbdmAmixHV-eYt79b5vzZmNQgKN8fKRWnwQZTAtktW1jZroHK5-y2yOX7Iiif6pVVWQaacd48hwZOLTQBYwS53J8WpK
+L1:9b947fe8:oZ8pzC_dyozXoErqsypuit0bRonH432ghNkHbQm48FW1T0yby41W30msZ572h7WD0bcXgi_87sv2mzu33tzdT2fQhBMZTQP28XJnO0S1H4R74mur1ecuZ7pbkTVk7IGT5KAvJ2TkUuIAzKj9ibs_oDE4XA
+L1:9b947fe8:DiJjMdA5JJdGlLxKlpf1iiJ3LAZS9X1rk5K59MwgYPo3wBgntcOIDet8p7bzalOMDBQG5aS5VuQgxnuNl9SiIYpJsgcmR8g_Xn1GOSiKIQTkSeWKvH9cmEG01AuEn-yX
+L1:9b947fe8:dfOR9e4EZw23vewAIoius4oAAbwKj3w0xjZe61Aep6o13LDai4b4HS1hkn8Dd1eKoG2nW3SDUCq7d0nbM4kvVN3OSbHi28Ceq_6k_9tJJwFA0ZBr8zmgZDnXM5kuYEtV9dXAeJOXpu6zPYfumA
+L1:9b947fe8:_5xm8uDbuOpA4TLnKNMqx79N0SdS625eozoyLvHdsmBa3YgxWjgmnnmAOz9UCQklP6yk8RY0uHu8oL483NPd7g4hwpNEzDIWXsnYJ_7geg9-JFT65GG6GGTMqCQrT1QIAFlHmUwtHRRMwMU8811svQmThhzBn6N0ZwdIZJhaFkS8PxDoEP_J7bJeVine3l_KY3uLYnLVExiwSwbWbKqmFg
+L1:9b947fe8:ZCwe7HOcV7EfkZyl3eEtr4GVYTR0EN3oPfms6BQ_5gVTy6BgDowfDWG_f6vpPBQAfnvqzP74ZwOG5QtmWdnwqtZ0i1SubOz2nUj2dog29hJTUTxXy3KJue-qijz_rNiq-4gIgUA
+L1:9b947fe8:oweIKM__55ye5s-FVrOD58Apo7bb_fihYtiAzON3wCcp6HQjsb2uEKT_YBaOQWsOaogGJaWMLikQzMlxZ_ee3XF5DZQm-EeU7H_GwFLmRw6n172EwaiKW5pMGRMjNxls1hV31FFzjKllDUUCjnnF
+L1:9b947fe8:IguWASdkmRa58jxgxFqjt6-exrlfEIgfkb4HRWm7ad9Gea9knyaoT4OCnInaeiztkD1PQErQk7UOeKltreAkiZRJ5yHzQnc5EPGzgagYXCPQKTbRjKvUweoc6wUwiYxjSUnivFF7IVj2iyi9uF5HorHk6tnWh6pVFD8X93y2VK5srrhBFiOsv7dJv-g
+L1:9b947fe8:BEJqjF8h4huzUDqNFwUiqwpfqr7FnKFncoKZaXLbEpAns7FrSPOlwR8XFtMffa26pth2vwX_LuwsBzNNKcSjwkIkfPjJTr-IJpiCnb85-NYFofvcmqKaYx2vfUPr
+L1:9b947fe8:c9aWKMM0DgkczcYJx-RzI8Ef9b2jttiaS2d9URHsau32ukN0sswe_BvcSGcze4yzWs-TZid9uZauP1XWAcrQZ1we6Zd4H8jQR_tT1JDDlqd2mlSvxBAodkh38amONAJH1KJuIdRDbijUpFN2irCGV8Ty-28zdZhgYvmUshT6NJfl3fkvxUlllOqKHqxL6rZ_4vk
+L1:9b947fe8:LXrMfH7cEJ01t_OESrk5bYx5K6V6sqDLINuSJMGZizv0R3r6WAqzyVuWnxtqL4LMXC-xKVCuyzHFZH59dmubJuD0qFFGO69IpOj-BZJnGhRcCQ5hy3tJQ2cb
+L1:9b947fe8:28eX2Ztmw35MFS51D4b45_6q75fBNVWSZvyNayf8NWJbNL1lAj2JWg5O_s725JlCDBULqR1rXm0Ql13jzZlSzIW6KKrczSrbqBWLs9OjVg
+L1:9b947fe8:dmuwM_arSs2ovdsDGXTCCEhRiXKIzNPQ1wscokUw9oKBKrNCnZrDveEtZWwVF3QLGUBfFzLaQg7VET8SVJ39LYgt0LfUlKi_mCLJvXxoBl6SZ3lFbccsqcSFe0-d2u6yU5--
+L1:9b947fe8:cG0l5ezTo1IHakD-yNk2lSSsB2sTWhwJoQT6Slemjgk-AMaHhYVzcU5DZHZ1r6QfmamAHkLzzEmg18dtbilS4GQ1SvrxhQahlInmkuq_soJL
+L1:9b947fe8:vHROxqCCJZfDMi13iEU4mUtNTXrbMz8zQ0h01LwyMMgLxJSRf32jiqmg_kJ81N5rS6muYMu3VL_evZEv2ElZIVMS9UfzRgLFczb2K99y3y2HmjZ6va7k3pE9ytBCXw
+L1:9b947fe8:XTnfZEJhW6SzXly8nLxT7NzGeNyBDGJIgryN2Nq5BWVNN16hHpwfTvn59MY3bSG4nY1YvU2HE1bv7ZE2GGaOKsa514p-1KoPRw_49p_zNw
+L1:9b947fe8:HbGr0Djr7KVtMts2RglYrPxtthPgjVDSXvj7aZiml9N0z1rperkq01mUKGDvjQ8e9vQn39HRkylhkLLF0UAMeg3gjemXzVDBUOq9b9q83LZdfucXVPt85F_FcVQA_gpacA
+L1:9b947fe8:NP3N02f_2ObpArb8_NOpdOvDaK2N0G7zArspR-bR3bsdZM6CRlF3Kq_L7gOECTsQUXKITi7cYpf_2frpnhHi4EbFGRe4rUg_gZLvlfhCcoe3EytfsmGxECnRvuRoFyMxEEGU9vct17SVUlawxvt3Nm6Z5N9TuQ14y89R5nrJTnR_wVB0w8W4YsPXNNVxMYBZxn1rca2bQptSyTDoXbsUh4a9STAIAWtNwATEUskRM913imo9ng
+L1:9b947fe8:X0mXKT31Vl74lvYKcXXoVp8DEAxiDaTa3ly83y5Ra2ig-o-CyXUk16qSN-Ux1B8GGFlc1uSOEIbdDQPecNLnm8GzROMClCxdm1b4SQ
+L1:9b947fe8:sRAN1iy-6guXkbcIctLuz-8H8swUrHAK3nXhr5SKKvHYDEc2SvzaLa58eKy5-1jyosz6fKqOBFN9lUaWdJ6DcIwfcceemWKwtw2MCIx5bNjP5owx86CzOUbPQfqjPlo
+L1:9b947fe8:oVyH6AGBos3xUyk7wlHA0OP8In4S0hlIJaJWUZWWguvZketkya8U303H7P2LX3eIfe1XI-5A_lEabk58vqZQkbhFWVB7p04RgQ3f1wF1VHDErZaQhAOP10sbvg
+L1:9b947fe8:IhBpKjSKtJY6Rr8hPr5FXpr2kyU0oJRl1D2ujwpbkszNFuSLdNL_T5AxgWjQq1CFe8b_lSiUrDKrEilvywJsMv8tBZ8claNBkkl-Ax2IHu3kHQYsxani8ycjM_C-70Kkiu0-
+L1:9b947fe8:c_dXPAjhbqM-9ZD3_ixIB0LrFk111gPHTnhoG9Jr5qXlfbyYzp0YpYKSwZuy6aotDRzxDRhezV12gAHvHfz6z6kWXZqYb2EuBw4_STdDraW_-GT2496cRoo74d3oYKE4hg

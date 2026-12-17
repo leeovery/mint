@@ -1,24 +1,24 @@
-Starting a phase now takes fewer hops: each phase checks and starts itself, and the epic menu handles everything that has no topic yet.
-
-✨ Added
-- Epic menu's `s/spec` row now runs the specification grouping in place, with `b/back` to return to the epic menu.
-- Epic menu and the single-topic continue menu gain a `b/back` row that returns to the start menu.
-- A specification that takes in a discussion an earlier specification already covers now records and incorporates that earlier specification on every route, and supersedes it on completion.
-- The `d`/`r` doors on the epic menu now ask for the topic name there and, if the name is already on the map, point to the row that brings it back.
-- Planning now asks at its start for any context added since the specification completed, and records it with the cross-cutting references in the plan file.
-
-🔧 Changed
-- Feature, bugfix, quick-fix and cross-cutting units now share one continue menu (`workflow-continue-linear`) instead of four near-identical ones.
-- The specification confirmation only appears when the start does something the pick didn't show — incorporating a specification, unifying groupings, or the single-discussion path.
-- Rarely used start-up steps (migration review, mod notice, walkthrough offer, session labels, baseline judgment) load only when they apply, making a typical start lighter.
-- The framework instructions now load once per conversation instead of at every skill.
-- Promoting an epic specification to a cross-cutting unit now carries its source discussions as the unit's sources and marks them promoted in the epic, so they're no longer grouped, cancelled or postponed there.
-- Resuming a finished topic now reopens it directly in the phase instead of passing through a separate continue-or-restart menu.
-
-🐛 Fixed
-- After promotion, revisiting a moved discussion in the cross-cutting unit now reaches it by name instead of starting an empty one.
-
-🗑️ Removed
-- Consult references are gone; a correction a sibling discussion owes a grouping is now noted as a tension on that grouping and raised during specification construction.
-- Phase entry skills (`workflow-*-entry`) and the per-type continue skills are removed; a move into a phase now goes straight to its phase skill.
-- The old per-series cancelled status for experiments is gone; such series now read completed.
+L1:9b947fe8:k8ZDSz_EDaruEFo0mzBplrU-DCX9q6Ntb4NbvinhoKMf88_rsCfT1ow6HRjoBUT1AalQafKaIUrq7OQvjfJ-OVeYq2vQb-ePltt4wFTs2qzpTm7cPRIqH4AAqY-7XVdi---FHtZHyj9O42rouNpPVsLTJ06sCRkQl4gZ4_3UmEOxRRjuN2uMEAk6puPMPCnBmesKV2npuw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:Q5wBogSNpItCzRffWXh6mDIafXqbYFsQ_jWtmQmL14QtcaQhKRL4cM1RU_6PG6vnI64LRRVfjK7BhF2JZ79tsWp7CCvISrwuOKQuqfQ5Lsg21aqZR8KvGJjz2x5xl7Y1I51GpXKTdhxxXGnvVK1e-_JRKhy5MJEnlAX2aQs7paYt9Q
+L1:9b947fe8:onCF83gBNkm7aYnkvALlFaReWCTytZSXzpziHc_HCdzmAbW1YAOJZO7ej15ydeUMPI7IfKNU0QhiFvoRTGcCamkQC1CFZo3RayY4SSR8xeC0mCGTwRWg5sMb6qcvRrnMDTXxeIq-kyMLy2ubLSRnksKX
+L1:9b947fe8:9N35GDOHjfZO9TQKiNJI0LevXkOfHp7rEfHZUYn0WhGgxWY515sguD5EPAN9r9RjICmJHwONdYrfhKJ22BKtWwuxXIERx_lMz9bkM0Su-pKGs0zJdc4oWH6wg5k_Gpe0zsg1Na3BuYYPkiMUzIQIhZRWbfC7x5gQg0F7VGXxRe31pbp7-kpLcnrOADWJfHJDwEud-IXGSPWJrgkvAM4LjCCwqEXmFHd-5oHoQN28kzEgwJHblgfHw5hMDb6ADCx4cZ9q4D7oc-9LnV6a7w
+L1:9b947fe8:j8zzjryNzSNcrNOFztucp5Fktk8FjJjMRvsOKHGYQdLVYoMyN69qFddwXowaBPGedu1-ecs6cUOo4HsuVrAzig0nag_pTUnEXF7iByO8I2uZFzgw6RvbDw3xuvZi62kKH7kFL0w2f7zc9ZbYhso6tthU1u7EvxGEnNABXtDRwQSbBe13MpXmDzJrdlgufJ8vLhQFFbAoppqhYPcOsEKsUWA6xA
+L1:9b947fe8:_1nNBD3owSxzm_CcpBzCWVwi08oB_xvmgVahBBOQ1GwQ5t5VW6Fq91HJbly87sAACZ1M0DsRmC7mqnzpy1FSEzSpzyMCaHWfq1Ud3SrusX4iK8pDNoqWMzFfAKMwuOvYzFgQ3_wGkjTJtVShUSpb7XJARFCvr_2u95K_VrkiApS9jcm9Khp4kanWMf21woFb5Dp2tip42PrZ0tOYn1ACBB5DEsdIX99g2XgXMg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:YBkKeHqAXWzlFwbO3dJDQKPdIWZ-GDcjpoGIsEcDxua9zQYQHliUNm0CjI7oTHu8HEaFUcTSu43m3-a7HBSanHIt69x1Saz_n6qp33uh4deJ14bxYmjWTdyA2OrIk0p2D7nDZ7D-dfRGEEjLVSpX6nzf_u3Xz9f5YcGd6gZhdHt0bM_V5EC8IFxXObqU0OHWlYQRaqEB8gUtUiNmPnRyceMG
+L1:9b947fe8:VpnT3L-GnTQKebO0_qvkcOgYoDnh1vCniECUQi2Ir40GsYV-ClMClUM7DVYy770CBLS7yCgt21FHlcrC63gmYXyVxANuKqHygXUlKVMLVpBOmFLM-9i-MMoCY7FqUnYz7UCDnUwjmdGO4R1g8Ysa3iQxY3CtaNZkjieiNrtdNbcrRZ_pTkQRnvBRgCS6B3euCRGN6jNijkHAGbQSZ_mTMMsOcWUjk6GeayvJoXV-Xaeve4QzhFjhmIHP5AlRtib5K_mBLuLw
+L1:9b947fe8:Gtyf-cLeUXhKc-1Ec8nSDzt5-PtkrRjM-yjqTBZlK80OYOHXtzmqLaIF7Sq0w1D93YOtMVIu_ptt0xrU42wQVgIuBDLDaEN0F3QSLS6VIyJ6o2nzhUgMqCXgvSVJAAxaHi1dDepaZPH_bH0o-f1czAjIS-XgwXVOAPORfN9lMG24iXnjAg9C4JeiN2qk8o5G_LGrZHmnOdXlFNd0LuZ2__XKK2KJj6N6w9ZGznNiNgVA6dF2jqKjMo7EYho
+L1:9b947fe8:rN1QW8De9_T97QIzOLQquLnlgotzM0xtdPvNQW0rlH1BDl8rAY0Q7XGL_ULu-nQJXcUHoiPYXa2qyufFaDCJnD6lTajpw9i0SRT5xLKUowIFVlmKyNAThtI4dUXhLbOzkXtObV5m
+L1:9b947fe8:WyJUMDVik31NhL7AcHpOnnK75LMGYSMAm5PcWAUxcIw9HXQ4Zo9n-O7Zo6j8UOezG7sOYWwlflQQc4R-9t5TWWgjy12SKNMRy9Kk4JdoNMF5JH4Ukwcbb8LqusPTfUZ-QdiJWmikmf39SOWzfa_lx1P2rcweXZJ0yMqH1G27Y6h3tLd287LBwuP_hHTKr-E0HJrxQLMoJUi66mqEAM27E2eINnm5pgGWbGVhUugEuWUs_M26D5BhgJQTrOmyx67-kWpQUj4bFg53d5xi0DseixwU5rpA1jmrwQLerAY0jDO2vtE
+L1:9b947fe8:Coho72yZkx39j0Apf6kY4QtgB-_Qm3KLInnMAk9pgj1YSImy17HEc9MoCDVVjuaXIa8muV2cxJzWp2RyttWD7Upgimb6RGFOxlngdYr8TtsXmTBKCOjBsP4auyqDrb5FdPypS57NHE02Tlpq2lXH2pkRk0gqoyZYybV44IVFaxKPshC7gCgc2z_u9IKLFw8X
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:QoKRlKV9Hh3Y3ttRXEJvenPKKZ_fe_gx2RLcdznvuAZYJSycYAyETIa2BW_nh0uCDvWMfPWrHrdihxwrtzWd8bNZ95aHZbvphGX_KlaytSWj8vExS_GaAXGiRoy16IgiXf744quI16lm_xQCpd8uxIDhaewhdKlFtqoLVMkcZrtVEM4tR95qfNh4jyRWTjBUxIPm
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:uu3y0wVZHQRg1TPiA3p68ornwvt6nOYRgglDzDpW1Rhint-FbNZLnKKkX44XyIhLdLGdA_Jqa2smYxA65YX59FV7reG1kdzB0AhIiZupJZhezvE58ol_UHiC2ssMDwuWOU7hvyOShFnZgHLS_TuUpAETecwkaHtWG-l4XXFTPizixQFV_DhXLBwUdMgfV-MMP12Cn8Ah24budg_78wqLAZvsgHAstyli8SVesUAr8Xi2Q3vohedEnEw
+L1:9b947fe8:DUJ8yXmmWvIqf8VpiiLBkBpg9DMtV0J8xFCPFIryJlLKkyl01llUlv0dbGrilmC5ATzSSbWRHN0L71fFKpo-kUUAGW7GD4_8jEn-ROF7QWmonBj0Ic6h65_qQpxS9EohIpmTOFe7MBAjXX8wKp56edK_1mAx-0eH6qT2FPTKa0OI8vW9sTqQesCgLuUfVSjY7QGSPaP2HRIasDreKdHbSM8
+L1:9b947fe8:Vtd2E781ha1e3afgOtrbvRu4kvgwtHGjDw-DHBMRJfoZ1A-aaojK6m7lzeVkZtXHF191A0TVAy53pzLizhaCeVUeRfS2PUa6YhNVeFE0RWER7rp7y_qBZP4ZXoaAKkeJlXiHdNZhTbaFwIl0oAI

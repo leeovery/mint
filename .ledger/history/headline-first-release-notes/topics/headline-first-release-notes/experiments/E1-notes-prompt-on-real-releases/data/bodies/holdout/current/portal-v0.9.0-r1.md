@@ -1,15 +1,15 @@
-✨ Added
-- Multi-select mode in the session picker — press `m` to mark several sessions, then Enter to open them all, each in its own host terminal window.
-- New `portal spawn` command opens one or more sessions in separate host-terminal windows, with `--detect` to print the detected terminal.
-- Host terminal detection, with native Ghostty window spawning on macOS.
-- Custom terminal support via `terminals.json` — define your own argv or script recipe to open windows in other terminals.
-- Banners for an unsupported or non-local terminal, a live `Opening n/N…` progress indicator, and Esc/Ctrl-C to cancel a burst in progress.
-- Multi-select footer and help entry showing the new mode's keys.
-
-🔧 Changed
-- Multi-select disables kill, rename, new-session and page-toggle keys so they can't discard a marked set.
-- Opening several sessions is all-or-nothing up front — if any marked session has disappeared, nothing opens and the gone sessions are flagged and removed from the selection.
-- If some windows fail to open, the ones that did open are left in place and unmarked, so pressing Enter again retries only the missing ones.
-
-🐛 Fixed
-- Narrow terminals now truncate the footer on one line with an ellipsis instead of wrapping.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:EPfvk4S58tzf-N_U4EGrXQ6ebgb0c-sb52Tz-m_zRlma723uPYnOpkgA6TSfB4LXbYQS9vAy6dp54e2F3XAN0dArvdgnxzXkHFxeTiYDBojBWge-uubQpb3Hwd5-zW4-IG1LMl9p3-8LMI-xzAg_MV3KVK3c2M50RmMpUO-e08C9hpfSeqeTNwIs6Ht_hslvOJjZJY7viUFrVPFhQCMujCumKb8
+L1:9b947fe8:jcI5fPq6ZWqiqfMw_2q2lsVQtQ49_EjS3dKVOG8Ncc7S4C6_V5Wh33yvjHPwxYDTG8cVr3LL0SPRlUQ6HFawAo57XkZTLNTUrPQm2cuyFNRCiQyu5VJrcfN5Hi-epVUxEsgSa4lVaMtt9FHTRJgVN1RYn3rjJeAzCA3Sf9OgEDl3GhGFVix6MQSD9Z1Jg7RkviULMUm51P1jyw
+L1:9b947fe8:gP5Wec4fov9EeJFu0i4fJzqu8UQB2CDuWRFzkUgJ5fPangPJMvzZOHG79gtu5YfGan_K2EDPKUtj-rBRfFoa2JhTKlQa7LC7OFtnKMbGlegYcXJza3uw0Q
+L1:9b947fe8:RG1ZuXKPFzEXjcXUFuz8QAYwErbAGBsY-x9aJR-vkD8vjlm5dw9P3d-WI4rTbgGRPdNOf4I6no_wiJNZkAx8gg0ArcWWGogdzdrfIhMVoPk6TpTj5IvSTWh9tquihUiBuojGJ7h_XmJwg2H2TiWy0wZ8u_ZiNmhRiJWGN4Mies2izjB5iUH-gWPEmTc
+L1:9b947fe8:RFL-lRIqmAwewgAfGtyMz04_lpGBCA2g9WDMF4iahG12dQCHKx0YAbmE1Q4oWhMAm6SToECZ5nxI0KqubstnqXTLxSYDhJ4RmFHEVx2RS1Rfdvw5-9jJMbWFjgMyFHZlUtrpiea_4zDn_j1i3uRIDEdOxt5vRzfyXjdIi3u23k-Wb_0KBFe8aXcdpuTpNk7GCwcYm_kViAjY6tNs_A
+L1:9b947fe8:2XTTkBvMoYHBrVW0ljm4miPUc-JFhAIK7ItYQ94veVaTBlw_tFsE1mI4CmuNObLJ7FBce_PTuUKfoXcMg5jPz2kgJUroagdz58GbXpyWIxwU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:eAcPj8swGBaP_-zjbowurn_Ko1MqkPdKlu13cHPXji8emfyGzHkFk6r3I0Z__QKC7-ORYeE1px7rlW6_FSjHZdG7Xrb9C__jm-Y_PdddfMN07w_4Ni1IUBN_HL9esf1HT0GW79qabD5-BEIGqYbyVoI-hwqcj0HOdiU
+L1:9b947fe8:E7UPXktm-a5TRA4lWg_P1JV9HFtrtLwF6kECdktSrq0q3XOWHJukclIK0_SrnEe5tVxAobubeA1rGAA1gsuBK_uJtui4DilrCwl4pAADndPy0KqMP_qIJoa26bZbeuHRjpMpKMw4SkAF3s5vwv651q3VPp7c5DuQWwbRZZlNq-4S1fYwSMxgxDfOxMwnlnQ3zdh0ynwtbbr117tFh1EGMvqsqH4J9J979ZrIRYfh-VcEbyu6MQRXgpJeoIyge-mj
+L1:9b947fe8:YuhZ_owBRcjBYBW675FW4__fFRuiZBhSYpVcSfnxrBv9jPBoIxup9BpfhJCr-i9tiRoxS5QMCndtgCWOj83ZiaweqqX8GUC7Z0KLZ7mTX8mU_M2EXeFy2iwTrMAz_VtNf8ugfjRt_BLmxZibeYdDAH5aDpb0m6ES9LLesinZ8OXt6XZB_sl18-Z8qbfQ91P4hjXInz-myv_5TotkjQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:34I9PBRMWampzvkykcIQsbd-waEAlCjnPr93IP7P4NqR_g60AYLcd_QD6MFko2RhznbLqWqJywbdLT67Utt7yimD-iu01g1uUqrbGD8Y-qJ2OClGHBKvVP-ymGqaQXK95vhlpf6GjJ3pdbcx

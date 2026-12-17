@@ -1,10 +1,10 @@
-Laravel plugin gains guidance for event-sourced models and long-running workflows.
-
-✨ Added
-- `laravel-event-sourcing` skill — aggregates that act as their own state machine, with projectors for read models and reactors for side effects, on spatie/laravel-event-sourcing.
-- `laravel-workflows` skill — long-running processes on Durable Workflow that only sequence, with each step an activity calling an action.
-- Copyable event-sourcing helpers — a guard trait, an `OperationAllowedFrom` attribute and an `IllegalTransition` exception for checking which states an operation is legal from.
-
-🔧 Changed
-- The actions, architecture, enums, jobs and state-machines skills now point to the event-sourcing and workflow skills, including that an aggregate guards instead of the action.
-- The state-machines skill now applies only to models that aren't event-sourced.
+L1:9b947fe8:pBU6xQluFOEPLNxp8nAm9TnF2ja05Hqr6NJEvuepvSqigK4w3e7SVhTxpXTmS9iFpa0SgT8qn7mfASmirAqy8450kTxbg2sp3X7piVhtzJ27DZxtKEYJdWM1HkqwURVro4o
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:H_Ase5o0O74jfnEFMDKrWHeNQDMAg41tqTMBjfMYe6YZgJ_aiTTtpxz-5ncXcyAFCai4pgP45mSwYHxq-u6V_OmJNhzhG_TmxBInrtXoxVovWDbkzYJXoQP8efNk--heqwoJCpKGX1ZxxJGslWEZzS--imTKrBtNFjVEoikJ2UuqR_UYpDliN9M_Ndrj3e79mIeMI5SVAxf2wZOLW9PqNXmEVwn3LfEbkH4wtk3Zhu48zlGKh1LQ3PJBmSFnkwkOTw1Quvw
+L1:9b947fe8:m3zkuTUgMrJSBltVAChMmMRRykpnHWNY-aBqYsSAU2WKqY19C9s41kQdmvwYvMy-bUAAAhw_0rRNVN8jGk2opKZ2A4qHeaOdxwtPuScYxmOBPy9hScBHi_DLxeSZzM-jKIscgIITka4L028dWTlLYFwDyunrAPsb-St4iBs4xnxJMV71cyRU5GLx3KG4d4jrkkWuVPXjPDv5hXI5
+L1:9b947fe8:K2Tj-9aIxHDujLWmovT8F0bOVLuzatN5FDQcizzV8U6VxON0MBigk15VUswT2FKVRM9W4WmHweIhFXb-dI9G2VFBOlz2hQgUUajYzR_XGrUzG1D88Y9zs5S88eXbd63eEEOS4gHa4k7-29IR0N-hErfWM3j1Ij3r7-SVm9XBAx-MsT9t14ngP2C-z6pWbvnNDCs7FPAC2FGv4f6mIbXVlOdo97x5UDgsX6yD5pxLBOdF1ZzOD6LJR9DGwkhPlu5uQEG-
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:ZE_umnj_6fG-jOM5Sb7oRX3FB6w-grdatbdpwFYMCD25_aSLi5I96c7jedK5888PryZX5sQPHA25he4Is3Kzg3UdT1JHoy2WBgtxB0am33P-CfyuZnu7lzGkiJUmJDAPlZ6HaxeJBbPnDnqE6KSr6mX5rUMHeNrk5CdE9xt4-evFl8zvQykMEd6j8aBBLpaV14elPbZZbKjL19gq4aC0ROKtA9rBdpfEDaBzRBZp6OnRtrBPMN_f88JgW8yQN-YEMg
+L1:9b947fe8:lZqPdAD6xmcTT0YvfgrZZx_buXxadUp8cBdabK-krCQGRX4Db-9llzFaVpQKS7au7EeceUBuK1jwv2fvle3xyqu5f9TWoiLxD61aj1MDd9PeI9K1cSVZJlZxFBfwkwid

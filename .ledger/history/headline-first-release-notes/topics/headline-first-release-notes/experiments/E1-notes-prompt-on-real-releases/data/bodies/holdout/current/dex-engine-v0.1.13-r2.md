@@ -1,15 +1,15 @@
-✨ Added
-- `dex-map` compiles the instance map into `state/map.json` — every topic and entity with counts and members, plus a relation graph of wikilink and shared-item edges.
-- `dex-enrich place` writes taxonomy and entity placement from a JSON payload — validated whole, refused whole, and written in one canonical form.
-- Three new MCP tools, `topics`, `entities` and `graph`, answer "what does this instance hold?" in one call each — the graph is trimmed by default and widened with `around`, `min_weight` and `full`.
-- The compiled `state/map.json` is attached as a resource for each served instance.
-- Migration 10 compiles the map and index for existing instances at sync time, so the new tools work right after upgrading.
-- Lint advisory for digests that name a canonical topic the taxonomy does not record them under — a placement miss or a rename residue for you to judge.
-
-🔧 Changed
-- `wiki/index.md` is now rendered by the engine from the taxonomy, entity members and wiki — regenerated whole on every compile and never hand-edited.
-- Placement, exclusion and the run flow's new closing step recompile the map and index automatically.
-- Lint checks map and index freshness with a byte-for-byte recompile, replacing the per-entry "missing from index" and "ghost index entry" rows.
-- `fetch` returns the digest's facts plus its `signal`, and `page` returns the body without frontmatter — digest-time topic classification no longer surfaces as an item's current topics.
-- `search` no longer matches digest frontmatter, only the facts and the item itself.
-- The run, lint and query skills and their references now route taxonomy, entity-member and index changes through `bin/dex enrich place` and `bin/dex map`.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:0MFDBzFnJPbM_vw8DqZjVWvaYOAEQNT6jlLMaEHGlkOQTMAShNKcjkQHt_C0_Yi01HyNZCCzRlf2OCo4jNzBfJrE4dm1tookyRE-Xbg_CItQHYet3alBF_MJZNGJtZiu76R3uufTotxkNre8IhQbzMpwRbY4GcDwUEDaGjfukr9bG1L5xdhCSa9GH4JZbIrHZNDV8Dz4VzNVVsddwSmPajkVnYZl1EYUlo1YKPQ3g0dnmmEIM7e1dQ
+L1:9b947fe8:GDKFvCay_T6uAExphoWy6sgZ75gm6CyIxiFb_o96SKqn6h69ORnntg6gYAs9WbqpeUuJunBDYdUWVeEErWzaRT1YwcsnRj7fgx7cLHRGpg9gITXRbRqrJZAv6Usdo0cCl7-PKAfxiMmTQgFPqHIiv68nr8pZoFrQK1hVp6e68cmoAOa4AdDbpBaYjittX7IhAagkKFVklxq6AZDfCAq7qc_TWww
+L1:9b947fe8:qtBqvJaFGPsXVONubZsKDAM6fucypnQxMj8MMzo3wAJOXGsYekq2ZkktSQ6-8r1gxbuOt-mipzJj5HeBoUfYm0beDGzHFQ7wYnTXHDxMCKYWOrw_ZUN36YXPB4Cn2Hn-BIBV8IT7Ld1epJNaoCUrAEAmihA-YNji2d0LrT8tHEE4vMI3tidPU_JF_H_GPYMbr6zLHa227NqsMkjqRl3uHwfz-G6l4WNFNkv4V-OT3G8MmZ3hEc4UIiA3F0aD3afO-ODVW_q_peBmSqHe2d2K5fvNvSOV9gcJ
+L1:9b947fe8:ojEfIzR54V0mAewfttf19xeVAADeOU9skLw5I2O4286XKqrdvGim3XyfDqJzE6LHVRNqxOTi8TQJcSXsFnq-5BP4E4pkOOgMJ4lf9vJbeTbaigAN_0F2Vacw3mBHGuiHxX6A
+L1:9b947fe8:vWj3L3h0If7rifzgk4oCMVlIcep-DYw6vuiSXx41brj25nyshyugb4R7lwGIVvME4jjORhhp0SDtuH5N726pOysRlvGg4_LuLWAqRSmkId6gQJB4DjxzghfIzQsQug4ZY3mJ2ILXjT68z7JXFS8P0hO9K08nwfdgGDL_AMz3WX2xtoQtayB7zEf2CQ
+L1:9b947fe8:UQ9xflt2x-mMk897P17ncncpU_QmRW-CE03Cf822346axiW6ZV3vF-vXCTdZguK4J-bc4vfrarQw1i-gcDzyz06hafOWITEiQYqs9dxzQVR_ZHd9ohfKFdBL8ZjJ2IDOdzmuKB5hmGWOaIo4pWf4fROFT0xc86JVEXRAglmgCHGwFuzua9qc9PVrH8DlQ4jjzndINJSEdiZMqi5ezcJha0tKcUWPgDsg71g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:1pH4ve4aZPMnA6mQtey5wxgqrF_Xaw34zDINoqYYO-87mrmACcDz3UxTppkDnwrBo_P2iT5XTbOLYEHmO-vETRSGUo2r9qlX8qF1cTk_P8VYkFwlPAaNLM3n-3WEwxZ5704AzR6XQXEFq855eeYJZiYDZrKyQ7JlUsH_o5JQTkDSZvLyqFgcGX246UvSbPWXeQ-qoSfaLDKYg_dO9gNHnFMTgSzv3Poo
+L1:9b947fe8:kO8O2diRy2Snlcx0iOIqFaBmtH8iAn_R1Bh8WHPwYpSxdH7HJWev9eGM1qXpE1ecjOSVy0lTYtr1B5K_6TuIYEGCIVmaL2xV3jY_fKIZVPZDKFDJyzXF0lc00Gn0j17rsVXP4tgl3yvnlXp4wUAkGUGaCSE1
+L1:9b947fe8:_0H2-LtCL61mNv1eCelSJTFDm4-6T1tahbAiLyVlA4Q8TAS58QJU3xBP7VnN8p0Fs8FBxOEK_Njhs-NYch7YMbQqawBB3501NxynMTs06kQ2ftsBwdzHq8bbA_4s_KHvo2pWthffbYSMk6DFbDmgBi6eltXvsANeBPZI5NO_rGIN0gnFdK0COTJFy5RMg_JZTOhQq7mJ_fo81HUjzJNFNQ
+L1:9b947fe8:tWyi9vjFM4Crmd8Cz90EPHZObOdq5Pg10QywoTePoI2k_o38ZD6FprZiZoIJN97nKr34iyNy6NdvsQDu4B3x4s6Yp7PJ4lhYST9450EvXrCo_er2gSTPXKaWSB_Kb77COwjUYn48yzSoB2HyvL579DZwZmA2feO-IORrxI8oSxHGVDtqkqP8YV5cUUwbLneKvV4bMD2uBpje7UI0Kc8ac_sREb74PHgk8Ckw2QhNjhppxhlwpQOZyJzRirp36CmZmVyUHTfmM4ky5HLX
+L1:9b947fe8:amSEuNCG31sKIVqtD9nA9jT3rwHc-V4IQ_CyKQIPjBRd9Hbx0ltXMJTUO9WvLecTmfueCd5vO6ztn3-wab4WRaAanA_DjCIfdKqjVgUkb1qy_5_9CseNpvvdJitCpnuRRN6i4w
+L1:9b947fe8:kFhJCYLRK_SODfL1hizSeC5TrxMwKnWDfdjbHXbsqGTfLYj0BunbDQdP2sYoM7KR_zh6xYBO4bIYdxBkzsRlV4yApOBFgnn1KkvA510CyDLCObFdaYWZobwT4d8tED4H0zkDJ2aND97KH-_KCKyQXOHO5TUv2twIvb7pMQ3bMHlhSDHgXjolzOK1oPRWToPSGLoldp_7IqzWr5RUB1drZLubKIs5YT9_Nl21

@@ -1,9 +1,9 @@
-# AI transport validation accepts an exit-0 polite refusal
-
-`internal/ai/transport.go:170-179` — `isValid` only checks that the body is non-empty / not whitespace-only. An exit-0 polite refusal (e.g. "I can't help with that") therefore passes validation and would be used as the release-notes body.
-
-Decide whether minimal refusal detection is intended (current behaviour, with the interactive review gate as the human backstop) or whether a lightweight refusal heuristic should be added to the transport's validation.
-
-Non-blocking. A decision item — confirm intent or add a heuristic.
-
-Source: review of mint-release-tool/mint-release-tool (Recommendation #21)
+L1:9b947fe8:6whuvUW1khbmhk5IKf7SvFY4yM4rXFZ9Hro229Rd1mZ05c7QGuLcW8tXUv0pFSBJr1rNOhKTXjUyAYuTHClM3VRUSH2IbUupxyQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:U3n8DF7V7i05tzpDxDKO__z4npi3mZ-jD2eFU3ZIJw4UzbxydRrGTcVH-BA241CAiKt1buO8O3XTZQUgs1CHcB-ordlj0REK-M097Wu-4r1NJcbSHZubK9LVgl8Anou6su3wkQiRV54GJvYgXGbL-0f13FciOPFu0XoYcwFBDV4736JYXtdBxFy7wlqgM0D9q-wD8c1C5rT61q_il0545uIM_aYR7wKOxbhZJTU8qrYYf_2Tb_dtPfNRn5OujDOPStawIfZAchwccfCsX4P0M6ZjboVd-9xuAj5b161CsaCfS-xABdy80izgW8tQnsqGWIU8ehJoToPDjm6U-tkXyw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aOGHcirGdfTyPfjL73Du_TOpub0ktXy3Xyq4dttnTN35NwA0HP_vAtgod1-SuF707YKKXH94e0ahX3bByvHB1740npHTc2GPdZ0SuSJ3sfpgoXYMeB4X8D_eRua0eeztXIX92RDJdEL70e___EKs1DKwVV7R7Bsut_8LBgavXzJDVbmj-RGwwJAKW2ts0GUQXdyXAlFePnAWQI6Xc_amQfCHTqaQa0GLNDc4tWX_OwwShgGGfExv-yvBwtr8v6L0V5hUGie-aGnqgb5iecq7-lW9fQjSJHsfX-C3yMwfNZz15YzoV6Ne-xwP
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:kETAeaJfQZyVo8YAbMlCODb3ZvlGJoHXUGdqR-Tfaj0hEDdzHukK7PIlYYM15KpetxVwHyyLyoqiy8RTrL3Tsexcw0rMERnbfDon3wQ_WwZDjsmK
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:1Hhop9NV69hDx2Ebxqx5GdbxTFU6pSLBLy12i7jerlkBa-TYqHR5Zv5zzef5RGWCnWKAbhH8VDZ8s3COxCzCZabFe8upfc2TIr5RFJII1ctVMgbmHJUPXi2J

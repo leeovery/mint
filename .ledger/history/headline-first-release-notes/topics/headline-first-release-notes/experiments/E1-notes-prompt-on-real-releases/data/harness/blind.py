@@ -1,89 +1,89 @@
-"""Blinds the held-out notes for the judges and builds Lee's side-by-side read.
-
-Judges: each held-out release's four bodies (current r1, r2; new r1, r2) are copied to
-<cache>/blind/<project>-<tag>/<label>.md under labels A-D in a seeded random order.
-Lee: six pre-registered releases, repeat 1 of each arm, labelled A/B by a seeded coin
-flip, written to <record>/data/lee-read.md. Both keys go to <cache> and move into
-<record>/data/ only once the judgements and Lee's picks are in.
-
-Usage: python3 -I blind.py --new-version v3
-"""
-
-import argparse
-import json
-import os
-import random
-import shutil
-import subprocess
-
-SEED = 20261021
-HERE = os.path.dirname(os.path.abspath(__file__))
-RECORD = os.path.dirname(HERE)
-MINT = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
-CACHE = os.path.join(MINT, ".workflows/.cache/headline-first-release-notes/experiment/headline-first-release-notes")
-
-LEE_READ = [
-    ("portal-v0.11.1", "Fixes resume hooks that could silently vanish, so a restored pane came back to a bare shell; hooks saved in the old format stop firing after upgrade."),
-    ("tick-v0.3.0", "Every TOON document rebuilt so a standard TOON parser reads it and free text survives read-edit-write; task descriptions change format (breaking for agent parsers)."),
-    ("switchboard-v0.2.6", "Performance: finished days stored as per-day digests so the sessions list, session pages and the Log's earlier days open fast; plus a small Runway tweak."),
-    ("agentic-workflows-v0.8.0", "A Claude Code mod draws the workflow gate menus as clickable buttons above the prompt."),
-    ("agntc-v0.5.2", "Packs' support folders, which 0.5.0 and 0.5.1 dropped, install again, with an update safety net; plus git retries and one-line errors."),
-    ("mint-v0.0.2", "Two co-equal bodies: dry run becomes a true preview whose notes the real run reuses, and release output is redesigned around single-keypress gates."),
-]
-
-
-def holdout_stems():
-    stems = []
-    for line in open(os.path.join(RECORD, "sample.tsv")):
-        if line.startswith("#") or not line.strip():
-            continue
-        cols = line.rstrip("\n").split("\t")
-        if cols[4] == "holdout":
-            stems.append(f"{cols[0]}-{cols[3]}")
-    return stems
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--new-version", required=True)
-    args = ap.parse_args()
-    rng = random.Random(SEED)
-    bodies = os.path.join(RECORD, "data", "bodies", "holdout")
-    new_dir = f"new-{args.new_version}"
-
-    key = {}
-    for stem in holdout_stems():
-        sources = [("current", 1), ("current", 2), (new_dir, 1), (new_dir, 2)]
-        present = [(arm, n) for arm, n in sources if os.path.exists(os.path.join(bodies, arm, f"{stem}-r{n}.md"))]
-        labels = ["A", "B", "C", "D"][: len(present)]
-        rng.shuffle(present)
-        out = os.path.join(CACHE, "blind", stem)
-        os.makedirs(out, exist_ok=True)
-        key[stem] = {}
-        for label, (arm, n) in zip(labels, present):
-            shutil.copyfile(os.path.join(bodies, arm, f"{stem}-r{n}.md"), os.path.join(out, f"{label}.md"))
-            key[stem][label] = {"arm": "new" if arm == new_dir else "current", "repeat": n}
-    with open(os.path.join(CACHE, "blind-key.json"), "w") as f:
-        json.dump({"seed": SEED, "new_version": args.new_version, "key": key}, f, indent=2)
-
-    lee_key = {}
-    parts = ["# Release notes: blind side-by-side\n",
-             "For each release, pick the notes that better meet the bar: good, readable, coherent, useful, accurate, well ordered. "
-             "Reply with six picks, e.g. `1 A, 2 B, …`.\n"]
-    for i, (stem, truth) in enumerate(LEE_READ, 1):
-        pair = [("current", os.path.join(bodies, "current", f"{stem}-r1.md")),
-                ("new", os.path.join(bodies, new_dir, f"{stem}-r1.md"))]
-        if rng.random() < 0.5:
-            pair.reverse()
-        lee_key[stem] = {"A": pair[0][0], "B": pair[1][0]}
-        parts.append(f"\n---\n\n## {i}. {stem.replace('-v', ' v', 1)}\n\n*What the release was:* {truth}\n")
-        for label, (_, path) in zip("AB", pair):
-            parts.append(f"\n### {label}\n\n{open(path).read().strip()}\n")
-    with open(os.path.join(RECORD, "data", "lee-read.md"), "w") as f:
-        f.write("".join(parts))
-    with open(os.path.join(CACHE, "lee-key.json"), "w") as f:
-        json.dump({"seed": SEED, "new_version": args.new_version, "key": lee_key}, f, indent=2)
-
-
-if __name__ == "__main__":
-    main()
+L1:9b947fe8:ABvHhY6ygAC1bEL7apycSvN91kzNXBsK41wMs1BhRy_1VmDrj8KJIlUUiOfyaMqyZw5ad04JW7sLdJ4ZM_NFd5kzpySCpmttwLDJhQwOfw4ZjWRgEohXXgXibZ1QqD0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:0mETxSUYw22C00-hGlI1XEnZcazAC61gFMNmz0IVYdNrvJNaHuNhkFdvB4uUISG58VEeD2VA7jtIEO-3RUMfXxgxltFBm4GcUbMPwGA0ns3UIsOTj41p4nA6FSpNhRdyhm_MdGH7
+L1:9b947fe8:umdRckDC-bQleDNZ1akMoGocDe-bsR20oNIjiZKXa1vXK5Wd6vmF3qASncypKOWkOaYGf42NF1DTMddULjF2_N3dbO2fZy2WVIw9pvB0yUvbgOJ9CcbGCoBHqIOgVwNeKQWK
+L1:9b947fe8:WDajqABQaZFbkEse-haaoQDJNWg5emlkjGGQwxR7aM-LD0ztDxJaH3My_5szLMKUCWBCtQMc6BGx9nyQDe4iYRdo6K9xgJZWbj1kcm28bDKvb_UWWfz0HPlEt7vW4rsNr8JWIZU
+L1:9b947fe8:6miEL1wEK0D62YJR_Q9DlaZ0GjziJpsmZWxC2q4zxoUAdsPM7VOrKx7zOXbb8-fepCvJZYtdI_Liei7A8e6RWKhtoihiEloQnwLfGO2fmUoTjRavUd4CTiTau-y_a9Lbrw
+L1:9b947fe8:JjLHGn_X5pbJt67wkbQSJ58GC60KaqS9gJoAjoVkPd7IbKi75UVY72YAEfs2FG6I9pvYhNl8NyfJrGjKcTSgYkH0X6Z4pEOObd-RJ9qigg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:kZAxfsnWCQVVLOXBNGh8paQCVbn88cdDGNglIZwjunN-LYQmnepOBoZCa08_84mgz-1ehAmsA26DMTk
+L1:9b947fe8:NplvcTcmLO2Rm5I4474qzT0srA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qBXL1ZwMz5sdJalmtbav3TdfmLvf6EtpxwCq001wnA
+L1:9b947fe8:slz9JtWrHDdyecsM03SkquHaq40gYsL_XwD8
+L1:9b947fe8:GvBSgsEiXF3gu3oGJp7fzX9ccxdc3XMLBA
+L1:9b947fe8:AR0LjkYujqukxtblK1b9uRjYMldPG-DF79kzQSI
+L1:9b947fe8:EXLbAqAMW0KEOuKNjtrn5xecKmZJ7BLrIYGWUhw
+L1:9b947fe8:nNuwvniF6MbDYNCw7hobNvmlFQ2gVvNUxlVHY6NFfcUx
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4sljyWnAEyd0JMSq1M7PpU2iY3tds8hHRlshIFZCA
+L1:9b947fe8:mejHxvA0EuyjvXiOpZSFYPZYHiBeTxiDkUndGZdtMKdQ_QRMl9Nogw7GP_B0Rx2QA3KCL0J4pBI4u7YGPxrluCY
+L1:9b947fe8:y0G8bPUSDFQoiorpl-poez1DPcMDFEDPHS52skZwFcVmxcxBt-GzSx6ngXEvaA
+L1:9b947fe8:KbX1r1zPeENiTsecTnvvHbbd1qA4kOe8tlB8nN99elwXBlrLs_IkTrV3a3ndyKM65BpbWVVV6WjbRuDOhAQCq-DGqxEtfq6V35ui2WRXLpYQ9UIZEqBXkYbExfzDktA30V1nSRPDu38cckwsPi-heGhH0wCmQMFBORqQz6TYyzA_LE-mdWlgnqU
+L1:9b947fe8:CDdkqeDbxmbe5KvQD65q9volv8_xUF9pmgfu1DQKm6oRXdOyPtn-AT8f7nFKSZoKPMxFqERchGzasV3xagIGW3KaKb9u06fc950R2yp4QEWq1jbudM_C4Dvq8vKOeFONg0oomryZiJoLX1OM1XVSiSIhEAsqanC9YmMyNy7a6uaH0PUF
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:oo4kfABjrjZUtGMk_Ze9ZcaevgvXuyQ-MyhC2w
+L1:9b947fe8:sn_OyL9KdFW3-dEma59eFhiOhTkv0jaF8S7dSE3XlU1oXl0pZw8c4UAucR7XxzNN7-LVThblIeT_xrp_GNHP8oZpJuRmrjAl-ZTj-GFm06g8pt2_vhH1y8RbmQHT5OFTHGyt2rxLGigdcz48P1VWAQUCgAjMeNI-WAEQ1wzqVKIug3jC99DtPUxpehGlsO3tllsYJEwvQkK14bD5WF1igWNnuzDdqZgcE2uu9nZwigtp6OiDHmw7Z8tG2mfTnpjX
+L1:9b947fe8:Sly1l5EdNrmwnGrb3-WquqzlCJOuHSEkzst10w95PDh3Votws8R_IgAw06ifJG2ExTuHrd9IGRp8T6ho2InzO6PqVchhpMh0kSaBu3Ktec963kVQxSzz_MGunWHMfNbbhUs5TfZy236EcxpCVY1Q3gPHS6lsjnEg27DkvzPkz7J58MLIMVjzLjvKIIsjsKSlSmImUEBr1jPuBSwCE4OaZ2l866_VAELEf2cBBwMr3sngJd0HbhLbdZxRJnu9hT_wTp8Hc03UL1Fl_Dw4
+L1:9b947fe8:1W9_Lyc8_PFjNGyM4LQ3myF3e2nfm3EOFpfN3-PVe5yfD_tO3NSfR_mys6d4tlp1OXONgDqLPIlLKujiT_75m1hs6ypojC0jfNWCnocKUdPl3g3HWW51N1t9CmWwiUHlDOA5kMCXPnzz0nQ5mlX5qwCtucQijjxGBl15p1DeGVmc1evQOI3uezcHQ-qbcKQje01XF0Kk_zImKPTQ9wIpEKJVPGs4PeBco580Rlm6lj8LfsjYnQs7RBxedkyrSQwzvxnq0KQuELw
+L1:9b947fe8:-qoCDSAMu1QpxA5h9NxvVJcbsdT4fvedORpHJpzXMEwGvnfXcdoqXs39yhjKZRZEjNmdm3sVmx-02cHBUWLnHNYK71XuVZb1GY5IFhElR-MI0sr78yNBh6QP588zXMW9pawgRaWLm3A5XLpAM9JiFySOaaP2jfMFoAIuJrHR4ha4MiBvMTpbtA20qQ
+L1:9b947fe8:VHeiCaIa3tl2fCdjrO4NP3nTR-LLFGWFHyAnsBfqryUGof3UPDvfVnZd3ZJE_N-zDt6dedO6wP3h6mKrkMpMmKyyKk77mEpcR5-wBbHL3ClOCLkMqD4OeCPR57YwtCNfrll1w0qmt0-nDuWWQ0KLdyXhyyEK0fxBk4a0hsHbNH-jommwU6xAcp8BxNYyFQ-Pw5YUDzZtsNeYAH94r38WHX6AYD4RTDT_G6hAkCsZvA
+L1:9b947fe8:4AELdGH-7T24ZPDymYGfRn85wf_ShhkohDr12wi_Hri0QLuq8nS47OmbVg_9yS7GNWaKtE401rN16165gtV7E6I6IE9DZHnvj-H9b0g5g5k6QbIhK-07xrBaycf9_OjKq_5FMHf43HQvnxBQmFaO0RKld28S1MwUOlQYAwyopc_OzDlnBLDxjIfE40eDr2T9T0kW9wUprW1vxKJ3pRNr3Us474fO47USQ7tt4nkVEaSFoLocFP_iymHmAg
+L1:9b947fe8:k-POQXynceG_kZAawQA2v6E
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:OTDTqOBgGZkx6Q-Lfa7NODZdoFW0hSMkhgqDyB8zLJgHsaNs
+L1:9b947fe8:xEs8EvMSaP8vHnQx505nx7uR2gFcNfjCRlbg7fd1
+L1:9b947fe8:1vH1n_-JfZy3IIVhwUtCZNIFSfFDiEoUKN8Hjx36hdEsrXEfo1aNjrT4ZvHekF33DPcMCt3pEbvHuoxYali2g7fZFStYorW2hw
+L1:9b947fe8:9R49mYgPyc0-cRa6SuQvnHBFm2cjkUwaMePG_2imNkv4H-zdXEfy0ro72W4c_x2qb4MrZo5muZXNFp0uedmqfMc1NoM
+L1:9b947fe8:Iiish5-F7UhSrIZ1XzYnzn_OndPoB5exwpwhkmduDZznCWA2
+L1:9b947fe8:u_GpRUg-4S4CgSeN38BbcLtOcWBXg388QMmnU-ruWP4jYSSNrHW8xrAecYK5NmbshbEs6iJwQPvwDX7j
+L1:9b947fe8:Hnel88Zz_O09wAVNGXw2fe75sSSgTBCzSPkTipO-zkWISuWhpozT7FaqJzU44lhH
+L1:9b947fe8:zVwRKTL8cnNBoQZzPNyCP4WIBRSlIkMZbBJeBfFShIUkW4O2HrE8ED2XBl2nnn8kUZx2XpQtX6DymGyN3S_JCQ
+L1:9b947fe8:cpTG_j_bTDuKb15WyqdaJECOs8NTwT5U2LfjEKUfvcs
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BzIh1gkpf8zI8hBKDcpqicTySBv92dV8FH9L
+L1:9b947fe8:jWrM6aZGt2J6algZUS1UWgGbrIOHhu88sYZcHhXEmiPZ34FzrrABnybwyI11S3qzh0Q
+L1:9b947fe8:KDhuSVAFkoIpdDhyVb2LZm6IXo3BeelrjWviQFqdK_tqNv7ZM99y6E4J9ZqtLloBgvUF93OFbmw8Wwo_6xoEN83ehQ
+L1:9b947fe8:8zGbe-OcZKlMRHn6WJn3CJ9_f-BwRwhMkLRABeLcwBBuuRgLARxlURTC
+L1:9b947fe8:8pLPgl43ARmMm7qEhn90ZrnvXHgkB2FZ88yLY38pVj9nXtlN14PoShcb-KBW
+L1:9b947fe8:lGlIuLUyRf2mg1HwZxKFErPlckk4IQP__FAuGjEU90atjHPHyZ3x5Skf1lo09pOmBxpyqEbSuu0ygpHoxriPFMJRacftyXnSXp8r_iC5
+L1:9b947fe8:gvbxoX2lvgaStJDiDLDhs7_onguydz9fqG6lz2jc1ib9uvb5uHBHGTiYNdtlLYanGUttVk1D0w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:IiKXbZQNuAaRw6qhf2iDl-gN4StmaM7jjtMpMA
+L1:9b947fe8:Z2C4ZkvcI_ki8Rh-CqeOFtM68rrPmdnq4MEz7eretG7iVFJZR-Qa1UrRDuFVs0aq
+L1:9b947fe8:qYBhcrA6K1mPVLAxCxNq5-zAzFSz4b9dWS-_5-1ivfrAcYmfCuf2TscdUjc6glBArlj_q13w2LInPowvUmnjaRfMNE9e0447qTZTMv9mS_Q7vg7Wj8va6H3D-_D01Q
+L1:9b947fe8:dLqfs0u28oW1UxFAhH-KB_tCNCnHanUES_2gEGRVK3Xl4W5sCcEr0ytHGjyWSadgXDpJnKGlP05XjC5SABb3Sb_LxjaA0IdqPlygbmuq-JXAr1WuqgQcHnlqYXouF6wzIMQUjrmIFLYvUaTKitz8UkkfqmO7-8VuWFIxDBj-mws-4w
+L1:9b947fe8:PBHxsFWVLNa0Q8u0GxlL12RvmseFp42o-nEGTK_U-0gH5GgP7k-2HpfDQCnM1B-j5EZXlCXNUHL0AdGCYK1OuogLMWlP
+L1:9b947fe8:ELajriDHaPVaqBQeB0rcdgauk2Q9ildHYO4GxFv1FElVNFTxNifMmDstMCU
+L1:9b947fe8:33JTUTynMmHOd9bTa1tG4hVsEwE4v4dLXWcT6pPSShxwm3gNOl5myXIMUCMMAbW0lnQ-lsCDF92hbV6taEhPvg
+L1:9b947fe8:RSlziccurozdc1X7t9Xdee_5mmGVKmcuXKR06JKFgzHeSeugzW8QpdZh6SWeFCTrdUZvu0P3pg
+L1:9b947fe8:OnCePYDHTDHorSrwT8Zi6vAh1lAZpoqekSGha8NDS1Vw8vr5CxM
+L1:9b947fe8:nlSBzXZGMyE8f0SltwGgA0AnDTN3KY7RR-lJ6bsbMFgUwjg6XCpNuWU4846nK8jefBY_IwluHAb0Dn2lrlFbxc-RdnY
+L1:9b947fe8:3YCHHVSQLb6WwT1GOGEtRv-nyjcCgd2YTpNpFF_ZkF3nWu-ETxa_oZnfcA-hIzNaSjfap4rGZ_OT-VBwDGfmVEJM83hn0zXdVfO4GpgCQZwobYdFPhXhICTIcOFmkShXjoAyr_QOcH-mGhw-Qf9tzZTE2t7hDbDK0RVW
+L1:9b947fe8:B-F64O3xWhfqU1YOWOplgikeKaIsqhmdoTBub_BXp6AVBD8PVPg-4REzA6giNPI8XcwsLtRFV6_pKkYJ6WSlpka8NScGZCBApSi1U8N-rBTannuRvnfL91behAtgjPcE9MeBFO1ajtrERwU
+L1:9b947fe8:IY8w-ptpsYLkCnEAD2BLREuadpMPg_JWeUwi0--lZEkr5Ibnc6TzlBjtoWTktVQJRiu-qwT6PWl5KSatNEIeDnCEz8pPrv3cSV831tttiQ
+L1:9b947fe8:uEatRoPqP4bv9NAnGfSLcTBE53olk7qBjT8qe7b6nSuPRgtJC73gf-5-YpNY0tsb4TC40Fii5nutSe-KIc40NzI9yzrpNell6j-eWJvm9794JWTmWixYOItdKTr0mprjyLH1fGiihEcGhG0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:nZISi8_yJbSkwa-8GUNV_aTehj_xpPRNHKCFweEp8NA
+L1:9b947fe8:o1LCsP0B_dFl9smd0nTgCp1_NazEJs1tLH_aRigQmMa_f1arozpHj7wU-4-EYXcnFBbZ-1o0p6WY-bV5UeeHODkPWcqO
+L1:9b947fe8:INVYQXpL_g6Jh7KkrC211dyH3SA7rS7u3_CCvIqx3Lms8XoNSkZAri3GvSLr2KO2-JyPlTg2z8lwpweI0U5KrWWpuiKYZfd-D4PxYM28IIATvZCw9KFxqERrkf5eIS6-tb2A8MTAB1vCQRFRdXRaEzhbo4gQipKVvCWkvWXdQUBlVUSk6zRjW834DHsy7_RRf0t8Dw
+L1:9b947fe8:D_67fk-n1wHihnHkytM25M9PId-wV7DIgVOSgbzDMiNZ0cTyjC2P6yTjov6WWmgypczpeVasXwEG4T8kf9q5NwJ6PlZWo5LWmGTtJB8
+L1:9b947fe8:euBmXjt1GcZyXx_vdltHOQzjid1iYaPIOm1s_ypG06pUSgrKUlXUYGj9x588ZWS1RmpOrtcl0OnAFmMmtP1eGQjAVQ
+L1:9b947fe8:DqdkIn8QU_32Eycq14buF4hhRPnHe5WfoiloaYO62Ph1vmxihbj0n_NySS9zGqVAhCi7WcND27SVDw4M1kO0lZps5Zg4J3UY4VxM_5ZNuzHgIvprm_-Czxe5oBbwWw
+L1:9b947fe8:es23PyWwfywTcQQa4SxWRrAduiEL44mcL29HYHBQqPZH_L0TqWyJydml3iBNB4oh3HfqsQnbvSoTCQ9F9qUyCO6cKQgplQct8VYCCS2iy_NMdMYkpnomzA
+L1:9b947fe8:kKQpCqoYjCze7Yc4js6YF-FmUuMXKqXvCg20jk_znyClGodymEtMrTGz_Uho4Q
+L1:9b947fe8:4odt5ex6vYckZfWrkcdg8VI8eZWW5aQH9ytQMrDVR2oJ1_wqwLJ5Uqv9
+L1:9b947fe8:hxeyI7qpMxVG7p14RluTSoNgKFyY_5nwqfOMMEskTL9FVPjqzTMjdH6e62fWd9Sn_roZmSEXNB400ezVUev1HUMYlYrYozyweMY
+L1:9b947fe8:A9TC7BOz6A7LHxgEVPkNzhvLMajas1EcHqtkvxZtWeK5zIzCLCyYMshSzmo7eWokiwzKeX4Owrtd846DL4BgtC6XUto4Mxd8_KH8xp4rDFWORQE3Oy6EBpUPJxFm6cONoA3hjl6J9OR8dbbVRISwuo2QQE1QpOi1ZcDzVQ
+L1:9b947fe8:9Cxpgp4Jzz9pNH17MLym0IfX9FTsZAFHMWe3vAS_K233BsoFPnZOzXgJj5nDvE3aen9DaTLylWike3UmUXScTw
+L1:9b947fe8:zX-Rr1nElR1fCBRrCx8jmk1r9cKjyScqXvn5pT0RoR51pIcaFd2by3JSqzPIgeGWC2LWu9DpeUqzlkUrQka23yQPgCW6ppFiUuNVqicdJfbEwunaTn7gnd9V9g
+L1:9b947fe8:9BP0rbVsaIxKNl2yK-cORnsVKNPYmW4zrXSbltjN1qYnidqOosLRVp-Wl7Fh-2lI6Okv8BYWXM-a-SYUpVhGp6gvAPFBSmNDSRF0M-_fJPlRo9x95A
+L1:9b947fe8:l2vK9NQzAZx35gL6PK1i8YjuoPjqoKpwjM4AgVuWtVgYemDBte04fy3JxFcln50
+L1:9b947fe8:nxeg4YrzTnMstPQdbHNDqFE-mblGvi5lXBtO1-Y0jzRiQoc4fAKS4VDuYY9Ykfh38ZmLPj7GDfG8dt6GYMsVAoUekkdDWA3RdTwbu74
+L1:9b947fe8:Qk3tXQZv_UpUW3RPzMecth_gwxRhuNFT0Bqeyr9P1PiCl_lhGzF9acJkgoy0xoswE9hDzsNlNFK2I2blGX_npT29bWFkhn6Ai6Us2DDEmJ0sWBeTpn_wvmlUscZOFK65XjfTOuLZ_MB62uPEGMry
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Rp282Q5TcFTJv9o9RzJVVDHBjWdLy-K4ntYhQqi8E63kD8x_1kYBnP_B
+L1:9b947fe8:BFvcYtCyhuDxP2s_pDCCrDaOJLDRhWtcbgk

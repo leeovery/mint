@@ -1,25 +1,25 @@
-Menus now appear as clickable buttons above the prompt in Claude Code's terminal app, instead of being printed into the transcript.
-
-✨ Added
-- Clickable menu buttons — click a row to put its answer in the prompt, click again (or press Enter) to send; typing still works, and long menus page instead of overflowing.
-- A button that stays on screen while background work runs — a second click is held as "queued" and sent when Claude finishes, only if the same menu is still showing.
-- Menus come back when you resume a conversation that was left at one.
-- Sent answers show in the transcript as the question and your answer, such as `Approve this task? → yes`.
-- A one-time setup stop in `/workflow-start` — it switches on the Claude Code function-hooks flag in the project's settings and asks for one restart, or tells you the buttons aren't running.
-- Workflow sessions turn off Claude's thinking summaries and its "say what you're doing" reminder, so shown content reaches the screen as written, and put your own settings back when the conversation ends.
-- A Dismissed Topics list in discovery that offers re-add actions, and an empty-state line when nothing is dismissed.
-
-🔧 Changed
-- Every menu is now drawn by the engine and always asks a question; the last hand-written menus in the prompts are gone.
-- Menus that used to print into the transcript — the selection lists, dismissed topics, the inbox working set, planning, scoping, and specification confirmations — now show as pickable rows.
-- The specification confirmation shows what the handoff will do (sources, consult references, paths) above a single Proceed? gate.
-- Plain displays now render in the normal text colour instead of the menu's lilac.
-- A question asked at a gate sets the gate aside until you say you're ready to move on, and a reply that changes the plan is confirmed before it is acted on.
-- Background agents now end their turn on a one-line "dispatched" sentence.
-- The startup steps are renumbered, with the baseline offer and session-label prompt coming after the new setup stop.
-- tmux session-label positions and the buttons' state now live in a per-conversation folder beside the workflows config, cleaned up once Claude Code deletes the conversation.
-
-🐛 Fixed
-- Resuming a conversation from another directory now brings back its tmux label and buttons.
-- Menus that were fetched only for their data no longer show up as live gates.
-- The completed/cancelled and archived lists, and the manage list, no longer print a numbered list above a menu that re-lists it.
+L1:9b947fe8:PExdd_6nH6Mwm1_QE8JOQuTkuaoT-3yKqeUmaGVarO5DBRhhtTHnh-Lv-qDknuq9IkaNYDtSSRzJqo4_T81pl2JoVup1OLNkgJJx2URk2h8-5JAx00Oz3yOdiRdmNlupd4iwAgdkFc4qCZcp1ljl2JnuvStc2PXkOdyZ6-rQx-Im13Edo01yCR9EqTKp4p-sX_qB
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:z_x6IMgOqxIqN3Q_nYu1Ik0ZqwHPMivK8bb5rJApkRVUw0EHnIm07R44wvPeGSF6r-t1PKmlqMTK4yEtD_Jz2wauyBeGW0r5ur-S6Nikg2CkH4b1pZtd9o-M-scLdBK5EJ8vEy3uDECFhxQUk8Vnpst6oseY8ski4K9JnCmx_fMhfb3KluL7_XY23Z3h8wHgIh7HtK_SKN9pcVrAKJTORGaujAZGjLaMnkj3mUr9bid5bfzpPtPTX9Ri0EpM6Ik
+L1:9b947fe8:ILhAwj6Y_XSzhk08i0tr4JrOEeva9zcvdvBmqJDim6MfEgZBOi_Zh8VFmqdyAf_W7e-GcWx0It-48N5Ma1plc8L0NTW6w_BRhb1I_BNoldQWz4-hnmmhzpoh4E-T4J2SC13trpZcnFAdcSoVPOrUX56FfMt-icOUuiDDC6ZUKOm0Vc0TvrI93Usqrw7UwE5f53mJ9WDPer8hzn-xCUliHFC0LDUhfb5S_giPempox5xEc5jZgQ1RRA
+L1:9b947fe8:N1ZQ2usVXOEeYUB_Chh7ThjJT0aezNrxxY8W_0mpUqzfLyfxRHTvLt1N5JD5HhxAHsZF10ClC7UC8ih2oOuJD1tTe4_ERyCvewjOh0TKcaHyFa1P9xY
+L1:9b947fe8:63ML7nxDZoEovxOn0Sal-FqjKNCOMVlFwz3SH0uTTZoGkSWr01vghGFXeJoxyioQxH142FzHuhzkHwvssdllB1FhclQjoWZq--YqAdXGNI0fEgfZKxw3c4plEDL0u9CmClSRKT3gFRwkRuGllRVLdAUw9SROv2EA5LTMBQ
+L1:9b947fe8:H3_V7SSyYg067OBMIJ1KgSDXemy0QerD_WWWPj-J-HYAudKbkTm3wCckM4lhnro7VR4558kRzlc-k32Y8q65WLhEj87lU3g4Ub2-r8PM7WWZIML56_WSpRd6allU1Tv_t7767bLc6D523RpBGAEmrdIDtj5aozWtHRIxbrxAUryXVeJ_QN8vQnBDYaBXqOqtqd2DcuuZHtXUQ3gHg8_As6yK7oSZkWyprLPQ5g-B4ABgV0HXK4d1Z1gSoGGMfL3cAd5WAlxmrKFPq9mGwZgCtA
+L1:9b947fe8:swCtNaxWFUasOskJxXHHEv02boPSjKLLjHoX21PfUm3sW2ZyZENYs3Wb09cVsMI4O0jOSNJayXSl43n1tzFXLe9JToCYYUhIvDbLmXsgITy8x9Z17CSHhaQmsPmzlK8N5Jpl5yhZCM7ff1RG7SOzFrcZ-x0FKmDZuDuzlFWn17OGxI57_IDuf67VliZC_93DwV0Qxbe0TjBN6tV8dqu7BmVkaNkxt9ykFqyI9_d3U1i1s-74OoFRY35uCD5V6ipSkAs0tKRf6sJieSoBIHxWWDB92uRjbjtO6utdNjk
+L1:9b947fe8:9N6Ogwdy65c3D2U2GvLiDDaqUcbB2jNQZhpRf3AXpbRc0QiVu2NMDqqE5Kz0tGTgHUNcnp2nCJjQMxFt2-Pz_pZ5BuwBgpIgFnYWhOAd0xYf88_oUhLkmy-O6OWKlsBu4mWBuh-fekwmEaw3EKx1INncKaIjRgFgOdNwim_JNJwCV9X24w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:0rpH84w03mTRuE8iM_XqSKegRs2LmWCPGgWbW3Z13EAURWbUvz6ydoxwyOI5rnLiLKt5NXW1wIoyxDpZdO-4luhBd2pXAhOotJzPebEbA91Q5DAFri44CfXGpuim6lKHTYL-DtCkuHbavao41O2WSGWbS9qzKrL8AO_T5g_OULkpzPsjmkWGQQ
+L1:9b947fe8:bR3rFCsylklEGW9xb5N6yeBnWN8GRSeILn9-mgMn6v30yKHfMPTnABgGOMhAjMRzvc4q5oEkjhcur0ufMY01HAWjF3hLjVLq3XBP6zenwVFyQp1uUh0XQh_GTjN7QQzczsRXdSSoxKWLskKrlRnyXRBignzgC67azZ5u_NVntgXPUKOVQgUu2bYIdOkEBbEdHh9rBbyFoT9Q-rT2gmgJ1vLsZI1R9rnmB5MietEKaqVy-kBCB-4AaAH7ozFCGxhxdFF8OrAJy5fD75WqFFh6vkSC
+L1:9b947fe8:ZDPRFUiYBqnJm19SdV1ZHGDSHTuDweTI8OyCt6fi3CI3oPRVjirDcm757iL9Wkq7MB1glmoYMTEAGd_IfDG9uj_2UJj22iRYnbVfZUbj8cbaEq7Ga17RviIOwRdPSVP3a7QiuuMza2BU3jQJ6r9IQ8l2iy-VIcEPpynqKm09eYqzwYNXdW6c5ZrVH4JoWJrq1_U
+L1:9b947fe8:HfKltlGefHxqBmLkSu75rBWAS_F-8rYXLL8298YAWEnWMGeZUXiUXd1TaabDVslfdYGmYgJpmQViQaz-A37HQYOaonSCyMuZhhmCvjxB9llD9nq2OYnhPAmS5xhd-RxSTLk
+L1:9b947fe8:wg6hWL4LPS3wPmz4ZreOxxdFeOMQ5aujwkWRXJRnxund-Fq1hl9tpVpKrnxYo0eT833-0spLAJJC9cplRG3EnZ0RHE6P_yAnGMPccEuOwB0BztKSKhIPigcUkBANY-qKqdJZlYNciDDhtW9YMkrKI2lByac0DcAwmXshlkvNDdJbPzFdO3n2g-wkqZiYVoT74ChxWriCX4SjmgZ8_pn5B_0qwckoQYAUKAEzSKM
+L1:9b947fe8:oPVTsRD2-zaNDC0h7IF7bjtwP1VI_pmOFbubbmtfu_zouxXg8q_jLvp_sbqvRTlgkxIi3pLzVFkUZL0I-i193uGYZ_chQMljTkRLx4Fhrl3mtq8VSgjbaMlqHA
+L1:9b947fe8:ORXP4ePep-kYaAS072xAEAM5XJRiPjvBZe8Nr3BQcxoALuSmQ-y9qGE7cn0Wg-BCVPPfa-Ruy_CjTtenSi0pZO2h99SNYCA9g6wybAiPRpMDcQ3pMt-2AscihPjvg2rsvo-uGyulmY0x-dYwZ3-WKKMyXuZdyIzbpYNWNKFc5kS8Txgl4Q
+L1:9b947fe8:8VpMjEl_d53B01YyBYQwz2tuJU5478xniQRV7Urhr8q2Svl8DumKaDscPco5Yh3O8hE9aN_W92lqvaNjKi8fCgETsgtqAidkruE942QI-1g_OuXaVeUa0obmkmTsuaTtpFEwL7Dj1VjAZmO1IjnVk763XkSvBVQKg69_9KzlDvAiv9B0tdkXkVXDeCtPpIBMK0SIU_OlBq4ZzOX2XhyFQRPbwkoaoJmfvVIs8_wSRybWERvD7AgMZakd3MOIIw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:r2--eaMNmN5LiG76GtVb_0fPEeLqwldjA7NPJSYNWq-gHoP3giQx31VXoszWQ1ojnRzOhNhYLZBEkB4q9vrRzlpg7Q4D87OqU1XosJoU8wOwcP2xKUMHKIKYEKhPDEdGb1q_UxXi-cpYwha6
+L1:9b947fe8:Bjt9w9TXXk5-4-9CeclpLgX-bsiWDRCGsPPfM5LIg75diqX81m1Y7DQR4uioiHgqo4A-oJkQeWawjT8Z0VsUCXr0chZF-_NT0awxYhaptW3vbtiIRsI89TsZz9rZbA
+L1:9b947fe8:Af7YmII8SUK3wnVhS0p-joTDQYTMWJl8zM6AYS7AcZM4KYT6MzNWXT9FWoprebtvi2hDgDlwS0AZEOGkzh9qlsPbQxWX_LMv3PxZrPnSUMFiFg4nf35a3OLlYQso5JB08tuxxxVjJ1jGvyl4Y6IFqKunvSjB4cIPhWtUZ8P9IiQWZTzaPX2oTH4lTTQXyzCm7g

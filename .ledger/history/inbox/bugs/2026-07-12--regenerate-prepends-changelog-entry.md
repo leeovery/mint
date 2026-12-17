@@ -1,13 +1,13 @@
-# Single-version regenerate prepends changelog entry at top instead of semver position
-
-Observed in the tick project (github.com/leeovery/tick) on 2026-07-12 while backfilling release notes with mint.
-
-A full `mint release regenerate --all --target both` ran first and built CHANGELOG.md from scratch correctly — all versions in proper order, oldest to newest. One version (v0.2.1) failed during that run because its diff was oversized, so it ended up absent from the changelog. It was then regenerated individually with `mint release regenerate 0.2.1 --target both -y`.
-
-The GitHub release body for v0.2.1 was written correctly. The changelog write, however, prepended the new `## [0.2.1]` section at the very top of CHANGELOG.md — directly under the file's intro header, above the existing `## [0.2.8]` entry — rather than inserting it in semver order between `## [0.2.2]` and `## [0.2.0]` where it belongs.
-
-The distinguishing condition appears to be that CHANGELOG.md had no existing `[0.2.1]` section at the time of the run (the backfill case): the version being regenerated was older than every entry already in the file, and the new section landed at the top regardless.
-
-Impact: the changelog silently ends up mis-ordered — the command reports success, so nothing flags that the entry is in the wrong place. Anyone backfilling a single historical version (which is exactly the recovery path after one version fails during an `--all` run) has to notice the misplacement themselves and move the section by hand, then commit the fix separately.
-
-A second, smaller formatting issue was noticed in the same changelog output: versions whose diff is empty get a "Maintenance release — no notable source changes" body, and that line is written with no trailing blank line before the next `## [x.y.z]` heading (observed between `[0.2.4]`/`[0.2.3]` and `[0.0.3]`/`[0.0.2]`). It still renders as a heading under CommonMark, but the spacing is inconsistent with every other entry in the file.
+L1:9b947fe8:Le3nYQ8_QMfVsRhapObofF8HdbhK1epxxp-N5WKB_v1kb-2YymTYwvTiUM_5fEHwyqQMcA1pMvezKyNf5q9foTIM9rHQyuSTkXjyrWM2lthUsFOafEtHFDTA29r-li6Y3AdKKm5n
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PxBkK1jZydlNnhs-AfRpQlHb7QEQ3Z0Fyekxrxfh0QUST64-vJCdzhGCFFPBBHBG6b97hX1wNHK5plGc6-piTRQzaXpj7_VDbJqYouqHgu-8MKaMlzAaQBXxARO2AvCXQU-C1lRLWHYrhKkTHKrPoMKW2gN1wlNWPqw_H0gqJUM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:O_YxCa9YuyepDqjILmrz7BYT-LaQC_28Ut_5QBZrdS_0SkiIU_P1ANEisCmHLoiJ61HQgjoprRPzI_fyvklN5BhrspyhA1mjLKW6YZn_0TdajX6JA3xpVam3teIdda4FQQNCnRf_7gOOUMCPyGtONSPU7HRIiWCIrTbk3SsTwcLT0xec4BCrjnxHJIWiCXZ7VJuHpdXw3peJ0bevWsFysPBYzgURQr7mJkTr0h4MpTRTKC934y17T6zLxpy3Sj7Yjcgp4RWzQJJH-_t3Hg7ehv_rdJ1tSGyLWn2a4ZMc-TsOHVHcS3Z8KIZTr7J_6z3W0PZb9O8cLxFHhiBCOmPZigtFjqk2ZYdThKk6xgtd4JgSreuyqiU1-xH-kuz1KqwUvJBJJbXtOBwhUdP7MnZ3xE4x-3lLiagYfRsCU-B9QH8i8oow6ZBumVF2TmAUHkdqCC_Q6O08HhkPweypSpMdm4-AZ0907wmxdIUL61vbY9Ant2neR7J21sWwzae0FtB3uEQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:oua8X-8GOIk2wFnQHzuOWOI4-0oId8PJKmiFWxj7vMrF_SZsx_uVmvLmi2LiMfeCNzr_REAqrqLiye3-Vpyqrhg_ir1ydYXsgBH7RfunuK5RsjvGKd9hwRN8EhLpeA9smAya6HVgTG4_LKyr7RRGZTupNIILXfo8pBgpMU4ANVdfXaBFEmOQRtRUnhp4ms02Amx8Rp8N7XJlFbQvFqXBB1alpVV77Mb51sWFikWx73m9QR3vo-pT8doidkwvU-uxTWEIvylel8KqvK2J2jeigieyYAZ4HpKqiKXD37xGQ7lhx05EQXlBArzNW5ZeThMSCkA9pgTM4sPINOXaK6NFyqvNFnMmIjN930PdSSx61ok1AKqK2V3hDBPBK-16PQfKdL4ACHofV6dc9Nd25xSFQ3VcpBxiico8qGP_khigjCDYGbo07nvN9MCdeRywnCwXr94oKDs0xVyaoMUSTs1A6LY4WcZv
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:HO9BazgNFzsXqWvKTOP2QBecDdVGy_he91pyJ-Ozte7HM99fPx91rOnpUYqL2KmI89pHsBv8lYxYkq380tGLHXTzfqErjFYUQMLdO7OBss7Xz1tv-5Pf-x3zxlb1Eb0a8xp9ObgoFOm732PDUCoFiJolnOAqJN2Q6qmhsdfxMvbEnbYV-HM1pqN4m-ADIt8g7ZRF7VpYx_8t2ovu7u5qjMGnZvRxz1GXRWhAoIXTrhqtbz6VOIPF1EALDIn6P6Okpl2rGgrF0vD-2DL41dIr07xRyTfO_R0g6uCEwPWajPRzxD6KKEUPzNC7pUYajvFDl2c788YMAXG4nyaiYCeK43WqNhfHvIb5ApFel9T6jqM1FQNEI-Rgk-lr
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:1_2msWneTnWleAbGnKis8h49vee5K-XCy50LsP6dMIga6kd3TWRaY34XSkj13W_4o5svSfybEHZoKUQwD4y3GiLEBpQsnNsUh41FPdv5M6IQqe7zXnZFl_kiGXV7F2OqNhDqkVykhYEPc8Osq58lvcT5UyURi9aGI6ov517teczQmfWsWdhC0r6FCQwYXX73GhnZfq6badT740hX44NgeXpqJPGTPnF8-WQ7xLbU9EB8yNJA2-aP7ZszgGiM2TJ6mXev_3UacKAIw5T0YTTI4vllq4mOCwWZ9jzyLxEkcE09hf7uAcIUjJWPEQojnuozK7Uvnyhbl4n2QSIhMbbNsqvDwNuos7Jq0Va9iQ6JB-AUsDCkK4G32VudLRljMS3h8BNiE-1L1-EiA6OXTsdMZKvnffEFSDN9VF3jEkPD9OE6JndFxIxwFql_Y_R0U7c2RI7t-VlCuztSCUpraClbb_zCGre27Af_7prLYgvP5ipNHM0Mv2Z1qvnnC8tbdFfYNt2Xxg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:x-brc7fv_5yftOSuiJNqUEsJi3BAJJJ3MzbVQetgegHIR0YxctzNcI7xcC_XBkaMJ5fLq-BfyCORZGqZ2msKlGoqBTGyu99mm8PDB7XyYVX8v9DYDkrMd2rxTppNPgaQy-3WiZBg6B-H0Uv9s2MGc9Y9IO3kzs67PLxfIqp_CznEPnzFUqKhEf_kR_2kEyQE1Dcj7gPq8IEF8bIWmiHQbWwcqYohfVtw4J5lprzDfpGRZOEbBq8Ub7MiiA5Oq3yqrDaLiHHLK4pkAIiUqpX6_iSHLETZoi16YftzbgcqVjJT6S7dvIFKEiCVLg2KXmzoCl84rtrsBOFi9ZHZP0nnXN3h5DXUmuLGCO6c-ldIaENs9Ravty9BxEoLs-bg8NValzJMw1B7z0T50RI9ev8d70-lA3zgtI_YckLBj9cGOqUEdceJdYaRHhVUvZ3kHoLv4BLcJvHnTdA5prDzLaYxNgESRYRc8UJ62hgFFxA5XMF_5qmgz0PUpM95ZMuvFWzhJR8rmUFRMFQjgfjVyHJv05HcscK2Yhyx_nPpaCj9XWGGEbzPyZVxbPVwEVg21-vzM-qWtrcC4PaMk9Za-uT7_Frst5-xQo0

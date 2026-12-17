@@ -1,24 +1,24 @@
-Packs can now install the shared folders in their `skills/` directory, so skills that load shared references work after install.
-
-✨ Added
-- Packs install support folders — a folder in a pack's `skills/` that holds no skill installs whole as `.claude/skills/<name>/`, so shared references, gates and similar travel with the pack.
-- Pack counts in the add menu, `--list`, install summaries and `list` detail include support folders, for example `2 skills, 3 folders, 1 agent`.
-- `--list` JSON output carries each pack's `supportFolders`.
-- A skill taken from a pack with `--skill` has a note naming the support folders left behind.
-
-🔧 Changed
-- `update` stops, naming the folders, when it would remove a `.claude/skills/` folder that the source still has but would no longer install — run `remove` then `add` to update anyway.
-- `update` re-walks packs so support folders added or removed upstream arrive or go.
-- A pack whose own folders would install to the same place is refused with "can't be installed as it stands", with no choice offered, on both `add` and `update`.
-- A pack's support folder landing on a loose skill from the same source is treated as files in the way rather than absorbing the skill.
-- Failed update checks print a single line, `<label>: couldn't check for updates (<cause>) — left untouched`, and the `list` detail view shows the cause; machine output keeps git's full error.
-- Failed copies during `update` name the cause in the recovery hint.
-- Failure lines in `update` no longer print the key twice.
-- `list` detail counts each skill folder and hook once, however many of its paths are recorded.
-- Changing a version in `list` reports why versions couldn't be fetched instead of failing.
-
-🐛 Fixed
-- Remote git reads (version checks, tag lists, default branch) now retry on transient failures and time out, instead of failing on the first error.
-- A retried clone starts from an emptied folder, so a partial first attempt no longer hides the real error.
-- An SSH "Permission denied" is retried rather than failing immediately.
-- Timed-out git commands now say they timed out and after how long.
+L1:9b947fe8:RmQY_mSfuZlAx3uS7zwyhCAFq8G1R6iz2XitF5axMFjcgeNle-FLEKM8oHq8g65hci-7NGrqUXCygatEygIE56dAcMJxjDOjeKaCwnRjgIl-OKPSuCQN3_jhnWE6YjPP27pP59tuXO19tCyHCngnUL6VSUyrJ_wYQ_ciHwlNaqtKudUPHAa5UxUaMqsqczJj
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:owEGho8f0lfnpLiRVNNekbMCrC8dlBnFVNLtu7eeFcSEFfMOz5jAsTl-x4yU_k-Agi2DjYchf-Qg57wfqOYJZQ3yoEFXoVZ1QdwDufy-8rTPb6NxgFS4VWPQPnJgyisy9GKIIOLt8EJJ6-86R9EDjhD9jMJqJ_fwzWwPyHYYlFBBAfbvbncXlJ7XGjnewUHMqwhlvVfCCR_QywcQ7A3Nw4EbcgiTcwYq679pCD4-T0Cqz6yHgQAl4oPLz4ugVI1Jl8AtXnivJI_Sy6HiQGxUCg
+L1:9b947fe8:HkyeteustbpsgJdp9TUFToes9NTAJhTv4rK9zHtZq9ah6xvVLiaO2tq1wOZoepVTPBU6uM3wDgzsE4u4QTm8iBB-ZieUuMwcomsXS0xxy7bKFd8h6uMrsprgidl6-btmh8HDo0FLC4-NqubUVyNUqjqDRVXVf-d172pCE_iCuQOiS8x6bS1Uw5d9KfDU7hmR0CsQO79DzxnPfOVCyOTlQbE
+L1:9b947fe8:mzXMUO1Kp22BXeQU4GNvAYbgOMZ7jtrzk_FU3WPs7yDiU_UUIYXNSVTK2Vy3YmvKTMIHRKvCvuzvfeKhEt9bXXrFovm_ydUsHlwusw
+L1:9b947fe8:O5zLbBR0m1FbsUuf49pXAGXac0-_aOmdunuu8EpRJ219T9Oo7A7mEwmn_i6m0f8CF2Rg0Xwzua448Y4E_nMIDbUY-EGcMc-qR8AAvgVYIHLCG9AtUmdFe2kLqqSo7ndsGu6mG3Uc8vebzrPeNg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:7Mh6rXCDWuLiJiGbvWI2zeUNOPMmGZ6O9KNZ7Ob0Nx_3L58GmNq0bk7npHfxay4KWIHfe1TbHq4bxw5lOi9yikgH0Qw0RkV_RkJWzsrgalKbosVXPAUY9HqFBvppsmio4M-BFuASDPN4Yd_YH9jZS9xBZMfhh8uWF5cgBiwKRB9ydo00LIxjIcaE3NixXVhJqOG72wT_wDPS02hPBR66x13TpDVkLW6wghBCpMC2LnUK9EJ6zx-wSmJLi-c5N1HcPD1VRHWdryvN
+L1:9b947fe8:LmoNnFA5gpmPrq4RNCkaEnYlSf3Ed2aON-adQl08AuROJZYwG8PvNYut6dyhY650Dbp360rCJ1XbKwA89ml9jjIJbyoh3rUqTogWkmGqFTu32Bni6SwdaAD_-JW5By4uVl-UDA
+L1:9b947fe8:0jEc1N-QoeDUM6RMC1lbRW4aJjFOlYxK3ts3dd5L6d0HwMX7_jDuyN8OM6Y0l0mImvX6mCrEk6HoTAAK0WmVQFw3poCtn3BohTQG41ryAFJABnoHmhNdFPJ2FWtr4bI7U_sAHhhYBDiGv9XNtjLjs9P3F04mLUz3Mx8eRgpeyEWCaR9M-CEx3sDZDZyc692aeAZoV_SUGY9dElH8Ih7wMq9Bl32yUNDt5igS2bw49v8s
+L1:9b947fe8:dA3rfPqgZ9SNFQzSTW0hhHSiFnkGCVPJdnGTzGhAaH2UJS4lvGsBaGaffj_eaxpOsCFIzg-7dc6NzwfhOp39Z0NU2xEqDpCXgt-URgfYIpQtVKvZeZOvMidfFYrAx1yqj6U2HWVDaVarXyXKX2bgbiI90yEYe4M99esgToYalcUDvGAKFxDZWYlFX1oRIjdkpKEFjM9BOQ
+L1:9b947fe8:viQ32K_2V7IxlC_TB4UmP608PgUYiFCzF_8UmqvlIbjLA_KYRaM_89brMlFTXJxwZNg09XaJz-5FIunU8r7kbgxTYp3AkcQocxN1oIf4_lxdwZ2q56bLGXRwH9nj9xZurBSuVQDaMzhoK20GseEqIoWTIcxvx-oh8Ue95uFH9t4BkvpsRtgG6UmgJ1Ft4NSDlx--aWt-tCKvNQJd1IltJViMlGuxbt-85DlStTD821HIzIVqM2KS-K9H0J2bbeTqM7IOfgbrk6slbLXBfxHa0KbV
+L1:9b947fe8:0JoKe1YF65mu99dxR0JTYkYTTT85An6X75x3JR-CATWUtOqYA-9Sj75D-xEMxW3DG90QHnYh73kIPV4us4m5AJPw8q6-SHFe-tnbhhMQ5Cl494dv
+L1:9b947fe8:0t83x-R_BAelfpfSQnDCAhcwPtg0OzqXn8Mp62aNimHHq8MxtrXUb0Nbc6vcFNIEQ0aO8xastg5t3-XXiIZkdJh1J_SzadQCRyY
+L1:9b947fe8:IUziE82x__BsQbd-WucRUoBw5aW6LnyH2CvSRbka57XIqYY9njjfXeAmrgyKA7N0V85Jc9M92ckL6HT3UXz-24MpYfgfZ_6cauNoLodQT1TPQcxsj-96WMCHvoMHZJmQycpdC6VU0XXi_2B3wFhI
+L1:9b947fe8:8rPl454QPDgRd-sS3l4WlecsIieqIFYv48n0LFSmV7y7rJ52qDkvYDwkTpHWbCalGZnT61G_eIFXi2qRmFKf4CD1hqSDW9H0CFDUM4Ata8Iml-uCnr4F6Fd44zWPbfrEjYLawRehR8_Svdg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:fHazVkD4oXD-WTcVBZ47jimwwUY5x2nxXWNvdU7cKVhmTK-IIM08D10p-nOcaotYm17pmiJA8Sa-LkqPWMcSk_iMNPCDwpPzmp8___n4_hRpeyiO2Tmfd-nEZE3beNiaz-tjg0uJ1NIj3bpQ5UnolMRBpoYWHFQeEkhiHoYOWZB40QGuizKmDeo5J9Hepv_We2EN4Fj87Tkvkgyf9YEFaeTelg
+L1:9b947fe8:PuS7mvvZI68KClLzD32X4PUcPApUqDzUCE13WeDgsrri5UoZJMbqQzgEIeFnN4fkrapr_VyAfUtgz7hlodsTPYQli7Vk33DsihXUrHkZR3bqdVjm5h_bYaDQZYugA5ZWBZ1tlo0p_voBrrDBYCnItO3xuKHq_Nr5c6V9
+L1:9b947fe8:-4s9iThPfwQ-Q6RDJZja4UJlCYMR4W61XKUb3japtIEqugnULkbkA9OfnvnjsGnUqbmmfRaQYiPNdikfZ_6Ifjm7RyVmf4JZoP7I6BmAWPtC3NIW3DTMKQ
+L1:9b947fe8:qA52DPGDROUbNRElrvxI7_qhBWEaTvCFRuXuj_QdWC55CGul2bGkvVh6yXkFig-6XJANrnrKRpsF6vfODRMRLl2Wcgur16dJK8vBunCm_cp97lg

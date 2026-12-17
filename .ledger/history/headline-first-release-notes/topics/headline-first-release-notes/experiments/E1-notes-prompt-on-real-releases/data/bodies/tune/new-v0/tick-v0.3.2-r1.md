@@ -1,18 +1,18 @@
-Tasks with very long lines in tasks.jsonl now work everywhere, and `tick doctor` checks the store exactly as the other commands read it.
-
-✨ Added
-- Descriptions are capped at 50,000 characters on `create` and `update` — longer ones are refused with a clear error and nothing is saved.
-
-🔧 Changed
-- `tick doctor` now loads every line of tasks.jsonl the same way the other commands do — its JSONL syntax check reports each line that would fail to load, with the same line number and reason.
-- `tick doctor` reads tasks.jsonl once and shares the result across all checks.
-- When a line cannot load, `tick doctor` points the stale or missing cache advice at fixing those lines instead of suggesting `tick rebuild`, which would fail.
-- Errors for a bad tasks.jsonl line now name the line number and, where available, the task ID.
-- `tick migrate` from Beads now skips issues whose title is over 500 characters or spans several lines, or whose description is over 50,000 characters, and reports each in its failures list.
-
-🐛 Fixed
-- Tasks whose line in tasks.jsonl exceeds 64 KiB can now be listed, shown, updated, removed and rebuilt instead of failing.
-- `tick migrate` from Beads no longer fails on issues with very long lines.
-- Files with CRLF line endings, whitespace-only lines or a trailing carriage return are now read consistently by the store and `tick doctor`.
-- `tick rebuild` no longer deletes the existing cache when tasks.jsonl cannot be read or parsed — the cache is left untouched.
-- `tick doctor` reports a read that stops partway as a read error instead of "tasks.jsonl not found".
+L1:9b947fe8:APO29VM11xYadvUkUoi2lys8TZDO04-zFU-53XPw58WRh-KA_LiDqZol65g71OO0KmGB-Z-nyPeibfPku7Rz8ynYPfG06tg4sXRMk5IBUkPACfJhzFEFqqyUSxcb8KnGvlrCSA1ZOVHRiEBbCYk8zjpZNur-S26G6YYPNwJoWrBW_q4SA9-JecNb7HezY_FbplHhy0IA7fI
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:bvDYFiaLQYxBAOTitSFRD_UIt1s6hNmmRjGHVwZ5sWPSNotIP3DYpCRqE5o6gKMhEI_wOX0vZd4wwtRGIqmWNkqDb8QfX9y_IOB8leHtTp4idV4AL_riIE1fV7_xW_q90DGZqmM8JqF0tvjIfLvuu-l_inAonjRJ71Ypqo1iwKKQRGMYgzFMezm-i8DioHB1c_2gwcZe14I5KDa4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Cl6AdK02UqgsRHTQwL8Q28ERNcO0rstJBikNbhM1IxvzQCxUTodYmbLzlE8ftupTrFCD3JzMr39Mys-E8lImmd5mRZb4hwo0erwsY8uycjwJk7j8QDXhxOhWsqBWpS4wraNc3HMl7so9uipZ4Z10Cr1KMYjAuEqIbTcdL6n8CIk0FFRHct601w9ayNfOxSKIb8Y79Px5fYvc8_CEQcwjz-flBBz9-yEWFhHDtaEWViSOiISY1jgjq07Ysco8KCJgdz9v5t6A3-EnAKDhnzg2itxH
+L1:9b947fe8:6pGf6Dtq_nmFdCfQ-3q7ZpM2RcvZzcEEaLmdtsp-RYH_3EN1tzC9YUqAWNlKFfygkoY_z4tRS0iXq84FrmImuUU8dwB77ld_mYIsGk5JIDhkSLEXnU9tQBRVZfHpN4g
+L1:9b947fe8:--qVBabvLnlN0YUs1g9u0xqnJvLKpaDgoYgYrwT9qrK7liGJMtJJwr1tkkMWJSeeiALIwKSW8uAL9LsQxpWoRpu3bdD5mV_xnvnvciUo5tX5gyC2bcbFyPaaKcNCxe-m07oCgrzY3wzgE1_bYhyScU3GJ6GOmXH7-tBiYG_pInGdS6GV3bopTtz-Fj4Xq_VoQR-xZI3AR7sY8RYVjAkj8u7VAu1H-vLGq4HB-g7_ag
+L1:9b947fe8:pVrnerFFDtEGy8O3ZXoKgRcbr6Jh8UXqeaW644JMEACrIkp6evY8bmgL2GV_g_umsOfCuQZjirwPi1twu-XYMjdHvMGGlJdu_ejQ9Jqhfw-czFqYgDtqdwUU5qCjAondxQ6A3athnlqgs_0JbgWl
+L1:9b947fe8:SpMFUCFAKLaz_9c_CwXud3zL2DPfE33LFaI6wjAUmCUEl3IG8bujbuo_RXpgNngZMJHrIdR7FezpI8YRkox6TfQL_PerfcO8_fIM-XwtSEtmOpcvdYxyBO6j3z8NN0tQQcGFlGsknQZmjtI9D9nqOpDstKO6y7jf72pnb_JQ1jY47ctI56Vlxudhgb9NHqe2uQMHF8US0NX6MJkWVzqBjXqWCwJqiUFtrSBtFoMp7lX9gNMRsreivh-0mfK8CMRu5uJJA0EvkSSYxLVcCOg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:ufwQt5hYC6a0UcF9gZv2PrungCmceGR8w_snL2A5c0RU1Un_iXo1qsv3InhbdbkVVkR29LbdzY8tTHKn4WiOqcWrf-4xNkU0KHatJmwKds83u_CI41NmYibDAHWwXf1heW4OaIgcD7NHUMI8Rr_gdfTILgB3HtLY_swTHsHejERNxXKHYsCfk-lMiQ
+L1:9b947fe8:Qd1rGdlboZCW21k0eNHJqNSNZ8phwWlyjPJiT1CzH8fXuAXmnz31VFIUMBl5a80SBb-md-jnR9_rwvGwqrBKRnZTRZgiJy9Ww2FxHpL5wUijsoA6nNBR_xoUXA
+L1:9b947fe8:iVyfbkXHgS5T8h-IQMcULqj_WW2y_a1opHTHP3oCumNuNfajyQMhdQSYmBzoiUaetY2le86apQd265wZlRLu9LqDFKn8FOiKD0em3hPU3LEg6Rn6U34cXKRIix-rqPinUz08eCXjhm0toxHdAcl-k-BGO0KvuiRb0sRwW7rklKwxe-im3s9dzYPwYeAKJ3-iQXUOH2EqeUC-uwbUyw
+L1:9b947fe8:2n8l06Lmkzm3g4lGd5pVOjYG3xkfrizbK-40PbDRbzyNf3mkXTsleOnESXOWWUl04o53hkFy1Kc-6QhICTHj0GWFyrS8zI42MZqV8AHvbfXcSj0OTR2WOJJUGxfWCVQ-UI2cuq2IrLWtMMwfAmn63JXf4AMK3Lpz-hLYnVwKv1AE99qvVD-3KZT8C84xUSc-
+L1:9b947fe8:A8RD6-vd0OfI57LbAdl5u9g9X-Zfpxs0hkGn7LJUCPcJAxmCpgAVXC7muiszkIWJhNveez6fVC3rbljSQbGzF9cPtmV7lAO9Emv9ntQRT8tAZeLt7A_Y1nsuznLFb10aegesDiudgmIptQp_NpWbrs8gnB29

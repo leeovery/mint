@@ -1,8 +1,8 @@
-Let an AI agent configure mint for your project by running `mint setup` and following what it prints.
-
-✨ Added
-- `mint setup` prints a version-matched AI setup guide covering mint's pipeline and hooks, with a full config-reference table — runs from any directory, no git repo needed.
-
-🔧 Changed
-- `mint init` now writes a minimal `.mint.toml` with an empty body and a short header pointing to the docs and `mint setup`, instead of a fully commented template of every key.
-- The unknown-command error now lists `mint setup` among the available commands.
+L1:9b947fe8:vS0LKVHY_mfBcHLIY0cUfhxK7xwH2hXBN0LYQ43L8-qxS0sF7JIYOKIlQ3JyCHRArlfuvMCOLj3ltDBlreeZMSOeLDldDgJdgIy94So7mRSCalLfSHLvlgr-wD2p6YLhq2-uxJLqC6EowO7WJHMKJ-UVVfB6
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:G9lGvA6BQIHpEq65v2eTMuO8s2bWOdrYOJbenM5gSet0bmKsYk_QNHmBg7Mv-PYsnUDQlB5svYriJmNBrVI2TTICLv-Mw6EL-6Xzz92JCGH2mpxMMM0OG5wc_d_BCLtVONXT9HUjasUrAj6y4tCYsYAiyf4BkleqTKDywchK5SfIL9tujmwBfbZhrtYCYtHGl7whns07Hb7OWJ9aFudIcd5_AK23dnkz7iXEMx5H-CZGDpw5Pn4gDg2gYKaYVA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:R6XgEQtpjfwcXJpU4xwfCTWDL3PD7BYRTt9NOLDRi28Yiq2TTgS4UVP1sTOAxpISG_L18ZebUVTHSaf_fd9itGfbwIdc18X4UxMWVeAS9dO_WEUMb-5GL6jmb-TtMiHYaLWCT67bvMrEZQybNDiIiw820X0CCUNXiFYylWcqJGG8VKKFhoQoLBdCnM1R3LSDK1gY8xkdzsJTVYj9iEtH7cW2IIGEwob9vbzjDpNvVTEmvijV7lnuV1AQGfRJpZ-a
+L1:9b947fe8:tMbNACqcrvaikHI0rhrOiGgkGUNzSoFdDv_cWhmrsZOWKqJvldpn4mztx8tlBm9CdqyI7f6XXeRZr0sJBMnRoawF5mRHiG8y5pILlcU3-YTyGz26l8XmYj9m1efIJgQh

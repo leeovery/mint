@@ -1,25 +1,25 @@
-✨ Added
-- X posts with video are now transcribed — the transcript joins the post's text, and the video is no longer stored as a file to describe.
-- X long-form articles keep their code listings, link targets, dividers and embedded posts, and their figures and cover are downloaded in reading order.
-- GitHub directory links read the directory's README and file listing, and links to a ref's root read the repo at that ref.
-- GitHub raw links, release-asset and archive downloads, and `user-attachments` links are now handled — documents become file work and other downloads park with a clear reason.
-- Web pages that declare a markdown source (`rel="alternate" type="text/markdown"`) are stored from that markdown, keeping tables and code blocks.
-- Math is preserved in fetched pages and arXiv papers as TeX, and LaTeXML equation tables and span-typeset tables come through as real content.
-- Four new migrations (15–18) requeue items stored by the old behaviour so they are re-read with the fixed routes.
-
-🔧 Changed
-- Capture files now carry a random suffix (`20260917-082604-a3f9.md`) — same-second captures from different machines no longer conflict.
-- Media captured through the inbox is filed by its asset rather than its file name — repeated names like `screenshot.png` no longer overwrite each other.
-- Reruns that fail to re-fetch keep the stored copy — a rotted source no longer replaces good content with a dead entry.
-- Reruns keep an existing transcript and wrap the re-fetched notes around it instead of parking over it.
-- Items whose rerun still has its earlier landing on disk stay `enriched` instead of flipping back to `raw`.
-- `dex-enrich compact` keeps the last output-bearing line for a requeued unit.
-- Scheduled-task setup docs now cover the required description and folder control in the desktop New-routine form.
-
-🐛 Fixed
-- GitHub links to commits, release pages, wikis and other unsupported shapes no longer store the repo's root README as if it were the linked page — they park for judgment.
-- `issues/new` links are no longer treated as issue "new" and marked dead.
-- Media downloads no longer overwrite a sibling's file when two units compete for the same slot.
-- Docs pages with scrollbar-styled wrappers no longer lose their tables and code blocks.
-- Relative image URLs on redirected pages now resolve against the page's final address.
-- Posts' video renditions are matched by video ID, so the right downloaded file is retired when a transcript lands.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:sLFxRbcKyChCawB5fPKwrKKnSGoqQikKrwACqZK_2dIAO_Umn5bKiKgBwn11gpSr_UsLZqu37nhouG7vLBPfUakIFJX4ZqF5HEfV3O4GSkndTkhJDtbAZnSF7g4QOpPpCTe3Vbmw6vQQ3cBIzUk_HFpALZfmtahkt7yFoZb9cMFk_tiB_vgbdCiYriulhAkXINDCFDkvIRYJRk0
+L1:9b947fe8:QZEKNdvDEftWHMUsHpH8gI2IEENmLSSHSZaIEkdv_mNs_J6mteLBqpYI21Q-8GcWJReHH3zBFUmxSWjE0iu7i5TQLEX6j6GLMwlUBlaE0ZQg-JmKl5ROqrAaEljXVjcfGEyjHkoeHMVab3_IQSKE-TnBXUHUoJv2gORYKqAN9Jkee92zTsZJg3uMPWnLX_d0kwhYkxAAqZ1MCzvSZrZPl8p3s-sPqMQJ
+L1:9b947fe8:6VcT0kuZb9Y8P4Y1C9Q8jPbupD1yq0keo9qNyPXlzIye25nVxFbkT7seidWxyecrjCmkTgkjQYpW9TU6_Z7qJnB4CvyaON25XMNq_fl1mNFL5nxLaMCyXvIEmkBC3KI3TUIpi-psf35k94hmXtEpSvBIRSI6a2p-Fc1-YwZ2XzatOWeQBIpRBYUIKA
+L1:9b947fe8:wGkBRgMO3bSwFo40KBeIVGu8niH1CR7ylyTba4X0J5qiM8jlV3uHhZMg4X_BjdKl0jAElYMpmf6yKklKNN4YJu2v-71t1cUJ-kSbPWThd7pKJPBCytLnjIYyCgmtNuuq0Wzy6CCt0ucWvyXdrPL-DOHbkh0k8Z1vLNg1bsJleNV1qoeAO9mXfRfZiLXKgXt7qCwgs5uimWMFFe_-RdYwn7jx7l5Lz3sRq540SVaw-7Q0LxoxpycHEeaV9r33k-ZdQbw
+L1:9b947fe8:fjdoM281vHh3FE7qd3qgvUrful_VWk81yrCpEEhfXM48HU2fzTLeUXqmE093UXf7l-uXaRLNb4rtyWO9EJTs6RVJWUSRmE4aCworfYrPjSXcCHSYu0rsT150bG-Fzn0-KV5IT7m-MxCilaxO9252BUb_XZr9QdRYJxnFxsCr94dA4P9imDhhzD-HoMgHw840w7bnYRioOs8-qyRVwfYmhO-r
+L1:9b947fe8:GbOil47O7J9BnUg5H8LvARpQ87PnpkccRIgG6lAXhdk1gQiCqXERCN0RL_hqm2C1DIH47_6yJ0qwQDkamR5DxhW1v7iO0HIBp4HMxmMJj4dUfvsuiqfVRIEfP2OoC8j2zxU7oiJ2T0hqJnXgvuUXLJ0QujWBGtflNjTAhdx-HyrkGqGJkBcAa5YaKT5xFTgL6Xetcsrz9dQfICcGlamn
+L1:9b947fe8:dzY0Xq8NLHOlfzkQpaqoFUuSwBSK8p0JRnhtqA7sNMKN5tDsxKrWCBtssV5oXlDhvmbIBBHHzl-yT9FtBDfj3z9ov97lBCw5vaIaPut3JxSIGYUclob_udxJ4knHqcnJp07_9iTqZ9UTLdPVS8PkjhNvwdOEeHIyjrJxP6SOBmm_5zAL
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:D0i_kUuJN4wKTVQg84bmwpSB55KMCDBWV5l2Xw6ULUXHHhkZ4Z13fKzs_Xk8lr_zMnWCLKZjK_8jwApDsVt76gvGx8rHq-WfOJYdpiMXC_daEeKObk4UvgH6AD373OaIkPAnYRj0tgfoGddMcnrBTrBxxxovQz9IphH3w2OW8GwSmQg6zrzH9eFVhpv33fJ754RV8dnKqNy-TQ
+L1:9b947fe8:QTM1F62xm0VmBM1cPkd9eBFXpfbC2s41Cl6D7V_S8lsI741GLlVcI3b1_yZW_wXXWBwBJS4XVSRnLHW8nklcFSL5BQuKSwLn6QPTTAOx7H_fkpkErmgtgUOUXgN7MCimG0bSrZCEYScu_pr8LezxXX1z3gJl3JMUm0jnSiYE_g7pkDMdY0tOH0VtbAHe4VOb3n9j20Hd20ZsTaHWhS1XZkF60M05wKawg6Qm
+L1:9b947fe8:OSiHhQS37co2soOFty_30PL0WjSaaISTTYvjWQtzZxAVpF0xryX0jY9LWZL8HufrEnrvN7Ye7aDhg4v0kU_AR80zYrm1RhQmNvPKg2KOsw5QalKGU5ZiA6kcF95MmxFiMCtpauvNX169l2z57KZXrFhRqdcNuaiL7zJcCqf3BfzYX_eJqQZbPFRj
+L1:9b947fe8:qL9orbfIZ3oOYGVkVl9sExZ8sQ7CIbxoPOPw0kqViDiO3mQ_E6tLCr4eI2iA7VE5QnZfXCgsW0-pn2_pgiEJarIKz-HfLn3VjaKgEmx963NHc-pF3d3w8rFwre6JQXdUDOQ3yLxUbV387xY8wpk1rsu_y_dAYguZ
+L1:9b947fe8:2bqanmI0iu-6Hhdp1Kj2JSFdw2BEmu417LtsdeTjnw5XQUnIBJMYyDmioSXnHlf0_xJ9jF2lWVUi9jdTq5x5RrtfZPg1KV-Jmx7mtLXLVAG4tcFbrD8DVBzYVGU98SsKhhPZyi8fP00DpuAKhHrPU3HtLpPNiam1Lk8img
+L1:9b947fe8:PsbksbraTcmJ_eVruNHHlAGflFxApxfUtSSRWmmNB6ilTCrzEp3WPM5wWhl-owVYMCijWP-3fVa85GxuylZMOWL_hiD93baFhHev-DcWr6MxtRcUyTW-RfuNtEbnAg
+L1:9b947fe8:xotvVt00ixITfX1JZWfkqCvR_geyW9s9ORNJhj13Nee7ef0KGOLaqsuWcK1Iu661IijmnIIBhANf_yzvCFE0zGTwp8oOq_SBu3s_rYMDiVN8FjmkMrv5BNfuDcI0zP6Tmdvp_R9fdRRoNatfg9YSk0_9sArXW4sBnCagoNZTQztYng
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:yomzNde-gnHpw7n1dCPNn-SPs3m8YlCB6HjooSKblgHy8fTb9a31xWVNw4W45tw2_5qKJsk9ZfG2almX3wsMsa6fnnMqlmLrVfCdE550Taoo_ua5RZMOeXqRpW76PkyD5iM190uLsjGMCaYhhfwn-enYzyX1d0Cl7a0u8UpEpUNLLi1r5AKI0jmpN8CSmTFrf23qL8wG5lZHBLuHmXN-vI_DA8MnjmRIhHwhlYhp19yxQLT3GCvVIQR-vU7Y
+L1:9b947fe8:CQX-fX2BaKv-FZK6MlplVsj1LKgzHyQYYHM2uQJpCrmtflbHdYruix2GgORKTzWQhbwuNbigjF0kl4FlrHKp-4NDXo0mQtj833r64cPxyTG3cSy3clRRkYoD
+L1:9b947fe8:wZ4DWv6eRMHCY10n137ElU0MRgB_1ZjYcF5Z0R07x9oSoMllgDxe6mBiTLu7Sy6TG3vH9SX9tg6mndAdxJdu8EvKFVlhnIjvpSEvEz8NEfKXT0JCqFURHtO1zHdQEDoXexAdh6Hv_ndrYcUQbQcvVg
+L1:9b947fe8:ebAtImeUu53LdPFJ6D10BQacHbt0vWsn5rjVdz54abRcw9n7-zA8w-oWo1NEp8MvrbQdSaCmGBeZanErNsoHXpA_ee26QiBFcutsuk4mHWsEcmZ9IH_YTCbbd1ARH8ijBReAHUxI6zo
+L1:9b947fe8:Lq09Tw8fyynpPm1jqEi_o7QHFv0OAyrkn9DGFY45JjTuiMw8m-zlsVgPkL0VWWreEcdizSsr1jxrNy9wnEzZZGBuPjW9vp2NH_AMCVota6hqVvnVPXSpUHYyvPAcwadxzyf-8-3cXg
+L1:9b947fe8:L8A_O8PWrFncFKM-9hXQOQdmlbovl5obTqFeEYxDifJghe2UJlSeqRmsRTyODVOc3wGldsrbOsV-j-H1F0Xg6cufwbMZcuf3Edg8tA2ZhIEGcL7IuWdppc_VE9wlvEHnmZ70D48U0-jlb7lucFtF9pEzhr2O1YypsTwHui6zA8vSP1U

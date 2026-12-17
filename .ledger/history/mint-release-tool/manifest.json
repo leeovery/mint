@@ -1,62 +1,62 @@
-{
-  "name": "mint-release-tool",
-  "work_type": "epic",
-  "status": "completed",
-  "created": "2026-06-04",
-  "description": "Build mint, a reusable configuration-driven Go release tool that replaces the per-project release bash scripts, distributed via Homebrew with per-project config and a project-specific hook system",
-  "phases": {
-    "discussion": {
-      "items": {
-        "mint-release-tool": {
-          "status": "completed"
-        },
-        "cli-presentation": {
-          "status": "completed"
-        },
-        "commit-command": {
-          "status": "completed"
-        },
-        "release-notes-quality": {
-          "status": "completed"
-        }
-      }
-    },
-    "discovery": {
-      "items": {
-        "mint-release-tool": {
-          "source": "discovery",
-          "summary": "Reusable Go release tool replacing drift-prone per-project bash release scripts; config-driven pipeline with AI notes.",
-          "description": "mint extracts the generic release engine — AI-generated release notes, semver bump from git tags, lock-resilient git, CHANGELOG generation, annotated tag + atomic push, and provider-abstracted publishing — out of ~8 copy-pasted bash 'release' scripts into one reusable, testable Go binary distributed via the leeovery/homebrew-tools tap. Each project keeps a tiny 'release' shim delegating to the global 'mint', with per-project .mint.toml config and a shell-command hook system for bespoke steps. The discussion settled a seven-stage lifecycle spine (version → preflight → project prep/hooks → AI notes → record → tag/push → publish), tag-as-single-source-of-truth versioning, fail-loud-before-point-of-no-return safety with auto-unwind, an interactive notes-review gate, non-destructive regenerate/heal, the TOML config schema, the CLI surface, and 'mint init' scaffolding. All 21 subtopics are decided and the feature has been pivoted to an epic.",
-          "order": 1
-        },
-        "cli-presentation": {
-          "summary": "Styled CLI presentation layer: brand, title, colour, and spinners on a TTY; token-efficient plain output when piped or redirected; consistent across all mint commands.",
-          "description": "A styled-but-restrained presentation layer for the mint CLI, applied consistently across every verb (release, regenerate, init, version) rather than only the release run. On an interactive terminal it shows a brand and title, colour, and progress spinners while git and the claude CLI work. When output is not a TTY (piped or redirected, e.g. an AI or agent consuming it) it degrades to token-efficient plain text. Render mode is driven by TTY detection, not environment sniffing. The -y/--yes flag is orthogonal: it only skips the interactive gate stops, so a human at a terminal with -y still gets the styled UI. The open how-question deferred to later phases is which Go packages provide the styling and spinners (a charm/lipgloss-style stack versus lighter colour libraries).",
-          "source": "discovery",
-          "order": 2
-        },
-        "commit-command": {
-          "summary": "mint commit: a built-in sibling verb wrapping AI-generated commit messages from the diff (--all, --no-ai, context injection, auto-push), sharing mint engine, config, and presentation layer.",
-          "description": "Reintroduces mint commit, parked in the first discussion as its own separate feature with the mint verb namespace adopted to leave room; the pivot from feature to epic is the trigger flagged for promoting it. The command wraps the user existing AI-commit shell function: an AI-generated commit message from the staged diff, with --all, --no-ai, one-time context injection, and auto-push, fitting the minting-a-commit brand. The user wants it built into mint, sharing the AI engine, the .mint.toml config, and the styled presentation layer, with the integration details (how much it reuses the release pipeline versus stands alone) deliberately left for its own discussion.",
-          "source": "discovery",
-          "order": 3
-        },
-        "release-notes-quality": {
-          "summary": "Lift AI release-note quality beyond a raw textual diff (e.g. AST or richer semantic signal), especially for large releases where diffs summarise to mush.",
-          "description": "A speculative research thread motivated by the user current agentic-workflows release script, whose AI notes are not always great, especially on bigger releases where large diffs summarise to mush (echoing the first discussion max_diff_lines cost and quality note). The first discussion tuned the prompt and output format but always fed the AI a raw textual diff. This thread explores enriching the input instead: feeding AST or semantic structure of the change, or some other signal, to produce more accurate and meaningful notes. Framed explicitly as speculative (a suspicion we can do better), an open what-is-possible question, hence research routing.",
-          "source": "discovery",
-          "order": 4
-        }
-      },
-      "approved_at": "2026-06-04T00:00:00.000Z"
-    }
-  },
-  "completed_at": "2026-06-12",
-  "spec": {
-    "joined": [
-      "cli-presentation",
-      "mint-release-tool",
-      "commit-command"
-    ]
-  }
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:dIq-xu3ITyBW5z5IgpCDPnYdRLXegs6A-yQUkr5HxGsAyOyeIS0CcaBDZeLL-Q
+L1:9b947fe8:Zba3AOdzgNeLvGkLa8nPTg9zuyZkonBTXQ7DomjWJL9fxb3nWJ0
+L1:9b947fe8:KyS4E4Tx1F0pQIHdZvGtyjBZ5HkH8Tbh8yEot7Ov7HPXyW0OWjqnqQ
+L1:9b947fe8:hwbvmRfxLDiLvH0NAsD0KO9yTOgdpgK-hkN9BsvMNGdQmMD4uNfV83er
+L1:9b947fe8:GoydFSQ4_K4B1V5_nV4pMARXvzjyQI7VLo-pnyNfHwunatdc6WSOGFkzOYPvLc-OYT3rEB8JIZ7rDZu9NugNDylaXDF_J-Yq-Dy8BUfvd2kJAOl3ZpKZviPO4TAAQ7-IVcgw8sXuk94XiZCS7MR11sgC9eWposzZByNXsxpuvfV2bqL3MtQMPC6zjx0VwCnaMd_xrW4wqeL-Aw8XcwNNr3XBzvkqpppQwB_jJkkrhKZ_ZgPW2KGXi9ZLwNr4dkHlNX7QvRyNdn13kxQImeKFpEypA_bRPXO3Q1mb5WKA-I_zRJDQD_LZ
+L1:9b947fe8:qOEiXkxk0Ujxj0yrvqIKQdYa_Cln8zutfzwGxwA
+L1:9b947fe8:QjfaxyGhu7HpniNgPoqLA9EukwUp0a4L2h5Yl6EHWvn1Qyc
+L1:9b947fe8:OQlKDHfzc3VtVCqfP1OnqbvoomBsO3L94fAazQeMVJw
+L1:9b947fe8:z8GHE_UjBNm6ZPNM0i0Jga2awmSd7D8fwSN9Z9fEqpjMYHhzJ7IKJ77Dx1DV3g
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:7Q4GhdLdzU6YCDbzVcomVJjONSrS50X_2Fc
+L1:9b947fe8:8CCRPBaQllhpGP0PCFt5BC5AJjiTRysesuAhgX49IYjBuyWX1kXusJAINl6c
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:7Q4GhdLdzU6YCDbzVcomVJjONSrS50X_2Fc
+L1:9b947fe8:GzVP3wryySXuvHXb4WVfP-NrvL1Erg_62EJjAEWVQQMTbeJfecmjA85GVA
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:7Q4GhdLdzU6YCDbzVcomVJjONSrS50X_2Fc
+L1:9b947fe8:ZAppXe6nb4M7LhTkq9_B1M6NtRvxnq1iFBIhROuPe61KIK6oxiT0xFbt8sAudotAVxg
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:Eh6g20iwrSWDK-PkftofvdIezIBxtX3QcQ
+L1:9b947fe8:JyPy_xTKPY_LLb1NMI7H-8md5PjBoj8
+L1:9b947fe8:ZfcipYefSMdChly4MoLpe_v4x4SKsg
+L1:9b947fe8:bpchB8mpF4iv3GCNei1Zx6EcrJ4W6WRNH3y50HxHcUdogg
+L1:9b947fe8:OQlKDHfzc3VtVCqfP1OnqbvoomBsO3L94fAazQeMVJw
+L1:9b947fe8:z8GHE_UjBNm6ZPNM0i0Jga2awmSd7D8fwSN9Z9fEqpjMYHhzJ7IKJ77Dx1DV3g
+L1:9b947fe8:n3kZXs8YUya4qO0Aro-L4Vs3vBSfY2UKGnnE9znHfgZR0eSHjkVVPSNqs0S8hy3C
+L1:9b947fe8:tKd0arxGKiAhN38nItpV1Vx0Ak516GyTligyajhwm0YXqStDOfG2RG3H4d74oGiqdWpDQE2-YtyZFo-E2025OKc8vEtk_vdqplA4zaF9qSGvT3f_0SpxU3HUYlsz89hTKCLW4oX3t2ymW6bhDH1YgZ7wha0TVa9M9IcE9raOLFkAOq91taj6BynLt_UrvKINlQYJootBSOHpFRQ3qd0
+L1:9b947fe8:u6PwKYTE-9UNTAiGLvRtEfZYqnrix27WOQWB_sH3bJSx9lPvfEKwJh1cwkAct3PrFiYACrRngCTVUvMBRBovYClEV_rnxNFYbfHGZC0IKZ-bXr-eHDmSUrKUMfmOFmwMmZ_D_1hsWnMs7nLNHFprVBfZx9pX3fzYL5I0Jt7QTnZpq_LHR4jnyF10dGMKKg-IIAcOuIn0QntoqR-9Y-4bfx173ccOsvwW1cFvoU7yhWPdRZn3A2cLkc0TQedIRRx9x4TtyT-I70CRABlgFZiRys1_lvXqDU2_K_3OXxpfiOqgEi2aCnkOA_Kbg0bDFygZ46kK6UPN7zG0cyfPZjzxLOkRFtCikfF4e88UnUFpvS-Ii0tlAgKA85WCH-Amn44paDDL_HTf82gHeGy2A-M34YF52B0WVmswCa792FBN2IJuTpTyuPFwDY2-MWkPYm5Lh3r2hb8zsxRy9KYXRs7WyGulvxo3Gvr_FUk2SbTeKa4UXOVl6jCkJTfFBfIVNv_jTz0hqdsZ1B67-nUKLAtCN-4psZ1B2vfIz5_HEbnZg9L7G9WIHW83rRs0moTxGWjeJKuSIWlYMCsSHdp3uGJnccMGPvnyo8SvJOALwA3mxrZlCJiUYfS5-cK1KTk9xWasczyu8IAsb1lcunBr2_kJkFXM8sixid9qqsfNQA9jl0bhiTLyoEaXdz6sr0HehznnO2MJI0gTfQi7wWpMifyN4piW--UADdIRVnkBj8FxdpjZ_KLKOUOI8yr82YW-Ke4kj8qbZWYGn90RBhx-kOWSGEQP78fqarbnU_eFFdSwT9kDMSRiWL6F_Dhi4EtYTrQVZem7pwdmNVRTWod-XtiYbf0fgevt8vUVCMePLrvNTgxeG_1DK_dCtdyJTULgQcfSUB6fdWBWHv3m6h1rrx7namTgF11XuRwqQV0uXb2BJXuTQTixsFj1fCPZCguTozCJdom1fXm5OyBZXBiMVKcshDNS2IMsUtanJXeo0QqnIHZl_Ldh1VqO1vQlK_61htrpWzWsXg7LgkhIIGC_BAdV-K2qX9QSb3oZOtS0qQjAdbunkxG_3IIqvnwDQfJRw4ooc7T3bX2mpzARTKVNokVi5Wip4NzPhpQU-ZtQ_W6RDweTkO5ClKOWgSfO5iaaUutpONVvp4DW7JwoeRxIsxmLelDvV8qg1uzCUMIzSCf7_D1AkE7Kl89eO6ee5a-RU_rECIyXukXqYfu5YnHNNTOhtCYRhXZKPAE_RLSw3pui1hNoQ-SKm211p83-jvWRAzwucnQHXFb9V46mW8WXLJh8RcEkgYB8bKRqmHSFOvVShHwT9s5dCbL97c9pmWOfv8VM9Q
+L1:9b947fe8:QBPOGMjYGqvnY_-F9v1YQWxDF8WE65ID679whGGRDluIFx7N
+L1:9b947fe8:7Q4GhdLdzU6YCDbzVcomVJjONSrS50X_2Fc
+L1:9b947fe8:8CCRPBaQllhpGP0PCFt5BC5AJjiTRysesuAhgX49IYjBuyWX1kXusJAINl6c
+L1:9b947fe8:R7OC2dUsXDBHUm8SpaV6WAMY19ozJkvy_tmS-Fb1b86HiNZMhaoXFEBcHppafxo20jJ2nMvJ_K_ETy6EAePiSVReBcyBoHr1-DE-Q7NuvoQt5Z6SK9k0OH-5wCM4hDq8zpTRffmSvuBKUD92CdWHOxrO_XxP3FwJe3l7GINttW6pY_QoretxVrHnnBmZ-qaMwt9gA3RUyrXF2G_LtGSaP86EyNWBqqClk_la42dhvPNzlxrlG_gJEoRkz7Q9CSRWKziG1P8t2At_jBkq-CCK
+L1:9b947fe8:BO04xk8Zmn1LXmZ4LzyLhMV7iqCIZfLo2YSIL0JC1UFUU4rpY6yWvR1c5HgrHlTUuULkCoyBg6Ca9p-irvZPcs5x8CM1hOWsqs7vONSixzPUQJtiPDTr4YevNoJX7u22cHlpTOgz9hq-Cs3cK_v4SYyscAuNG10qer3GOxgTXANt7oHAx4H1jOX4Hbey2kMREANs3FBOWXZWRnucuqWrbEXk6Z6FJdFtBsMuGgaIWAtF-FPPBCQNbaGoKkdZVmvm8z4N9hh00pgHbck7wF3_LgChwSO2-EEwiadEzAn-OdJkRWYGs-RQnGjoUlVxI5DPDKYirhA9kX5j9bzUVwQA-uS8_otBXwaDraLjrTrf5vUmUvqpvUgT7xO1Tv__tDPmJeIOt2hy16lie7oPrUnWQf35dC-jrh1rfKR1A6xO8P9X2yyKar_F8PEwTgNHKeeOskGKs0TQrrcGgnMEpjWbWSKrS5z-7W8d8EN2s1vewp7nTMOsCSaCk_VkJKfW5OmaFdwLludloH2zpHO3awjFeeuIIFs7dHNfSA1RUCgrP89mnI160jwMh0H62luvu2O2x6D4Bd-hoRKHfC9pDwTuPL1ioYDBTlhp0LAXifELZSNcTCx1sZYkJeePYTfKT7YkFZR9feU2AcH-okDf7dlUFvUeuvc7lkPdZTBTWpPM1d-k09-2t-MNIvLKZUO7RSlUqlbLizgrGfCeOK5Dgx3x3go3dzhijI5Fr5nqpbXoTZTS61rLi39gXbA5YxKVhVb1Ofh-QMfNDEAh5AzgDe3d7p0Vz0kgRGu2PR7fiOnGw63Qsuo3cHoLHLk_2a2vUgroIZ9TW-Ffl-5EbciD7pDlNT1XdYL304wZwIblZOLKP5SLCvbcRkrjpGGvKcLPsbg3qA0nhQljKXuSfEYkUaAGJ4poU3behyoxWKCTrIxtlBz2fdcCvMy0tU0z1_ttoZeCOct4SracvbMocuV7QB1mgbzwXVPI2vb1YK89HQYOKOYKk7rpiY132_KAh-CThd9ZnJM3ys8h7tsmKjhtEtTTtUUjYy-yC17t-A8_W55t4W4chtfF2Ondn_HP6GALsYtbsH_KBa3CRA
+L1:9b947fe8:n3kZXs8YUya4qO0Aro-L4Vs3vBSfY2UKGnnE9znHfgZR0eSHjkVVPSNqs0S8hy3C
+L1:9b947fe8:3B4U3X_ICIYnP5__mnThDM8YjDkssJEgs3sCXPHziYuSuMB1
+L1:9b947fe8:7Q4GhdLdzU6YCDbzVcomVJjONSrS50X_2Fc
+L1:9b947fe8:GzVP3wryySXuvHXb4WVfP-NrvL1Erg_62EJjAEWVQQMTbeJfecmjA85GVA
+L1:9b947fe8:B-44GD9xUwll5UkiaTXCWUircfigE4ZkOAiV-ZsWzb1-VveLuUvzZfgq9Qxf4i4ix2TZFNcCIrsJEiBMvvB0lUMIyyxK3UGJ83adnnthyBAb1KZxLvtUwgJTFXQ8LZe3GeQK52lgenIZEzXO0mAn3JOU21VcPNlh2w56pWkZX4STbp-hUcGqHnZHGay6rIe79PDqUimyCGaGyMOe6Vsyj59uwPmM5Gdu4q26Jl3Fw-05dfu3V3CB09NfQ89NUMgDXHC6q4UIS17oRc-WBo6N0u5rW42C9ws3ACtEbwsVBR0ybsWucA
+L1:9b947fe8:LoYn8lnN6RsIW4QyFTezdHX_Bw2UX_HE6YPA_GQMgJSFR7K0WFEoN_fA90KXPl3pFcc-dVKpn8JgpjnzKhHjd6f_rj5-P98IPNcDyvs6X3_rL23PFGxNR21y80_dp2NwmgP6yAYzYUclB__DZoVjaqH_243YpAjSxkuDX54TGYnZgxJ0remauF2IHNXJqCJ3Q7t0QSdHDIZzlWnpGHVFiAZvbD3Ea2ekCZDbz98D7qtRvm5hIwheKSXjYhAsHuui6G9JTvhuxdY7jNSN5VusFgssIKDflpcuqKWEnyZ4FXgHFpL6eT5fm0OURQV-0IF8viAeAVEhmC0O4FFccSth72lC0M3ECqrW6zCG93I7P6d-aPjQR76yRiGE8MLL71RGsUaw7ZkTCJc5K_GNbs_eLuvfbqtvHHTkxHTHnyYmFPJzotYn7OPKCdrxEW3f3zU9Gh7eHaBPJOiPUUbn28n5dJtXxq92ZqptNf28a8ZZbfi7wKDe_WloL1RLOWGMU7LU5Ah9BEmGY0Va-o4tRkTEU-qf2oooIWfqXo7-fZCSQVOaDyCyRXoJnGR2tr0LqsmOp9ebpAmsU1RKdeKi_8TtiytE97LqBJ33IKuGBwySMZRbudLfsxQB9vUrLji2CVhafbPMzHqgrfrIM9g4aPseKEdjauMCyYWsrgg3_305ww23zhpqe8sBwy2uKUgNH8VY6fqg-uQoaQ4iS7jqUPzb3esSg9EXFXAkH7ysUWVgi1yDMVKpv168m3wa9k71kVtXLXUCh0Pc7fRlrZyrpTCo0Q4PcS8crCaML4cUZQI2GCaU9D0BkeztzPnUIF97mSKqeD7JgiKym5dl8IsDP32ebAMwrqdHpjY-lziYnL9BAcCIuhRvBOrX9Znc3k2yU7lI6G5H3NjS1E3dpXCY5FPkjuNYezIy-xoGXg1I0Cwt1630vYrhb0iiu24TiVE
+L1:9b947fe8:n3kZXs8YUya4qO0Aro-L4Vs3vBSfY2UKGnnE9znHfgZR0eSHjkVVPSNqs0S8hy3C
+L1:9b947fe8:MJkWGxkEVoI6OWSPAF-l_gcWcKN6ufgKU82KMgTkfpi4qWS-
+L1:9b947fe8:7Q4GhdLdzU6YCDbzVcomVJjONSrS50X_2Fc
+L1:9b947fe8:ZAppXe6nb4M7LhTkq9_B1M6NtRvxnq1iFBIhROuPe61KIK6oxiT0xFbt8sAudotAVxg
+L1:9b947fe8:Edr3is3NDeTD3c9Rqk7U27UvlLUa3hy2kcs6qX_abjvWOh9_CJCMSP0lty1JQK1Tik6WlvHjBop3XhsvHrPbI7z9b-J3KanzmrjM6eopgiL1rwLt5NQ-InBh00rZz8YzwZnLBv8DN-YTqib6DNGFvLq8kvmpy1I946X781wtuA1YL8GaKjunA0K10dVxbUoxNYX2cbYXDhBuUMeyw96Roros0pTM0XGL57I-Ww2WGPOIbN6NozjkZEROfSUP6b_jAQ
+L1:9b947fe8:VqP9AjQxdAA6ATX2sDqwZV2gpbX0wl2HruIQJPHyiKFhwahKnNnJNx9VSXTsCD9uzHOhZssLcaB8GN2y_rkDR7ewJdrPqDsTIVcmEVqCX0uruNiPYjhnG3zDTNTa1xSqzaEw_jphEGtiylR5S6lk-g4iCP3dcGVXQrrxeK1lbx2F18tCdgp5HyfBerTUz82UQcusN5XsnCOuw9_MsRung_HvAZ7F71hVGeXtoCeaizSXEJJ8YB5aAXYfqmKmPrcLQfR12iWAxwR_YicwbOGjyLb3X0f7xScsjERbCvhlPJ6M2n_w7cUnYknrXv3nwv1EUjS0fYinqs49dGmrUTUer0jsOBR3up2JnlTPw9Kl-6UUP-cIXb5KeXGaW5VQLMaSCCJ0SyKosCItH83LSS49cuapTSFETA4LiEeKiNfjjW8oXNECMdCHtaYSWK3I71sxVfZ4gOvQde8jGHNSfHeL6Zn7YlgxVdb5Qvdy0T8ioMEtOWAL2179XSOrw1FWUR1WjwFFHerpmXEx71X-dhS3FbaluxGrs5kIJ5oY-wDAv7VT7nFBOd1786RB3gaXyjrTxVkInTlr2ahI3K4DE3VzZjIH5F4lj60iB6MB-5PNRwmSYXpg3mgYnQiLBX9PgcgQa8DfU0njGsbjlcLueqakdKdFtVEDRoHgagt9Lz_c6ZZJCNIebL0ZuM-X0T-1fqTQFO_TEcyxl3L-yOAMsbx55Ezf66H8LPSHtiZHtjMuOfN_0aNpTRfbBO1HX18E727PbmaNVxejJTQugpniSAZwt4eIqUh3OG_ZwsFAhl0G3qKkk1fWbAz9gif1l3IT19pGYGxzg4wg0SLVS1sY7tUWnx2ZA5Yw1eBW-zdrQQCa6klTJPtNyVwdeTBc_RTvc4sYsAxew0bDKeVNCi8uV26dLufhtyQqc7b9tBTC
+L1:9b947fe8:n3kZXs8YUya4qO0Aro-L4Vs3vBSfY2UKGnnE9znHfgZR0eSHjkVVPSNqs0S8hy3C
+L1:9b947fe8:pNUUT2lcD6qsMLbX0F8aAnP2P0W4aaMRTvIBWSyoPWXnnWg7
+L1:9b947fe8:Eh6g20iwrSWDK-PkftofvdIezIBxtX3QcQ
+L1:9b947fe8:MB4o_qtjhxG2xVyuTYO5FWjPHjg-5ZLm
+L1:9b947fe8:vR6fX29ecJ2q6ZSJA5D_FSzuEJ7MLH0tFyys70udVDlorI6NuZJ_ppYbQdYED1fdceGTDk6-aFIYXN_XNQvd
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:lOBbH4im2GkKV-U77ZCjCAhWKKsDHTrLvc79dSuZXgqWFRHx2AfD5zIa7-luWBk
+L1:9b947fe8:glj7RK-_u6zxFf0smql1vj7F2Om3FR-ddGT_
+L1:9b947fe8:YI5n0gSNMBo8ZcZB9KqpB9cR9IQrZQiZbuEJqh3UiA
+L1:9b947fe8:eHp2akzx1b8QrqERo_qQKP69FK9X5_BeVoOlClCHEzBWj03hjSsYJQU
+L1:9b947fe8:OJxUuL2JMi9Xlmq_CXMLv8Q6ZgchUa8Q_mZ2s7RfvtQLxw-x5SbImgTw
+L1:9b947fe8:lHX74KN7Yt_8q8vYG9Dwt4wPF3MdfypGL55dcnE2oTXRSeAtEhU
+L1:9b947fe8:EM2DxvGNnYPPFCQ5cUqk5HzG2cLT
+L1:9b947fe8:pMRa1MDSmLICtwhhh6Q1tmPzrw
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

@@ -1,26 +1,26 @@
-The dashboard now shows where your Claude usage is heading, which sessions are on which account, and when each account will have room, in one redesigned screen.
-
-💥 Breaking
-- Accounts other than the primary and the primary itself no longer get a default reserve — the primary's default of `0.1` is gone, so set `reserve = 0.1` on it in the config if you want the router to keep leaving a tenth for the Claude apps.
-
-✨ Added
-- Redesigned `usage` dashboard with three views, switched by `tab` — Accounts (a card per account), Sessions and Runway.
-- Account cards feature one window in big digits with a chart, drawn as a burn-down, burn rate or hourglass (`g`), with the featured window chosen by `w`.
-- Cards flip (`space`, `s`) to show their sessions, and a session can be picked out, then pinned to another account with a digit or released with `a`.
-- Sessions view draws a switchboard of where each session's requests go, with live requests, answers streaming back, refusals and re-patching at a limit, plus a LOG of why.
-- Runway view shows when each account has room, over the day or the week (`w`).
-- Themes for the dashboard: built-in `nord`, `tokyo-night`, `tokyo-night-day`, `amber`, `exchange` and `terminal`, a picker on `t`, your own `.theme` files, and light/dark pairs chosen from the terminal's background; `NO_COLOR` is honoured.
-- `?` opens every key and what the glyphs mean, and the dashboard scrolls with `j`/`k`, `PgUp`/`PgDn` and the wheel.
-- The router tells of recent events (sessions starting, pressure, limits, moves, refusals, primes) and streams requests live, with tokens counted from each answer.
-- The router serves a window's usage history, which the charts draw from.
-- `[history] keep` in the config sets how long the readings history is kept, from `8d` to `400d`.
-
-🔧 Changed
-- Any account can keep a reserve, not just the primary.
-- Readings history files are compressed once two days old.
-- Projections now show a window as running out only when it reaches its limit before it resets.
-
-🐛 Fixed
-- Claude Code's startup quota check no longer registers a session or moves one between accounts.
-- A config file caught half-saved no longer triggers a refused change or an early restart.
-- A stopping router no longer leaves launchers hanging on its proxy address.
+L1:9b947fe8:TMor9cJIdZtr9NXUUqdUQ-EUhdaFPsJUx7HPTYNBoM9EocuqtUdJwXxmahFqparmpZzHOxaCMCNiEOPbf_QbUqwHDlRVf9UfhGYxaH2cDqbXHgQQnM6qccrzq5FOCiMSTzE5rUKiV_geT6zenRTX6rn3_ktYsdZmS8q3WRIrM0VYcFj2O_7vRH_lTm2XsqprFyuRqm9rb7aa88oRT8V5msN_GSmWPsf3mKGbeYYBaME
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:6ZqyUMgxQlmPkwDDCFv_kfpDAnXulNghe4FBE3cfKc9BzsclRQxSxQlfEn6NpR2kUvtOnnrTXysqgoWJhvEmCb7FkF0ycb6COc4OxhqF2idN5MPCQoQQvFu4x0JXfheaaeTUGmNSqyktGbcsXrQ1p7d_3QaoSkNLXTpLrCdoTz6u9NqjGkLBTLCrFQqgk3eP-begat9E7rBF2dySyPnUhZVNxx5xA4nJ571AlV9txQva20RAGPwLZ-aIpgnsCnRx3tW5MNS-jPnLBOtCTyOYfE3JBb5uAqUAFBgq_W4-XZjTCRVzeIAjRWQBDBxXrtCGLZ5lSigLQ6RDun0rLhnHaEgvgA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:5qdH06NyJZz6JaxVZUsZRPqxWWpQHjCCwZN6llL7U22ILBnN62LtsfAiBqC4-1jxb0zQLipWO3wGOUliGP1nMnulNwuauX3y618-M0WDsbVQtg0KkoTYNfIwOt3DVNFY-UkdXmRKk0GV0139iFpxXIg0Mrke0OxXKUEr0HLEbkbS631T2oFUAuKK
+L1:9b947fe8:_88Id4nndpvucg-Eex8q2zY5V1DKgPfV9ODuS16L9cFCt5gax4dlHnQd7JZcHdmbA-_S09Mliu1eTZThrCCvLd4nvY2lfWZ-DgH2NC-CjQQYSZYAFBhrWAzOLlhsuFyRuY1sXGuViQtpTvprR-DboPdWBiJxAQ5M00TxQiiZl9OOdiTbPlSlWdrp-AiLZmXk0AySTJkB5J6nwsofR1opgcCnkSJK67NV_gI
+L1:9b947fe8:x9fEAT-5-wMZ7LDxO3i8yR2mxlj-d3BJGnHugPnl6fbS5FdyRuiRdyyZk6dIUNDkWcpPPH1nX7_l25Z5BF81is1aXAjPBDYAf9SnF2hldsa8dYqOek_hejiNw6pKqw0-f4qT8wqxH6CMoElk1FBzQJnwdlpZvDK4fb6HHw6QSRyl3j9pWFVMymb6vZDkwYIZN2WVRNbkrf_TMn-aJ7eWUJpgRFq3RA
+L1:9b947fe8:YDyaqE17TgdSKmpIhTkvZxGUKuQy8eXf4DdE6KF3rBpLfBi1XYLsRut9sVwqq31Cn-PxG5dmRqqElES2TmITqD9lI-lBSKeTzlFhbjPfB0gcZgV_0nWXzP2uCbaUlH_9YrYU5q41dt1rTfM16G70QUZ0RHuGrz1dAtfPddL28Pj5_hOWh9Aj4sXiOh-4FKXE5ixSngLROFDvecdEOYwIVynsYP10I5NIpZBR4P-DVxbeDrbkovXBU2z381A
+L1:9b947fe8:PCIOHgvs3SuqD7dke_U6wnEaDncS0-r2Tv0r3uLnFwx3oUow8T-4AwGZimu0TzBcRztErv6mt5M_Rz8lpUSQQCr6d8dLwRObE_BIclL_AOcbQwpU28QbuGipBSLGMBs
+L1:9b947fe8:Ay3gfEigh0U6mnq-4kcClT8IVNdFOg1g3bIw4kub1zA7Q8kqUPDb_XukT9QPpPSfoNqgDkg3jozfPF-fxyq8q2ipxr1sMKt_Cqa6kmw29TzruPk3cRk5Y_oV7OJAb_rvFPZUKSCuMFJnyKHNP7vyFWxoQSCcF7rIa2eCQ-JIV-ytgIQOfcmPzWVHyenOES8guza13uRMOwH6bf-srjfkh69VL8lwZA2e0mrlRN4xsQlzBGBIr4zdEyp_jUszsFK04CaTcCFHYTx9jC6BO5ZbKSrIEJ-FleI-CWWdvqcrChanu5Ua459n5cW-ttFCavWRdCTbL0GkbhUENgi0Gw4b7Q
+L1:9b947fe8:UWDbv6xKWLsICqG6VaRdlcgjJa5ux_ay2lAA2hvmnykEwJKMuD7_6h_5ckLcYmGmL4H_MxgUjGHP4etKrqN2V25M-6aLRfQ-mVUCLURUPeZ7Nv0hbyVRrsSMhBR9-kZXYF4Hw87NyTKh-hoIuc5DoaKmwJoHU5gbFwSRmOXb-CB2NByI
+L1:9b947fe8:Rg3ql2tD9JRDrG2Ij76sufrGvwiV0x0qUHGH8s4rUnnnij-I8I_z2nyTDJvb8qhmoB1gZzweisDLQJER2Cj-zLJnW0qecUPRStAHnhaNzaWQxMh1p_4FBp3ty3jvldj9Gz9d1Sej_u7Kf3A-e9Ep7-R2nl12EP2ltPFZzw6x5w3PXodUbQy6DE22uQzmiNP_Ang9zL4bANQkd8wFf1MtaYtBr0CBl8PWqsCJfOJrJNk2OzM
+L1:9b947fe8:4z8oP5BMsnTu3mI1TDWGDAj0-vZekTuVoy1GJM37riqZssDQCOxYxFAWERUUmpMPZ9S1O__bGtYN0LGk36WPNghGETUS8QcoiqlE37Kx0GXQcP1fwNU-oy4
+L1:9b947fe8:T4xVfBIvHA8CU8jwO_bvQja-nRFPUTEEoOCST3sGdkHewJISOMOfqZSVK3F2lm5cCPAfPiXD94oggemkYtvEfnfhadY_Mr7QOpRZd-OaZ-PuU2rxVRvWliJXkx2GpAcNEzTn_fAUnuS1CfHNjlOgJDc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:3GCZNHSEuai3FFP-YTcKxHc7NaUWTqCL18LpJVXZqOyMxW_RO0IOqTDJiFmS6PPPvpe6VJtgwjS5Ujc0Tq93N9h3QoEs8xM
+L1:9b947fe8:9OXfqcj6rP8098gQ7HjpmgyScefYIMqbFpNM6nbKHtkTtdrslRuwlSM8CUnV6IfN6MpqN6TrxF1vFm536sDWzdKXKDeujvYfdU4
+L1:9b947fe8:E0aIGsxngww962qPY3_UEjs9nWBCRMG_yqC3kjzgsC8YqMwCHthxvtHvliXrKZHI11bEpl5E_6kIMEiT8H73wMctfF1bpnbe2tUEqRe4FvgyWU4IAiqNsUob5ptrOx7WtNVKC4BY9eUQIeKGFTiD
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:z87hDy9yfsVeF0r9y_0KzXGkrzLuBylBQROIOTfOKX-87yqLrvrqkMTJhUg0fIT79OU6NbQ5eI9LO9Xt6l9RjKmmsYwdi9CdsGeSAcbRKtGcXVxWALI2zcPpZNRgUaA3OadjZntkVqRZJ3Ua1lgmsA
+L1:9b947fe8:HgNKg_shuDbdFzJo_kD-W_RfY7fVArRa6Q-HcrdQEW6GwUjNEqkotkiifHo6GPmuTv6IszCBub5H2mTEtHBRql-2SL-6hpy7YXFaX4bQDWow8bJM4qUV3hCW7S3d9tC3SsNipkj4pF-VNw
+L1:9b947fe8:bZ9VEfsEuUW6axQ6InQfTt77wV0quV-0stdaAZSTEOp9wOrwZYw4CrQ4PeRWTsmC1XNi6QioPaXmJMLiozOAaPOjxPT4eNeDiLb_eZB2yPfv4cNFiOupOv0VCg4

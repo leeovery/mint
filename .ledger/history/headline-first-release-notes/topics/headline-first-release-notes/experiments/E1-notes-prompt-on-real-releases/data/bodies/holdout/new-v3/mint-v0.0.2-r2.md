@@ -1,25 +1,25 @@
-💥 Breaking
-- The dry-run note cache moved from the repo's `.mint/cache` to your user cache directory — previews from earlier dry runs are no longer found, so run `mint release -d` again before a real release to reuse the notes.
-
-✨ Added
-- Release now confirms the version up front ("Release v1.2.3 → v1.2.4 (patch)?") before any work starts — answer no to abort with nothing touched.
-- Real releases offer to reuse cached notes for the same diff or regenerate them, with Enter reusing the cache.
-- Dry runs are marked "dry run" in the header and end with a "no changes made" summary instead of a release line.
-- Spinners and completion lines now say what is happening in plain sentences, such as "Generated release notes (8.2s)" and "Pushed branch + v1.2.4 atomically".
-- Record, publish and preflight steps now report what was actually done, such as "Committed CHANGELOG.md + version file".
-
-🔧 Changed
-- Review gates are single keypresses — press y/n/e/r with no Enter, Esc declines, and Ctrl-C aborts cleanly.
-- Output is redesigned: flush-left layout, notes and commit messages shown in a gutter panel, and a compact hotkey bar for prompts.
-- Gate wording is clearer: "Release with these notes?", "Commit this message?" and "Use these notes?", with short action labels.
-- Dry runs no longer ask any questions or show review gates, and they reuse a cached preview silently.
-- Cache misses are silent, and old cache entries for a project are pruned automatically.
-- The `commit` command now shows a spinner while the AI writes the message.
-- When the AI fails during an attended `commit`, a note explains why the editor is opening.
-- The dry-run plan no longer lists the push step or the downgraded publish target.
-
-🐛 Fixed
-- AI replies no longer start with narration before the commit message or release notes — the prompts now end with a reminder to output only the message.
-- Failures no longer print twice when stdout and stderr share a terminal.
-- A second Ctrl-C now kills mint immediately instead of being swallowed by a stuck prompt.
-- Release notes are now one-line bullets with no TL;DR, matching the intended format.
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:djZed_aSW0rshv9m2ssg1Wj4z94_WGRRPtnxfc1fEUrtDKE4RiwhstGEWGOOpvvI1qVigfUcs3sZ_e_CddJgGceVOL4--vE6_TUOyDSJFi3Ry5kENQaImNDJQ8HTtXxYh9L3h1bn5Ir9mNkBE_enIXAcf7MLUB2f0C8JdACuGfIs1D1lkxsy-OUuFffyO0Ebb3zH_Zll0DuS5yQmnGz8HAGIJ4eWrnkSbXjEuG8dFjAhR9iLIO-rUT4XAf6gSW580zj7NKzRvwBSbOe_uLkT3hrV9egQlijvjDd5DJVXGOq4iLC0k74QhMEY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:YKYWN3j312m-8sQyyq-5a_p2agCD2A0DJSTP_gMKCDo6myrLukXDPLIsj-v97bZTnyBz97d5fYURLep-IaKgQbFe1XdVbk0sRyYvuJLehG-kfzB4yxG-rhnGuiktPEEjPM1AbwhG9T5_hP__hB9kLEFZmxg_ek8CE9gtiL0jUAfp4lOohIaATccw_qJ1tsEfyOZROpucOjVGX5W0ACVt-LquUYl84w
+L1:9b947fe8:R1HB6094rRPaxoxlcEYetk-ruCGBGQFb3mSq0kBV_z-hiiLfEk8tSC9JbogeaJu2vnNpHwm9cU2HDYudLZI3tqF-HG3aeFUgwbKvb-1FVV_TlWGhTjp2p4YuQOy1L5_eBwAAt_-fZK7Z8XEQPJetBWcK9C53eYie4bb0YKCqjA
+L1:9b947fe8:34V39ZhozORNBeM6ons-Bw8ox3-VV7RZh1Mhy79JT24V6mSDjcGSaTP-UHGPkVIz5EbZT61tgemiD2d35l06EL01LFJb39XheZNqIkOVgbwbtR4saEPegXaiUUsfR3SwABF6YhzjrBCfjI2jizcGQ8ryXKoKvsVDH9aLX2ngR_4s
+L1:9b947fe8:U6M9SdrkOksQCe25bWUCQkFNteE_r9ObKlSqiTYJD5mz3mqM13fovulEx3lkHryJ6CD8FBUxjlzne2UahkikL15osxGI2Mctz448fzOGmeWlB8dJbshHxlKThAZR3nOIlEFPUWjFsKywTYZ-z0xCfNRrzqpRANkQvXFP9L-fEnXf5q6lKNGMi394Xw9uI_do5Gp_psuVVtC074CoXegVbkQJep0ddVNDwvcgn8n9ug
+L1:9b947fe8:4jyidaCv2aCr0cLVd4v2fFewMYm3yFBVa3VKzCz97FekPnXSM36MqssBjDYJegTNeyrdNqLlTl_ZSVsG1os2W7_L0FdlirkE_FPpi8g6oyWWQbcURhsm5g6SriCkKe3mbX5vIH__Rr0ha-Laz5IS2h5s0s3ORyUKv_8V8iYZZeObOuylrd_XjQA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:YCdTnAPsab15odaQHuJS9D0dmbIfTNPJuXBbsNR3ZQP-015J8aQnFuxXJNkonL8vJjYoVL9uwlIu4etnoVhruVutudE1CIOQHvdgsLhkWmcyWSpVMaoemzd1ru6bh41woVWLMtROVNnKKV-Z_amazXpzgzltmDSHi8V38CCW
+L1:9b947fe8:AhBRdy9A_6T2hleiFp4_ezH77XK4Du1kyy4peWHyHX1vEe5X20BirI5CaW8nXaSrA_BXDaf4jnF6Q8lfEJvJpYLEC7nHEeMosHDMH39LmyFX7FtL_U6Invy1CVD2_C9HSGdcZBsGn8t8srVnVCIlVQKr3I9eDkIDgvAn_bWYQS_7WiE1XkgMgV_8MCcK2yBrwf1D
+L1:9b947fe8:jdGrp-Ra3eDaaDFqfSW4tAivNl-sV9aBj-sPlX6DhjfzfCKsxhLODhGbUjlIk5RQLkxCtqahjW_7SGsTdX3rQrifGSvDwvSeGon6w3u7LBBFQgeBBNzulB4Lz9UHwT75wbULTQxlTGeE3rvZCGbLHyIZEM_Efe-_odXRQRQKJ2V8Pk-yDFF7diNAw_RMcWWT
+L1:9b947fe8:SM1Kx9zorKjW3We7z068JwGhFc4VPabtYw3_kuGJjbCIwbCp5Zrhbln57ETkwr0vHwRrwSljWzwJSyKXvv9fcOlBxi_eMw0I0jOOSHVOK4P5Nfs7UuLSf0Rgpzm0RHpZiXq_z8XM0wL9Nd-zWJDqvb8LFwEA-g
+L1:9b947fe8:0U2raqd5yGcp43UeSmilW_1YXYsWmjzoLkpIlMn_IrO_ryEn_S_HX_KhLHg5QUJw7-PdEygFUHl5XkgEsNBDE7GVLzaslfPbf6eNqJ_2-znSEmtlhae3bpNhPuNInZkUlLi1LsFvCaQ
+L1:9b947fe8:Up3NvZzVO-gFmX5MqpF4QQvrxr-AaOUgsTZlewZ9vU_K7b97_WV1VwLpk8cv_QJU_7fZE6jvAoqgea2u4Z-J4mpnNNk9zoh4_UlUkaY33XYeEh__i0CjrdhuTQ
+L1:9b947fe8:9X1xksyDa6fqOBxwqbSQmwbIqunmK4RTd367sk5-7zP3bSG56mGFPIrKDGFfvOjg9vvD06pN26AHOqRhOdUAr5POqe934bHlVtQqBz_T0fZu1CfIsYE2FYob2G-szTjHkna6kmqayf4Udjw
+L1:9b947fe8:u4I2uRLhc1cQHzVvj7xKxcNN1X2akDP8qq40UQfDjBxdRMPY2FmnLxDbXbVEGH9zb9QkwdGRk5o8ksHJaPExUApsxxZjoG2SgVf92OEFBumJDaGtoo9SzrbKIe7Pt-OVLJw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:Ior49_1ZXuYxpoznuUewlDnpbOoZM4hc-YekgqW6nkHym012lNUpTAw-gOA9mj_psMP9Q341k6GzCVRYItYYfs5IYFLQnIUcm4iAecol-h3PyG5QBVPnhI2Y1ctz5gN8XogkCKgVMTgfSALL07arWu0-yxuZNAWTLNmjfXxMag1Ie2gliiQu2niU4T-ErisbfdmVLAmpLBb8tHT_Tthn2FfHj_BBJMI130o
+L1:9b947fe8:dhM9z8jvQQWl_sv8OZRoSS70pxQj-oxp_QkDFZs40HZGzoFvad_ekeECcJTZiD5gz2HxRfxtVWAPi4mEzJy5r0UwAsLlzFREMVFfQOv-Dwk29H4hEeBvAMI
+L1:9b947fe8:25POOgrmdcpHSv_AZcOfVqJNoIXmCMPp651obj9E9J1-5Va1f4dgfzgGrlYg9hfleDIWeqz2WzwWG45IuQRS_MTxNJj0XeeOByFxSFE2XZGpjiNNJAc9IPFtIE8htLRl5O0oMWeYRYVN7w
+L1:9b947fe8:d85jkXGLXfaWOpxkuZV1QE381HVPkLxzS-666lmttRExiiGNgcRSBMmrHHOh25v5HC_6-uZ8la9bMroU7EXTBOypqZlK5pMXj1JHkiFTpJB17fnjJmh9HALkR1Q7Qgrl5gTMtUY

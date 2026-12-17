@@ -1,10 +1,10 @@
-# gh-output classification brittleness (substring-matching English stderr)
-
-The provider/auth layer classifies `gh` results by substring-matching English stderr text, which is fragile to gh wording changes and locale. Decide whether to harden against this (e.g. exit code, `gh api` 404, or another structured signal):
-
-- `internal/publish/publish.go:118,148` — `ReleaseExists` keys on a "release not found" marker in stderr (Reports 1-8, 5-7)
-- `internal/preflight/preflight.go:261` — `CheckGhAuth` probes `gh auth status` with no `--hostname`, so auth against *any* host passes (Report 1-8)
-
-Non-blocking. A decision/design item: choose between hardening to a structured signal vs accepting the test-guarded coupling.
-
-Source: review of mint-release-tool/mint-release-tool (Recommendation #18)
+L1:9b947fe8:V7aEF2XRk-P_XvdNQXYdLsdW9POl8BLOLe6k7G5U5XicnL9EqUe1KsnybABtllZ5fCmrwUVcXt95dIG4Tuq0P2FVKsK0tIbIGQjWjVxl4jK3eq3xyV094D2U
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:lA38jLyp1R8KIg76CV-a3GCcdtMsnLdYojUCSLooHNusmV4PetFciuddLxFTWHNlKN2ssPtGmp_ByUA8Cp_LG1jZRu7Z48BiZLPj0uduYm4SaU3IY5d9LFD26DN_uaQKvdVtjapbxecVtdyB7R7_oai3RP-qNtxqPpNDNqv4YFP7Po_qRtpwru87qBJg-0gAuE1YgPf20EY0fyWDuYR-EGC4bQAi3foKEYLjGFuPZQeX3RN_xKk3MWrdW2HAduJXtRsE45sZYCVmFSkZUjrPvMZ72S5jpa2lbYaG0uZdETxIXb2MEWt5QTuL3mF0Z5DGkPITXxSC0111o4FO78Cn8R8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8KMReHG6COFwoMvJnc7q9UaUs1XKh5Vkp2G92havUGDgINcEuITtbxiM-fXRlHUGzp38xn5EpGlYmehYtXeag-kHNH2iNxjcjpvpMQX9lrra3_SLygybCcLm8Mnnn5o2Awpikdp0diZXRgWpPN_CXVqg5uSkyexQn-a1BLn-JaQGPhPLNGwHO4Yid8Ec
+L1:9b947fe8:dMYgp2LpYIQWptOBRK0re3hhgAAHaY8jAU8qzr1ERJ1d6Y4Rvsj1ew1sdGrSvAclFj9tD-kip1WcTqVOeZ6sZrCjEOmf-pUf0U9xzntN4xfkz_R_K6mLALeo9SfvR4AQOLBAdF65MM-wsqTSORwC16OnuQ9jw9vKNPa9FZCAJ7cozcXdAzKyIqtRxsmx9iSvhhxX9RcWEaiB2-mWRCCbJN_Y0CQOCQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:bjI2_ppuvyg6fwJrFbUD86Jb4SgHBedX_TKuiB5uFr6JxGKnF-vyqxWv1bCOrJvaO93mfPO6O1unW7WtMb_-_nKJ2wWcQLEM_Wt6PVCgxdaWZbe76nH_mP5ywrXOMV-6qkzP-bVfuXUpb8cq_VGJvEWmmcw9Q6XGhvMsOCcFDRyZXQFJOFGgKWb2hJV6
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L6C_oKmEo9KXTqIXHfcwUbeRm3KI8Apvzo7Ehn_kpL54r0NkWPywYZ304fYuur0xpQGLvhSC7fEVxBVS8rejTQ5QvrSQ09EkslJp65loLsHfjHuVgTj08ipb

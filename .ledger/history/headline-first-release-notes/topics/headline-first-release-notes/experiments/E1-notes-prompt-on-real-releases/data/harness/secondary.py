@@ -1,42 +1,42 @@
-"""Secondary measures for E1 (reported, not in the decision rule): per-arm field counts,
-headline and lead distributions, repeat agreement, per-release preference, Lee's read.
-Writes <record>/data/secondary.json. Usage: python3 -I secondary.py"""
-import collections, glob, json, os, statistics
-HERE = os.path.dirname(os.path.abspath(__file__)); RECORD = os.path.dirname(HERE)
-key = json.load(open(os.path.join(RECORD, "data", "blind-key.json")))["key"]
-bodies = []
-for f in sorted(glob.glob(os.path.join(RECORD, "data", "judgements", "*.json"))):
-    for j in json.load(open(f)):
-        j.update(key[j["release"]][j["label"]]); bodies.append(j)
-fields = ["inversions", "misfiled", "duplicates", "internal", "false_claims", "in_release_as_change", "missing", "format_slips"]
-out = {"field_counts": {}, "lead": {}, "headline_verdict": {}, "overall_mean": {}, "breaking": {}}
-for arm in ("current", "new"):
-    b = [x for x in bodies if x["arm"] == arm]
-    out["field_counts"][arm] = {f: sum(len(x.get(f, [])) for x in b) for f in fields}
-    out["field_counts"][arm]["bodies_with_any_false_claim"] = sum(1 for x in b if x.get("false_claims"))
-    out["lead"][arm] = dict(collections.Counter(x["lead"] for x in b))
-    out["headline_verdict"][arm] = dict(collections.Counter(x["headline"]["verdict"] for x in b))
-    out["overall_mean"][arm] = round(statistics.mean(x["overall"] for x in b), 2)
-    out["breaking"][arm] = dict(collections.Counter(x["breaking"] for x in b if x["breaking"] != "n/a"))
-per_release = {}
-for stem in sorted({x["release"] for x in bodies}):
-    r = {arm: sorted([x for x in bodies if x["release"] == stem and x["arm"] == arm], key=lambda x: x["repeat"]) for arm in ("current", "new")}
-    per_release[stem] = {
-        "overall": {arm: [x["overall"] for x in r[arm]] for arm in r},
-        "prefers_new": statistics.mean(x["overall"] for x in r["new"]) > statistics.mean(x["overall"] for x in r["current"]),
-        "new_headline": [x["headline"]["verdict"] for x in r["new"]],
-        "new_headline_present_agree": r["new"][0]["headline"]["present"] == r["new"][1]["headline"]["present"],
-        "false_claims": {arm: [len(x.get("false_claims", [])) for x in r[arm]] for arm in r},
-        "missing": {arm: [len(x.get("missing", [])) for x in r[arm]] for arm in r},
-    }
-out["per_release"] = per_release
-out["new_headline_presence_agreement"] = sum(v["new_headline_present_agree"] for v in per_release.values())
-lee_key = json.load(open(os.path.join(RECORD, "data", "lee-key.json")))["key"]
-picks = json.load(open(os.path.join(RECORD, "data", "lee-picks.json")))["picks"]
-lee = {stem: lee_key[stem][label] for stem, label in picks.items()}
-out["lee"] = {"picked_arm": lee, "new_preferred": sum(1 for a in lee.values() if a == "new"),
-              "agrees_with_judges": sum(1 for s, a in lee.items() if (a == "new") == per_release[s]["prefers_new"])}
-json.dump(out, open(os.path.join(RECORD, "data", "secondary.json"), "w"), indent=2)
-print(json.dumps({k: v for k, v in out.items() if k != "per_release"}, indent=2))
-for s, v in per_release.items():
-    print(f"{s:28} cur {v['overall']['current']} new {v['overall']['new']} prefers_new={v['prefers_new']} hl={v['new_headline']} fc={v['false_claims']} miss={v['missing']}")
+L1:9b947fe8:3Z6P85ZRQ-HiuCaDqvBDDfEuWJY1MTs7UiYmmku6tVQ-XwxI8ZdXi2ZUf5-PIejOyZYYBz06PWQ7HuKkD64ywb5BYVP7WbrA4FFuqj5XgDdWYa3S4TC8X3WyO1tfcfeQLZLUuKzIguU
+L1:9b947fe8:jtQdrqvdKY_enPdZhzuR_MxkaLlwJ_LedRUsR4-bAWQ_ynqcqCC5Yquy2mgqoVpVeAAi9JcNFETzVTLmbvj17pDBqbJQQ1W3I3ouP9ijgXeZFF6EqjYqwzo_Q4b9y2zr7I4hwZ3_
+L1:9b947fe8:DoOQ_UvRqEO0-iBEsaW-thi22PLhXi5Sh6bYoJV_Y0XuXvLWccppTatusNqbkF0GIYCi-ULCE3NoQTRHjGOWj-ZMH0dqnUa_1d-TFXaGH__3Gqh0ju0
+L1:9b947fe8:fWU7nwO94ACu8heNBJEn0SaUoQl9ip6vqmDTEUo1j14F27sfo-BMikye1nxV3IWRwm8IigHIewlg8yzjPn0
+L1:9b947fe8:xSQu23-G-0prhZSpTA-wjpioy17tjVnHPdx0F8QUpdUTd5SPUFK97BI2L0jjwu93S09cxDoCv-3DSaMbL1_59-ms5XzHoyN5pmmE5_lB_3vmU9-OmIA80X_6Zi1Qm0jKsw
+L1:9b947fe8:3c2jlSFNQJwI-pblauTfVK22cMo_Z5-UBRz09bSpYP50PcLn8WTRG3Vv-o86XYmG7Mv6WPpJZnh1THoCEataVywYzfz480YEo7ViavrCDvG61qHXVgExefrMoXM
+L1:9b947fe8:Xu7qJt8A2BUV1UFcthhUrwPkj0zN2sGTxZij
+L1:9b947fe8:HcuHOqF5JQzUIwRgYGE1IV6dg22Hmnas825QYmDyrVM8i6eeOYeormOVQvWpyItl5m6KUatpAx5gLUB64iJsvfI72TLo-h0jJ2dFo3xKju1NYmbUJw8TxgX8agIr1f61gQ
+L1:9b947fe8:stSivBXIDtj2ZTToLz2pjzYklnJ5Pejio-1DuGiT_T4UbuldBQA0lGFBUTt8dgxf
+L1:9b947fe8:66ssW6Jje2vwVSw-zKG9ehI8_KOFR5AANDPQf3YJ8AcZtOlmO6GEzlBWuhlOcb-QoJvSaxaFcXEPxOuoFBwpTQhVjfKfEDgF_8gk67dhmWe8
+L1:9b947fe8:JYB-9hLUMnh9Vrr71vHVPblAgGK8PmyoUlD00FkXkI5vrT99KkcQdVFgOA6FvgUiK5E-hTjuHJPFYqedAOmb5p8P5nF2UsHU2d2SPWKHzINtNW3GHA7PfrIoXiCEmNoQAjz80DDO-venvPLRZh5_Tago6UD2c8_gU-OY_KUIBqtgV_krY8DHdAgPlwyXuUyS
+L1:9b947fe8:NvXVH4sUO6B5yP1b1ZhI0EX5fc9P31w8GjWVgorEKB31vmzksjmm28JqsjUuvoLPQMK6bHEgVO74QEaF39w_ZhSEH_wKmUTSrTV7qmiHbKPHZwnDiqq6YBkRkYy7-9zSy1Yzz3kwmdxySlv794vj72gi
+L1:9b947fe8:kTS3pwI6S9NlgYCfRCL05H9wH0HctUb1xXPEQH8g-jDrVt_UL_19_wQqDoAMGw
+L1:9b947fe8:u-uQx_CNrNQ9ZKBE_1PC4yVpPlY4Lv9zfVUncJGMd5eCfXqWe7jiNIscx9FDOal7uuDQp2yFAkNQNbakK7I
+L1:9b947fe8:sllBsRP3qRbPKa7rz9QFps6GAf9ebvfoBB6acgPP7uNid2W4-uFY4zCED-OQhfM7HcU0Y0HbszsthyyAxtU6NGwQEdiD1bclPf7rkdaZjkRdvuQ_S2CF8ftMhKFnb0FLkHlrSU8
+L1:9b947fe8:lumQAKWT3lYRhdivhHu_OhRxgczg73nA5HgvcDFY1KbJFoYUHuWm2PmcpHP9RGDops1rM10HKqrcruzovNcQrP4UCzEC2BCijxi0sFHR-Rsu8yq-nsNNDednaAIQ_nRxaF4St5rk0_RiAaeHZvQpduE5SyQa-QxX
+L1:9b947fe8:FHGwT-m7WnX0_3FxhTSoEN2QCFZtYmR3IG3ijx11HtHaId3j9bgmxpkElR0uQoTMbfO1XHkz6bH4gQVvxGb5J-BHHTi2E53CdO-4qD9MP3ELJ3jO1jk
+L1:9b947fe8:KEWADfZWBLZ_-YpJw-990MsLf8dt36N95H8b9QIfJSh1iZqsQNou-8-ldsqnAboVeW_hSzY7d5ATM6n2ESrOabqjmlRzeIDHOb37x_cN_M4CBpD3Y6cfZibosqKRueo9XUGa5BDNaHzhq5bFNEnDNP0
+L1:9b947fe8:3rlaofJQ8EhOgiR6vM7IoLX2brrt51KIMnSR8_diPEqGmL61HZ0JjJxzpbb0aXo-ljtkpnNiKQ8FOszLzLQ_fFBYvqDToxcr4apATd_q6EjFolwQRa094vWLVQzaw58jhw
+L1:9b947fe8:O_O41SH5HJ9fyidRXekPd_2GdcmC3w8lcASpN5JljjRj-zvzjGyXrTQPURwOhmyyRAmLEieOUTaI6R-K_whNDAPf5j2lQiClx1ezD3IMJRPAZwMaZjQ6fcQumJd_6RyHNaccL46iIM78R8NfSi0NxFHl7LZB7kPR
+L1:9b947fe8:9h1JFcRaGrCv-nfDlkIkA_j6GJrsvbJxuO5emJtNEsg
+L1:9b947fe8:tsGfON3KVQm3_o0K4xVlose9GzxZ5bE2-WcPXOsZ0AEPAAbj6rgcAzGjF20iwZd4DCRe16T7KJwChVLSG3-bbR5b0Q
+L1:9b947fe8:nNNMZ6xmFMRT6TCzGk3T_flte8_9ZPk0n_XLkVtcoiPxTBIE_5kpQUIDsaNIABKQf8qrx4AG23W3jzt0D6nWOgJAIEEBMISQPldwNhV_lEu0dmhPssL7vWweqweuHt-5BQ-CChq5At51asOBeihezuLXJpEDJEe88B7Oby9C2F8ksj9hlx1syLFROzun0I09JcG3OieB46cCvVY_cn-j
+L1:9b947fe8:8Ab6nLT7Q05wCeivJFs6saS3qCzR90wrvtBAlmEkgpmq-6E7sYRWS3Q
+L1:9b947fe8:COT9XCXQfmHQfH_hcyLaLNDQaf4Yb_dR13MZBxA_oAcjfqS6_fM6taAmTLiHMdQM7PWB19h31GQ14E2kDR7yVhiL2-i4D1ZzGYxUzeVnDwfljvPIXJ4
+L1:9b947fe8:gJoKU9MYXcsWG_Es-Hd6gaYtlZyjiJ0jRIakqGXeAE67nYem4QT3bHBNlBfcfnzE2cnYCroKOwvf6n0nNGTM1s8kN4Di1XntWjUvEtiLQEh5WiFtw6n83FBif7vu-tm1ak_8Nxv672okElQyvvF3Ppb0ot2yDDK8kUw7hs8lhFuY_oUGJVckZevY5NBp
+L1:9b947fe8:FjSgffpxRrRmXONVeegbe4uHB_vHuejWUR8rweKUTg2U95953rFe0lPkiIiUILfXESK_yPyHqHlBPS5BWDaMuH0OSrRcI1RIue59lT1LhphWQi2f8w
+L1:9b947fe8:hqq_seELtRJ3MS5kfFtzmhepEovHQ-DmL9dnfT6rW0Vx-hJ38_egy_eXhw8q6wJg5GOgFMpWkxXJmAtrH3yQXn7jPpi6N2yJ0WCMxSamX6pteMlKrd9RZ6u9P4NWpi6qxFL8YWGu3C0SBY6OWH4m-OQRzkjPbhTJK3irRnlSKw
+L1:9b947fe8:Orhiv9_93NwdSJ3AOC_zbr2fmqJA-O-k6fuZDLm4RUruyMfbm9J75hfEogJoFY-Kv2hYQa2lkv7gneK9W6kKbbwsRFUn4RVRpA86l4KrLg1fz4pS-H4cu5uPBP_P99IyAffVxFhwPyN1nD9GNA
+L1:9b947fe8:TUO7P_ZdB4ZiQk545nfbVMdC-EX8PW72EkYHfDhg5TgJVnHsU1pTHhzseE5yAdMdy1_kJPLyUYnUDWCS5iJ0ZhTeKMgE74qg-2Z8fi3MiydeA0ZPJiAa9RZHuca5Bd5Q4tDI
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:8gMSlVUHGkbRm3i3bXEKUUA38vP1DQfIoT4gxbM6DqBOrQXilFL9mHrp6LS_OlKg
+L1:9b947fe8:MTIgC4LIytk6W2_VnDOqXGq6GA695E5o4dtXOi5kz7piZc4h1kVVS28LjbiDYoGGW_CoBUyU93utap2-cJAHhDh4eMY52ymCrgNU6tNvzTgF9Wi7klmUpzWCXPA53tDeqptq12Hw8Sgwp8yHMJcuTill4O2vAF16KDpO
+L1:9b947fe8:_mO-OuwQyEV_sb3l-Y3Rj7RrhAxCLy8BdBR7QwxaM1zQyggkuCnyVAPlVe6LGTpC6lG_V0oYUVuYRIMStOIIoeWEoeXH767_vegyWIsl5smRdDoAmbfMrpo1xxogyA
+L1:9b947fe8:wGN2cFPfB53GvpxZdNjs5zYMTok-tJowjPdkVqdTaruzg5S5WRJ7iAs4SOKcbM_to2f-8e8Vh7DWjKXAh9L23zQdKKipTyrdK4Cm4Q0cyMNkE03Flo9rAxvZHdS7Cds8
+L1:9b947fe8:6oQ7zMgdXYf8RlgN-ZglW8DivHA4TV7kSq2HW4GJUyVqAG7ITYBFEQjpIhIHYK2KDz6GCdbwsfZd7l2plvNQD4QRCoI6pZ1Lp_CvAOIHCM_P-9w
+L1:9b947fe8:hYHtyVcizu-y2picKOZOW3HU89EIsV1M184DVEUHgnXQbOlup7MRbTluwmLdNeFWgHmZn0BSEky5crMUdEe7dlKks08gcOaTIwmKSD4wYE08F7iO6jtSxuctXWrhPelK0rYsTgdhLoNSR_JsdQ
+L1:9b947fe8:8_wh4eM6ak58x55YppU3-UrI1pF4g7qm4JIamivB6M8Sl3LKz_QuivzfgC7i3zd5vOoPUB6njRIHtLWHO_PYhqn9shLsPOrn-ueGjqAO9hAKEM7n1v0KVIvCZmGd395vzofwz2PPkmvzdunkawuZWDdYqKsjjw-c0fGpq6qzD5eF26GG
+L1:9b947fe8:4DFwaKRBMWUGxmS-no1iBKuQkRSEBySZghXn-CmZujMOKVqnzeDubiInawCLtT2HEcqfwpcy7s1ZGgX6gFydV0DSKXhIQkKbj3wqg31uWXfOPD64MuFidjjC8KqgI7cU1ai0
+L1:9b947fe8:gDinp2q-YkRKo9sGFF8yu78y1ZYpVmWTh2yJFKiluJ5fcnUD2Vd9PXy_ejOyxtA7q6SH1O6UtXSkiO-GBti-I0xskZOpKBCEvbOq8MCbmsqroHQtlgYXrKpCRZ8JcxGV_A
+L1:9b947fe8:X6XuHfATrUsVMwWYgpKhKK-ZPPpwkb7_vFJu96VKeaol7y6G3qkc8ZMwwm-_Eili
+L1:9b947fe8:fFxEoFSW3uf7r4NUO52ACMTtQTZQfNaPagIxJyYjKhxdQTzUthVKd-7YFFB8KB4zl6n0T3D8IL0NciIbR4bc5ISu_qxicQGKjm8Tz-1EEG2x5rk0WKp4d7ouQhZJtIPSGH7tdiUKeFQXYjp0PXKcZCfP1G8h3szE9mnl-7lI5Hs-qzkKAVaWRGZFpxXEZkWjopDywRuJHohuVI-CDquqMOSvtc5dhUHqCHLN5PacFlcrpOFGoFedIelc5Sty

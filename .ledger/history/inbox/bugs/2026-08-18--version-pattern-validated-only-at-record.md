@@ -1,43 +1,43 @@
-# version_pattern without {version} passes preflight, fails at record after the user approves the release
-
-Setting up mint on a fresh repo (dex-engine, first-ever release, v0.0.1), the
-`.mint.toml` was written with:
-
-```toml
-[release]
-version_file = "pyproject.toml"
-version_pattern = 'version = "'
-```
-
-Running `./release` with this config: preflight passed ("tree clean, on main,
-v0.0.1 free, origin in sync"), the pre_tag hook ran, release notes were
-generated and presented at the review gate, the user read the plan
-(commit/tag/publish) and confirmed with `y` — and only then did the run fail:
-
-```
-✗ record     record: version_pattern "version = \"" has no {version} placeholder
-```
-
-So a config value that is statically checkable — the placeholder is either
-present in the string or it isn't — was accepted through config load and
-preflight, and surfaced as an error only at the record stage, after the user
-had reviewed notes and explicitly approved the release. The release aborted at
-that point; correcting the pattern to `version = "{version}"` required a new
-commit (preflight requires a clean tree), then a full re-run including a fresh
-notes review.
-
-A second facet of the same experience: the `{version}` placeholder requirement
-appears nowhere in `mint setup`'s output. The config-reference table describes
-version_pattern only as "version line replaced inside version_file (empty
-treats the whole file as the version)", and no example anywhere in the guide
-shows the placeholder syntax. The setup guide positions itself as
-self-contained ("you never need to fetch anything external") and is explicitly
-addressed to an AI assistant configuring the tool, so the assistant writing
-this config followed the guide, flagged the pattern syntax as uncertain to the
-user, guessed the natural line-prefix form — and the guess was only falsifiable
-by running a release to the record stage.
-
-Impact: on a first release the failure is confusing but cheap. On a routine
-release it wastes a full gate cycle (notes generation, human review, approval)
-before reporting a problem that existed in the config before the run started,
-and the operator pays it again on the re-run.
+L1:9b947fe8:1OOxeDoGFspV423m1xHUwp7QyUqlAk_h8omChhDrWffbLeXm9VvAj4U5nJ86g41vRFd4c9mdCyBk2fSRSDJsMgRaiEqbfH7m6yM7rsvF5hAt5i5CFgfLKpWJdr_p2mBK_CQtppJ_qnXv3bXj94TLPKUwZC0PIhs45g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8CYq_RvRB-3SlJKpJJDnXhzyihMCTlE-rfrZlTWHhn3AcjzRbgYrKa8Tu4-2NLTfdJ_JGGxQftNPrfrrI-r8qxMUBrSXLU9oYYoS2UW5WBSSSWOdyF8zMxF3-H8Y
+L1:9b947fe8:d0CvC_giu4bSrl6cqMARn791wWEyigWlEpKvOdEJ0dytESDiRu7tGpNVrxZhpA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PecA5M0GCvHoeYxuya3FoddM_oABs8I
+L1:9b947fe8:-42A8_oCIOMVGG3E4rxZ28ca2EJIpow9_A
+L1:9b947fe8:weSQWMOQQnJ3eleLA2UboHWhPPofr6M-FB9I_ErxLLdS3jTLeijmaxbxbifBr7I
+L1:9b947fe8:QZei15gsfTlc8cugWfac5HnzCHrIwQsNNaV_kCG5S-2OriU-ZPpe3ZBapCRMsms
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:9Q3d5GvgDfxr2uBf2iGzwDdzVIOxhYUMWLUh6y91_yzYXCRqYmv675cY4sax6jlG_AXshJ71ov66KQMBdcyttXbMDW2ESGT4clvEe30BvdiRDaZv8IgOHA0JHkFn
+L1:9b947fe8:2McxZkkdqQnw6-qXwAq9WSyBJAV64wLYqFdfWROOmysUUJLIYp96NnFk2aMQXstoRV7jc9r4SNf04q0dqpaAtxmiJYx4QvQ0vwp6vTOKkUNBUoaKKyIf
+L1:9b947fe8:wqN6JVKOPc8F68anr7VUaxy3ydI-MS41SSRZHduj5aDIVGT1BuVHB8hTM58cLLxU6IoRXJI8M2SKgVISLQl2acGEhIV85mskeRqU5e-F_14dCw
+L1:9b947fe8:FygCai583qrB1PZlAjHCGS10488nppbNdF4HeCoYmjBkSaf3pNP0-R3judGbGJFBkt3qb-WkDrB-TxDPSEsFoQagyvOxBjK8kTaT4ub8ZlCbcfiATr1cRpIGQf8Rv48
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:yBSfOQX9jwQpv0ieIP6eHcgx0JUUMjRToQ5jtP2bxyNSOjXfwRfCzDnMCH8v9oMb87DTC4IHzHG3yiElONpzPNKvY4tfCRDeXpJbZHeVb7JGaK9lQVFjYJyZkZPRvaNsg5k
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5MogHnLcKleo85U2F9VKPoeJ6mrGCBGn1A4SaZK8qp5XkfuGZfIZ4UncomETlq_OoQ_ObTCytEJJX_yZ9MqVoxD7jN-W8yIeUiXW98wjzJtlRCUr_r89iqemdck
+L1:9b947fe8:mf0nlLIO0ogxV7nVXu8msIjoTKaqLLGbkcsCl6H-Qe05lhKHyuN2IiT25AY6ml--BO10ewHa9s_eRsQwLNkqXa7F5zshqZqOndXgeB9Z4_AlqGD3kjZN4-q1
+L1:9b947fe8:zmRUB5aWyWQ5nfo2RiX1J5K6MX6rmQOHk1GUe2revqytYe7tZzpa8H9fQ2lkw0kIzjxGx0aVt3YvdFwVb0MwjrplK4MSm4xDE3dFIiBmh09MkygPZYBFu56rzDE
+L1:9b947fe8:qkJykUa0GiDICpWAUlvXCq6OxiX4otYSVmwkDi3KOjmqdVB466eiFwNSdFpnfxw5t2VXBAxdAhCoTw4v1vZTEiJiJp3lu1XBacbe11rwX9kO-Y8IMwbBXjGdHEMBFg
+L1:9b947fe8:UoMBjnOPMdvwSWjXzJLcOdgwJkyXMDnbJyzLvg2zBciNfy0CCm37bbZnITQdftyjzZg7dlvOQGufIbB6o6TyWREBJqbwM4ntfkLOBoyuZp7BqcJh1eFnMIAsZT4
+L1:9b947fe8:qhfAzXIN0OX7JFvXZ-nureh3US01MlIEpQMkaxR0yJ21XgGSEndFqlUZCDL7jltwJJeWiSNXfc89JN5HgeFdxQR75Fk3Yat3Zj00BaJkVowdKvgTjxSyoX6JCrCBtA
+L1:9b947fe8:tnittzhhD6X6jdY_WobuniaF8go3wBPgOroyANM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:a7hwHM4rTwndd6x8N3J8Fgkwz6XBNRerzvIw0hjyqnaSY1uzsGKRktepMXprWbX-3uu2BBuhRxEoeZHvkJ0x6plm6A2qEFQX3wAOtWcQ_FNxKr8vH4H6spXUsB_Svg
+L1:9b947fe8:e23lfxfqMUd499eu4fk_dskVI3-TQlXBckdoIuz1tF68JK3NJGskOAZN9c8cIYJ4gjU_EKdNIdqVS5jxgI-zZ79PFfQmiMrFCn2cOWdOsnDzUlLt0JorokjNc9PmWA
+L1:9b947fe8:qhrBPUFntO7sdy6VqR0Wby4qHvqbtYDOcmBN9AehOloofZunmjBKEohtxX2NaZ4YCS-Lwaexxql-xjt8_efgt2h8vnIBuG3ylI6FEh14ZKsbsH5RHst-ADs
+L1:9b947fe8:qq7s-_p3_PyfQeEc2Vf8ERd7wjRJOLSj62lc2fUnYqVMS0zS60FkwGKifjFw6vz85BcxnXW8yuXZLpRfBjiRw8nKzpu1OLKSf2PPIQH_tb7B0-S_S5OT0K3lZD0
+L1:9b947fe8:zSLw0AAoYBtzBsk1aqzbNZpuSFaJ5jfQJ2G-y378hGLKKS6a1bjvqe9JyfsccqkQTFYGEg7vyq-rXBws080klOxn1213Kfif_WMbqF-Sp8qn
+L1:9b947fe8:pEJgMgdBQMHUNlbVCYTD8-fe7m6WNyaMNktuAuGVIM5M5zEUzvAuJVwoLKw8D1EIlfjKhiDJWXNEqD757ICR6kt2XEiwI4HAmNZTxfVB1fBYHCFSgVN9y9Q2ik3TYA
+L1:9b947fe8:LbHmZlcSegYwzCsdT3jkZ7i9eyH9y08YwejUHmMxZtOXfalIUuPB1SUhgQbxaQVHsZbNO0JoHSqyzR1RGNLALXYgXB0cWLIoqS2jXk3uh_x7UfU8R03v6CN_aQ
+L1:9b947fe8:XDxRrBVdTxaVbUmRFWY-Ccs03ivFcqNI6LkFH-yXFusMzCPDno_jVF--Xrmt0vFIPD1-Dz7sCt1VJabPHTOwViEQky8oZUikeehy0O1iljb62j71kO32K_Xj5ucH9Q
+L1:9b947fe8:P0VqZJlO0bEFLzX6ycMECcwL3uWns1YOTbEuOIClNiyJV-paAWG5gI38fQNLHZmPiudEdbAjKCLSa-s86kGj5HGxYqwHrrLKRyeAY2RFOV81wq9MrbnXSccIiSE776iSZA
+L1:9b947fe8:ayaxkANej2OxFtyqELyqj7QTXvTI15ftvaMojCxkxoztDw-jxJhyeruD_bKjqowjKmxtFHEBhwN2
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5C9exp57TRmHmCOcH0dTgE-NOM0espjoeuLFKKN3NGbx7CPafQhCFg00M8pHX2yi0yKQTxL_UiSKV1jZWb1T3ActHBVZv6rg5sSy8d4vEfBqVlEmxaT9JnMmgw
+L1:9b947fe8:T_On-Fb3Qru8LoH1kugfMectyeacFioVQZfG9mTU-gT2Pj-fiidJ0w_DfvKikCilEx5VFPmxhxkTqDBuxAMITaBTJwSK69yFEJJk_uITPp60Vd9HaSsEfe3vgfb34Q
+L1:9b947fe8:klASjeKIPHxFYj38kDEyZqtUDU9rIGUCSlYG-d-Vs4cAAsKc-0yAJPQyQTObi6SSelef_eDsW_SIlNWcLsfVodLCQe7hLJYDqrED9IsbuRiNaHKGMyWcYIzfZjgi
+L1:9b947fe8:ywQKK0wZrg-w5Sx0TTLsNGDGyLfXJUVkY5eCvhRmgGh6V771DDMtGWqsZ7zcm5CCEk5kuasKQtBLPsJQXQ

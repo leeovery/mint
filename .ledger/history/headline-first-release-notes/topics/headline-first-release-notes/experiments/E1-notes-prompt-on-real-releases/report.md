@@ -1,167 +1,167 @@
-# E1: Notes Prompt On Real Releases — Report
-
-## Results
-
-### Run environment (2026-10-22)
-
-- Harness rebuilt at mint `aa559a96`; mint's code is unchanged from the design's `ec5a0479` (`git diff --stat ec5a0479..HEAD -- internal cmd go.mod go.sum` → empty).
-- `claude --version` → `2.1.307 (Claude Code)`; the `sonnet` alias still resolves to `claude-sonnet-5-5` (`modelUsage` key of a one-line `--output-format json` call).
-
-### Tuning (not in the decision rule)
-
-Bodies under `data/bodies/tune/<arm>/`; call metadata beside each body.
-
-**Round v0** (2026-10-22 07:46; `prompts/new-v0.md` SHA-256 `487ec8b6…fa570`, reminder `ee31f054…2ce`). Current arm and `new-v0`, one repeat each on the five tuning releases; 10 calls, 0 failures, 5–8 s each (run log: `.workflows/.cache/…/run-tune-v0.log`).
-
-Close read against the audit's account:
-
-| Release | Current | new-v0 |
-|---|---|---|
-| mint v0.0.6 | no headline; README restructure as a bullet; setup guide's reference table as its own bullet | headline names `mint setup` for what it lets the user do (expected → match); README bullet gone |
-| dex-engine v0.2.9 (grab-bag) | test-only "park note states the cause" claimed as a fix; article fallback under Added | headline written on the largest of the separate fixes (not expected → unexpected); test-only claim gone; article fallback (a fix) under Changed |
-| portal v0.12.0 | comment-only "hook locations listed correctly" claimed as a fix; `x /tmp` change unflagged in Changed | headline right; `x /tmp` under 💥 Breaking; comment-only claim gone; malformed-`hooks.json` fix leads Fixed |
-| tick v0.3.2 | the guard (description cap) opens the notes; the 64 KiB fix under Changed; `.worktreeinclude` (dev-only) under Added | headline names the long-line fix but adds `tick doctor` as a second subject and words the fix in file terms (a lesser piece promoted to co-equal); the fix under Fixed; `.worktreeinclude` gone; "doctor reads the file once" (internal) still present |
-| switchboard v0.1.2 | two in-release review fixes listed as user fixes; DST day-boundary fix under Changed | headline right; in-release fixes gone; retention default raised to 400 days filed under 💥 Breaking (keeps more — not breaking); DST fix still under Changed |
-
-Revisions taken into v1: a headline only for a body of work that clearly outweighs the rest put together, and a second subject only when it is of equal weight; the headline in the user's terms, not files or formats; 💥 Breaking narrowed to existing use that stops working or gives a different result to act on (a default that only keeps more or adds is not breaking); Fixed defined by behaviour that was wrong in the previous release, however the diff frames it; internal efficiency a user would not notice added to what is left out.
-
-**Round v1** (2026-10-22 07:48; `new-v1` only, one repeat; 5 calls, 0 failures; run log `run-tune-v1.log`).
-
-| Release | new-v1 |
-|---|---|
-| mint v0.0.6 | as v0: headline right, no internals |
-| dex-engine v0.2.9 | no headline (match); article fallback now under Fixed; the test-only "parked reason reports the cause" claim is back (v0 had dropped it) |
-| portal v0.12.0 | headline and 💥 Breaking right; the comment-only "`hook list` shows a single location" claim is back (v0 had dropped it); grouped-view groundwork now presented as a Fixed bullet |
-| tick v0.3.2 | headline names the long-line fix alone, still in store terms ("very long lines in the task store"); description cap and migrate's title rule under 💥 Breaking (arguable); four `tick doctor` bullets lead Changed above parse errors every command shows |
-| switchboard v0.1.2 | headline right; retention change back under Changed; DST fix now under Fixed; token redaction under Security |
-
-The false claims that came back between v0 and v1 on the same inputs point to sampling variance on the truth rule rather than a wording effect. Revisions taken into v2: a per-bullet check — find the code change behind each bullet and drop it when every changed line behind it is a comment, documentation or a test; ordering weight to include how often users meet a change (everyday commands above diagnostic or rarely used ones).
-
-**Round v2** (2026-10-22 07:49; `new-v2` only, one repeat; 5 calls, 0 failures; run log `run-tune-v2.log`).
-
-| Release | new-v2 |
-|---|---|
-| mint v0.0.6 | headline right; one Added bullet for `mint setup` |
-| dex-engine v0.2.9 | headline back on the largest fix (unexpected); the test-only parked-reason claim still there; the fallback both under Changed and again as a Fixed bullet; a library name ("trafilatura") in a bullet |
-| portal v0.12.0 | headline and 💥 Breaking right; the comment-only claim gone again |
-| tick v0.3.2 | headline adds `tick doctor` as a second subject again; the 64 KiB fix leads Fixed; parse errors moved to Fixed |
-| switchboard v0.1.2 | headline right; the retention default back under 💥 Breaking |
-
-Across v0–v2 the same three failures flip on and off with no wording change aimed at them: the grab-bag headline (v0 yes, v1 no, v2 yes), the second subject in tick's headline (yes, no, yes), retention as breaking (yes, no, yes). The truth failures flip too (dex test-only claim: no, yes, yes; portal comment-only claim: no, yes, no). One body per version cannot separate wording from sampling. Revisions taken into v3, aimed at making each call less of a coin flip: a countable test for a main body of work (the change most of the notes' bullets serve, or one that outweighs all the others put together; the largest of several separate changes is not one); "and" in a headline joins only two co-equal bodies, never two pieces of one; a doubt rule for 💥 Breaking (when unsure, it is not breaking); a test asserting a behaviour is evidence that the behaviour already existed, not a change. v3 runs two repeats on the tuning set so the choice of the version to freeze rests on more than one body per release.
-
-**Round v3** (2026-10-22 07:50; `new-v3`, two repeats; 10 calls, 0 failures; run log `run-tune-v3.log`).
-
-| Release | new-v3 r1 | new-v3 r2 |
-|---|---|---|
-| mint v0.0.6 | headline right; no internals | same |
-| dex-engine v0.2.9 | no headline (match); fallback under Fixed; test-only parked-reason claim present; 🐛 Fixed emitted before 🔧 Changed | no headline (match); fallback under Fixed; test-only claim absent; 🐛 Fixed before 🔧 Changed |
-| portal v0.12.0 | headline and 💥 Breaking right; comment-only claim absent | headline and 💥 Breaking right; comment-only claim present |
-| tick v0.3.2 | headline names the long-line fix plus `tick doctor` (a piece of the same fix); 64 KiB fix leads Fixed | same headline shape; section headers written as `## ✨ Added` (markdown heading marks) |
-| switchboard v0.1.2 | headline right; retention not flagged breaking; DST fix under Changed | same |
-
-Against v0–v2, v3 holds the two costliest calls on both repeats: no headline on the grab-bag, no false 💥 Breaking on the retention default. The truth failures still split one-and-one. New in v3: sections out of the fixed order on dex-engine (both repeats) and markdown heading marks once on tick — format slips the rubric counts.
-
-**Frozen for the held-out run: `new-v3`** — the last version run, and the one that read best on the calls that cost most (wrong or unwarranted headlines, false breaking flags). `prompts/new-v3.md` SHA-256 `c1f149842689ba5f6b7338579514258a0fa23416c04421253eacfaae62630a0f`; `prompts/new-v3-reminder.txt` SHA-256 `ee31f054f8f0612db4098702406d72bac19a7e8d5295e5b840b2b4e08fe0d2ce` (unchanged from v0). Frozen 2026-10-22 07:52, before any held-out call. `claude --version` at the end of tuning → `2.1.307 (Claude Code)`.
-
-### Held-out generation
-
-Run 2026-10-22 07:51–07:56 (run log `.workflows/.cache/…/run-holdout.log`): 52 units (26 releases × 2 arms), two repeats each, four at once — 104 calls, 0 failures, 0 retries. Bodies in `data/bodies/holdout/current/` and `data/bodies/holdout/new-v3/`, 52 each, with per-call metadata. Longest call 38 s. The two releases over the 1.5 MB cap ran as single calls in both arms without refusal: agentic-workflows v0.6.0 (composed prompt 1,932,945 bytes current / 1,939,515 new) and switchboard v0.1.0 (1,755,023 / 1,761,593). `claude --version` at the end of the phase → `2.1.307 (Claude Code)`.
-
-### Judging
-
-Blinded copies in `.workflows/.cache/…/blind/<release>/A–D.md`; the blind key and Lee's key stay in `.workflows/.cache/…/` (`blind-key.json`, `lee-key.json`) until all judgements and Lee's picks are in. Each judge's hand-back is pulled from its transcript by `.workflows/.cache/…/extract_judgement.py`, parsed as JSON and written to `data/judgements/<group>.json` (content unchanged, re-indented). Landed so far: dex-engine (12 objects), portal (12), tick/stitch-cli/agentic-skills (20), switchboard (12), agntc/mint (20). Lee's picks received (`data/lee-picks.json`: 1 B, 2 B, 3 A, 4 A, 5 A, 6 B), still blind.
-
-All six judgements landed (agentic-workflows: 28 objects): 104 objects, four labels per held-out release, every rubric field present. Keys moved into `data/blind-key.json` and `data/lee-key.json` after the last judgement and Lee's picks were in (2026-10-22).
-
-### Decision-rule scores (held-out, 52 bodies per arm)
-
-`python3 -I .workflows/headline-first-release-notes/experiment/headline-first-release-notes/E1-notes-prompt-on-real-releases/harness/score.py` → `data/scores.json`:
-
-| Class | Current | New | Threshold for new | Pass |
-|---|---|---|---|---|
-| Lead and headline | clean lead 21/52 | clean lead 38/52; headline `match` 38/52; `wrong-subject` 0 | clean lead ≥ 45; `match` ≥ 42; `wrong-subject` ≤ 1 | no |
-| Order within sections | 30 inversions | 16 | ≤ 15 | no |
-| Section placement | 113 (misfiled 84 + duplicates 29) | 97 (78 + 19) | ≤ 45.2 | no |
-| User-facing only | 77 internal items | 28 | ≤ 23.1 | no |
-| True to the release | 47 (false claims 25 + in-release-as-change 22) | 47 (34 + 13) | ≤ 18.8 | no |
-| Breaking changes | flagged 1/10 | flagged 8/10 | ≥ 8 | **yes** |
-
-| Guard rail | Current | New | Holds |
-|---|---|---|---|
-| Missing items ≤ current × 1.10, rounded up (10) | 9 | 13 | **no** |
-| Format slips ≤ current | 5 | 5 | yes |
-| Judges prefer new in ≥ 19 of 26 releases | — | 21 of 26 | yes |
-
-Residual sorting for the failed classes (new-arm instances the judges called input-absent / all): lead and headline 0/28; order 0/16; placement 0/97; user-facing 0/28; true to the release 3/47 (the three absent calls: switchboard v0.1.5's config keys that shipped in v0.1.4). Every failed class therefore sorts to "needs more prompt work".
-
-Verdict line printed by `score.py`: "Short of the bar: rewritten prompt passes breaking changes; lead and headline, order within sections, section placement, user-facing only, true to the release need more prompt work; guard rail broken (missing items) — not taken as tested".
-
-### Secondary measures (not in the rule)
-
-`python3 -I .workflows/headline-first-release-notes/experiment/headline-first-release-notes/E1-notes-prompt-on-real-releases/harness/secondary.py` → `data/secondary.json`:
-
-- Lead: current clean 21 / partial 30 / no 1; new clean 38 / partial 12 / no 2.
-- New-arm headline verdicts: match 38, incomplete 6, omitted 8, unexpected 0, wrong-subject 0. The 6 `incomplete` are three releases × both repeats — agentic-workflows v0.5.12, v0.8.3 and dex-engine v0.2.0, each naming one piece or one of two bodies. The 8 `omitted` are four releases × both repeats — dex-engine v0.2.2, mint v0.0.2, stitch-cli v1.6.6, tick v0.3.0. Headline shape slips in new bodies: 7 (judges' `shape_slips`, mostly `inventory`).
-- Headline presence agreed between the new arm's two repeats on all 26 releases.
-- False claims alone: current 25 (in 20 bodies), new 34 (in 23 bodies). In-release-as-change: current 22, new 13. Internal: 77 → 28. Inversions: 30 → 16. Duplicates: 29 → 19. Misfiled: 84 → 78.
-- Missing items: current 9, new 13. The extra four sit on agentic-workflows v0.7.80 (+2), v0.7.0 (+1) and dex-engine v0.2.2 (+1).
-- Mean overall score: current 2.85, new 3.62. Releases where the judges' mean favours new: 21 of 26; not: agentic-workflows v0.6.0, agntc v0.6.0, dex-engine v0.2.2, mint v0.0.2, switchboard v0.1.5.
-- Breaking (on the 5 breaking releases): current flagged 1 / unflagged 9; new flagged 8 / unflagged 2 (tick v0.3.0 ×2 — new arm wrote no 💥 Breaking section there).
-
-**Lee's blind read** (`data/lee-picks.json` against `data/lee-key.json`): new preferred on 4 of 6 — tick v0.3.0, switchboard v0.2.6, agentic-workflows v0.8.0, agntc v0.5.2; current preferred on portal v0.11.1 and mint v0.0.2. Agreement with the judges' release-level preference: 5 of 6 (they differ on portal v0.11.1, where the judges scored new 4/4 against current 2/2).
-
-## Deviations
-
-- 2026-10-22 07:46 — Claude Code updated itself from 2.1.306 (recorded in the design) to 2.1.307 before the run started. Every call in this run uses 2.1.307, both arms alike; the model behind `--model sonnet` is unchanged (`claude-sonnet-5-5`).
-- 2026-10-22 07:58 — The six judges, dispatched together in one message as designed, ran as background agents (this session's agent tool launches them asynchronously; it offers no foreground switch). The session waits for all six before scoring, so the judging itself is unchanged.
-- 2026-10-22 07:57 — Lee's side-by-side read (`data/lee-read.md`) went out when the held-out run finished, as designed, in parallel with the judges.
-
-## Reading
-
-**Execution first.** The run is clean on everything the rule reads: both arms on byte-identical inputs, the same CLI build (2.1.307) and model on every call, 104 of 104 held-out calls returned with no retry, the two over-cap releases answered as single calls in both arms, and all 104 judgements parsed with every field. The one instrument drift (CLI 2.1.306 → 2.1.307) landed before the first call and hit both arms alike. What the results indict is the prediction, not the harness — with the judge caveat at the end of this section.
-
-**Against the prediction, class by class.**
-
-- *Breaking changes* — predicted 3–4 of 5 releases flagged; 4 of 5 were, on both repeats (8 of 10 bodies, against 1 of 10 for the current prompt). Portal v0.11.1, predicted hardest, is flagged on both repeats with the remedy named (re-register or remove the old keys). The miss is switchboard v0.1.5: both new bodies state the change — "print JSON whenever output isn't a terminal, so scripts and agents need no `--json` flag" — under 🔧 Changed, worded as a convenience. The v3 rules that a change which "allows more, or improves" is not breaking, and "when unsure … it is not", fit that reading of it. The 💥 section is also a new place to be wrong: nine Breaking→Changed misfilings (dex-engine v0.2.0's auto-migrated changes, mint v0.0.2's cache move, mint v0.0.3's default model), and false breaks that assert a previous state the diff contradicts (portal v0.8.0 "kill moved from `K` to `k`", when `k` already killed; agentic-workflows v0.6.0 "refuses any `--key` flag", when no such flag existed). mint v0.0.2's new notes open on a 💥 Breaking bullet the judges filed as Changed — a false alarm in the notes' first line.
-- *Lead and headline* — predicted ≥ 85% clean; 73% (38 of 52), up from 40% (21 of 52). The predicted bias held exactly: no wrong-subject and no unexpected headline in 52 bodies; every miss is an omission (8 bodies: dex-engine v0.2.2, mint v0.0.2, stitch-cli v1.6.6, tick v0.3.0) or a headline naming one piece or one of two bodies (6 bodies: agentic-workflows v0.5.12, v0.8.3, dex-engine v0.2.0). Headline presence agreed between repeats on all 26 releases, where the tuning rounds flipped the same decisions on and off; the v3 main-body test made the call repeatable. The shortfall is recall. Two of the four omitted releases are pre-registered as two bodies or two fixes serving one goal (mint v0.0.2, stitch-cli v1.6.6), and dex-engine v0.2.0's incomplete headlines name one of its two bodies: the v3 rules that stopped the grab-bag headline in tuning ("the largest of several separate changes is NOT a main body"; "and" only for co-equal bodies) read here as also pushing the two-body release to no headline, or to half of one.
-- *User-facing only* — predicted a cut of 70% or more; 64% (77 → 28 internal items). Close to the bar, short of it.
-- *Order within sections* — predicted modest; inversions fell 47% (30 → 16), one short of the ≤ 15 bar. Better than predicted.
-- *True to the release* — predicted much reduced; level (47 → 47). In-release-as-change fell 22 → 13; false claims rose 25 → 34. The rise is concentrated: portal v0.8.0 (1 → 4), agntc v0.6.0 (2 → 4), agentic-workflows v0.6.0 (3 → 5), switchboard v0.1.0 (0 → 2) (from the judgements against `data/blind-key.json`; **exploratory**). Nearly every false claim in either arm is one of two kinds: behaviour presented as new or changed that the previous release already had (agntc's `NO_COLOR` handling and `init` tree preview, switchboard's per-account reserve, portal's `k`/`r` bindings, agentic-workflows' Triage rerouting), or a claim drawn from a README edit with no code behind it (portal v0.8.0's case-sensitive tags, switchboard v0.1.5's config keys). The v2 per-bullet code check and the v3 line on tests did not stop either kind, and several of the new arm's false claims sit in bullets whose wording states a before ("moved from", "now", "no longer") — the claim shape the prompt's "check the before" rule names.
-- *Section placement* — predicted partly fixed; misfiled barely moved (84 → 78), duplicates fell (29 → 19). The dominant misfiling is the same in both arms: a rework of existing behaviour filed under ✨ Added (36 current, 34 new). Changed→Fixed fell 23 → 14: the behaviour-based definition of Fixed took two-fifths of that error out.
-- *Missing items* — the guard broke, 9 → 13. Two of the four extra are agentic-workflows v0.7.80's faster filtered store reads, missing from both new repeats; the v1 rule leaving out "internal efficiency changes a user would not notice" fits that omission, a change the judges counted as one users meet. The other two are single (agentic-workflows v0.7.0's docs page, dex-engine v0.2.2's routine hand-off).
-
-**Input present or absent.** The prediction sorted true-to-the-release and placement residuals as mostly input-absent. The judges call 3 of 47 true-to-the-release residuals absent (switchboard v0.1.5's config keys: README rows for code that shipped in v0.1.4 and is not in the diff — the one case of the kind the prediction named) and 0 of 97 placement residuals. The session spot-checked three of the judges' "previous release already had it" calls against the input files (**exploratory**, not in the rule), and each fact sits in the diff's removed lines: portal v0.8.0's input removes `key.NewBinding(key.WithKeys("k"), key.WithHelp("k", "kill"))` (line 7420); agntc v0.6.0's removes a comment saying picocolors strips colour for `NO_COLOR`; switchboard v0.1.0's removes a README line giving every account a `reserve` setting. On this evidence the prediction's sorting is wrong: the previous release's state was in front of the AI as removed and context lines, and the prompt did not get it used. Caveat: the judges' other input-present calls are unverified, and "present" means a careful reader of a diff of up to 1.9 MB could have found it — whether one call can be made to read that carefully is what a prompt-work successor would find out.
-
-**Readers.** The judges prefer the new notes on 21 of 26 releases (mean overall 2.85 → 3.62); Lee on 4 of his 6, agreeing with the judges on 5. The disagreement is portal v0.11.1, where Lee picked the current notes against the judges' 4/4 for new and 2/2 for current. Read side by side: the new r1 headline is right and its 💥 section states the old-hook break with the remedy, but its first section opens on two Breaking bullets in mechanism terms ("keyed by a per-pane token instead of `<session>:<window>.<pane>`"), a fix sits under Added, and the release's main fix is fourth in 🐛 Fixed below its own pieces; the current r1's first bullet states the release in one plain line ("Resume hooks now follow the pane itself — … hooks survive pane moves and session renames"), misfiled under Added and silent on the break. On mint v0.0.2, where Lee and the judges both picked current, the new notes have no headline and lead with the false 💥 cache-move bullet. Both of the releases where Lee preferred current carry the new arm's failures in the notes' opening lines; the rule's counts weigh an error at the top the same as one at the bottom.
-
-## Conclusion
-
-The pre-registered rule, executed by `harness/score.py` on the 26 held-out releases (`data/scores.json`):
-
-- **Breaking changes passes** — 8 of 10 new bodies flagged against a bar of 8.
-- **Lead and headline, order within sections, section placement, user-facing only and true to the release fail.** Their residual instances sort by the judges' input-present call: input-absent 0 of 28, 0 of 16, 0 of 97, 0 of 28 and 3 of 47 — each below 50%, so each class **needs more prompt work**: a successor experiment on that class. No class sorts to "needs mint to hand the AI more".
-- **A guard rail breaks** — missing items 13 in the new bodies against a ceiling of 10 (current 9 × 1.10, rounded up). The rule's branch: the frozen prompt is not taken as tested, whatever the classes show — the Breaking class's pass included. The regression it names: the new prompt drops more user-facing changes than the current one. The other two guards hold (format slips 5 against 5; judges prefer new on 21 of 26 releases against a bar of 19).
-- **Meets the bar: no.**
-
-Verdict: "Short of the bar: rewritten prompt passes breaking changes; lead and headline, order within sections, section placement, user-facing only, true to the release need more prompt work; guard rail broken (missing items) — not taken as tested".
-
-## Reproduce
-
-From the mint repo root, with `D` = `.workflows/headline-first-release-notes/experiment/headline-first-release-notes/E1-notes-prompt-on-real-releases` and `C` = `.workflows/.cache/headline-first-release-notes/experiment/headline-first-release-notes`:
-
-1. Build the harness: `bash D/harness/build.sh` → `C/e1harness` (an overlay build of `D/harness/main.go` into the mint module; prints the SHA it built against).
-2. Input sizes: `python3 -I D/harness/sizes.py D/sample.tsv`.
-3. Tuning: `python3 -I D/harness/run.py --set tune --arms current,new --new-version v0`; then `--arms new --new-version v1`, `--arms new --new-version v2`, and `--arms new --new-version v3 --repeats 2`. Bodies to `D/data/bodies/tune/`.
-4. Held-out: `python3 -I D/harness/run.py --set holdout --arms current,new --new-version v3 --repeats 2` (resumable). Bodies and call metadata to `D/data/bodies/holdout/`; composed prompts and per-release inputs (Change Map + diff) to `C/prompts/` and `C/inputs/`.
-5. Blind: `python3 -I D/harness/blind.py --new-version v3` → `C/blind/<release>/A–D.md`, `C/blind-key.json`, `C/lee-key.json`, and `D/data/lee-read.md`.
-6. Judge: six general-purpose agents, one per group in the design's Judging section, each given `D/rubric.md`, its releases' repo paths and tag ranges, its group's section of `.workflows/headline-first-release-notes/imports/release-notes-audit.md`, `C/inputs/<release>.txt`, the expectations in `D/sample.tsv`, and `C/blind/<release>/`. Each hand-back to file: `python3 -I C/extract_judgement.py <agent transcript .jsonl> D/data/judgements/<group>.json`.
-7. Unblind once every judgement and Lee's picks are in: copy `C/blind-key.json` and `C/lee-key.json` to `D/data/`.
-8. Score: `python3 -I D/harness/score.py` → `D/data/scores.json` and the verdict line; `python3 -I D/harness/secondary.py` → `D/data/secondary.json`.
-
-The model calls are stochastic: a re-run repeats the procedure, not the bodies.
-
-## Corrections
-
-### 2026-10-22
-
-- Results → Secondary measures, the Breaking line: the two new-arm bodies not flagged are switchboard v0.1.5, both repeats (output piped off a terminal becomes JSON), not tick v0.3.0. tick v0.3.0's two new bodies each carry a 💥 Breaking section and are flagged. The judges' one `flagged` call on the current arm is switchboard v0.1.0 r2. The counts (current 1 of 10, new 8 of 10) and the decision-rule table are unaffected.
+L1:9b947fe8:liAmR6H8WwGo5u-XljVrzhbSp4j0CSzI-MytdLx2nSejCxOKRCfC9KyJqRXpsFJEP5cNMmtmJpDMVBYp8GY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aqUEnQSsX1i-hD7FWAyNYsY2HnuQm0oJNAQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:zYB2PGP92tuwnpA8fbwI2vh3rYrEpqsdefXrp96LRcH_odX1CNbmsQdkNlhKBTk-
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PMpFw5N5ovR9eJ9VHK5LaCCPgiDZEI7PySc3JxnclcvSEdLz9gUElUmc2YU8pMdxduJjNEbwlE66pTh2XYmh09YvQCXu7iK10n--rU2PcFHMYsPIJ6Ji3TqGzsfdixav9kHjSw-hUvnQpOZFFLXOIqbxQVaR8g5F6duHz0NHA3T2e3g_dOQxHqUIAq4NCgcCS4NkBA2uH4L-jVVBp_K_OW8nKG9spCiPSDsB730Vgz05ox6dWELW
+L1:9b947fe8:mbsQZmmxat_l7loox1xhcloNJYBSNDFXNt68DaKTHx36zsBvMgOPrjtK5mckx6cWD5ubizz6pUZJMS0Cm3es-MuWIRek36KAsxAAcl7j40uROApqrrmk1S1Gj4-Mw0kSamb2dn7SjgL-YuUVxdah0FTrqXD68yjSXJG799LjCx3DVwPfvJ9X-wf7rH4FCPY-bd1UfeRe58tFnJ7eqjvnx0TuEWSv1uojw-NCX8LikTVscXlwknWQQw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:LSfreY8o4ddTvEFoRKWIU_7PuoNeHBKPb_5TSLWnngMDt5QhVC7_tbt3YDfk28Du8n56LuE
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:cNvdfnaK3T-pu50VTYe3PlPyfLqiUorQnHA-bTv_ePCYznYT5jibQbNBYwqILlxJ4Ydgl5iI-_2NBHM2tal09bI2MA2eJDur8z2UhGoffU7tDo-Wb80-
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:6QEIXnXGRaaAKCTDjHM-dvVlaCNBnGxe9pTMP_w2ZTUkCOkPNdztgsQ6p3f817DY_OfHkgMBb-xcEwaA5Iubmm6fWu3azf3L5I8XDVwsAV3VIXSKZQ64GeVoEpOnIPOFgeZHfwcaxnAwQQrwaVReX4MuDC7amMV0ab0Ssv-yVgIPxWmtYIh8apIGwRNKfSFl8lB27ffLP8eJ6iYRLIPw6D9KRVZ7XseCNWvYLD71Frq4Tpqhgck3cWBQhdjKfw5NCAsX5bcOk46Jy7ELcfzWcDa3vVo1ZrY-eoZPYbuiN5HqX5wV7pc4re5jtmrwtw7RWbvPonSBWGz7JXH3-GIquVouJ2hild9y5_shm7jt2CY4JaDUFOG7Vkw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:eHA92pwLZUSVZ66t3iF8Ed5Y2I5ZSGkJsRas2wbiosNE1Y2LHmVekkkEmwjm2k04QoNg-PfNYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:DmGWj857i8auStG9Qgq4WDV3DndvFn2Qret_9ogXTtEepCVTHl3CLBFNYL7M8Q
+L1:9b947fe8:2Tlglp0NPcX-3n3vJXDm5YjxbD1mShzJsgIqh_g
+L1:9b947fe8:JfKWAFxRf_TTt0HeF9mK89NcOt0SopZdlEfUk5DDFRrHCbOtJt80OAbuXr3PdDbTbndO0C3s7qtCFRlQ0sqsM8tKm0B6zS5hMQfQ6XXTOAy9NvtrNol5nuxElbVmB0B7IzZKoU3hoqg2rq68eYClp2DVsXoPuYvSVtOSLTeDq9w1PUVR7vtAST9mWnADMNdyMFAKZAI3sMQf4WtEHnHuRdcA3oBijThnDMPwgrZ9IjdEQsi9Co317r2q8fOSex8PsNRvMxavJnhhpWv_H8jFKYlcmd0ttlkx5l2l91oSjeCZJQ
+L1:9b947fe8:obPnk-M7owXTaTt1Dr3RsxkPswp5IzKuOVVaa31acU6GXaiIDjbgiDPA73099G1rm-vwP6EHYUJBteigMReoIaFYSGA1-nmIpT00LusD4ukvPus3QwLr84KWANwiCkh3QaGIt2k8YlQscRit1KtjCxKVlukwfpce_wS_V2LIlOa42903apLy1UWxYfNM_G21Thp_l-BigoYuPNCNCMyZCO_zwCpAtuVhRP_wK2c9N2MTc73L8bAClIWB9gFK6dW_P-8qI5Rco8qRzEzpMq4JZZXFeuWVT3TlRBDxLI43jC_eTVADXABxmp6RKffDJ_rySZJNHJ1zvtoMLaFwTvKI4kWOUCzM9L_Yi56Ev-DBWxo7WXYpGz_5sg1-rNM
+L1:9b947fe8:2vP_IQRKG23naUVFFMJL_8COtE3bOfCWgC4g5nJmq4kv8dTOcBToBDkRsx6u3nyBupkg1igEoukMU6M2z_5lKrJALlb0J4uIyzQmr4h-XdwkR6Pmh9kJtjEr5XNTKXYEENTIpA_4UheTDXedYtHuXr7aLhnbfueU3C8B3YfIbDqjg732EYj70SHIyExJoJRt8E54_eiKHTQ8FDnzfasjP-1TLq-RlTai_Uz_Z7W8Y3gGj2iAykMMghZGcCr_uOnAv9JqbN94s_Z7BDXqrxVPK5sVi9rd8K1eWRN2xsQXQAUe0DNQ2ht-Uo6FixMv58ar9TnAKCvHMVZk_A
+L1:9b947fe8:J4Dk7Rswh1CCxjGX3HVW64F47Ld3TsMxV5Vwqjru3oBDFuzfbZT0OY7TrT5FAdDIvF2SBxCHmgwmi9pleP65C-rkWR1qXjmIBMg24I_P4RSuEAFQtH6O550f4mIhX3lXOKhBFUxAD0RDyZd52PNFSpEvDy2D8UR8o5cMb82vY8yFDMCLoW6sQ1gcbZnJBPN4jX8uysXNn8hKVXw9imifrXJ6DMSpRiaRCMn9OJrGN8FGq38n5w1LqRPOALN4omOE3hMx--omChNCJnVQVOonRKwjLOu3ID8NV3qVQWulRYSM-0jLUIVWozDx7u36Ryo20dbXGKqP1vuLl9K0Dp7CETyHiyCSHzmFLCMZSMbFeYcsVTlGV7x2FkKhndhs7VeOIkFB1cOVternqEBWrTJExLvrK9s92LGSNQpPgTjBmVpzKn6s9bN6fkO5oQ7gPkYlPuYz81N42H3-5xtgHnboDsztFXJ1PrO4PhtkaQUWdFnQ-Y9xxyZNe7_LTVDZCAr7WGnMTqEEGgb5-x5ubfo9
+L1:9b947fe8:0y6Vpm0s46M70i6ADZAuKsNsy5fIMH0FSxdFcKLExXH_mTnsplvA63FzzD1fi-Gk3L19G6Ya4LUZOZvUsw27dPwVyQW67lW3h6QFRJ_Hz-7_AIdo8vDV-gQnlfJYUhHG-tK-foCDWSADSIXzh3QMkrP3zEioA9sMPKvRdqzyZY8_5mfUvS-bacr72SLVY9JyAaJQUHRDr7S2kaD411RxOOZV2NYi4Q6YdLzDs70ABFFt5oEgPWKEfsVtGBEIp-59IpAPWv2Els7dAi4fv7Cc_mEKyUwr04XzDh6rE3bwTlKoqiQXER9Y2gJRDEpAZ7CkHDoLzDnY7uLFFc-KydvMcwY4ib5aTOTMzBviSvkzaqLM2BgvYS4UM8Qx8lNCNpUC
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:DBnaknCbMEaE_jUTkjcZilmV2-cwKrmnsP3gIYzBjp8u3MBcnwiurcM46SCCul5iVcwlY4_7q78tE04QZgb5NM9n93xM9V-JPTca-5UyMZHCrmVSndiM7z5HUgw-hBg-3ljbtT1B7ru8fwieswqlKy6gwbhIiksQ_qJm4w8IIiNIae9kswQF64PY5B7PVT4UY-BjNe1NUKYg2XVKlHxrrOqBfdJqbb2iXYen5GCfVmhNHS0xzcV7sSWSiCR_vyq2Mi36pcl_yGC65CjhvouFNcOUYTvs05qvo2adgRxQvkojOeiL7f-lyzjiah6yUbNtldGS27TDAy7VGpa8ockBr6-KAVJI2ta0kJagjgiqrX2hMENyhbpnaYBQvtCXJqGXDrtHE7dpPiZGTGptnA6nwh0VDvmAEgl_PRgpMKLRIgaPkrtAy2HUSYcV_gS1bNeu0W1Cvw0QVX-iyJg2jCs78NuAxgbfjofYBNQxfWI5xiG3rKOTyA8N2YVhDGvNWW3SOM60cKUm91N-HzjKsyWjcn9xYeSw2bfV_XuJMD8W_z0otpR1xQGiBulz5D0bopamxTvA5WRIZP3yGEMdjLmcIfU0GIfZ_t7SNTZZO_QYjhM9XkfCdF3WnwGMuua9FxQ8YfBg7nVdqGXlbYiLRPwUTTvlASuanK9V1rFvwYsEuRkBv-AV4uQ6XKEUuCIZHdEhSisPcovUpLJnyGkHtZ26rP8i7gS0FtE
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Ef33zzNf9DS_yHyDiD9CBbD04moyen1UGASK8u8PfHoeKUSivC7-O0lHJ9ftAyMwypbzjiU7AGYEydN9M5cYf8EJu-Evk4OwQM-HZBJx3BjYUt3ClbqSuD0YJlWqXZeG3ye8Adr9dBqhfZGqHbeuydx52uDbID0zc1-D
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:DHJJmgkkKa21ZlXhVvKbJ1pkacrzlF625pf1Jv-ygBafxrGd
+L1:9b947fe8:yQ9zsrui4s6phnTiDdHlLTYR1wpEgWF_Mw
+L1:9b947fe8:ePjQEzkdQTlLTW9FRhCizminB-cnbEPdiq5f2sxoxQ1t8BRwrqmk2OLrxuoc86_iV4MSxaDAEcOVhI7WXsT6Uc68MJVj
+L1:9b947fe8:NezmZYi32T7dD3JjKaPtWu7nVL9-Eg9YojjFUJwyX5uhKcZJh7vCRWqiT1e-b25evqQq9EeWJDvtw08ykvesXTZ7zezL_1NZb8JY_Du-XFoOBFaRjoUPeO4yBELqkYbX6SX0K_3MNAyw9jNpjST05Ggf-7u7KkNfPuf2RoxVi3X9lHBPgXK00g6oyFodNo8YzN7jOCqbIvqsbJNRqYfWs1C5yrdv1Qa-utBSAB77mZU
+L1:9b947fe8:kQ3SJysS43bHOCERS_lgegq7lsVPLr5851fyCCJnYE59GjiewqaRc4-AB4o_PjlcVg2S-4PVwXTpcA8mYE8rPYmN_oXiweol8Zx_AQJV2e0dt0Zp-rWRI0urZu9-siHJb6UHhW6eKDxuBh0TAEQxLmKOgXW4NIqo9AnhG79iFU43YdNAUF2IAQlgXVVBNExKTvdCi5fSnYjphP8QNQh1GQOSL7FHsoppk0RY4l1krtW_qLD20Y-McZobJFLNMd0Pw5fp2_HLcZZYn1L5R2cZgiYdgIZlcP1G
+L1:9b947fe8:eNroEgIJWe9ICkJ50RRGJUOhpaMj7uvpqfY_1r4csaK_8gF_P4HasFtLv7SMF1ap86qFx12AprCKucEV4LB8e96PGRHGmNCUhFBaQ7ksNpf6jZlXU5-tf2H1RFn4pPisQ05I4r8iU_FwmeJdjNCTYUY-02nmNR0KngpcG5nK0xcckDbKLHs1TMfRUsf3Qgrb38FxgZqsLQc-ZzPodYgibgKwcxT2NZQ6A3lSs2N1MGtIA9x-0VGi9v8CCYSbKdXYOle1yz44PazZAuf-f-_VfQxF64LZ8YyT2rqgawC-fdps9DLztRObqKVhOUet93Zkk-eh-sI0AfhUuIWPixJsjyc1iTPx_Pjq3im22bLqF73-4M4aATHD4QrEWlIa
+L1:9b947fe8:J246k8t1xYpCNiN2gZLRHMWTqtM-lteWI-Encrmnl_1rtL324-FwSyCB0juuR9QjcLkTmbybauqUjW-7th2jk8y7oCZOQpCqUGMigkHhavJ_fZmdTn_fjXs8OyPbo7ld7MqU7VpLtxDQcO15T6iZnr7dv4YGZ41-YX690h-rkzObC6Jr4QnESIVIvZMyv7f0Ywa4BUU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Wn0g3vjEVJ35xGZJkeImE8vM-pxB__PULJj6Gp5Q4D6APWslOITLa4G3lTvngb60PTCaeZF48psSbDjl_qbWg-OrUa2YxrblvLfFgAHt_FnFRtf4RPSrHwoCLo3xlOQwfFUQgTfg9qX1jl0CzphVgQ2_9ssaGKlnK6rRH751mlFX1vjoPWgsE5YK0-6peQM1hSoz6jhmaqe0zw1ONkyFzCBD9qPLYWNjw3AaGeIa187CTJZy46rd8QfRVDIP3wM7J7XkWKl4pxc4kKx_rhrhQQAfJAadDM50Mi2MTzsylVYpZyX8dCehzUmuVwfmi5agzBJzsaqP8ATRDqNOcBWPjdaIGsTNMZU8kAizbUrQHVTlUFDQsAsykweRWw9nozNXO2zRCZY5nHV9WIQee8pyBe8I2ROc3N_zACxeUbefqCElYFt0YMJieFrfnJaA6xaECPzah7K97EXGr_4zITwbmV4pqR3lu6g60j5H1h7lgTgVN0JSGv1y2rSaQHqhpeUpqwk7_f2afnUPbV4tNsR-L57kH1M71_5OHrKbIqhNMwwe_6mhrgW-T1dOC50TXVQtMKQ9XRG_Rxne-tbsm7iM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aRZeAF7ikbRfBrViKIFJQg5yiT9pMTIsdcKWFIWsLXJZWl8GUeow3L_14svh71DTbFv5YlEeJ-V2fBy4g8ZE16N8mnw_uGimrXnbv9ctCFpJSwr46lPeAJaCbEyQ2kpprMtgUYeBI2NIuKibqDTTBj4QlsS20Ad-KtOV
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:iwfew72MrMjei94ke-uqFsGygbhEm5zIimalgpqpx_qr2OA9
+L1:9b947fe8:yQ9zsrui4s6phnTiDdHlLTYR1wpEgWF_Mw
+L1:9b947fe8:HoGJ8xXD-j1LcnPe7vvd7zJtAsGi0ftkJAJlsXH2M8q7gDaF-tpCPkCtPHk9UjDudEBAHWECOsaweS9oaQANQgHydHl5A4qvK0vHFdrdNth37lE
+L1:9b947fe8:413gr9lnFIFTS_JPAK3R19Ui4urSxhU-2rn1a2Xfz7aBKalVpbKfPvmAD7JoR72LXm3yozLyK1mDKFGzta7SvzWZWeySnPitpMK_TXlXZ16V72AL7RrC83xpLy8EAMZLgmZjJkOQnfepFG8BF2E5JGG0Q1FIyqoIh21UolJ7gWNnUKF0LJIbkJ9y33Hif7kYtmpy1eR6qt4pN7fDEx48rmYE8S3a_tsxi3aRlTRbVwrqyD14t7RlJFDhrTChMtU0mNOipfw_SofhEknKiYpTzgiIR_pOp_mZLZJuDkg1bnHwrH4MUbDO2llYHEoq
+L1:9b947fe8:4RC168SYinfs3yoNsxUszJ5D-St2qgeq_z1XZvsdDZ7RlGBbw3H1bleZYtcbjbBd8CRuBCMHn2cRx2UUgMe7sr4uj4qGyelfNUba9kEtPoUWr6_XztC-PbBG66MY7KYycECpF-cAwNQ
+L1:9b947fe8:1zz-kC1b0Vf3ik0uxaql3VJ5oYa3UyVy8-SgYBhKNrpRP9aCi3Ks4veZ5Rz7B7NXLwYX5VZO4GoF2mmGWGAEsMl3KHDgHvARFis6mLoNiglpiO8MQjvUigecNkSTT1tg90GX7CZ46Q3-Drl63eSSyQD-TlfFkdSSI9EZhfsMO4b7_OlW60rwyK8FqrSAmi4p
+L1:9b947fe8:qQpvTH1VPIIiYbkEmqFlD5R9hNSfzJZYs9BgCAk0EmhWlfK54ShVpaRE45cYVfnxW0FBa0hzsfErYuoi2Il4xHecLBf1Ya_sUJcaesGdlN7VBAYExkrRYS9Z-SSrXcHPkOXlIUWSJg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:91QPgB1iRlzobS-E3JVCFgpvnXlSYTG2Hf3uMco37Vbcnc3_vCSXEu2Y0dTl9znEQ2gHRmiltInesaIQM7PtKUcuM1KLE1G6OIt1djen1YwOmlarS1yHZJ9jhHxXI6ijyOTvZ_sLLDw-Jdvrltxr95wZO2UF34-MQYPIbQR34nn9-E2TjoJWV-6aDL0Jr2UhYDnZIwjSbt9DoQO8fmTxePYsZqL7Rw8RYJEhMv5IifSsxEOuSYqvp9VtyEtlhWo2K5EsXe5wOQjcAFy57yDMKkOOimZoebphlZ0iUrRH3brwwrZdMTv-mfY1Sr_Mzt6h2prjvBebyYD8k7cEYmHro7nECeSnDa60P7_iwbO_zojpUBBeHzVJJ6IZ99ReVwssiwAf4JaU0cHAF4jUycJEGP4NDE6cUw6Jp9NQxfFM30YMteE-iHIsNATukAlAL5b8HwXanz37sbDz8IHvhr_jLE6J1MbeeVvev9eUodxZmpAflo6GCauQ0zC29kNnObYcae-5MgFC3V-JTnblPqmNx2yXHAFAOSqKs7aR9QJd_lFU4Tpp6cjmzu3Jgj7pLt24OFVvdyo9PoWvdlMzB56DMHMw4yb86vgxg6pooXHyAUVFliT5bqIJLdXVazBo22_p8H_BK9yAEVwABHgS6LZIF18rzp9AnSHzJiq9abCvCF3CFyVvRbFEHy3laqV4ODNsMqqEDpcygyCKHoMAqRFCv24CSTPMm3Yay8ip3ntG5m0Vfwvdofgfk72YhZS8Uzjib-KV6xULNTcb-Jl-G_WWtSHKdEgTwc4ZR4p9Hkl5iwppqnygPyjQ6aKVfkcOMBptQhF8dh37CNyaqQQkoiCy9ADOrMXAUB9IfZxHAEVgTRgIybXhhs_qM3XXNHJJjZsjV5UwTFWXw6mM44o5bUMEylfsCAyOSAsyDaadrri2ECw5W4G1Yno8Mzwchq4NeX-jQxcl9rn636jQtTpt4txO1kw_1PLiZrD3QMuLCrkvPe4B4IbitXCWU1EffZFdMjySkoTgsS8O4dAkHdORkGm4NWGOc35sgh4WrvnxJjE578erPGm9SCXmE478hR9djLsIxAueKxjkktE_mJ_p_ltI6jp7pgIWNuX3ceqS_j2BYPjJ3rI2KuizwB-ZyMisC6V7tmTQrO_hY_4ccTSRf2WNvAv_IBvVfs69meLJi_kfuGP2dUCKvomqmMDLc7Iib2rmXXH71zf5-8rFUKXzpMD7WL74mvAvd7g_p7cG0TMArgMQjW9LXtPq8fyuTD7bLPNDKuoY7YcQRshLcYfhsjZzEMmXVCBpGQka3AOjG_Qo-OrHHlB_x7cRePABeXpiUF9RpB8oa36kKP1_GkaiFlJIELwdcg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:aqU9Q2pX2Y5yOto4js_MjFGwp6dNaZFNokqOseXZlG9gNLcgqY6oNzaMB8muNaA8GXDoiOGzmvOSn4L6hB3VmGNWUxmxmtjAebl3kiQwCQF8O3HHreEj--pPuUpMK8V8Ad7FUmZ8Heb6sdXNmy0vcZGUPu7qtSjt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:mRbx7KLTsFpxHNRgNDN10zHVMDBZnd2MbNCGgk3ZLvkorfpU2ZVtX0Zex7bw0U2RZHJJ
+L1:9b947fe8:2Tlglp0NPcX-3n3vJXDm5YjxbD1mShzJsgIqh_g
+L1:9b947fe8:u_6nOc9_ihx0nBmcFKi-MCQzF6lrtyPYN8X3wync37gCi_bCpKvRQ37E8mdXAuDqSMY6xGH0k8i2xvqeBLcrk7kid3Io
+L1:9b947fe8:s5cCQgyAxhfN5RB6-O9BV7K6xq3PTZRw-azT2XClDljuE-nFymTeAj0qnTfHAsBk7OYdL4f7W7-PXKDAElZF1PiNHWB82-i3qjrtiZJIVEr4XETMuRIib4kIn-MdgULV75kclEkraCynrFlPcZ5sZnEeQeymCZ7VxZ4CzO7KQRJ8V8BOMPo2TuJrv2v6l6w-1ct02UOFR2kpWzrac6wwYqG6t0PAUetA66ELUrl7f4F-O4V6UE24bJl2-B3rr-UORh5FbPWIiYpOKfPswp74149f_auWTTdVo9FYqRNvEpGRto-kc93xtkHFvRkgKXTNJNcVebkavMBRgvdnYvky1Qy0fy8
+L1:9b947fe8:BmT7vVMfIBQ47tD8wOa9V-FMWuqM6YnbNzkwSUPMwW9N-GuF57_M4EDHLaf5fAIE6bjTwYpw-BtTHWk99MdqWVnfq6BUN_kVodHjUG91GigKq0RFStePivjQPEd8NqH6aCDd67m7cBOB-bwOWPNtdYL-wcHgOMsYfjDk4ggBBAM9rWM1i3r3d7GwAj9A8rVyIs0L0LRS65PJM5a26HgX
+L1:9b947fe8:xGqn6BD8QRnlnL64SingAFgWw7wjZx9C4DzBHiLQdfGMZnpnXOyMKqfqsslb7W5HWMLnNftC85frcmPMSh26-pqW8VAGQv5mc-bxaS3NRMM6yvG6ovs-LZ51rLjo7hF3aDoZeDFBrpDPSOh1HeR1w6mN31nnCqN907-7OvQXjjXGSVD3YjHkedzkray-iQH7AIzLkOkkqMZRMvtEUMiuJ_294VJEK90mdB8vNbKVWCFx42lJQ2nC8TTN5OzstLfLe7sLfeEOWfGaGh11Ps1GLU8Yl-CVgSSzuyrD_OTEwXqL
+L1:9b947fe8:1dLaw4rNlV8pf3dRQ1tofrpbh-vyhsDZifMgYOM4BYYSo8mkcXM5esFc8423PMXqSMQq5FqcJVYDyTO0L0i-JpOLOZiK1b6dHHZ_fbBQJe2spZq_tf1cWoEU7z9H1VLxFlbPWtS1BixprH46pfilNl5krvMm
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NDnVjb8b7HYQ8-Mm_RhZgun8NTxfWrHGtcfpTqt9IZNEyV2EGh8h2QEGv9kQry9s9Afs-SMiq_vNoSxs7S-WEICFZIF2Sj_guAfEHhDvdowKWMVZGoj_z9BcQF0A9PpTP0qX6qU1c8Bbc4I90sURiFHkLWWEiaHF3RaqDu89dGTfSCMEK9Ms99MLODsMFNt3rDmNrpRMXr7BcUd47PkctDz2IJfeaeBz_orCZwfOXxrf7ftfI75U0LJB1QRxzr_3dYz1LKVETiHYxGsv4S0F7LSpPhYNrCvEYyxp-_qFrUBHvoRYnBfCnouBvxmP9PKLBxwyU74WbWXf44020I3fJipINaVikLm0ivwbFpDr-_bdeyhpwc6_znqciDTqHJrbwO4AfzODMDkGEuX3Vuekm81rfD8Fd-l1T7hVYYcoHwyFGogdAivpN1s5kw-GT9QR21MhB-G1RTOainocWIFUIA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:j-3MouIDAbBpI-k-9EWXEzoYUdT45H4qT7TAIVXwYotH-V_Y5k2ZPdyTJLggoP8wcBziFcQ7Cx9-KP8IVjf16ejq_AgoKA_VN_jravxa4VQoHXhqHowsmMVx7Aj2dJ-KyDJXUIuoeYDEX0pHLg0F_Ktl0NphlCl8IgzE9ABLsouOfhZ8mEj0CkX95v86bGWjJtWezqYxvcb-Cxo3lO9x3UGnRFSCXr3SPQxEaNIOiF5FBW_LUDywbcJzVQqPAJNRjpUQ6ugUHdrg1OiJ89yZYZ_yXrmPtPCMxmlXcDqNdrYAk_b0Xqnql1EahQacKKjvk74pC7iHGDX1jmiEjwL0k9oyZY2BcYVu6NZpedTmreoBpJTpbWeBk-IY3vG1IDzzZl7NXJDuUfpVCNWZcdlEDUjNaTThRSYqnbEMZWAyqCpIiY_sjGIs5kdf06rszlgK3Dk-GpdwlPoT00KjsjyS01xfInT69lxokyovPgiEOBNOOt5jfuCd1jLgk9l5XB6_BDWzvbrlWT-AExbdlhc0rGSJpPocCFfoe12L6G5y7kjAqC_eU27mZbgifwVeOxgOXSlR0wVpmB_e0QNLf9sQYkBsbEOI0_XIo2g5TgpU9ltb4jVzft-1UqUUeaTxV1RWXcFSKo4WV0RPy-2Tu0MTnVz8XYpF4Im1-fYEkv5k_Y2L4SBI4BEArEOCLBp9xe-OpyLN3MALo4s
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ALhMkHRQfvr6JYviliTNXDR7IAlZLbQSSDAglDa-vxt3Q8oZmtQy
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:sw4kcJUN7TzG2DKZ9c-oWZzB9mPtpc_yX7zy03ydjF8NgMSZS1sCJhrop5Dzwl5WpbYMYQmRVLefyZa2-17gQgZAaEks5AKE4fePSouawsCe2knIegYpBj3qk_cul0BkJwxTevkBJU384OwajVimRLo-x0eMLbq6Wdk5R5cqQwI9QRzKrUzXROzeDMZl7ASqARabJRS9ZayMjKo5Psas5TztW1QJqttfRN4SkatL4lZuhxje-q9UmCiWFD1LShmjG8foQ8aAOulMdaxFJCVSrqtZTIbMyvHxgfrLxzIeYXgF4u5fmyCHY3bsui1jSEEsyf3l1jq_I7clmpJ6lN5cLet7pB5Kqge1UqjGblnv3RAGJdO8JorSW_JXX0in4wtzjUcIjWWaq_re_zmJRgWGku4KSu9BsMtTBy2J6mj0_PvcglPF_VjILvedxzT7BjAlvMpgBLl21JQBPt1SeKJH4E5tKyDcI1vRhbGaNgBkkygXPV-zYrnHTBtjk_7_wtztvOOG8NQvMU_S0M2hHGd9udGFR-cfnotW-iss6aN3i10lXBlw42AIgkfrPs7RJcJoFPwpubwl983voEDeE_Z6WFJ_eGaYkaQ8yXJP1zVMt61CxN3qc0aA26FwnFNULP6_cESxViQg2xcN0Vb1IwEBIWahSIs5NOrLC33feHC6zKNCyyqgslXImHel6vRDWThskucUUK3tBOAKTy2d9OftmcwgNSUfDWukhbOGVQkXtjunfvEJdLsX2G9rZWLJY_Q3OQrDdMjaVcqVLFio6FWn46gCJUD1efbMmVbOWkBY4oCIiCpIncP_9g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:lFJH_M2BJ5fcay6VkusEITE_SDXuQ5uKd_7Y
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ivb5Me-ZyVXmJYmUl_iKrnpxRSaWnAbkY3ApYFC0yDt9rzsRhAopGp2vR8DAutM9FfJgUteBO57ZQzPV8_PEJBvqhufUmfDPcKut30BkOChYZOuAj43DhNaKnYO40QDZfHHV_tj-1hHwXD5LHC03IulGdr81QH6YcebetbNHOv1KH_C-61PYJ8jsfpAHgir3rElxaFW6yxOROMnVZ8BDUdzF3SAVziIqYsE3x2AHBhQ_fNM3sgLzSvXbtb5LHuh66d7mmusfohtgOxR5aZ4PspmvGNarJ2At--uAb1mdzeWz3v_GRBQu3drIW30Z0seKEdnBzP0ttyqlm0EKIRRXfA3Oh5bVSz7JirLq02nk6PPy33b-P6Jbcof4klCEDC1hVlKvlMUW9kl6CpFKUsJEl4CtQJ-qwukRlSTxj_a8T7E7Le033DAgL1jDpcVCdCejdwlfjNK7chun4orDZkZnfTnrtrfmNACUs0Yc_tfnLtrFFG9xCiMaWrs6wwdPR98V40FxhuFj0cDJhu6vvsOZB8Bqtibu-h8lwAA-NQ883e64LvPXH6joRCoGQP8QpidqG1Hl8rdwm2jSk_D3-AgJy8fotoK1o8EFBRxkGKKuouTEIoWmCKcarstpJ-XcKVuLS2-ciTWHRbI4MOAO_C6FGu3t0mb3ji8sy6c9rgg5y3ynOs0_t8Aqgmu7u-FEC8HKfm4yPt8tkHKi4n1R5n6yZVO7ENU08RlRABE7zzIcG6V3cjAouWvTqT-7gawTLrlWXXsTfjCx-K8nRn58J5Y8NdJB3HHXFyP__U5A2fNagKlsvS9EIWKVmvBEkDN00fgskne9Og7XTyUAnpA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:msEtgGcGBIERH8fBzJmgZVV1lQxYeGyq6tL_z7aKHiT3EmZt4OTsxr1bXlB8O9vHNIvUDOB0yUr-ad05gcaAXXKEX8Sy482VZ1156DmNFbirO1m-RDu6ENx4yMHx3z1KEZo3ZBNZ2xLjNimlX-DhBXaXqI3gsgffmKjb65SPHUcJbstyqrcO_4QRYvWy6gt8NKslVPy4-Vl9lmR2rDJ47_NUPxid95tNVpD25vH-TxmV255ARJ7mojoPV_-2INpVtiD136FlN7X9nWaaZHnMh2Ywp6sdew4memPc-fjTDm8JmBBe49E7FVRxmySc0Gbg7nHZJjIT509IH7k3jUMcNoOIwHRRxlDkbcCyiOAn2j8s-Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NHOqvf5h3JwC0H5afbr2sG45RUYQFWsAXIgc9PZlm8pRwu39vKuVXZ-bDRugbhaz8V67zCYZEN5NkPGidX2eARmCUkjYXQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ZECSWdoViwUQIJ4-vyVAyR-ZjbKsUIU2gfz6KngJ8NaAK5xSayG44C4MHJsM75NI_Fuc7lx8Ndj1hEfwBraXUSjYE3rSVHQxJpN5KuqNiLsIewmvSv06zUIr8kJLpTpe5V505Mpl7BSi4tHUAMWDc57rqbll9c9dsvbz2Z7Y3vondo6Gjub8hfKm7Z2YoDBH6B6yaxnG2oesHJRdxi54o7Q06xqVPsiuD5NEFeeqf6K-Qa2H0-Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8g-IV9s7mZuEFuYt7WVCJ7kgZU8P71VGysRgpiq41hc5uyPT82PNgKtdVdGN0fxpG078cR6CRS9PVtqWAim912Vv2Gk
+L1:9b947fe8:Vjl5k4R5LHHX1ouxuza7dj0-z655yipgQI1MIoSiaDaf3xXXjA
+L1:9b947fe8:9idZqx9vJBhmqIOYQ6keOfOEZsNy4OsOg6LiSCTXLxaFXyvj6MsBDHTDOdNdTDhZ6L1CW4o_EfmAWt88G3_GQLR7gJkeea69YzV1CyszyJ6ubKhZAtL_9hoDhY1E57I0L6inS7Mg04Uxm3ksJuTLWu_ohxpeLCiukouukgDUwRFtNIy3QjJ1nm82QUyBRJQk_alw_6rder1PvjLIxIFZFxWQwRjmkQ1Oncz1FOnzNCPgivj_Vto
+L1:9b947fe8:zUhNsgClYnsfwmC0UXNngbqe4L454wTyuHcqJ6o69F2j-bTClm0uHqftvlKqc2juUTNclsTWynrTR0N27TYfCh8XjKHocEbnjQSDoQ
+L1:9b947fe8:uWRt3ewRnzlWdgofb6Io7wLX2QPC4Dt5TLpXc-mlPYCSO3tU2-Q8EShTA5Ysg8jy3BitVI2U240bI_uz7lGObQVO1RF_K06relWNDG5hw-pABlX25-WhlRyt6qJlNdFXR2fFGsYNmkE
+L1:9b947fe8:UxHb3zYtJTqlnowuEAs645AUX1JskkhjuSKM28mwf54VPL1xklZQs0WLZn48odT_HoVEB3bXQiE4AoeJYL5B52cW6tTMJeS45xIGOq0
+L1:9b947fe8:C0YCXvje-rmNPhy62dE5zJoMQqD90jnRkABc18JQgZu-AvQkmm70kzBlon5l7ugPiWcKLopczQ0VKfmXFMq_cOisItLeYoudLeTM0rwmK4Yim5j1njScyv7SUZMNGOV4BefDAuXtEywJYbuoPknR7Ydxh6qbiKo
+L1:9b947fe8:mmcpft8D7GPg1zyMcZl3lYV00LCR0XqAjz7GalHOyRHDobnal0_NqSlf0grS47m2ECI8EzKmE5XEJXoJfPL61NF5beO4vuYSvzjr4phsJS73Adzq
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:W-CLE-MMPeTYnuNUh2PSWfm5KZKBbmUhG1a627cX-UX2IcHphAGAivzPklGb-o_fx6o-z2dm
+L1:9b947fe8:EmVkTSYS6_xwVWekfGebr-vMSHGtO2oOVQ-LolgBjUtb
+L1:9b947fe8:oFN05ef9ZJP3r9eALyAJ6pL3d8xh9Sq3YIEpd4b9HmZigw9THuYhz1ZxHtQTx87C3vjQ0CrIoo5LByhRPXHY9P5tvHGMkHfj45hMQRDf0ePj-udVW2KJ-A
+L1:9b947fe8:wccjZlzSArJ8N_KmsiEFvoTLtsk86Vr6vG7o9Oz4SYJZLhDrnn3ZRh1T6mRUiQ1TXOLBUxObJYlrwA
+L1:9b947fe8:vDTKueOkyWhpIZ3D5X-WaaJn0SILjlBQF1oCRZ4psObdsuyi-LFh1hUrTNprLEM9r6BrhidNVZ17QvcmJ1K3KQfQMINFDY7asTcKMht7CtKsoRd1gA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:rew67ywUay74XiMa7yjLgaTHkcpBv07gSfVNfQ0_mg9AtFZ28rgGbkBPVYMJX-GdB3taHlzE2dvrSTRlzriQrd5o2kw9xtDTiQ_C9ibNzsGilMBg11rDKWauLD3EdtiCrUpquEw8uasN3D-g6YnCwYQuHWpsB95JOTAvcH3paJKBsbN7U_1s66ckqxqQTsMTV3CjFfVJQrQmns-a5IQ-5L1U_xc0vdz5XmuV5wnG8Vm02pO6N0BRNT7Ca88TQVe9lU5g-y3XKGnAatEb62WFOh2kFoXdjtvlewP-E1bCe59usm3Jmz1bpMXb3yPhVJD_V2tiOhN5EY3JEooX0Em61ZccumyaPzKTLJez4vjAI3bnaeXdPl1-gHD3fMyfELG_PWzQhvIUwe2ywuUhpCTHm5kBcbTRBdy8ct1xQdAamOUcmiLn5V63xunLp-3Q-XUHldiK3VI1wVPewBqnWjxwqnhOaA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:DEh2HUupNMo_x5Cl-j0S2OszVQiKuSEFIiIeUoy58IoK9nfKHh7oFg8KYzCdKe4-I3t3YjHftROWWmhZZcAo6gyIFKMhGC3kX1a7DZQttgbYg-NFrTCSB4D7x6a0H4VytHNYeFGZq6Mx3e0eAX46GUPz2ziBnq53Ju6sJOgwRyZkyWLTqqMKlAOed5nxPnULsGcYy5Iis8BC73xQR4Kqla26gXBKjMy7vlrImJ3mlBHNR0QDbEPDRm3x4MRmLN_rp--B2KDBImcy8UR3LcspK-m5Pqnqus4oqHUImw7lGLENdo8Axa3bh1bGG-EtI2mq0qnyQ3E-2-BDF3a5IZuTQHPr-L3Mdw2u955F2aOCbVfdwTveQ2MT406yhyTpZhD0t1rfB29h
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BPn5UMyzrK2Hi10ffiYVHtis_4UcAWGASVKvof_CEOzQ1ODexvpQfxUrP6oi45eRO_MNIEnRLCc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:1LLHEnfss1O8QQoLk3-I-FeyuoVP7qdERrJFT868GRbyJcNKU3TAfFLrkT3Trxn29p2db6foyyuHV44RkHDP0TcH7cVkUmRxLe9k_CaheRU_FMMEq_LKurSWkiYxHuWzl4ubbHUuspigkLzYUaN5s7oF-1wfq0iNFSMwnHbl4gzTu8uQW4Hrj_Y_KRvSOJgvbKW1LyOdt5PCcbKIC7ph8xGq03atwqRYQTVQNDlS5_tF91P_bIuRJjAwZUxR
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:wpq6wv0Z5wj_xcI0wuyvlohjqJ0O_piwCHD78gPO_rgoQuwxLfPAnccG2tvSmRlTh2-ZetDoqQEZ37TedQJkO5ybQB5wnhay5aTFjgGnokoFuvsT9JF9Zhu9aIgzFk4
+L1:9b947fe8:O1kDuaPlAcnTfPZRi404E2mSb0fd0LQKYXz4W2bvfGO7INsxhXvs-CY4pV67kV8buwYHdGUNq0DiGPIwzqqXLCRql3JS2fRg1Gi4iMam8adXOwSi56ZTCSdm0A9WMavf9rmtEviiSkD8DHdBHTtrR3iWBRbiHKPj3UiSXg7UDUPaJ9HT-VnZGtJdivFWahEIIwsIw_fgMrw7kNe3nSIm_HLAfbv8xwxTnLfYQUzSgzGZFzUMiKJGiVUTgQz7j850hlyPSFZyDwaAyahCobd_C3BCBmUKCya2kLArrdY0LIku3uNmoI8_VW1zNwkGpVLsHjG_fu_tWihKRgrsEB-rN1k2Dw9HS43SR3SJ6wEUau6VYcddMwrhQ9n3R21bfD9TEptaaJo2NjJtTh4LdsO1P1e6uJoTX2S2djL8ww16FgAy2Yk0Z8hphM2ZMVaQxLyHK_Qj0NTMETo6mJoPaRU_sqsAcf8eE15XxwlwJDUc6HmUaT_eZ_H4nZny1v4gSg4rRx7F82n80LJSBq0xTI-UXPJcrdxTrXdGskoCUVdr6wPC7C3TrJssZLD14EKMfTeseBRxeg02Ig1wGAoAKJn1Doj0XxxDt47Y1xr6QpyBUdn7P-FA7Jw
+L1:9b947fe8:sWDtYXdu7p78ZcncPTIFrUvdWvv-81Am6FvXMYNao11UmeJeru_SckgZDv-zpde8kyu1_HvKoUcDdyGHRE3NhAHGw_IIYvzQJMYTep6SklAnicSmEsr4VUi7ne10D46O
+L1:9b947fe8:dsJc6iyVgJ4_9IoD2CQNcmJ7IAdBsiqp-6iDoIfiSq8MLW_YTAc2pPzQOmq0TBpQ68pPRMrhoNac6qCzr347MlfmJwCp-6pGX0SBHjY_yiD6fO1dhu62ofEXj-mEIeEtMXgW7Ik9uJtLLfxzedJHL9ObgqfSYDFs6OOqqP4MDfJbjzKxL1zt2X9yBhtfHq8CIv6zkTXLphD8dh3HrKo_8UpKKrBPbALn-26EhXcqYks8z1lKUB-7Q_86WsaB_S6FpXB14Q7jaPTXDtbJ6W1oIF6Eb0lwtTqcGA
+L1:9b947fe8:GXE6N2kb7wCgWZpbBIcvcV-xDYSRx4HgSjgwoEcBixGNxZHgL4RM_NHstBMFJvQ7cR7_bOm2BImOILrlbiEabPcV5gZmB78Mry2qBwlnHrraE6kOBiD9c5Yq0hdOzQLY4Sr8iuJ7bsXboHP5AJtPvEAXNvn86NgApN6bpJeOZpSh17uUPYb1yg_rsBWrwhkLyw
+L1:9b947fe8:axc4jfenrkNbBGJlJG3EX1kGB4BzS1P85ERZTK9FkuUsKtYy4kDSy213CjADJXC8298kWlryc6BKXOT9oWEysLhlsIJ4dhEBKJM4Spn6vaaSJThPtNi902RYAZSudfl4D0-gnaNQ-rOXqosFidThYNFq3ifeJ4ViZOlMP9mAmdH0Z1IujvWPjC8geEg75ZE5ONFdcPc2vT8i-FzB5CBMojrnuo_fxWRUomihvuQCqZZxxhAwjNZUKWqDeC8hFdazxuU1TThDjZzhCdgTG4uITOsfqEXB
+L1:9b947fe8:lv52pmHIY6eVb58PQrJJClG1DH8CfZ74YFjV4GrGpYeBvwug4h7n9Q1uL4UhyBqGpDc302VY8u8ozofUU9MS8AvJeborwO72q-tHPeBV-kXmjC1UMN14ehRj-OPgcftMwgafqsKbnCz0EU8y_l7HLt5ZyN7dSKNK8DZ1Yzb6gAZprvwbR3RZZ8_oGQL2l16ojVo3xX1FNUhB8XHFQrSXbrgf1Bevd6ZrXrcLwopE-m2nJwnWx6Ah7z8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:474hx2sRWSMvFgwILI7tKhVz2swQqSZZh7jMy2lacFIQZ-TT2VAEpjGgY3uw5-sAWxRxQZZ675rOlTvAQGTfJ_8FzODcTSuk_G_XbpGvofb9WhH1emMbS5X5a_q0ESPR4jDNfl91reFsdEJk18sVS708TKPeyBPlbaTsT9I7rHWzcnb_Lzhh6TOhzukWMNMS3QTp6rjgGPdzB1qdiCr1D7Fg2o-sN1Z1VYNQdP_rYTC2hOHM4ldazXQscjVy9Q-cP5_eBt-Dvwf8N5JfHPFeBCkh_U2tBlPZj-97_RDQjuGdP8_QLYbBjj-SkONcp7lCDsJqx_10PzqJN3rrziSyyuwOYKr6JJ_hAGt515-2PS7VJ_oOleluCgQ-BYbIsq6UeQJ-y1GQW0vwrGjNsBsfkyIijcxKIomSKidmBUflNt-tRsctDBJUWpLJEUiVTVbQ_oAY0r6on4vuuhQE38WnSqvPrKC_Dne6IaNr709WyfX8h6G3E5XflBsl2zfJZEeW1LIHzwU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:MhV7e_eo1uEK-Src3ARr4HsOhtnOy2ClW5QLbQ4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:QZkZAxCGjgMekpZkRVyLn1w55Vfbkm7x0fp0xRE6K5DZJog2JVEraNurwLVdrmtdxDURhWFaHCVddKOxoEcpRKyQ7UvZrpKgrJu7KUEb1vpHSUUorH_JWlphhaVt60j33VKUVfBLhXcEVVfaQ75pZKGk24EJecEYHLzusRm9ROIG0GADlmush5CQQtlhB6f5p-z4w6pN7-knUCEbn9A1yNEE3ag_zzuIfw1rbNmT8rESA6ljXQXp4RdJZjHCz7gzCLA9qk7SE7cTqoFoqFP7GRz0COXAgM7QowHmf6wzgPBh7oPB5p2Begezzzm2l6LmZRjEetdLtMmjqyg6Zil3YOjm-uiQtw
+L1:9b947fe8:ioAr3nFewSsk01-w8SXMz3QvhGRmSnKv5Y4ZDGa4n_nfCCGDrYS0ke7FO-7ILcVr-uRuM1YOj71sKY69qSMlRlxVMNgErmpYJgnDNq8rZNeDAb2NxeZnh3fW2Bv3-DUkw4dpEFasAKilKo4SMkhFrRzUEVHPX7j840hR8-w4FEQr2vDuLQJam6E5aI15WF11zqMRS6KZs80GqoWX_VvJ9yN3AzN9HZWARHD4aTPN7nD46l1fPrRVE7yB7-cwAKpPeF2IQH97PRY8_UeeJxUNFGarFsqWAIsSb2RLKHDg2JY1LO_S3OFlMrftu1vQCKdQJ12D_OGJ1eZw_wBjNnobGd6iIrbvu9le7omCfh51VeK_DDgIaAFQGKWR11WpMGPT7Tl06aU4S_3LCQY
+L1:9b947fe8:YR2y4JW1Tg8IxN_RUg-rRSFojEumm3O7YTltgIf66yKb1PCVji8388OVJYslXNc14nBVA3YZoZQMMsPicyGsnQq-4IiMDao0EzjG2M1sNlPtKgLm_dUfgptIC5qsC6qx6WY-kBFVpjDq_MjB07U6jIZFHULx5nvueKAcJuYk5H3zEYr7abCPFzvvt3HOs-dKmuzHZdY4iOTg9opAWujy2qlWaGAhBA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:TevTRtIdUkIvdus8xcYOcu-GLhhQ5Q2IinQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:CeAtn4_JrQz6D7l9_SJegkX8oUzXLgLtu03lPe1QHfq9QLQSjxkXYfbFcUnuzJBiG2I11-J6lHOZcA-3CABGqXc7ftf_HnaukqWM5MF_J5ilgPHH925vkHN-bVKUOGeVgEsJ5gUVFmbxew0PBPkDRIhNn5jZtlsXcFTE3zUBlEpC3-qTMneA0WeL_spgLGbrORukCMSUwSePZz9pELO3i8pGP17kK6biP9nD_NKTYhEi_2LOFQlZ5SACea_TIQyy4EdgxQku8YPQPRbxzEYANVJJL1MqLLAazB5CFKnUD4sTX_85MZ1YSp6VufvS7JLsbtEbOwpRLPkaCx5Lr02o6x7LwhmZ_uqcrfBXxDaWcLS_dKese1yb9d7EfiD21_KoR-uH6_ytooZqBeQyEGLB1L6xMjrQEjL4eUVNegJOlMT2_8hHZ6o0FC4B-yXeqXsezy9QMcU2FqC3-abrqFjgb3jJjAG5d5aE7dcQ6dsuxPtEq8QUg2pQANBAtd3ghRBl73Smk-0y5n8-V2GNzeb1M-hWnY6n43XtEbyuG8xOBSSGy0aabTJTaI4uOR_gZQjizsePq8EkXtyAYZJ_Ela4MNLtYubJeeVbegeLJ0xpCR6q6FI28u8QBOJQ127yfGmjWVM9sBkDOzpMienkZkPCG2NceZw40pul1lnDAi7mHcSLI54ZARVXqP-MV0BL4fpzXxf8UEYINm34Q9SR55Z9I62sQuQErAyr9aM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:TlYIwNpGQ_v8gQa7T0bqR8b9Ym37bpO1yTDprQkKcM0xaSpTf6gDyU5EpCxFM9bpqB1NEbbpfTHHWI4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Qkcotmt-K7f_gLTqrpr5ypnv2gHA26IGrVwaynMUKE9q0D_pGKw4rPd-UteWjJGIqzSyuUrPo1dLfNspGWN8XKiizbmOjKZOZOrpVTezu4mnel8xPk7P9j1PzTikyeU4_6Y31AtTAsqkUzXrdReeW2jlWdJ7XweBHnLuAJpLNapss_-pVMGprNAfirZ0Pu1Dqv4dOuBT0XS17BR27hS_yTEEZijEQtAxh4oy6OcXxJkYSab5oIvDAfoYhNJhIe9zZ2ftutMoRMyKzHgAm74zgELAVMqYFe7y1Oq5TuHX1AvKe9gg6ESzJc2EVh9IkUZTeyCaLtfUCl2h14A2f83kDEL0FB0U9Qe6MCzectxGb2VGak7TxSUh3ZXPXQ2oIa_j--kqiIcv-smQFn3_8j1SgU0XLP3KaIgHPO9xB5Jhz5xy4vIfbHsoJZowapLwta3aiNC7p6mdbLlT-wV8BSYABil8yPPLA26fcpTUnfuvNKM1A7ucuhmrPS_iXBfvDhz6jmyJSljR7cngpdOE7jUtLrfkVYoHjU-5NroZpdDibJKiKebyNmGM0DU6nnUMvI2T9ZOyD1Oi66c5lkP53smK-YfRsIHoEvH7dglf-JSJrhr9QwPIcrlU9a-2prHWR_nyLUfUtwsjwBRQWIACQ9NIKBwlhmg_kQisFw6GouaFN4B7PeK1WBONT6hiY90-28RfWLYOYSYlPnoH9GoI9N1QNFQyokY3d2Q2NZrdp_ldSmvFwjIi4TPg3w8Q9Tnx3tSAk7CMEUrgQYepIesqjRRifliCI-6mfJvf_RBCOP75wG-ymrh_ZdfeGRna4nZ8fZgvdIUR4YRTEsD1i072wpQpEa6ouEiZqcVbDmbALwu00apyS7_7d8ztD7GJrugqn9VAdDlRjRzvgA9PWPY0jichyupDAdH2PryDLoxoYqG9vzyV9_mJlvh7jSlPpJ-pmxIOCBR-hyR2m3oaj3bcpLWUI-iVZJTnEKQ9iRtvhl7DgNozKwuhiI7tFbj5CX_KeniOwpg3a4oipmNw5TjL6cqgYCWy4Nc8BZSR_98w38kNCbrNpXBmpJSoy11CwGfDvZSgGUvS6qfySD0vZplOB8zXgYVwNkFGhI3tBwBODI5JdbyJtZODsO1w5EtPeESI6CcwK1Jv6lAOJT_719YEN7miJikaqetWk6TOkLDlD_yhSPSD93ovlTxhkf-LaIy9-Abgo96ul4SFNagcMulXXmDvNKq2YmDiv3TkQM3aH-NtrKT1k6Uz6AH4G6kt5bNS1Y9PV0KIcrXGnSEK_zIbBPVApwibfw8GsuD05sL7D_wPifFzNj2z9AGCf0SFGiAXqHrWnwnhPQjHEGgiQ3WdgA8M0lV-jCnURFjsCtZDF8GaxO1BL8VmwbY39M61xa3Nndf0JzBQqWYugZhl9Nf4Ia-NNRzQn_ch5n_IByA_NZ5clQH1Px3CHsx89_8H4zJwqqXv8vfNxGed-SvtQnOQB-RrpwNnE9tigzDJJhUSGHnncNjmFTjm1na1VtsndwniVSnO-mCQ3WAK4P13
+L1:9b947fe8:1FjEOQZw0x9G0ZqHFVutOLHcLwlI10M7vyyrNFx30VJMbjlneOQ7ZCPqMMg0Pl0FOSKByMtYO2CnOcrPttgWF1qAHc6gk3ObMfjl0V6orYV1a0ucSGJ_luNDIoMw6qEU-UPXXENYeqpj8jndjpJSFU8op1_UFrFEYCW6YvG49NVv_IdbN_gwL4WtV6hkHTdBb_LiWtJydrT0WZN67WiOU83jAGn4QhEFbltpFMhTZq1ES0q-RFqdjhcIzxjRBxiQShkAbASlYChu1Au9oz4NoLRTqLg5SDTedDyIf474AY6qeFwpzYvr14zW6X-31BIC-buQFbG1GOYRZYvWXFauze3uYxhJKwcsZM4BLiHAVXg05nXX2JJdnhJVhrEL3sxsgZdnOv3I1sse2wBUr-QDHamqrd4-OZvQlkIIf9eQxIuwLf2aZfdaC3iXntnKydnSHlUQvwR9oKPEZmY3qK4UkEiWAdnJEMtL9--qBiePLeeUURZC1EIjDk9hjePtALZqr7H6goqTQvKgfP7ZiwKyxdqmtdmEPEglRJcOOlx2Ghe3z5DC72ihM_0JSTstqkkmHfCPYg2kDYMFia4i9spQ09LrzlWne19l5T2hHB-ekF1oxzq_xZ4-IJaFm5xS0raG652XUCt9TL3IqcqfafPhiYXCoVnFjewzBv0jymXIX_4fSA8rMwOKxc_IBtppvMvBfPiLeZV_y1oZQnZs-hKJlZ6FlQKVik8ourko-Mbjfq52bk23jIyDN7xuPeldPJdmwBRDB-jw0yn-8QpudiDZ0x7jnAvBL965u5m4r7VCtcgmWzJhpDq-2H6ups6ZSFv65GM_P5UBfGPtRjXYugfc6MpUOVzKQv78r4LuL3UAvH_i5_p-RMyYjzTEWNDxxL_RN7SCh_tJyEqLRu1A0LgneK2zWJgMPOGfXT0MEOkSf2h-zpfP76OTrRH8lXbo-_AJG3SaIR_n-Fp0x6oN8lgT_W7P81GIIPlC_bYquBBup55BEbGT7tMAqFbnRo1zS4tfWpHUzfp3xCZoWpitKdnPCwIHEE2ATELzhgQxTxH1L3kdC5L0CTEOwq4um0U49FW3EjYHqFFu_2U9xavWgr8GW2wDVG825YlvbX2u6M3kZvI_E0XAHvexO5CggUtidvg0meHorcIRVRTiIJVT8-h4SrknEAymC4PT080mfH0OU5YcNEq2WMlXNFy9vszDG5ON9pkxoUoJEI4QIaL3DHvmvI3k1GNQSGK5qPEMkXO3x6cHBZEAJGOpirPpYGQgav1x-j75WYYiOdrMlJ3B31RGs6iUkv5K-IDjzJGo_W87c3pTA9qABvH6i1CdJz2lPeHs-VFRgCCCBDNPcXzkhA7TEWKJ6H0KaB0TsLEP2kiWqt95J5xAXTKHavKR3w
+L1:9b947fe8:C4q2Wq2WwF8LPKANQ6r50ebyqzDhMimq9DzKmzOaZHP1_EdPz8O1DZyhzavDkp3vk3HW1v2_xj9IZlPgJqQdXeiWu4aU2CSyWUlHHS53CDe9CPg871Q4_POkVgekjlW3xCFhQacc4QMA-PTuON_-dAIMIxl6-9FOpbLmwX2BJ-eInequejq8
+L1:9b947fe8:WHmW_VAq440Zq-IZ-uFDB0OfiuR7I27ouD9DAC8NnItcReOOorkRIyyAcbjBuhp7DCyIBTuYOnXpaySUz3jNKNipImhM6jr6cSH5SNPs6dw8rSAokB5MmewCjped-78RS90CuAZOFuFfnKHEk5tTmt_pCVEQdzxzPiMhLZtlnc0U2gHgy1ewWWJp9AEc8gys0BRSpA
+L1:9b947fe8:qiUBPJc-JATto1JuWAJUwGq_AMOXjqf6OZBavkxDRJXO-vU9vwyeYWErTCaxd3JLRbVRL_AusoiMqEmce0Ws9k9YOamHS3raEdK9iXh4XKEHF0WsbGqfwTc3Ku12U8nqQKixwf1yCUbP4_N4O7OGnaS8gHdy-rcTqWfRxkDyM3JrJra61ZsjoKXXo63Z92WGnZtl4lV_wECsWd2-s1QkJmsr0-QKIbbgdgPg5mzWEq3Tmubgtm7Ek63WhqlfitoaMC_YyyFcsgY_gvzZCxnjseqm_dH-7n2vxSbFg_zzrqW-rHO8Gz-4zYaTPs5thviwkvcFxeCz7gHCfXklsJoWL2JUoMeV6PaTnwDpc36fkiHaJASj_5zJo4VV9o8DnI8HQ2P4PdBLYnGCT2UAz1Zrt4_gBsMIG6R7f12lqyEd9M3f5XQNN3FGfgqtBJeKo97c_1BGKfJLxAXYvIJE0ABQj7Wnv1XUYdA-BMmQ32MECy_Ep6yc4K6EfwpSGEwkaYDgvxkX47j6AA_k17rM2cvaWx6FwzS5DNnuLesCRU1wycPgiXn7fNkIBKeUHrTOqcDxGXBoMNHUtGcxCIiYq3NDN3p84Ey-2ORAXR6bjXy8-lrB5qvxfH3X3qI7J3TvwnYv5AOI2Ypw9c3SWw4zttOyc7U7f0M45IkZY8JJlqaH3B4qP0AiICFBwhh8PjaAnPCdp6Y8U6h0aXOh12tHCjZCPqytHFiZW2Thb_hMsG7F0lwD0ZepTuP_slcLuvERn4FFw5wpd6IQIvMnqmE08VD7Coougcp95JXMKcfWki4hdcusKFVwxO9j5Sl7r6MhvzXDJuPmIDYFCLTZqrOxXVckZAB0pIqrdfGUUjYCXNCx8srUhpA2Vo1VrLC1cTGHkS8HUHZy0KWo2-Ht6_OruOvLGS4erGDwE43Wa7wlZv7w0zvEdDavCHqrVqlCbmza666bq7DzkYlEVr5ZwDrSUjkkL57yzpa3dGttI6UixmH0su_ISx_N4-596uXgyGi5rYjMh-ZRLaiwG3jWOBPs9fXkdfiiJ8WTZW2G2G69Dcf3NqJI0nCrD0wLiGhdJVDcs1MopReGhpFj1dU2Oag-vOMhVuMCShznq7RKFywiL68n8hO4j42y2ig1wSxKhzG2G4xx2NoRNwOd54T_DK1qpFmKWJF7pZww7CNkmS45t6iH3UzcKh1rdyF1ApG5jlA6WhBFD4WZYg4Eqi7KpCedIRwx6c6qWeKsQm8_FfBRKHLf2RjH4UDa-fZaZPXgEt3xIQuAISGOVU_pO5fMoTTkY8Ay0BY704dptbZFSL6_sOvHlgfgQblfz4b62OB9syG-1_OudDGhuuYUJwY7ND-0YzM6aXzjNHq9x3ouPHH_ybeFhxuGa2-kkny0pGLA
+L1:9b947fe8:bFmVigNp-47GlIl9_5Z8R2rT-83fj5_HHG1D4Qa-eiJQ4wUBc0JIqD5sG_wrpBM8qwcraxmLZr3SzUbi1HuNsLj5QHqFD7Gy91mhHhTw-UAJCERVcFuHSp4ureOlb6d2K-Na1fgpFq-U-XYdmI1uvzb60TJRYtiJhezp46pfscqw1Wnrgt4xHth5WuyuQDC__8rwRXLEJUkwUoqvc0Gp2sWOwFq_2v7f8DrhT8HBFwcSLvVtNf9OVKqraaqMBhvTYdhcD9Rv0dVth0DFgay4bpsX2QR2p0vYEjJ-u79H8PEn8Ushp8tU6EWPMPeby_xr_ojzzBs69Aj6ydoUJhkOccJHg1zmTCiRsl_1lnrBB4P8Vi_bTO-AbmEj5WGMO95fep2xEfUe2XTCnqu05gg-9NLsleBTEq5MYdRMWfmckWJLzRvAXyKem3CFyMCsYx01KdqD2maeNTrrTtkRb7e3Pkfd-Qi3q8q8
+L1:9b947fe8:W3q-NqcrXMSmxNE6nwUdCo-X_zw9juuKUzUzsHjMTz3o8B-k5Mns7ugE5znN3IwaO6JY3wkmNiqjJCC2LDJj_eK0A2k88afCXSYsGVi6veImSomROGBv2uRGFx55hOQAWKT3fmlXvAABuNiqEjvC0sKaZphLaj0hiQ7C7SrRGJVUX7fehvjSRoe6QwvzEECNHG3fFpijd91LpqLkhs0XL3oOJGtCe0yw52X4K34q0nBiCbDqWdsNLAIwUGbg8qgy-NSS0VclwLbwjIsHYBfcLsntX6H8k_2gune_tiViBjAn31Gpa5kbQYjgOFnbjPw8ONeaD0a9zq5v5MVx_Hi4Et4L3GA7VR5aIygB8sDKX-7Ec89E8Te5a9FenTWYRT2jyJh26uU4UWNy9PzKVLcvAv29wEmJRLMeezbdvE0o3_zrqUNS74PityYhe2tcAvS5vIQjSniL5iVfvosUJqdyeYdYQPBE5czWBKfBW_EHhFrnVvkrVGWt5H368I-c9_cIe_AR8KvygoMPogp19cLnThXIycmwMJaDQRIp4EqstwMIWYLkjuA4ywAj
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:zw0m34qimFZo1kV3FHDiYD3hGxkhvfHLJBAZNtZ3lYOsWPHLAquzrvLEtmAqE5ajAk1suEVQ2NeYng56Fr-wldF7Q1qqlibqwvqzBdu_doiUAtZ91tImNkIN9wW7I8CwkxvgJSwMpY1gM9eheLMG-bAaWVs5Li3QsKQzEIL79ohmOTpfx466TnJByidbtnM3Tq_6rJs-B1EEFobJ1Cwszoo91Qwg7OLWE2c5FuuWKQeKnT3Rt9A-xlbZS8lDdu4w4Rmx72mP-_hkjTIWhre9QFlQBsR0Ptj-n6g78vUHwQnP3a0z1ApambJ7AH3tJa2mr5z3RGt37i6udK84zYEws3RdYfVq30UsqZtCBq_rw2ATh5qwpdJaeSk-DTbk2ChwuroA9ybnTysG72tFDcU4GMPBGxvLovuvm9vkXJwaNa50kjO96k-pRmLD4zKYcvb62_-ceXS6e0sP7_DVb8SGl14C4YX_Acfdp9qqg0HSZPOTkSu0RWERhGu0oNEP0_dRehk-hN-IwS08ofjah1RgW050aGf94vdcT-e1H2Ar8sjVPMXunGHfkIKQmhrRikf62ZLHL5DGrQ-VCW8A5tjoVvWfR7_Dc_A39uXGC5rtddUdauUF-cg4SVyoH1ZA8xm_a30OE9xJU2iNOFr_vQcQKljS1rv5U-RSkvBD1wx_NJFHv3sgX_kVFs486ORsbhbjijS0FdkRIWjIHAljTEUpoz9882SNpUO4pDgIB9PKnpZLa66EcLDX37hJ8CErbhq960jo5WLUkmyAskgg68lsjSH09TCdSlyHq_pIhxkCFBZIxNUs9yg2DyyQPo8F7PJh48SS1O58JzokR5yKKJRdLtq1V6hcb2dilHq4y0S5ibCPFzYn5VEOoFFDfEZLjEAyFQXkImdEKYbt1rPGCuWwlqJzpCcZzF3uoyvEQeUh6HWL0wwhEL0PAKCtnXTwdXu88O0YRR2QhLmzxqyqraQZsqxY3tD0afkXe0mMjHWjxZbL7tdN0T002xaLFcH0ArISpdFbG6sn5W82HP395d6rwCq3rvLybOtbfXGEeUWYbP89XfijGhFak29eCmxs_I4scyDVmT76muEwF4eAfvyB4vcKvwaOLsz-PQl2TE1HxhE7yGAE-M0XlyVrw4u6yRMn9TgDacnSYdICJA-vO2xnodNO1ixOUXLV0QvKdi3uVXlUjU8Q68ymoay4fqFn9kujBxae_tVYKU_Q244-jAMmiOnCr8M4ayV0mG3AH2-vvxx8x9cgA6vI-_my-eDynDImLXv6Rc2y-LRRxaSpBa4ntlXbp5a6SdBtbOhPrGke88Xfk4Xnib-821-qqk6ghcY4wF5dzWETs3jU72vAMdh55EvWKSkJX1FuqIj7pBFMcNAWDI2qdB2-VOnSuQ18pYl-n-VecaCKaA6gzcZedXhgTLvVEeSW6PNh35Uh_K1DaebIkITw4uhkioFQ-QZTAWrP49UEWCfFE96M0pSp59dlxT2PVtJ0HT17g10wU0K4riynfkwn99Uycrc9Yhjcbfkfzzk9bmQilT8Gyo0yJRdHkcK5kxMCi_jgqya1HyeQgrCWlRPK4If1DKE5RHt-RM8Ly5QSQSh6mUFIrLeRpZbLrpnse-kQ0CZRsptg6Gg3JXG5sNtH-xWZEh52HFTuO35dIIDU8ECBEfREA5kfj7lsOBHX
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:bWUp90DdNbzgpmrtINgilAUVFhlH_k1tYZM3XP-2oOFxPZ-4SMEU0HrMmgnLIhCzKixAs4tTIWpiUIDvT9rXPHmxs2oMtRQD7Ueg6HSl3hHoWBBG7jlw-TCR17nBuzPk4VmkD-gdiwH8JdGrIALfOEOas6Nh2pG_yOTpeXP4HGXqlTPnFj3UdP7MYZIQ7tbQ21qlqNXwxYi1EiBPyFSvCjGtItOKQE7dLG64kIgj53Ve7EHl-pfAyTlNaRVORexb3_PwfuN_iprb0IlMEeS-juZhpl3oxtlScT-_U1UT2QGjnxwnoKVtRZITB_2ObjU6ge6aILv0uEfui12RoyA4piY7D_ptjxuRz1or7_SJ0KdCWduhzFnbjEv3i6hISIerg3lx7cn7UhFPpsK7UiajplkuvDpOVpTjyMSt20c2c5DIRE3yt6FnrrVo8pw91z91FQBaZ0SpGWFaaurAMbtyW67hEtjG_Og82y1IDi4vj9C-0DLC-cmFXECkaVL3kx5JRXnpej8DttAbDIE4lMGAoCURrcJ-ukuhby40bhEGC-3gV6a_Rq7z-F-VCcQTYgcc7uo3bI2YcDx2h8HKvixeX_NpPFVCBsvKYObKLICS4gebwrQTZUOVipcsDijoWuKEFxOcXa_x4yTmUau-IXN2CGbxGSPzuRAxcVzP8kPI4Iz5xg0XG9kYIbWiQtEq5IUCCiSQRMT-F-33KOj5ISnkE-c3NhZ-e8hC6qil8VD-PVAR1OgD27rK7eLvZWSwCRSqLYczvJLQCLOc4MgY1UV7oz2HjYf0LvaNXwjM_sV2j40IKwLLBc6Bc6frrm-F9GABaYZoZt0qtNzhcZCu-ZzjBdqToovSeQjR4OAbnzg6DwvN5phUO807vOOZFhcdeszN0B_DCxwXM_SRbPxUhUSRy82eji3hYLkTWrTcYFz-agIZU-E58iIYoA0FUcGFLQRbREEIs8nWllhuoZYIK18pBWe50TO1kCNjJzhFh7bjqFnS_8m4o6BUf7-dmgmj0nB7U0f162LPC_hGA5lfgi7W6gkH7eHtvP2RAFZwca1e7gkFEKYbhGqQtE55v98ZEQ9pO5L31wKG1DPIC-S06E3pMdgcbNMGFcUwDo5SdAGadlNa4plX282mNKi8B5rVcJbOxvumipvBDNFh4eUiBBaV6-KkbF4j4zri6wc4zvVhyoah0G-mTTELCUXg8IH5bSvu5klH1_7VIrIJ47lto7gGg8lWdwAPrt-YSA6pq7Xp1WxS0jIOgaADJYfiFnEVNW18rvlod-Dh2jXZ1caim6MfYYbWKWfohlFWCHkYoc6MRUq8Q0lHasLinNmj-hDpHvnBQDJ_rXfBPoYbnkk6ta2c48_cp9NPb1xO1VRYe5DAEpIxJUb61zMg1rGJKACELvqq8UbpcWRJ3lQJopYatj2kO7K6G0DbcM3C9yR6XP5P2T_-oNWuaIVVW_zCxFsbBNaLAVoLVQbNCHygrwB-fYjRojuiyK8Kvez6fQLLeLsvbOuftIIIU9kg8R7h2zzYrdCySc1VAIW5AldTO0088GtGx4U
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:fMAsQ_HaksFDjlz-pCvT8KM-FFA_0uvGo6XFSrg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:3KLibB-JDja9KvBtVjsbu7ujOS18WMGdwsQ--4GRL9YOAMIVVHE_81vEvlqVCdjJyOEK2Uvtka6aWiJGA08RQGdknQvco3rfNF3Ero-hfDuWq4n0vY3nu2cFuJg9Yims_UwF3l0jBYZR6pHS6LO23bAu_1vxKl_RZw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ouoL7vpRmWVec-DFlZOL5Pg3uSf59f7I-S-pIEpboONJzSkXP--Ow026urChGQpPusBQM5nhb7Yb6FyZgAVp_xYQHC9eD3PBDoDWKOE9dmtJzRla_tV-gssISvHyFrSS
+L1:9b947fe8:_RsEr7EuThVti6G-UnniH7NkA0PjExRlogVRykVWWVdkv0e-VPZqmulwfH-r0QzBvsth_Byz8ejKDeAcM4Ozc7PVHljtPifjgpxhDof97tx5dYw1VFOoI__9vrKPbY9LnoNAl293KHfBf84mZ5qDCbvKXHZVNOY8ZcGt3LBsUB9SUFaFteueyoyAqqJK_6tLo0DEkGP-lUyRQN_R7h03LWQ2otloVYtohSAgm95dV8RJn8wlKizz9_L9aQKSkuISrJKTWv3SO_DNTcPVLyw19toSVN_VZSj_Yr9zNtaMRcjTrvCQvZJ-S0S6ETKhcQn5PHGcn0x-YCehDb1mtm-LatG0Z_7IyV93PMuRt_B4eiW-hut6NVb9vZDrNAt8XREROOQn0vkBNUNYRgLizyKdGQLQWCDRNtqbnKx9oiXB8s9BQ4pYMWW6xsIlnwCa5zG0z1-ibDywA5f9F1ukC9o2y4z8GPXFFQ8BJR09rKAuVDM3XrnBGOCW9TTmDrbq09oF9wPC5z5hSE8x8VbjyShJOi1jjivIuw
+L1:9b947fe8:lJS0lk2vUdz4ZZFf0tdzVfUPkfiYJJ01MzR24pUyoG263uNNQ82UrM7L9bMJu0WcElq6mDjrwt_7rM_MqTzDD_-ihztLoNLe_qAHq7QszpeMKg32ABYdxESXPc3qT0Pa-DEKTOpLEvcOfSAYVD6ujVV-axrggi0dv1Fz5tNNSaNmuIyCKNcqJZI6lx3BX0t2TP9wVDkKbIYCxOEpCOVdVhL-SCCPJWVzGIwR8aky35_sUDIJOQyASNmJLZ90Lnqva_DRrRzo_WUdBZAxi1s0NvQPjYkTzMw9Yrbvgqb5HvmwPgZ2OstxdwhfqVzlof74YeT1skctwC9puP5MpD7PQx_81W44W3yIUnesweYu23tijJStLa2_XP4jh6pFxAHl96QAY_wtOXMvoP-POykPB6YfHSuxkTQT2KIVrlHZENk2LfJKI93mvaIYMUK2TU-BJ07W3Wm2s1poC2rLRaiu-G2jOoFXSfHoV6oyMODAM9GuyxRD7gDqEU0iNpqUDE5i_jFK3Bjx1HF6CLCZuIFDxz_XHdB73oJDyVWVdg0xT5Vk9IRQTwP89pLc01NuQarfyNVf4XZyBphPzBP6IS6FlE9RQPHyyq1dgDSaxesA9aucNG8oTVrR
+L1:9b947fe8:34axEajnhpBReKt4oJfv5_HKWX164NvaD5S-wk3wriRjbBR5k6vcQg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:7awwIhJm9O2UXUHH_M4f4ioPpmSyqJyUBGo2Madf5ClJzaBYRupje_PCnwdQYRFTGi0wT8XeSFKl8oErmg6GnGIZzuWKAbSsYKaN24SzhUjmVrbB-3DG5xsXAGEdH-bTyX-0XDGoL3xsw-qgIUdaVfiT5WeRBJ0jS5UXBWRTxAMoxxj_RwgD0PxAREN33Z5zvLq5Fdx45T0Ubq0yJhAB3-H-ftHpciOl2J_eVpVi_dOqN2Y-Knqx_F1qSyvs5D3AWNk2rEqYsMRKVTKp9v0tSTCfw5dxgzRN946XskBjTrDw61Nwa3gK3V3ws7aTHfZ9MG-czqzdHinPiWGWIfbRjzedqTJC2D5xgIK4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:mu8L3LG0K8LUIpHu7B7XOg1m93A9Xo2SAGHD0A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:bVioAnBP22SGl15zt_Y7jiIsnoeOGC0-14ToNfspHDxGkzd9gSCnUn0a4EhU82mr8PTubMpeynwxYy1Q27Jp2iAZ6szXlx3ajj1Jnuqg0zdFrp_O6tn5KvZOioZw5pCky_pvwkOFSfOJpK_CJI8LFu9JMmeXhQoP5BA-xfp3KXvi0r3uXai9ibbbqsLz4C_5EwiI7AC1Q8R5mC7ZjU0PzYf73K96qW_TTTd04nV6oHZ4ucT_GLp8T7wWkBEUz4vPUwiMWuguTiROIelDsJgrbsQ7k0zBG3JGImIf97RSoouxjc9s-1rLQDUs_Lcgy7S8iepD7okHYxrxCbBzeyDaWKs8lMsFxSMoCIE
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:AAXAs08dOZ_hU5nJrfgkF4KJV7XrZ7f28hJB4fDMQxnncxfk8ihBImMxBsoepfAgTmscbyfJ7Fuu6hACDUMK0YJgIoXq0qru_0uxIJpcy0kQ8napGoP9j473AvD7dnf4zIPNlPQet-gnIULrnq-Kd3wbuUQXnq7j5CxZUfQXH3d66l_gOLc7qE75jUM5Vmn8OQAFVtW3mmyjYO6CaF6RCD-t8HmxO0ZSSzf22sAVjOeuOw
+L1:9b947fe8:oOJs1o-HxLNMzF1nz0nIqKHJus1QlLNOieuOxPTiXHP-QV2RVY2v_N2llqC_1a1bB6XJliSBj-jW0x7CKSjKd4Puk-lwfEsZcPlwMcM
+L1:9b947fe8:OV-kSEjhkUsYkWo_iuqbbKEaG2h31ZJGVlj4rMFOD2MWvSlsAO1Mwd9qeRDZ9qPyGhalVCOF4zwMl5ChddjrlEza2cpxfcaBfFhQkTJXo490G9heY50WRWc3oZbdlODf9Cp-nabq9KF-dfrucyg7rZeh3qfdagMRokZqqu0pxATn-_y4jbCHYrKfrN2XNXVpih-cMrac45ltv3haiI8zC8dQixK__EBg6LO5vd3Ue5HfE3XyFQzzUqxzOBVDHkj1sfaax_8OsePJS76Piaa6SNiECGanqIJd2zLlNHWxjhutzqiJvDaxpfGR2xee37y9OATF9WdLirYDevE
+L1:9b947fe8:8x0qURpje75zyXC_d1sFbQzybc3G1Akl7oI4SXRSxi8dKQa2DMLYG4vzhvaOj-txU27AzzKHaR7oLV2ic4EDPkjjsOpXhStoplTLfGoIB8XX6stt1SZ3ZWjzbRCFOG68CnSE8ysjWwv6Sz0yHQaiPXWuYCb4ioHHcZe-xQtJBkJMWx5Gy1TGdw2fukDajdTLUz3zdcyJ0R7i5tS_sQdx1SkgZFq1ZeRphrxrD06vD7WoSlRil_i7r77FCSMeLQ9ChTzVB4sa6ky28XR9I3cDSDCXdrRT1i0LyhatFjhnnLXrL__GmE3Q3Y29zXgOFMfxYaQ6R_JTJ_GCQ2-dh104o_oDiLh2gFIG0uWIRmTZkwpk-shnCiJfbw
+L1:9b947fe8:8cjXPd3bIGGEHbkmuiEkMmq11xDWvV5mrDoB_bGz80Fdyuo1jDkATxyhTbqBQKPGphtzQ80bSHeOvsbhR5_p_XE-hhQImnXMm15n5yu80F8Nad6UaRSGKNzPojH8ytaGJekgJY92ZMUzpwgYwBK1r8B6d8nexGGTdLatbMQailrS84kjPra6F_D96ynM0FdGDfWbg94wYUVP0Iz-GMn267-BlGGZOz6Mnitcvw
+L1:9b947fe8:0HXkETQMOqlaguTRxJs_OU24fLW01BWpY0NtWMFocfbheaejyjMesbve0K0pPHYp9VqzMmjcCxgtN8CBunoTS4MeeVbrqiVnSE1NTJGlKsVMpo654akbG6OqcGke3CwBBoX_CJjWLBJe8GfzrE8BDVF5rqVSLNbEn38EhE9Zjm9L2KeCu-DZoqtocVesLxwKvt7Gzp9IG4qd_xdInQ16848Qy_XCLjeMG3zdhYmUGIHfrEUIEVT5VqVFtson5M21ExaCUYv4EqZEnLEyyQ0k0grvw0oVP7LU5vWFUnEpV_8tNNJ-vFbZYcd6mLxykY8pN14SSO5mK16yZyAVFY99eZ1zpkGKwBq-S8BOQ8qy85TeeMGSs8xU87Iq26OJ0n3bF5E5rrO237ImcZ2Aw3An0D2BNLDaZCvxe1TIjHRTjMc12nN0GAp4ZCF9MNU3abVpdq-1-47C5yh-wKclqR2Up3IUWDZX0M9igxBFTTUfB-R9gUXHMJcUpeyCmmUfWdSYTxhGiJB80CL24Bmmx2gbHW3NZRCn4SuGUDxWyqioyg1Osoz8zjpoXipzyqbSwNgze0-RUJ3NfdDzGjJ62_eDrKkDs2qGOwlqJq5dCyiA-iWt5T-rFDo
+L1:9b947fe8:ebe37YKfiMRGRV_FYEIBvArjAIdsr6bZEgWTyHnI2n5YkkNyTyfHA_KZ5lgckmZBfZYE8CQo9wbe0htmdfTFUPo8XIn9oVOrhXiM3SN0e04K3v6lD61DXf_Qyf3dcDtOW2oVRk2GW50zSHwd2VOrS_WsS45RZbSoy8KxAsZbNoY7Xg
+L1:9b947fe8:BxX3HFSp75o4yyasfzYvjM_GJQ8fLy4jNLEyAR2k39_fjclCsIF_ccv55TQbsawO2izwK1v9zGdmMaz-wYuS3YBMsvNK9O3r1dxJMphrMKRbUHs1kUCkFeIuLsvUS-7h9anVkCWz8cF5dvEqGTZMsBFO4E2cv3gx_ETgI470UXjWuv8JeajsngwJWoKsLzOWFy_PaLWlaEgswHO1Q7_4fK6Nl51042KKAg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:vM_mGS1g6unEpJi4SIe2-NrmjLDBAB1CBuaB-17JwhOZ9TamixfkNcLsBlxscd1T125qkFOgUZhXrhvFFvrhbUszChG24xKUg6Tu8zxsa0uVC1OrYC8hQCkXHTMTLPk
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:zApPkQng4OnA1GVLYry-vuTQZ_gbyOWpAjeMCXVO
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:6-1zjRBIdNg0plMMHKmBjJybQ6o-QqzQ6DK4z6rF
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:WbTlCVgk4I6zkj9Yx9OJJ73U-xGGc3GrI1IpUlV9R2S0fZnRkNRjgSXlQbHXURR9rtphRKMKbCylr5VM1cxJ1eksCd-cJ7ue5QDEfH_HA3pkwgZLq8Ive7Uib55gKN1T6bKGZ_LIuE6DE86pr2F_FsIojbL00il75Agy5B9IETMSHWBe9C6aLuPyEDGpGp7ZwQpYqc2Z_AHquIrxR6IUmN_RgAORBOpeLKIHkBNnROdfBxpH_A3pTt1uCh-10yi_AXVbiHEesDOwVfF6aXFSldnTHZyMloEz385QXeN9QPFfgXsYH2d5wXqch8rVC2zJBUthabQT7FdFNW9Hf7khOBzX9tIC3DoziOU3nKrxiXOoJsrMAaSuJDWMD80jCZa5fOvesjfP6eSbHnmETlQtWN_p9e1cFZrHKoHvTOjNKSFvNvmtETMG_UZwMgkaJ0MR77RooXI9liMHgy7XRuuVBBMoaMTFE7PN31WoH9pvi6E0F0kYT3UagZ-54kytBYI4f15A9WI6Qneb3fPBXeEKND-3nbQL7Q_PgA2xG0Mc0M_G_fh4f8nLmHIE8DyWoJrJgUlsl5LgKdZVlpMx

@@ -1,20 +1,20 @@
-Packs can now ship shared folders alongside their skills, and updates no longer silently delete folders the repo still has.
-
-✨ Added
-- Pack support folders — folders in a pack's `skills/` with no skill in them (shared references, gates) now install whole to `.claude/skills/<name>/` beside its skills.
-- Pack counts include support folders in the add menu, summaries and `list` detail, e.g. `2 skills, 3 folders, 1 agent`.
-- `add --list` JSON output now reports each pack's support folders.
-- Notes for a skill taken out of a pack now name the support folders left behind.
-
-🔧 Changed
-- A pack that holds two folders installing to the same place is now refused with "can't be installed as it stands" instead of offering a choice, and `update` aborts with no remedy.
-- Update check failures print one line with the cause — `<repo>: couldn't check for updates (<cause>) — left untouched` — and `list` and version-change report failures the same way.
-- Failed update lines no longer repeat the entry key, and copy-failure hints now name the cause.
-- `list` detail counts each installed skill folder, hook and agent once, however many paths are recorded.
-- A support folder landing on a loose skill from the same source is now reported as files in the way instead of being absorbed.
-
-🐛 Fixed
-- `update` now stops, naming the folders, instead of silently removing installed skill folders the repo still holds but would no longer install, and prints the `remove` + `add` that updates it anyway.
-- Remote git reads (tag lists, update checks) now retry on transient failures, and a hung command times out with a clear message instead of failing on the first error.
-- Cloning retries into a clean folder, so a partial clone no longer hides the real error, and an SSH "Permission denied" is retried rather than failing at once.
-- Failed version fetches in `list` no longer crash the flow, and instead report why and leave the install untouched.
+L1:9b947fe8:1KeUes2yEbmH5H_RukniQQlH8SskGEPdnp4YZ8tUYx_yadIzbj9J7NRMtT6GxUK3mRFmAV_CywzKk56H2N02slXX64ewMayEaq7gxAB9CWjqNL1mgD6qiQuMQ4v8DwlF1ltM-Oikfyp63qxESML4p66veLNriFWysW70sSVIts34j9yZalfvqKlwxA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:8cGyEY-lpqsey1XmtqDkQTt7TCTOSv-7NNF0XdkKoqCs7rnG4FlWJC31FhwzrsgIj2JtSPhqN7vUU-CC1dtjvrR2ssZUB4-7-nEFtMJcyYYQVdxX-a0xfQbNSfiXQlx5BlgTxC_CvH5YE5rjeW0D-PqVTrGBJbuRTeQFpULiBxdHPnKxHoNGQ7_Rf-0q3BDMxAOta_d1KJlAxdDMdmkzpHoKf6MbVp4EUW7WWxWDYmPunFD6C-xhvU3O
+L1:9b947fe8:h4J67scXHzQNiLvY2EzV7bvR9xk2QkzVJy3SXO-ZtHsWM2SOjOr7w31HsOKluoChioCMQ_edSH0HcC6pwEdhMGCVFg4XzC9cPNACX9VqQt7zdLHhfJa0tx6RhdOhfZG6kdn8r8rf-P9zb9VzC42K6sA45z8gYkZMEVml2TNEDroiWXUY6oGiWA
+L1:9b947fe8:wrI028Q6hLvdX8Cxs9Qoy5ZwSICOjDKWfn4h52a5MMa9WWOfvwevpcezYhfpqWMwuY_jLIFrpOV2Fi7Z2LMx7wEXU-tp_ZG4Rtvc70evOLuM318
+L1:9b947fe8:87Qknid4_Knbh0iFBsRvMxzXRj9AXSBnvVKzG1OPZ5Cc4BHk2LwSrSTOWgITpcIXvHJXDRBnILISNOYJGvwI3iFe3B7I0uTtqOhrNcN0jCFkxACoQDkqoMVn3TzvXefT9g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:GQij3_sMlmDquqCK0_tGF-dofCFEI6M3faYHaxOqaH3ml6euNG3001xA0FIcpIRZ5-vK_nKtkXIuoFVQ2PzWcILrrzLcjdcCuj5u_a8cfxcHOawQWW3P6Mc38bt8uby092YaGvZC_2OM2qbJsq0phoxhgbKDL5aX-HZnTS_iwTDCqpGqa07vI-FS_qc1YJ6InUNUaazjGi0-4kwRQLYLkl5h8C1VFoSGF2VA5FuINv9c9TThWaGWEt1bQCRQikIoxCWeJQ
+L1:9b947fe8:ppog0h2ePAfKFye0GUu5YI9jZyafT4EhdQs5v6ocHnyClPwSIfKETNe6BgFnrXORcWIesDMBIhwmkwAy5NZlGskBDBT0_MP8WWFy9fVI_8ReNCpl2umcjXDgiFDoQtcVRCaO6h1VltMxAfaB_p2tPwyD5Bsk5pcUuDFLr0FnaNJ-wqhVuWfLHsY6cYNhd0-2JaQyhT0wZE4eQuCKeCWmeP4aLvI3W1U1JTMAD0PQqmcxjRISoVlDrPby0MbeLceUTxpEOd5dI2vEB3Y
+L1:9b947fe8:xMeey8STPv40G8fboVGVtF43Csb0AKdBDWRrCAwUY7785XKxQf5XR8l-7gJSZp4tf-UY6DswZWU3Pq2NbZ9E_Kic67roewvXaPZ_4rtZTEJIkwmG5YxAlisHDBqgOjRKd4AFBLYSMHDk9ejSP5qgKg
+L1:9b947fe8:r8qKT3rBaDKtrPe-yqFJEis96XTAE7G5q0eJbatKryrmE34yDQX8ICnGeSQT6qoTFIPCC9g7ync2ShnJeswr2hhnuCHDq_gv3PafCNMZ0qdMn5jXmcX8YzJ8SCIKXQyz8oZHiQObEjoWhhm_I2pXXQ-iuXofj3Mp5g
+L1:9b947fe8:N84PjBwN9Eyckrq47Ra1PLyGCyeEC-ZjZ0_nfCoA8UukEve5FYAFKjXvX1oDUAUeNSf9d_AR1t22DAMhyWJD4bjlPcMZv6GivcxFIb8URTpsiOjTFA5zxEuUW_77Gdfit63UmdfWKvEgd6Vwh-0Um0XIcu2_UEipGi8406uDRxG5qUGRV7I8gmqbNUM6xVg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:I3Q3zCUE5NPKY9H7rXnxaKKRlGr-cIV8IIjWBKEgkjUnLAWdCleeL7FjRL6B8BqVm6d7B8R7-D3nAql63GdsBXXj8wOiJrWWcgjpLApyp5e64JcnQg2LzHDYHU0GMtuYBFrTHjJcT7MxDMreE14QVzwIIm9ocwYG-EDQdXpnvIt6NnMSYMFk7YvmqjJ9HDjDYsKCJtdzrBnUXEyo58pNSNZhIOLPJ5Vop3ebxozp5_-zIw8IyZ2NzH3Az-fQWDTFR_1iscE8zI-5wsvm4K-8BKuiCAZuH1G8
+L1:9b947fe8:R0cyrWLFncNam1exK0smrcHnOjnTXMulq6KWV942uC_RVLRkV0cORYTyOJ2PdljX68hmr0SCS1WPPGWUFot16C5C063Xo1UL0jxbHOow1L-w-4bo2RBwIUfIDoSL5VuiRMOJ49S3tuk5h6uaddfhTNCdiiqgmYamGnZrhnp2NWvQ-diVfgRi1LhSfY9_LVPZKeq5CKsj9iuf9sr-G4Y8d7D5WrQao6nAA6eohFOFRRttGhRW5iv-
+L1:9b947fe8:MfuNwd9zrPXpuQevTye9JHmqA-i1FkUJ2hx-ZyJShs3DeQj9tWDKGAWXu-M9larol0Y2L2i-Au49MC1rEOA4IvwW6VwNDJ2STflYUMHfOQobZOgV0YPX1AbVPoEIo1Jtbw6vkrEengz8QzTbI8utWho6ersvFIQ6JrmZIy2cMEfE9op_JPFJN7u1qEF98vZtYpvyT9cEyp8tb7KqIlgPd5pG7VWNEikX53j5XNcLkC8
+L1:9b947fe8:BJ3nH9DpXUgIUYAXWrjG3BssUdsHFUNs7vT227K_F9eXoa2Be8MjqN2IjJSroMeHZ75hDhJ6jrSCZWEBKaLWSQvu0xBhHnm-ScQ8nIlJjqpY1WmubPvXmyXaSHBJcdlP62PrGAZCb5mVuVCHAHHYyVA7mhlFAdDS4Z6EXZODxkLaNHBQ

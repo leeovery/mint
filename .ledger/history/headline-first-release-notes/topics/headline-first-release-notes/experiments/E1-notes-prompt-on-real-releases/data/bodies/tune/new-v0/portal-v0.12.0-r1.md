@@ -1,21 +1,21 @@
-Search your live sessions straight from the command line with `x /term`, attaching at once when only one matches.
-
-💥 Breaking
-- A single-segment absolute directory such as `x /tmp` now searches sessions instead of minting there — use `x -p /tmp` to mint at that path.
-
-✨ Added
-- Session search with `x /term` — matches the term case-insensitively against session names and directories, attaches when exactly one session matches, and otherwise opens the picker pre-filtered.
-- `x /` opens the picker with the filter focused and ready to type.
-- Picker rows opened by a search show each session's directory beside its name.
-- Tab completion for `x /po<TAB>` completes session names after the slash, and `x <TAB>` no longer falls back to filename completion (re-evaluate `portal init` output to pick this up).
-- Picks made in a command-pending picker while startup is still finishing are now held and run once startup completes, with a banner explaining the wait.
-
-🔧 Changed
-- A `/term` search that can't be combined with another target, command, `-f` or domain pin is refused as a usage error before any tmux server is started.
-- Bootstrap warnings are now written to the terminal on exit when no loading page showed them.
-- Grouped views no longer make a session searchable by a directory guessed from its pane.
-
-🐛 Fixed
-- A malformed `hooks.json` no longer breaks hook lookups and listings — reads treat it as empty, while edits refuse to overwrite it.
-- `portal doctor` no longer reports stale hooks as unknowable when there are no hooks stored, and a hook store that can't be read is now reported when pruning.
-- A command-pending picker now exits with an error on a fatal bootstrap failure instead of hanging.
+L1:9b947fe8:AsjVSpOZyibIpvN6x8U4SFCfQugO5N3tJYTvghBhC9yVxfyu5WsPBjSuH_BHNv2seIiaV4nyhFWZ48rpV8QjVNUkkSwhoCZlRuXKAaKmoQ43iHE8YhjTKaDZuoZDL_JiuTW0EZA1CSjrJfD-xf3RNyMKsZDJ3PCbJkbzYw7TBOsx
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:nowAfTyPtikWMq_iCfO3bqsB0-AJMQY1SHD6R0qExt6zybuz5eN-14VSV65vnjyy3N0MvzlUlpZMx-rjukhRIsC2dByvWFx_n89wPxConTrZZBDKlQZtuojdBn30Nqd6mTF8K61eDRofvV8hudZE9yZ12nbAS-JGeuw8Uj4bg8qHT74nfpx-gOrS6CxDNbCbG5BKpkZjPEMYafal5dLh
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:bZ1-bTG8veqr9uYhzPnGe1cfwNfIVx1E5LWK-y0Hk3_g0KSHSLCj4Vm_7lD55v_P6pTkfUt_5JTte5YFar4DNzUjFEEDkYh4ZT0trLqYxzePscp55NhrX0YB6mZ1J_Vku2CHb5aapvEVVG7p0gDUal8UlAMfErbpmroW0DLRka1KnWm2Xsyp5Flbg-hqv3fSRJWfti6AGOYd37o0oHsK7ghZIbz0QHRirKktzHocHDlkaZur5YrmCqY9fnGUZRwnQnrbzxbf0pzzgjba5Kbkk4mWvds7Rg
+L1:9b947fe8:_3-ffaNWPNtOpxRexU7LAncvgkSl3r9M3joXHOiy7bn0JP3AqPIRsoK0VRbE-Pv39q0ApP-_kSsCARynWRGfpGrNula5xSc77QU8lfCFDpWlDg0
+L1:9b947fe8:qBGvWAPekqQ1QZ1mN2V8RZKMR4KoeESZkUfGas-wx1OVvWE_7hWsT_2yh8HE0JHVJ68EUKIVjaarMGo8vo-58VtmKuF3d6tDfjxugdlpxus-PnFkpphO4AYh9eARZuE
+L1:9b947fe8:DPg6b_WefzDOGz2PNZI-E-n8kQl1ReGR3NHpxdlbUR5UuOv2cvwXngsVpC5Bic3jEo_TvE-k1Qcetv6iawSnZSlULni9xjRGxhwzqh8P0FDB4ahpnoiq_DlUZJUAN66AGDkjht-9nG21ldFhIaJ_v0ba4fe4sSU6-q1vrqT9u2nLNXPVw7TnVVz3LM9oXa__sTIoracjb4eO3dcW-upN5eMQy_GyHAZtp6TFBCykjtITgW-X2qRun_-7yc4JhRDcrWDKBOKD4qo
+L1:9b947fe8:xFEtZszOl1ozM46qpSqwawh9NTwgDx-7HQc8x1bubvg5bc34O12qsZxqQz-seSkDBNadI-0bIX9WiwwsszBjdbeVLB0HuwXhW_QkV-d4anEHslnrUUV7IkwHtZ9LBJS4QC3iXAioiYiKuP1UyZHwWZ8uZAc59QSlHap7AXHPx-XSEuVUQC2xobZrdw7VYUwbzErF85xeAOi3UDECUyQEmmkSrzQrbBehmQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:fVuqZojwhh5VExPsJIViKb8hMYqnOLYGPR5ZXwLhvv4j9Ggc3mol727PK8rVI0l6abAylk32YuQGKp5ej-lgckKfWkVIAah2d3cy2d86e5c_u7iQa6Cm3cMPZRcLMWdQPG9kO0UxuSnG6nRaBktiebkGTfaL0o_z4H6e84wjv8NgPWc7qktMEiXiHSZmUGZRVxYhQavRbmQ3l7xrsPetNk6gtD3p-e5uIA
+L1:9b947fe8:6p-HJjJmQGq7T1_Q24DU1js0QvkSPGJekNoZ43J-AMG44aNJFEz3QI8HRzrOgE7qyd9rjoQY4yBloCDcUP6pJIlMmUHPjjn6bbI4raEYZJKucZrT7dM4X2bGEzjdj4RPTTUplEgDyeQyZRR9-ow
+L1:9b947fe8:PSyi-HYLmHVV98cb73HhKXgS3zHTx0VETI2XafMn1YaxqkCPqImkUDWJ9NzrtZUUosA1ajzTnyxmEV58eXF6YRaa2rGHLgO2p594TuFkfkvlnmzmKd600GI4wBrUBITpiQxv-7zwtc5D
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:26t2cviRJ3TwjaH7TwIB_qmrGLOMdfTI7zYCu1Wf8mOPZddfzbD13PJo2kgcxrNthdKcrUPnyRJdsT21I6J5H8r5r5CwEWMpSa3fGVcBoYZhXZ11_Hrhj2ZdyNCHZV3BxdApwO4JdI0XEQqx-0PadSRGiGw9zOzT-NbCofDnBrBkVw80dcDVAP5_q3HHozlumVoveJGP
+L1:9b947fe8:blhoHmqk1kigPP2JBWvQqf59gSD-it4MTBuK-F-CT8dsQMqmvxtNZlEHKmXZTbGH06l7HOphyUjN2JcFxZae9repJuejtzPhZLU4RmaRQUWDfK0wBmatChD4JiU59HsUNulBxdcBrZk2thM49pLldtctRBBX0BohBYMyORXENRKBwosIFgwYrbU8CYUWYCNJenyc8HhfQVZr9cy3BT92wgKoIXUn3-ZzWRqxzWQprA
+L1:9b947fe8:lWmBiYhK1F0c0TOr9CmsdMOsZxSHTbQTnG1LF1w3Ayfc42tC7C-_75xtF6flN9pKzD5kOA8Vj8gYzi2TXrlFQCDibJ7t3reO0YHzLKJevUPPstMs7RFrS7WDtIi-mv-t9zk788quJ4C1jEAXPEQCTJrZKQ

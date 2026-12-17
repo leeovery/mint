@@ -1,24 +1,24 @@
-💥 Breaking
-- Status commands (`start`, `done`, `cancel`, `reopen`) now print a `changed` table (TOON) or `changed` list (JSON) of every task that moved — scripts reading the old `id: old → new` lines or the JSON `id`/`from`/`to` and `transition`/`cascaded` objects must read the new shape instead.
-- TOON output is restructured: `show` and `stats` now emit top-level `key: value` fields, descriptions are one quoted value, tags and refs are inline lists, and `dep tree` summary fields are top-level — update any parser of the old layout.
-- `dep tree --json` full graph now returns `trees` instead of `roots`, and `dep add`/`dep remove` JSON uses `blocker` instead of `blocked_by`.
-- Focused `dep tree` JSON now always includes `blocked_by` and `blocks` as arrays, with no `message` key; no-dependency graphs return the emptied document instead of a message in TOON and JSON.
-- A TOON command whose output would carry an unencodable control character (such as a pasted ANSI escape) now fails with an error naming the task and field instead of printing a broken document — use `--json` or `show --field` to read the value.
-
-✨ Added
-- `tick show --field` (alias `--fields`) selects fields by name, returns a lone value bare, and narrows list sections by position such as `notes.2`.
-- `--` ends flag parsing so titles and note text starting with a dash, or spelling a global flag, are stored as text.
-- Value-taking flags accept the attached form `--flag=value`, including on `migrate --from=beads`.
-- `create` and `update` output a `changed` section listing any tasks whose status moved, such as a reopened or auto-completed parent.
-- Task notes now show a 1-based `index` in TOON and JSON that matches what `note remove` accepts.
-- Dependency graphs list every participant, including cycles and blockers whose task no longer exists (shown as `missing`).
-
-🔧 Changed
-- `ready` and `blocked` filters now include in-progress tasks as well as open ones.
-- Imported titles and descriptions from `migrate` are trimmed of leading and trailing whitespace.
-- `note add` accepts dash-leading text without needing `--`.
-- Flag help columns are aligned to the widest flag label.
-
-🐛 Fixed
-- Notes now keep their stored order instead of being sorted by timestamp, so displayed positions match `note remove`.
-- Dropped values no longer silently disappear from TOON output; empty types in lists render as `""`.
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:mctVvfCaQPqR0nGb4Er6gZNz7qnn4xrNi8J2AHHMaOTFKHf38R9SW3JnM3eG0ymxDjuVkLG6bC3_TP1aRcGxv2LzbK0ZmE22KeI5yafxzKEbHbNMTHCn86qTbGUi0S__ftU8PyOh7ZlVF5wNdJgxiEQQvpimuqTWvePn4A3_irVNVO22q-ASIOB9ayc3aLa2xT0EwksPvBQmhW_EGkVh4_eTYQa3oxAkI6xszq3AaLsgyuxhQK1TmHOIe2luXhQJ7l0tLfwZCPNVpRw3pAiLnTvhlJK3lPyEsjC-fD7jro624dQultbKozo8R4ju9fwICFDA3naybyLPZxiYYbNr28ief8NcemmumHo08XQ4QhGX822unjIlrDZYb-hvJ_8scezlMKHI98A1zRfA4tZFgEQ2
+L1:9b947fe8:9i4STvRC5Tn72MHF6pwtGRY8wkAH9VH3EJHtNaGqkU3KIwymvdxzbxHTOPdtUhWSS1XdS2rBz3iCP2XfwqPnTBPOfrmyT_Hb5paz5_U6AEJHxwF3W_8OgwOwDGsGJHO1oI4nhSraRgr1mVTNCPtaugEkCZLesxUMt4-ono3VIBQlyVdIuwgVabcPrLEEFw8aVQWRVr6TI1ZWg2OHOWdwomdR-c_c0C9ttRgqi4gq8SLzx1eiEMT0Z2ZQejzBNcRubynrYCjfThJwHZ_ELTRiKcdcnGmfM62wHvhMhrh3u67Abtl7eCI9w1I-tcS12SzzBkxN2KhAVqpr8Qs2LnaoTlY
+L1:9b947fe8:2eoTpZ9LIyFTWaAHx0ylNqwi1UvVOnd2xJx85lo6k7tjVpT6txqP93DytpVz5QfaE2ovye-gbMKAI6-oWMKZV9WsGU7iv8zZwdpUT0ev-l5HX1UIUn2HRbDvSb53o4p7x2IFI4y24KkD83AMMVMofZ43aeqjspr_dLmVTW0JDnpK5uHU52nTR8brIbUKuiEHlmRCEzmyW_ajynpwBWo
+L1:9b947fe8:p9kgou92s6CbFerPpkfRg44JaOWDYnoS40msAY6Nhxyavgj5XUbS7FXyajz3g0RVUJsGFPSehhCrmO4m6IyO9keJ20qTZqXxZOpPA5mmbDZ7Vp-wkwfe5PVA86G3ZjQCnsPtS7L1r5GshmIpSeXs-VDBYM-DXz9BaPl-CekZVQrx0izOJkWAYtfr-zmm-0DomQJVw8H6HmSsv2jeomrcXTC8QA6LihZCp67PkiqN2_0kTEsRSHc2Xs-iXG0KjWULk-ePCPJqdttXszZ7Bpx36Q4
+L1:9b947fe8:L43qxQKz-uXRu4wCzZl8RimwaZfb60JnDVe7Ir7dDOnuAcEhAbnR4nXKhpQpr-fc-zaj6IVmSt8MorfyubMHI5H3A73O7BOO2xQEXkPoXn6Wljr1KRkfEWcH34BFvlbVZHaWAHzd5FqAciqaMyru5j_jS4dkVK922Kg4Gmwqx--wXf7Ok-sa4Kj2eR3CsYomTBB4_c1zucyZTqgIGXDWqGyOKNhQbimPVdCC_5KnGHL1QbPvO6u9F8XAjpi2DNvDEA9n3tGUkMBAt0kNS5rAvYw9ofrgTKXYzvIRz3VotNyi49iu37OOWPtBdVePqapAtlMiULEZZcQ2PEfNPNMW_x0LIuCd1m4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:CNye2b1AlwsZGbeN-dBBiLvF8E5kEdgNNikwzOMhQhML36VUzzv9QZRr7H4wwZysXPS29Hg5GyB2qFKRoI-HLTqIhLR-OsCxw7xFiZhuE-tAIVYOHeux4ZJaOrRttBddnAyCsx6rfHVCUPT3UyIp7VdYOFaGYw6RDfifdbV0xWYiljeAk4oYTSV6k2XVxc0BDyBJwM0DJjWO6eDGjZXPQUiXT08
+L1:9b947fe8:rrfSQMdxXSaYubZOn5vXAg7e8yT9M90mrIuGZW0cQKL8nY5bqqhVhmSNAGpLu7eGv8ftqaREcv4p_OgIosXHlglX3ZBoMONXAojF-ab3-wUXEQgLCrD47AxxqfUWBl2N9KK7MaHvmMf9oI7WY1yYU5oHHTyd7WaOXaj5nx1jDbuPeTqEcg
+L1:9b947fe8:aOaEZacwHQG-fGG5Rwyhq3rNl5q5V4WZZSqNMNoSzIul9NeU_Dyz9WGf71qAVeZ8LTjVXTWq3tInBo6YddDIvp2X3FWTpXwg5yePgbwjf6gA4W8YfobD6gm187hjev9bBD-j1Q-mB4ohZmwke7t-H4FC
+L1:9b947fe8:JmN3o07dgdrWOByzHVw4AljzVLteKxtNKPpzIYFgG5gOgNXeuJ9CMSjkqhy-AKQxD0Yt1YcFm8hC4OXyeRRnK0r5WtKOMza0EfXrgefM0hadiCmaOX3wthhzs-TZS1PHSHNtvYkZoi01Oq_D8-4-qPzKUuurpbELhLyOwcP8YbpdBd9__mJXNwNlEcpESNZHh4AbDDI
+L1:9b947fe8:n6uH8URQ79-b_f4EnPd1gYbRGBYWwP6W7z-uoivUHr_ryugHCr8FIGp4NxYDQedrtMyCtFrNCYcq6JHLtHkQT4avBWkRcF9IbbS8bYdtHcq1Ht4oEQ52hs6pTH_YM620y6lP9rYCuz1fmoc7xMU__9E
+L1:9b947fe8:h-QOc0txdB3jFftQqWkTBSqw7esou7q6W9hE19KBDs0mn8cK72ZOjajxhanSBH4MRxG4P36TPOJYkMlcVqiuDcXh2BXieAsir-IIpuDgTpoJKLb42woV6LBTyY16WWXSKy0TOt2oq-2kBqjC6LI2uRB36NlHjPR4gq7oPz1Qc1UYjFiofv82oGTy3Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Q7gX-z69kZrtN3tIc9IW3LmcX_c9XdcnfCTch70UwKldIKcOrAOZ2B5mrVrxldDod0xsd3-PoACjQeTHY95CMgkIoXMBNiNZf0lzD-iGiSkTZLQDpiuvBWjEWsH0WYscsVaz
+L1:9b947fe8:5Op4gf6muL0nCaHbcFiAoyFTUFGVT9SHLJ4bpFfhaZUtNzsDuxm7Zze-J4tp4oSn7fY840wRNqnLt3C-F6dMiS6dbqxdXtK78gZhENENP7PAVlpq9FjTzSDQ1r0blnvdpvtAomnA3qOYfgiZ0GKLJqA
+L1:9b947fe8:qV6BA0PBdOHzIY0GKfGMIZ0LorVJRiaCe7ehCw5RwOqqYkZmJFRR9CD2oH279b9g2BdnE7ZAd_AEpDEjkC09SyX59KhB7N-GT309uA
+L1:9b947fe8:xj90_gPcIuE8LIV1xS_xOEZrH7ntDdLC4c3Tko5Cuqq4_cMJRjm-udmNYOeVUmY_7E2luujXChwlxs2AfWJAa9YvtEHyfr-DAQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:5hJiHYOF5elSQUNQLzJYTJN-8UD4hEY4_NZIrGi8o2jH_S3LASWG34YR5itlI1Pb-pmWodBsuRkWX78ED1bwfse_ZSW5UWWLOm_GNyqjMS3ZgTTSvxBbVZfh4KWfPiHfIIez5Moj9Aj8UpKrSWBfPypA68R8aqOMH5gSwiK9xcmkYOLRyg
+L1:9b947fe8:N8skE8Szq50whq9IpWQaZ0-0xlBLCKS_GUhmp7s6ndWwB3KROkWPH1IyIIkxj56wf2EP6yh-9rGZA6dtAfvjrRmXM6wNjBLdeI_CQnqjmEwT7N1RyiZLwpoxLsPNvHTnMdhr--hjJ313uMqZKGKS4Zp9hwA

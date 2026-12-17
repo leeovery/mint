@@ -1,14 +1,14 @@
-# Publish failure swallows gh's stderr — real cause invisible
-
-During the agentic-workflows v0.6.0 release (2026-07-20), the run got all the way through preflight, hooks, notes approval, and the atomic branch+tag push, then failed at the publish step with only this to go on:
-
-```
-⚠ publish failed  tag is already published; heal with regenerate --source tag
-creating GitHub release for tag "v0.6.0": running "gh": exited with code 1: exit status 1
-```
-
-The actual error from `gh` was never shown. Running the equivalent `gh release create` by hand revealed it immediately: `HTTP 403: API rate limit exceeded` — the release day had burned the full 5,000/hr GitHub API budget on a 75-PR stack landing, and the publish was simply the first call to hit the empty bucket. Nothing was wrong with the tag, the release, or mint's sequencing.
-
-The impact compounds: the healing path failed the same way for the same reason, with the same silent swallowing — `mint release regenerate v0.6.0 --source tag --target release -y` reported `publish: FAILED - creating GitHub release … exited with code 1` and nothing else. So both the primary path and its documented recovery dead-ended with "exit status 1" while the underlying condition was transient and self-resolving (the limit reset ~7 minutes later and a manual `gh release create` succeeded with the tag annotation as notes).
-
-Symptoms in short: any gh failure during publish surfaces as a bare exit code; the user cannot distinguish a transient API condition from a genuine conflict or auth problem; and the misdiagnosis in the accompanying hint text (see the separate bug about the hint) sends them down the wrong recovery path. Everything else in the release had already succeeded — CHANGELOG committed, version file mirrored, tag pushed atomically — so the failure looks scarier than it is, and the one piece of information that would have defused it (gh's own stderr) was discarded.
+L1:9b947fe8:JHy_tDKx8l3ZjMYkE8HJ8j_lljK63iAhfLRNY2BSA7wBPA8gKSFa-SSUrHuSmWFOjskwIPA-p4XjbUFvXe5mGI5ruKd0c1U_9jkvu_Mi7A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:40AWhrN9tXjlD4IY_UFDkIMI0NWsMh52vHZTOB4DAPBl4WZcGz5uOJC8tr6e_CdWUwhMKwitIDGCT8TqZU5dld82C-EqIkAz0LR4THrKvZld2CsqgYwKtcul1E2UF0N3bdXDf9jfY2AV-RCnjFwCq7mNYHCCWLjP2VTl0sFCaNjEjMQHd2wVD3Rqz8nNTHJL_GyJfK85DmACNZue_ipOMumzia_NQIzDieezD_hUYPwds-oKRCWTvHDXtPlgcM3qY_RcOyfWMpRVoZlResvRTW6np8uLmAV8tJwEGSRgwDsxNLdG
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:NLluAcqvPg9aD1AN64VhwFtr1PgB1vmIqGXKcGYcMhKSg7j1_J2AOyVASCj9agBw264vozTj4EIqj7SIeuPAQqAfmQ9vxYMlKIf9hcQy5Foj7BBfBwZwEICWyB3zISE
+L1:9b947fe8:GCq3HWuKmwfYXMMnA7tmnjCIiuLrIVklobOmhDFpnlHLwTFxr6D5YbmVraHbrUcLtR9pcMIjdZsC938Qrhpw3fV-xkCLgd1h3X0MwfoC1U3R7qWaixz90ZDbcL7zZdopx80m08m1Zt1g
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:NHG_fRRCcmzyJYh5tIT15qzKmJnrdL6RAwXwtEMT-yoqXv22ItjvXDi7uVgrfyj3PHorlNa_h3G6s8t2016rBChet9wrUzTRD2kCHSmJ01vAJKHHbmcXoNcjF0oo8sIEwJTtMwGQ7vmXawVAjUe1uugX7v52-TzvhmMcSLx52f8-C_ZbEMzJq6Pn2Nv0CP_gwU_5Y-C1RlD6RaUPrqfAYIugY5FaMSAdQc536gtWVMRlKxnLBknZj3PCVyNW4W3w_Neb1MfB6uyNPPYgXhA3np8EYMKaa0mvLuer-tYBXrggdsJUr_zHc-soJHyCKqNo1qIghiyasVivwpYy1iyUsO9daTwmmvl6cUm9OgHDIkE35W9A4xI4w47SavZ5Wd2BF4fC9UXxNedVx5sv-letIlVEIkqKtYSEShNisb4c3lxY7sracUrBMg-ob8R6hMDt-BzXAfrDJ4YZrGP_9kKjqFDik4ICDBtV_pzAkrgs1nzOfcGBG0gYpD53qR4RSqMPOGEiIgT0tgg4dRnMRXc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:eT221-M7IrTmGdTLRn3VIUDeGHqNlIISeGxNCbgHiytrhQ4TFu7Hl8dzdXH7C-DiTJ-8kiROxt2q_--bXQvmjjvUKDPOkNAyDTAjLadV2k2COUSgdaPn4_C3E971OM2CtEImGK9kf3aXFZtI7cb5aJL4RSr059vAEKnX-tsIWfFgfp8FypqPDL2WxJLtTb52ykMCJWsPRQB5U3ArL6zCfFPdP1caBng1NNqpDadfwcUhnSNS3kKua7VnGhZJFAFy4bmBK6b5Vvi2oavmznNCLbJLEu6vh0aRQq-ag_qYF-ja5J84QQIOz3DMr9N3_2dsJUPzU-evpHGdlHi75agoAMmOuxOoE8Us95rganpuvnmkQfBS9DcyDZMaIlM1j4S6px4F6I42Wzq2IHWOOGXhZWICaS6NJH4VyCeGo-xGDPWYNUoHiG8yTshOQBaPiH28JlEhkq1SfS4cOhIw53ObCbzPyX9TcLPITK2L5TtEpMyZ-F4wJPgRWjXeiFh8dyaISmP5onKL_MC3ceLf93vhsNvUxkkJ_Vk8MWAsHOAnXAkgUgbaMrWbdV_FQrAhL56zaW5anwHvGV_wkqqHjcL0T_NJy1Nj37kRhi3MboH6Gvr9KPT20WNe8b996W7054_wqdKbsxCDMX-j6nFrlRieHUfxIlvTM_wb2JBh3wLIAFuDKRiYa4z8VGhIY4PNYAasYIWnM4kG2EViRYioO_VkKsk_peUR53ZL
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:RxvUnn_ZRZI3rmHPJ6WaTjtvJuHV7M4bjgP9rQ9n6_lf-d_oTIYggarQoGqo_wBTdEFLnz8GkWSf-SnisP-7DNuEC9pHXZqwLDG4Ug1MXOz2rRaDzn9nMdqBTq9F02pT9ecgDRUxYNEGhCmazbAAvtsKqIVOyB6CTuQ_h3hPe8BGO4AHw5pFN9c9V5mseKBj-GDb7z3EH140R3LjGXQsl8kz84D8Du_LFvFAXSbsoEsnCIXJQ3RwVUUbDlQ-YirNAXlkOwH40HL7yPelAQI8-Y38io8t_g6ZIbLybQHROT9TGd5HbCixVxMR92GCJ1C4FQeeRKaupEZK7aEMKieRz-ar6a7q7JW5Sx2WUI8zY0ROZDpfwoC3bhAdlHpBmma4lphS13-Latklv7WqxDXpldEp5w5AX_Y07kFfzml3vgoVpF_VbKmIyBIc8FqjnDcUztpS1pBXrBjwWxbxDFPZ2frkHpMzoXmCHNGUkdGwfTpALWSI40kciRWy9yL--y_e4njx8KXua-fAE2hIffG_iePC6gr_WwiQn_CgV1AGU2SjrYpveqpNFAVfX-6D37COrLnQI6G3dbCxHBzAqIMo2p-HYqQoQwYJ-k8exKhsp0D6er7eeAqLj7nSRfAwCsUuLRacqg4F7bBFKYwNAUsJwtrfaYAsFOeEJcQ9OHmRwTYg357HlT8BHywfCuq6i0fYScywjqE9RbAwv-ok-vAzCQnlscGRwESTJGpZM5ejNfMkmDjoUXHSp_RrHQTkQReDj7tJXg

@@ -1,23 +1,23 @@
-✨ Added
-- Instance lens — a `lens.md` states what a dex reads for, and every judgment (digests, topics, wiki pages) reads shared content through it; a dex with no lens is a general knowledge dex.
-- Directives — judgment-based upgrade work the engine ships for the run to perform after the pull, via the new `dex-directive` command (`list`, `show`, `done`), each recorded only once its check passes.
-- Directive 1 moves an owner-written CLAUDE.md into `lens.md` and the Discord facts into config; directive 2 rewrites the README from the template.
-- Discord server and channels now live in a `discord` key in `state/config.json`, with a guided setup for the first pull.
-- Lens note on lint and the sync report when `lens.md` still holds the seed's placeholders or can't be read — informational, never a failure.
-
-🔧 Changed
-- CLAUDE.md is now engine-owned and identical in every instance, synced from the template; sync leaves a copy git history doesn't hold alone and says so.
-- Nothing is rejected at the door any more — every capture becomes an item, and only content that yields nothing through the lens is dropped after it lands.
-- `dex-inbox`, `dex-normalize`, `dex-enrich` and `dex-exclude` refuse while a directive is pending and point to `dex-directive list`.
-- `dex-exclude` now also removes a dropped item's media and pass records, keeping media another live item still lists.
-- New instances are scaffolded with a named `README.md` and `lens.md`, and every shipped directive is recorded as done.
-- Chat connection reads each instance's lens, and captures go where the owner says — the chat asks which dex when several are connected rather than choosing from content.
-- Setup asks what the dex should read for instead of interviewing for a scope list.
-- The inbox release check reads the stored `origin` URL, so `insteadOf` rewrites no longer hide the GitHub repo.
-- The describe queue now points to `bin/dex enrich item describe` instead of hand-writing enrichment files.
-
-🗑️ Removed
-- The "In scope" lists in CLAUDE.md and README.md, and the scope-filter step at ingest — replaced by the lens.
-
-🐛 Fixed
-- Commands in setup and connect guides no longer break on shells that alias `ls`, `find` and similar tools.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:cy-YzJ50NVEK9I7ofKLQxc8ylynSLezT0ohuxhY7ZDsvKRBSHPn81tXC9Evre9wnSoc-srQkt9h65uC5l5EnWh-ks912fdWtclaMj4ipOJ2KWtsh2I7e0E90Vw8a9nyolm938PgJgpUid74LuAwZ_Xs_9oln-35vO2hhniBNSJ5eEFi5ITJwfwIxvkqhkIbjW-CMYhrs9wTFnK9Wi8FENMihEO1zxUY4Dt7LsdJs45cyPtzfxAceRg4_rno9_6POV05DoXBthRntjRWyyg
+L1:9b947fe8:KM-tWdIBWSm6eG24fWlImBqHxkfJPb_1OICKLoM1wH9zmsDFGmPrRxjM1-J1DHCwM1VxjLBSBgeFFebULrGf4tr4oUXQEDxPp_MO5cixgGs4piPMcXGEVstHpZzNi1JXOsrF8e4bQPr27WE6MN4zJudoJMn7JUO_tGvkR9OEYg1MYX0pOzGVlplFp1ADTnyR-nRlvbRxsHHKOwypgOIzOPpBAFx3oex2spjhDlbLGybP1LMd3oOpfu_cav5MJxYYnLeF_YfLDYLV9sAduNqgEkZXtxlASR4ur7-ZRg
+L1:9b947fe8:sctMb1On3wmd86rYuHBBZQ4vxTlbEicr0CGqGwududNbwG8udbRwvT0ucjCjCU97owRPM07RGlpiz51KVtDijpnczR_TOXJRRPTASne1ZG8nGR5-qgNIxElm8LU7_7-uwEN2AvY-rgpAuj0jwZdonsAfM4K1vudXDlDjd2kSgOCVwB3HRbg0zrAn01geHnp7IPduuCgV8CxyYnwRMfN2ZGx7EA
+L1:9b947fe8:3hgeVZN1QgEAlWL9ZZoNDg7RNgBqVq3mM3DhvMseW0znZ4TGvwVqKeZIKWqbovgR9Gy0U_4JwUvVpKytjyc3WC39f-SR3wZAa-xLGRti0EirwJ48_u_xVlfH-gBUsV-mT6fOnBL7QjmaHxlaCnZzKqM4m5ht2Keo7aHAzmCFdKZSA2QfyYOTQos
+L1:9b947fe8:YBNDu3fFXcgTtONprQnWFLjwEeloIwxN8TAP7_lASjQaqy7R4_QMcUHx7VODGS508bVVDqKg92lCSYBdiuktRpvViQDTCE3iG3P4Ka3BtkkAxNkL0di_Ayoa_Je4uIB4MWF-nvY7-DEH2LqIxIVCjGAMVQB0rjUaCe9Ddv42nWK_HzVohMyGnusIIFGIZmsdbPVBGb9xoenIurKxhx82
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:-RiBskjkzmM-d85oLaC6gCIBo70qqHsqRFFOT6Uc_swN2bq5zLPee5J5V9ejFLK2UsD4KBwdXsN5mXqCVO4kvVC_jdOF0cRaOn9VPUQZtywqFzzPmDt2flSJMHgnWiux8xtHSq9HUrkUcMX_p5nJbHJwDRRHObHWPfG74h17pPPEHNU__PeGfrXBkBtaCkSNu1i8GDJmY5__EESlYaJA4ljW1fxtSN_k8w
+L1:9b947fe8:qPWgHaYy9YC9vKB5_8y79pkRZTy5k2f3mjY3fs8UcrJIY9FmDgexr9PI8gopkO0retd8duu4_TbRqIVPQz_rvNa8s3Wdxnx1e_ra1twq2wbaSLaFIqKSOFqy239ZUmhoQTrKnMWDY8Wz1IlZuKDwF8LDI7N_sdL-khXJm1NrsxAhGxRqJqPvgPJ5RmMpfabJdKZLqv4162FNpNvO912Gxky1K6KMkgh81wCmYhMo
+L1:9b947fe8:Z3HzgiWUHZvy74pPB42CpWgOZZwY9e-S-94gR8fjLkAUf39vvr1gZyk6hIJurmCbbGA_usRgTaQ6SZyulAnvOZiGeMFCfIiQBEB9dQiRAiROV9OPCOLJ0y58po6bA_CEMGqloCMlfv3PKz9djQPreN9ZD_PhJxTRoI7EF41zMTRp6KOtyGlKxHQz7oKVAxkPmgyAbOc
+L1:9b947fe8:fH0Y0X2NL3WE9nzOOMEZxEj_IgBZm37qNa9cj8gAcDjnNiGKWkOEdyeT3nzHE_4E1fFg7_aZcnDHAS6d2mwGpM96PoF17-8cuoXc-xxUqOLnCqAedwMgticLIKz1eHotBKiGa-wmDnDQN-Y-ih0UY691FEveWasEIo8tys1hWapRJM3c0EU
+L1:9b947fe8:Mp9j7JJu2ExJA4I9SmYI9KMYy3Ek9v7ar8_3UDp2Yf-HxW2033uMBKAi4SV85stwdNE4f06JiN5R4lRnYmcs2pJyOuVjBugxgUh_9WkZly9R8uZlBpgyzBwvzv6it28yqHbNRjZM6kwJSsYsmn2JAGYp4P7CfOSd7jD6kVnjfykFJQa-EAUT
+L1:9b947fe8:ibhR4YMz2isheWdzXdCzJFJpk5XrVfnfbfQ-b4Rj6vqj44UOouF1pyKeSKkTowtkUoUd-Oc_KjBHg5IWF6iUSXoMqQ2aAyWIjX-1fsUQS-2cZrwh_TcwrDweG4zhKtAlHK2_KW7UGucqz-yehRSvaQFzSW8-ntbwNaTgR5jOuVphkbjW1nJ8d0MWxqMvBNR5J4u6App8nkYew9F-lbEF_hP7J6oGbaIP6QmePUV3gVcn6brQz78WP5ILBRc
+L1:9b947fe8:mgMwwTRT5X7BbXxuBMr02t0wfkxbNCs6-PpF2QsaFLUwhL1t0g-wvzxbgeVuoV4BpfnTe8wcO6-ACbZEpd4TAogaQM-kgC1mW4Iar6RKvDVlxyydxtzrJ531g9bA8JDMH3AI
+L1:9b947fe8:7-LaBIe-C_wr9cJXG5XtHhxgXIHneH_b_EqYJpYL7VwAYeQScRsAZdp89lbq4XCT7Q8LSc1i2SKfIcRblcGkNORb-uSQq9MU8p6_UilMHOOvqC0Ozm07busT4RiZeQxM68iv-NIncV8vy0H3nO_lVyx1dbC7XiIC_dDXfsqe-Cc
+L1:9b947fe8:7FjY3WMmBOY5MIrc1tlyw1m3167SfSpo2GnSnpSoVIz8M_GuqaQVGjkJ2r64iv_fvfXvWHB4bUSl4eu0OP_8REtrTXImXGiI5Y-HwocWxCHm-iHSinYIeK7oEHZpINaCudqKDAxBV1gWu5hXIvHTpJJdgjU10EW_5wyI
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:-KRvUPQ37LoftsP-Gfqa8kzDPaY-VjA1GH28cXkEZBq3rQqOKt0OGT0iBB96Kl7XrgHMuMLf1HGS6sUyPOljfqGIloVtKLSJKc72hrctMaRjWCmbgK0uw_ye6YnxZrZSdtDG4fXhs7fqgp5wY0dlp3xPxcYFKoXgVB7VfgON7B8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:yQuWLfU7uH4AfanBVAXnxWX-bFligCgW1fIt_tB_tBb1-oGHWsTU0T73IcFVJIX89UcJ4OSnSnxSq8rFbCb5-XAJ-jtL56AMypl_E_lHkXg5c9La3lADRrV6fwCS-gu4Z5T34TX3slEWtiG2UPICeWSNLycHLD_vgYQD

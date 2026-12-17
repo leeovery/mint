@@ -1,9 +1,9 @@
-Pages with no recognisable article container now keep their headings and lists when fetched.
-
-🔧 Changed
-- Fetched pages whose article body can't be located are read a second time, so headings and lists are kept instead of just paragraphs — the second reading is used only when it loses no words, links, code fences or table rows.
-- Fetching a URL already held by another item now says whether it is owed or already landed, and a page that closed dead, skipped or with no output is requeued under its owner instead of being refused.
-
-🐛 Fixed
-- A renamed item now keeps its shared enrichment file instead of a co-owner taking it over and writing a second copy.
-- Lint no longer reports a renamed item's own file as misfiled under a co-owner.
+L1:9b947fe8:vu600f4JkozBdshPTAOkk2QnfMX0i9fJvputIgg9-DQtiXqqCI7SWjGVCoN5lZspRVyiNcAozQrDpoL-j52vAHBA4Wl30QbxUxD_eMLiQsRkqzv9KuAr4klL5ODNRuQPs6u-nR19sa7fPEEM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:q5nkLUXKi4fN63ElJZlvgH8X2QJNd5UN7oK1r1DNjw1B1-tr8LJmA5pkOfKogfVGjFKfYL0J2gLYibNCW1yJPPHGbYwkCN42GVryEbAcOtO4BsdUNxsZWui9DHkPIc3TnQDcGwEogkCsbHBxV-BwX4bsFffNTdmUGkKflBMsNtCcobh6Xvpfq8OJyGsjzWcve8sOF_pSBwcytS43Hue3RP6kw9tlhv5x-zaJAncyBSg3AMErEsSomKynOdueNaN2UbiIRzIRl7PypV36ZVSH_b8l08oAtnoGcmrk-SRkZofxWnj5mRO2_V6B8z808BFtynGC
+L1:9b947fe8:JF06LyAy8IDkXQUB6xr6nVX4usqkK6FRDgM_YJtJy2Wy5QieZnaXHgUY0uqK8qkrUt1hyZ8XvjVX7Op3_Sba7jLA6e8vsWfDZnduu_VzekTSWWfH1a3UFcwHE6d1sEVzuE6yEiN0tBrqGmj9dKN0_ttRBBPsQo4WmnynxYj5m4AU5EvAWZDHTxSLFNqZDiVXDBsmxNbl4KxVeC7mN2cDFXBwzrQNXtaXmwmYaXRvZOW54T6VilFlhZqLrnTwjgONUpPsObEtOOwcjS8uwP0Y-yhdWEuizvg1Yg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:1qn0_i3nGLBePsMcnWLPHdPl4M1iDFw0kSFrKVWkYaJAqge62oK-9fQruEB8AI66TY9ITEGEekciGkQdhkjYUT4TiNlscqJrZ2D-ApJV1O1tXN-ww1FsBUUIp9Xt3HoAYTFHA9MYSm-DL8lGoH_8msP8mKPP_sDqBO49NYwl3FszKsxFrg
+L1:9b947fe8:GJCNQB8mWpWbkEt8oVrkwZVhpavmsqOmC-5kFWCiTO90TYEJcVSaW7kSWbHCSSXZX-Al_8jI05pFXleEaqhjgIqtf-kOCgoLTfr3LeQTs43QGcgQbZNJlVqLG1OyKUvY

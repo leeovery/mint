@@ -1,72 +1,72 @@
-# Specification: Dry-Run Autostash Mutation
-
-## Change Description
-
-`mint release --dry-run --autostash` against a dirty working tree currently runs a
-real `git stash push --include-untracked` (and a deferred `git stash pop`) through
-`git.Mutator` — both reach the lock-resilient mutation sink and briefly mutate the
-working tree. This violates the `DryRun` contract that *"a dry run NEVER reaches the
-lock-resilient Mutator and the repo is byte-for-byte unchanged"*
-(`internal/engine/release.go`).
-
-Decision settled in scoping: **skip the stash entirely in dry-run** (Option A), making
-a dry run provably mutation-free. Because `--autostash`'s only job is to make the tree
-clean so the clean-tree preflight gate passes, skipping the stash means the clean-tree
-gate must also be **bypassed when `DryRun && AutoStash`** — otherwise a dirty-tree dry
-run would newly abort at that gate, a regression. This mirrors the existing
-`--any-branch` gate-skip pattern. Observable behaviour is unchanged: the dry-run preview
-stays byte-identical (same transcript, same generated notes, same cache key — the notes
-diff is `git diff {lastTag}..HEAD`, a commit-to-commit range that never includes
-working-tree WIP, so the stash never affected it).
-
-## Scope
-
-- `internal/engine/release.go`
-  - Gate the autostash block (the `if opts.AutoStash { autostashPush / defer autostashPop }`
-    sequence, ~lines 369-373) on `!opts.DryRun` so neither push nor pop runs in dry-run.
-  - Pass a `skipCleanTree` condition (`opts.DryRun && opts.AutoStash`) into `runPreflight`,
-    which threads it to `preflight.RunLocalGates`.
-  - Update the as-built WHY-comments in the same change: the `AutoStash` and `DryRun`
-    field docs (`ReleaseOptions`), the Stage-2 autostash block comment, and the `Release`
-    function doc — each must state that the stash is skipped (and the clean-tree gate
-    bypassed) under dry-run.
-- `internal/preflight/preflight.go`
-  - Add a `skipCleanTree bool` parameter to `RunLocalGates` (mirroring the existing
-    `anyBranch` parameter): when true, `CheckCleanTree` is not evaluated. Update the
-    `RunLocalGates` doc comment to document the new parameter.
-- `internal/engine/release.go` — `runPreflight` signature gains the `skipCleanTree`
-  parameter and forwards it to `RunLocalGates`; update its doc comment.
-- `internal/engine/autostash.go` — header comment may note the push/pop is not invoked
-  under dry-run (keep comments true to as-built).
-
-## Exclusions
-
-- **No change to the real-run (`--autostash` without `--dry-run`) path.** It still
-  stashes before the clean-tree gate and pops afterward, on success and on abort,
-  exactly as today.
-- **No change to the non-autostash dry-run path.** A dirty-tree dry run *without*
-  `--autostash` still aborts at the clean-tree gate (that abort correctly tells the user
-  their tree is dirty) — the gate bypass is conditioned on `DryRun && AutoStash`, not
-  on `DryRun` alone.
-- **No change to `--any-branch`, remote-sync, tag-free, or gh gates** — only the
-  clean-tree gate is conditionally skipped, and only for the dry-run+autostash combo.
-- **No new flags, config keys, or presenter events.** The autostash push is already
-  silent; skipping it produces no transcript change.
-- **No change to the notes diff, cache key, or message body** (already proven
-  WIP-independent).
-
-## Verification
-
-- `go build ./...`, `gofmt -l .` (empty), `go vet ./...`, `go test -race ./...`,
-  `golangci-lint run` (0 issues) — the project gates.
-- New/updated engine test: `--dry-run --autostash` against a dirty tree issues **zero**
-  `git stash push` / `git stash pop` mutations (assert exact argv via `FakeRunner`) and
-  still completes the full preview — no clean-tree abort, dry-run summary rendered.
-- New/updated preflight test: `RunLocalGates(..., skipCleanTree=true)` does **not** run
-  the clean-tree probe (`git status --porcelain` absent from recorded calls) while the
-  branch and tag-free gates still run; `skipCleanTree=false` is unchanged.
-- Regression guards intact: real `--autostash` (non-dry) still stashes/pops; non-autostash
-  dry run on a dirty tree still aborts at the clean-tree gate.
-- WHY-comments updated in the same change and true to as-built (per CLAUDE.md): no
-  comment claims the stash runs in dry-run, and the `DryRun` "never reaches the Mutator"
-  guarantee now holds for the `--autostash` combo.
+L1:9b947fe8:uD7Ft6rM9N8ce6KzQqneHlJTLfV0TSxObBo-HrMWqCJ6TS6uwVurDkLKQ771J2RTcDcawuTqqFEBzPA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:PL2Pd0aoxRBwKgSQnDbtalg2WFrcm3DqvyvXV2DWS_YjQfr4JQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:0oHQusb6EQI8ZFkoodxzPWz70HfhlxASOCK6Js1DUkiqc2BTln3RRA93WVKuJvO9wpVESsVEJDjs6KaoKJc2a5GUJJaiMVoeDpK0nnK3tJ5llK61cZ20PolIQMog3KSzoeQ
+L1:9b947fe8:iWK6o_yFiExNFU50hdOh-XnRWA4MePFLkNus6xaK0HKL6vf5fvhUwj3ILp3GiPdfUsiBaMbVAJjS-Wnk2NKbYD30zFoBM78EkO-R81VWIUTjLj96ab2Q9fIGSiFn5lTO5wA
+L1:9b947fe8:K1rQE9Dg94ze98Em7MtoNm8wr1by7mKM7Mrtd6jnBem71V-65eW11SgOUQLsILZdEvM4L365Bs0OdM8XawT_XL4ONJkLD4XtB4ddLD57-CYSfGIs8IAAw3HMwRmvVeOH68c8vQ
+L1:9b947fe8:QLFJ2yalUUnmH-cZ5ZZNv9ZcslQKJdI6nW4njOQDhnDwScqJvJm64crV1OX967t00OnHuc7FR5W8929HXW7HI7aONIVzrm-e4Z0afcfKwHD6D8Z9nYvF-WmHLQzyYLoM2B63LA
+L1:9b947fe8:rieRZecYHrNr_o3nLtm5Le3UryW-TVeY3GveVukuMNRVUe6CqkgYantHiQOjmFqK7nPGjm06TTCc5gDbMXkcdosksjE4PIrr-2vHRCn-_AA
+L1:9b947fe8:KAGDDxFn0GB2kk4qItn-iyxO0TKI0si6dtegDRMfnllYFRBHLF4aND4XJt5RzLA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:YzTlN8t76GPqgDCs0DB-y-_lJFAF8M7RQdqD0GPkMzVm-imr8CgHCsUWH2L25lugtzAo-He7GnN-bXJd24lrRw8mOv8q9jXNeKm8MNVFPjjEYIMv5Z8SXcn_Q4hlmEVYuJgXPVfr
+L1:9b947fe8:4lf9IHZOZMY0bR2vu5TxHue7I5wi6Yqr38FNAKyxy_nWykQCMaZ1ggBvBkoQ5A5I8HXG5XfJ9tpUvRQ0x1XyTlnXXZO65hLQFlQdWFpAC76gvo9NVRkzVxpyPS3yhPmGPbBYxliu
+L1:9b947fe8:_uRabvKNjfjv8-kWiLtJ7eyym68ioA-ur8_bFFTUlMGJFRPgL0h0vrT6ICUfjlGpqqf3RVWIHLDqxzmqpIienWWKzk_56k4ak60kzO_gdqWH78XjcCDUt3_3mZJUmddbL_zP6MnP
+L1:9b947fe8:bSbou_Ggu-oQrovZxPDbrBykZwQ1txkK7SEGWSnXrA5rf7UyVl6bsPQQePuVY5s0pEngDUc97Yj7fYwf9k3d95b0zrjeoB_IvPVUf9-36YhvHvpMRGaYkhP9nK9ZMYhB8ILjyccMXTE
+L1:9b947fe8:pWRrJXy9Fi9dcsoT3RfctiY4LUjzl9tRgJ-PLJPU6y7YmKOYm3w7EQWNynlP3ZMJTL8jLESL06Jss3St2zjmx6vDFQMgBGclXNZm963PgMmAdreZxkTO9KiRyg
+L1:9b947fe8:SgvfSKqs3-uTUfn2BeKnOQamlmmXSmkKyutoXfogpkCEGZA0eZgeEWm3kfI9CWWiQiInkNigc9w-01gGsURbXEue_T0LmcJzUOQcOVMg4tACRNt4tllmsIKvkXE57OexGgKB4J3exXU
+L1:9b947fe8:0f0dwVrbmqRvO2PEHAgk2DMNqtrASugYWr8zhl_ZyLQ0QedcLFLl2lx_TFYMEWlS9T6JZWBD05gMWazTo2qGdtlVaTK9lKzDe4clcghEubRUDN9ZDBg5r50qiCOb6L8oABRi5KtN3pWO
+L1:9b947fe8:p3un56kIgQETurKUaujWqeKDzDgAle1rJURe3TxNY5GrF54kZR918tUDtUzUC5J_o56CLbl3UWzBATbRjaB-_dQy-PH0faatYsVdJSkCuQASHWdBNwmxEMk4Ca2yxcOm
+L1:9b947fe8:PdPfwb9pjStaT97PsLh43DLsbVHU0skLeL1LY5d-SvFuTFbN_Ck9pmXcSKhCafTVB-dsHP1d0PX6haUq2G9SENcz
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Ucj35lgRAPsumEsDWXg9BlFVgTTPpmUj
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:jRTCedL64EE6nuWYULqpUFiNHMQBd3H7ZLe3jp5XysOE2ol3b6-TtCfxw2H6FQ
+L1:9b947fe8:soDkOYIsBi4tIVRfTSNz_spliz1JRO_bOGClFq-auDXMOjXoUxXL2b4XFG3o9jA4_EbFTL1cvlQJD0p4K1vOpFsIXcwcUZij5xgis3A_TAZNTxeEq9dyTNXqCxszJ_gl84MV64zsJMTi4htX
+L1:9b947fe8:3L9sdVBjaTUpoi6TytIlPUbTv6UZqAbqNnT4_ApInY514w9bhpeLFiQbbggr3g-Qhni6Jc5VmFRTIITg7Mft6ZaqJrPuzD3x5KjEUvHhtHct1PesPghnYbQQPiqirNc7s08ijI-U2TA
+L1:9b947fe8:HFSbiRcWDMezmrmT4u1mCoKrNMtMyas1FrDk6tT_hovNtJJxioSqz8mNTbIJL02ocyGdSz07q9lEPF5UOOaYPtiNwQ-riEHwycCNAg09bAhmrcvUOGTo1qlT0xgUEaguKYgcN9ucqpVNbuA
+L1:9b947fe8:e1Irr1G4dOvCMI8_LQMGSp-y6awpbASX1oM8DdnWF9dgddgHq870D5L7mS-jk9NRI3fwB_NB-HiJpZvoCrSngVtr
+L1:9b947fe8:n5PaHD20b8U_SpPG9Qx4DiGZNpFaF3s7sUa4b8mSrZPXogd28DOZWhC-cNUpnSr88Bw1rV446bV6e_BGdBOxzR5IWDHshtAMq6dP3ANtvwANEtD30euZFhb1SLu_T-282sXrfk0
+L1:9b947fe8:n4XBTD1X0r7EVFeDtFgd4yPYtYn651IGe4TfucjStOV7VbAuGUw9OzlFTNXYhTT5mhdK54s0bEPgAuz23LQYzVAWfxYB4F9z6YqWH8CKForTMyHivJTCM1U7wxFhQffBD8uDsCdIucfD
+L1:9b947fe8:Ne0KkAJhcbkHcPAsMUv5A4M_d8mTBp0sGPWO--bOtxSDXywyFOm3Jbv5Grhs66cgEcN3LW1kppODrbM9vsufGL76jJY9guD0ykqUH-U5zoMH1lynLP5HnHiyILhR342WeLq-4VGBFg
+L1:9b947fe8:hYu2hh3JeMU9rXrVQ1mZR8YvXWtd6kC99TNW0dy7emLUs3oUSBTbPaRH3Zk
+L1:9b947fe8:1DvyuB0Lys8LFw4WNRfzIACdmzN2gbM6bzG--gp9mx8G7w4iC-76omU8tc6Txsh9Iiew
+L1:9b947fe8:Bq3X98tjVR0SokwnxLXeAyM-NWf6zIW_l-lv7d7emy1tak4NVsnpzqH-vUkGFskAncXXYWIQHZz12OmXBy0jRIh23aaP7k2u4LyCD3VgUnkIR_R9cteYYVggI7HGhoN5NV1u
+L1:9b947fe8:NfnT_R_UIHzSpVs5tUPI_f5EQANmxXvxBXQtjCxdaj-JBm1gaMXn85-b7p7cKmPpRktEORBLrUFZYWMB0Hi7bWM80D8arJNuOKBWawJxTwKqMDpq_uu61oj9RL0_MqrxZRtKbw
+L1:9b947fe8:hjIqQH3Bff69BNeLbjr74djBDzbMaKDb_CZ5SGFEpsYXQLr75kFREPunO5itFHVfr3cumDRqxmDmHHjTLCSriYMSpNyDIL0_vBmcjSM8
+L1:9b947fe8:ZGZGzXF0Taz6c4oVDQwDlDVidtYRBEN5KsoXpllkfHiZc4Z43d65czfeiFs-2qWlsJ67MZLg8-a0wYB4k3OgbMW1liM5ND3PWM7wTFZJG7h7foz5AbXxNUo2tbJx-MhggJOYsgA
+L1:9b947fe8:F0XDT3loJLyZ9jAukeJY4ugoyfbNo2Q60NByNcmgbTzEWfzDH4FA8YvU8cPWrciMISZ_2_qefRYtUXmlANAXzPpwKUSFXrj7welO6dZ4ILA6ftYQs3cE
+L1:9b947fe8:X6VY0V_b5BzTj9oKHgJjNRPsGABaaQhTpi2YBuRX6sB2dizk8B25CcTrQDJdY_J9J5CXt3dvlkQxU5R54o_8slLVPNvX9L07qs4TzhQKcQLQlKDhYEOYBudrqZZ1FwZzOy2SECtbg-8
+L1:9b947fe8:btWYP7BPTJWAb9eGiGMvUOiql7iDRuYmfAJUSt31FohbHRFVwU9bCGapGkxM93g_TlC6811tgOOxebBDDYcFFV0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ikNHSKg8oXixuwv1Wj4XL3xg0EFD-I0p1KxhRIs
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:zMhSWoM3PvAz_--15g4GIXZycakxTWXC8ffXmflQ_ab-f_jAURdkzjhRtgK9hWrrw0RixJotfWQhcn31njSOyO8yQdRy2s6zu3dPkmMdtmQJD-ia6y4E-fJjBSEuwt6pGNk
+L1:9b947fe8:VITA_VjZl4ny-ZX6tOq6-nwCbTKYggFP5qBN5k_LQEJONpwAUUw7FciVld0RmzlqTsyUZ1u-zUJ8qJxCR7MyWQ6O1vqM5EcWoL1wQhWJ692sNMiC018DU5VxGG7eiokv1w
+L1:9b947fe8:yPMZcE2XgRxa5zNIupjGiK2WuPfPdr9oZi_N7yRlYODZj0M
+L1:9b947fe8:SSuIUreo0OK8YeHzsSP4YnW--Cfb_Ekh6wWAmMiQiX3KS23wKrVIPa7XZIp7M7VV-LimyyNDrsW_7nMxw3XLWjf6kgE7f_qS1n_qEcMYUsXT_FPo0Qe9jfRiRtb5sUs6yw
+L1:9b947fe8:J9S4v78fMGEygya5g27Lomj6qZdcxGUC0k99No7pT6GP2PM2v1EQhgfqd8kpQ78H_jFE9gyH3O2WPTZ3eFlZR0aPPkAAqYvGPr96t4kxIOmxcnMh-MQ8hPRRbOIBfM-vLAe97PzM1sU
+L1:9b947fe8:pmsKqBkgjAWc4rI8nZj82UJUtAjXJSoBXAnCEsns4pmeRX-AuDWt5uNr6kS8_qXiOGDKVehJksuOpxPZkOD_N7mvT3GNQAL_SMzeqFc-vsur6KvZCqJ5Bzt4Kj2q6KsnQOAiU3gMJw
+L1:9b947fe8:CFr3i3GT3weSJGVzdWaWWTOToI4lI2XbFtunso96ZGvfvy2a
+L1:9b947fe8:72G-KiDPPE0BBFyBajSyviSXOaTqA8NmBihiA28xLkK2TCmDQ5ZojNUrYjyjpEA6KNWdA1twQ-U02ivsP9a9LVsik86aNxJopUYfuCpqOxXf2hJE5TyczZDE9Ljn94JANNk
+L1:9b947fe8:7G_0up2BRgx6zX_N9pLOHy32nV3XWkh3bIJRwXNc3LBFMKz9nZUgiLJ8wf6IDE0HtqwWOTJBkhfVs_k3KXalxE1IRnSzVV6CWEXyagDaDh79C3WSVrTEN84SrdDp9caEaO7k8Ts
+L1:9b947fe8:bdSnkP8D7TVHRGfF4-mkANuH5y_8f62ITNyx3uPsd_azdm_VpyKA5284JSss9kdWWzk37frSLJyxa_XLLRthoVJGK6Zd273xNbwICm-fO20bM9t1z4PWWITsty_Vx_3XHskW
+L1:9b947fe8:ebSRKLlTYd3vAbGxSkdP-xOO8Nhxw6x1_2kCySJc8slIIMTl_lWRTYBKywJz9NUslrOC6ncQf6O4jXhC56yXUag9kMg
+L1:9b947fe8:CXl54SZ08O80oZzZMQsO0trOXusEzYwXAT02mHPsUMCU62F3Siz6OiH6-Fgvwwybmp96T0GlM-OI79c6Li9_StUJLy_g4EnAyy7RpcRUdmf0An3TPrpchypIfftw
+L1:9b947fe8:AOpbzOoXAbh9mKc3nxEXUvgMtoAZGmy7u4m8pDCuMYqghus
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:h_-9MooGGrNmJ6lCVWeYsofGITOPnEhxysXzS767mA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Qs6dCMZto5EI4nrR04vhFiscJ3kfIRAdkWDov6znQ-ZaWImd2WTDPOn94ERtGxqCIXcUmvDA-JA8jTIIw4YRKG5-9mUtRmB9ltXI8F2Yspn58Df8gTRYSs6YtoYPI4wo
+L1:9b947fe8:vnXfsV1WAVDRqIrDB1BMlk31qpXucNqBNYiRpNQqLDo1yRRK3NHRRw6dLxpjCzhCPasgjuTcCprrpjNdiMeWKlFi2Lsn4V4
+L1:9b947fe8:0tJDkTLkeoP61YEUM4BHr8ZxRG_5ykXIN82Rj-kQwsfi64_N_hWnB76q4Mkja_IMy65aedfl1sotGciOjSZ6LbaqcP3Ln9ra-dhN23HIfs1ip714slgccNUsa7MIxBblZd4Cq7Llrg
+L1:9b947fe8:4n3_Nw_fqmylRPZE7bbegNcArFhXG3aYUbyKhVYBvqiKoNgCwCjvHYJ0TYyuVI-autLddoZaap8aQG-aeR7BF3-BPaSGJ9ii9lcvqckn_DqYemTxS84V4K8_OeKZN1alOB6Cw7ESwA
+L1:9b947fe8:58V4oaS3k8seq4JTVYpPpvE8YdjPSNd0k8OG1DMXQCv51WqcchBlp8GV3uyqdELhH-ulmiaNnFjpADngtBAqrbZbRcxRvRY46RGGu9dqVwAjCt3aRzQWwnXRPbNrOv_uo46uDKg
+L1:9b947fe8:y5Cb68z-fIfOHrPVL7GPri5wSStD0VaXzUMvQ_5q5ibrhCW9j0Uo959XiUnsa72FRoCRfFLDR7LOk3N-CtkOC-S2UPOuigHOTEv0bFYQi9pAaVM8QzTsLhxwC35yLZFdTmdpnuraHw
+L1:9b947fe8:51yMgv13uJIJN2SdxsjRrtKDDydY9kZsNqBKuGhVPRgGiO-Z_ZD-30CyfNsEX4JUiw_O6W_hZqfMG34qbuNnAeFDWTxi83IGh4wJloTQezCUwR-2XfovzWqkGZMyoKL9JrfEcyYm
+L1:9b947fe8:CkAu2-tD-omAhT8TVr3YV_pBSIRKU1MTJxmW-NgSy9gOueyJvjL-vDLD2lWeLAjyVu98Grm_kK99q0C4XOmDoOP3EgRxw0Ot2uo0Bz9v6q4WE8DHDcQJb4V8
+L1:9b947fe8:Scx1qzxFrxUArSgZuhIvZKr7Mnitst35p9qYp3fglvbO9fub9W-RqBYMhsCeX8WyMPTJnccBgCWGVgW_kbNI6E-UNxxdoFaklWr27me3smVsHXoZNCMd4uk4PkdiGVqq7_3RmzNB9h_7BA
+L1:9b947fe8:IqNlBsSscdcLr9KhUwOMuSHIiih2ll6NbUxxlnwehaWQh6UofxikNJk7fl4Au9lBFcJvN-DW0g-dnTM2AtycRbMGSvuU40kOpzatN1fB
+L1:9b947fe8:XKZOhRdB28hLSxvBIgVXjtLm2KxqBivrOXte0PJUwn3mTI1KziF0vSsG-XWdvEHEWPJHsDDk8a3PGUtFcqqPrwK0myl1udpQpfuHYMvcK1aQthi_Q-cfkQSAH37HeuHZJRo
+L1:9b947fe8:lK83ngYFoGLC9nh76UMcik1nHfwdhXrna_5bVRwT7_EuHnyhPmCi-_0Zq9ifRHIqmgt4E14Y7l1quo0sE3ds-Hu-8-16Zqo6ZOXsrcbeUMzsuHwLDSTUrSfcT0KpOvmC5D_cPoNPkIw
+L1:9b947fe8:Ew2cHK8kOwfIz9nq7fkggP5YQEP1ap9VACjzNLm9J8TXO_d-sVfGglXTg_Eilz7n_2ldDX30LkZrcScxuBfP07YF

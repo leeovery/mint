@@ -1,18 +1,18 @@
-Epic discovery now carries what you worked out into each topic's research and discussion, instead of handing over a bare topic list.
-
-✨ Added
-- Per-topic discovery briefs written when you harvest topics — soft decisions, rejected paths and open questions that research and discussion read in full as their starting context.
-- A flag on research and discussion that warns when a regenerated brief post-dates work already started, shown as a non-blocking notice that never overwrites your work.
-- Re-entering an epic's discovery now briefs you on where earlier sessions left off, reading recent sessions in full and older ones as one-line summaries.
-- Epic discovery session logs are indexed into the knowledge base, so past exploration is searchable by later phases and sibling epics.
-- An ambient hint that you can harvest topics whenever you're ready, shown once the conversation settles and never forced.
-- A migration moves existing discovery session logs into `discovery/sessions/`.
-
-🔧 Changed
-- Epic discovery is now a deeper, challenging design conversation that works through decisions with you, rather than only mapping surfaces.
-- Topic synthesis is now pulled by you when ready, rather than proposed by Claude as an endpoint.
-- The session log's Exploration section is now a running record of the conversation, keeping rejected paths and answers to in-session questions.
-- Discovery session logs now live under `discovery/sessions/`.
-
-🗑️ Removed
-- The hosted Workflow Explorer page and its link from the README.
+L1:9b947fe8:9fpp6oQqEyFLf3xWdmIDzn1MYB_GDOuW1MYdZgems6VPQBRGTkBdfqy1SZXuB8F1ILF-ZaA2X1-Cb_1Kljs0SGjGtULMYxxKD9ij2dGEIvSZfvclYB_9YpuXzYzooi8I_0H-yZnucz3UvKA5k-1LusUDZ7E_Hk3APktSYqTa4JI_WbqJymJllQDqUKA0rDgMnu_qVQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:RX9QAymNgR7AZrfowL-AxAevHKbRprvAC9QoksTOihTvDi-QSsTyZm7SBl6l98ZkYnm-F61NiSwIIgyngJb7bQ_gsyik5t5UBLBemjfNHuZ55UucFcdDW7Nq94Scynbq65xuKc13pY2Lj8RGD3Eo8pN6sc6DeE7MuYYIQMM_ZGN6oc-wPBKSs1BXXZNcnpdHfR50OXvsWBZfIyvK_GRhmPeRJLYV256bnVswwKcyKQOMh1-nkgsmE2_tWCFaMP1lO19iv-qPKQ
+L1:9b947fe8:n4OkRWb6DQGCjsojYWaJuD6SdQCLtMZl1EZ2FXx1tASOZ21uNXz8V6brLP46B88cJ6PMBID7XvKVgzl9wpd66rCsDEBYay-7w45IKv_WtKs8BYZQ4JbxmyZURUz8Og8UKgCZ_3-n207xFxXHJd9KheFOlUeKF_EKvAhCjWo3femK_reRXrzRTL_Ue-CAVcTSs9VlvTm6dq_uQRTn3CZVVX-3X699PLwUSoEEdHJxawNPYYTFhwOJlA
+L1:9b947fe8:MurLvWcQYd0Ru6kOVNw76GAAUxJqh7_cdvC46Js8rlKqGiDcC_gmC1waFiO6XnzxES1-t521g_tFLa0TzWQjatXCnTZvjGzKrj0UpAdz8IDvYFc5Hvk_hMo4y3LytSBitNJWcDskfS6RubqlQclnd9x0vbjD0WhFLMvx_IHnj-RFC7MRDEspW9JgJS8-QuMgnqSMJYNKl-n7GldTayWsks9GfvCHNYD330o
+L1:9b947fe8:DVS6cafttcM-a9G8OQVT7jV4ToWS5rnT45K24kOeGYo_WB_jD-Yq-Jw6umo8nw7SD9js2gYOxT1Aq992k9ru5wLUOJ5Gwb4CTpOwH2o0-sBf4cyNLhUXNZpwcHD3ShwBVRrSeYccZOuIIeKsuy1aJLxvB0blJJk8BF4KRNLKgB9KEBBD-7vjjYqmcEMF6VCyldu_mZM8nA
+L1:9b947fe8:RB4KDK81ty-Pj4QR3SkfcJsFWQVkON8MwuevdOFxKpD2ylxtjsAS2lsUzExg_PNrmcTPje2ZhNx3HGeP65d-wtqw_AP4KqGMhcjb5Zvu1eyrOcNsH-bguCT--VijS3Xccl2zif_jgYCH-59sbXuLnZSqDq_4Tv3UA8kBvQcgHDipAJBp_pKWBU1I
+L1:9b947fe8:97lJ9pv7BeHZg3omd1JuK0zhO7Ol5-aIN7B0jPHhfxYGTcjxXbbHA6AIxQJu78xjhqMZN9on0Kpc4meLUVdaiZUkUGcANjThORfIo6uxNYKcxCPEykc28MUUw5blVVo
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:4cUQIjUAjQEzbdt--9WHTsz-28rmUMmy3H12XFMkJWxZn_waT-y2ynjTW18Vk9sKbRuJLl_TGKTB80Oa6UIp6YeybMRKNjdWb7Jhx6ltSC7e6uFUd2sex4SyQrTYJlJeG7oLegSyvfc88uSrDV3a0xsLVYUojA1JU6WH_S1T3CcTl3nLVX16Tp_ejVihYcyBxqAVhtPQmOIxa2c
+L1:9b947fe8:_SswlVbN1T7RBtuJSt1y-qsdeIb_ss25pTh904gFkCOrzWViGBkIaIMpMHcFbD8buVXZ2EGO660-D99zkmfDWCbqQaSSgvtGaBbCR7lE9Regxa9neJg4M9G7ZYKLD_5njDNM67OFS8rkrq-y1a9FKAQ
+L1:9b947fe8:-WKXVAR_p0tM-irMnKwnNV4WQH6vQEL1lmSyMTqxwgnfK51BRCqZFDBpNXM7lG8hZU4gEc8pcEF8BXQv_CPdsWMDLy4ahH4saefFXa9nktLvixawc2AEwXxwvlhD0xW_Ie7bH_PiX1eu38vnKicL3d5E4xQNdpOhzEMc21Pk8-ianuL4B5_qbqWD-denm05NSErwzwLgLMXfdEiJ__t_IQ
+L1:9b947fe8:BMOU5seixsA8vg0TR5ID6IABcc-f8pHZ-ObZ8u6NHE2vgjb2kNtWbKCE3hk95UevKjf_C_Cc3RPy4d6JL3csFLgr_zyQ7cYwoVg4RcFw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:_Z_XaCSQPIUjkYGzNnHGBlg6gRebDTZdDWwzG5aqDomn8mnPZQv7cUbBkMPm2nlaX7ON72rFfiq0i-zu3SleqlyBFeP_hahEMn40p45mCqp0

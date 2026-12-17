@@ -1,10 +1,10 @@
-🔧 Changed
-- Commit-msg hook is now POSIX sh — it works under Husky and Linux `sh` (dash), which lack `[[ ]]`.
-- Commit-msg hook skips entirely in CI when `$CI` is set.
-- Commit-msg hook with no terminal to prompt on (GUI clients, scripts) warns on stderr and lets the commit through instead of failing.
-- Trunk build workflows for Go, Laravel and Vue commit tracking updates with `--no-verify` — project developer hooks no longer break CI builds.
-
-🐛 Fixed
-- Trunk builds skip calver and build-number versions that already exist in ECR — a prior build whose tracking commit failed no longer causes an immutable-tag push failure.
-- Commit-msg hook no longer fails under Husky on systems where `sh` is dash.
-- Commit-msg hook only checks the subject line for merge, internal stitch and conventional-format matching, so multi-line messages are handled correctly.
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:8ZPVlExnZCl34iqgMGJRFIqwoNlH1fq4dkEP3dbw9rJJyd8uuegWigFFeN6N398T2wTEDCcBR5dw7BL5dcr3MqOWtdTYAszJytY7C6jDyK4eytiBh9nDskEcpfhoSHwiKSH5aemwJN-44ukt3xw2upmfQ7UH
+L1:9b947fe8:l_31tt8cPKmvKo_XJCtJVcxtFehKxwO8Cy1H9WYkPtfLViTu-Lip0GmzVa1Zs7K71ccpt9mcXO6_vR8NAGCTsUvd74fL5sJfZA
+L1:9b947fe8:Ys67k9iU58LzwLenEY4ih7uHTQYMWw4PJImdV7zUy4Zlb-_QNK1iHKQ6d6eqHXjEM6O7C52mSGn22vMCBWUup0CiU2sU-e8KlWM_gaKvXBnm2LEU9PTYFtu3by9OxpPatBQy-qaydr7_mthC0oHGIpTpMvGW_E-Iam-p5nDOUsjj0_6snv6idOZ12sbspow34cV9B-s9
+L1:9b947fe8:JSMIyuLO-E2ivRmZryrUlnvTMdULjYtFxngcL5qjG5mmBXEeS3RUXOdkAEYDs7Qt4D1487lXuAbxHBJ0XLID5D8uZzasJCJCorLp-X8qIL_fWlgW5YFgcwJRFL12wJqmAqfpdQyJGZWHJ5T5VD0IeXg614aK9Pm9p4w3-8wtJlDXUu0Flj-PMjfGF8cpKkt3hQ8nwzx6W6gXi0bMWq4zW78
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:i8MklZZm5scl6hsvECycWGNwqa88UC3469muPlBocuAR8wePbhjDU4ct8CJmISJdCRtLYilB2mf7A6VzdLM0VYSScNFu7wHV4a8xnvPqRR7V7aftLYq59Pf_ibxqByuR59Fb0S-e738bJo8I5ODNrcJIwI6keqc_COUw2SXONJrSjeaiT1AfALCY7ZDrIqPI1AO_9ZrNEkHkYxanXa3Ax0M3xjLA6jdUBoDUbY5LTJ_36JWkpkD50GEQ-pt3
+L1:9b947fe8:BojUxfKzIPUkFZ4la_EfL3X7N6kQznd3aPxWLW28hYFqfWW5vNhU-PTeDTKEj2fHZ5xu_fsv2VynXXAKpUipJJhZgmgZXTQ-ekTHVho68ROl4Rvz40yPUFa66d0
+L1:9b947fe8:CLt0duueyE6m018t6iG0Wie4v4JC79R6xPq_4XvJR0kErO_ww8383fsg0bNUH0mET6AkwEVX9122jYc1xO05pPR5SAF7vlA72J-OJ6UNC4xAQA6lcepgTuOIAvwaAwuYMOXTvM7hDzAwG7bTOz-8QFECq7a7Y2vTjlioPzEliB2Z_kzXwvvTmh24NxxbMclY2OH_GL6j-7nfLzxQzjTOs_bXi-VAS6UHow

@@ -1,20 +1,20 @@
-# Roadmap
-
-## Next
-
-Nothing is queued.
-
-## Later
-
-- Whether an agent running a release can write the notes to mint's standard, mint handing it the instructions and Change Map, or taking a line on what the release is about (Q165).
-- Whether a publish that hits GitHub's rate limit says when it resets, and offers to wait (Q168).
-- Whether mint cleans up after a failed `pre_tag`, or says what it left, beyond the README's word (Q190).
-- Whether a single regenerate puts a missing changelog section in version order (Q166).
-- Whether `version_pattern` is checked when `.mint.toml` loads, not at record (Q169).
-- Whether plain's heal line after a failed publish gives the whole command (Q167).
-- Whether plain names the commit-subject list when `fallback` ships it (Q191).
-- Whether plain's `--all` summary waits for the changelog push (Q192).
-- Whether init scans for `diff_exclude` patterns with the AI (Q93).
-- Whether setup writes a higher timeout for a slow model (Q94).
-- Whether a skill wraps the setup guide (Q95).
-- Whether the runner and the AI transport are safe for concurrent use, as chunked notes call it four at a time (Q124).
+L1:9b947fe8:UjYtXK8qThayuyFbFqVwi0wUXC14srj5NQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2pe2_aSjhuhSUL4ma_2hRhcb4Vl82-M
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:qmuDf-t4rOv1i3BHN4-mBLpu1aRh2J0DbmQKHRy6oSt9kQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:WlgtgPwVu6Wz--vm7wO4dzWF3HPEW3cw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:cYmxVN4l2EztNqZLfb4JgybVQihCoZZzU0CI9bjpR29ZtJFc17N3NSC9wO1QXIcN7-RCidP4fWlHGH4w5A3JVf_V6j4eprQgaEGx_fHotjXsAehMRkP4KpkX-EOSxWzn2PMXC3PG15mpLxKZJcnbFtW4-6NnsQa9OqKfDX-PrhJHQteilo-YbD3UU5UXDEk0ZHOyBEaIk2saBqpnzwmPvTI5zJiD2B1caRyOIVv9sO0lzFQKi3XabGbG6QnXqvE79GL_
+L1:9b947fe8:hqx32bQ-oldzXUi23VrPBSUY8uspwBfTr0TGOa_Y60n3K_q4m-Zx0k54rCaZYhDc7vuIQT-Rbk3PPQiRbhqP_MZmElZyihiaAHPOIwTWTjFBvr--jLA0dlyCDbgCWlbVwyLzaebkUQP2ybC5lYIgdK0
+L1:9b947fe8:clenizAtdYB1RhsKEblHt3Ivg8rK_SE9ztF_2XS3tsH2NJ5KE9qk4ylcBn8zoKOtTTfkTXuZ3aK0sCuwbP3poA_GAC28fVOsi1_Sr3SfWW5D6Ssk-SWVokNNNWdxJjy0QGlAX85gNOaYCzljV8mLUwJqCqCqbL5dNw
+L1:9b947fe8:o8vDBpJ_aDUSbsvHmkYCkTdof8VSPEDZol-rnqfXSKeNZFtGjigMOvfMTVJ21sHZ_knUk4OW0SO6expUj2mD6ZpyqGmEZqXNYWnto3-Ndd1kcY1OnruawUiU-d6VbxHa-lEjfniUFQ
+L1:9b947fe8:3uCShYZNAREUJh6fPgQAkWF8-oLZ1yXf7jGzqgPRf0K1tfcXH8KtgCJpJhWuE2fUxCzrIuZSDLWbCfsGTvtVr2TPKzbrcIw211sNJ7Cecg-SBKeSH3w-Cye0-JQ76ayJ070-3DY
+L1:9b947fe8:xW3BBRGosui9rmoYiUl4rzVNytzIpjbcMj1eu2T_pg4NipLsMXJDON2My4mWnUTBymUOPN-ps8fxZylPmY4LSIoeY-_Gdn9LkjNGDbaJtsJ-QKaqZPNgOtfYyPiVc_q9VpQ
+L1:9b947fe8:uBQgB-VE56phHKUCRFl7xk2gjUmBbCN6O-cgtpxa9pMxJN22S0X9_jcE4KuIMgvO8ezA19_mRqB_NNuxR9tCF6O1_XL4KrHDvTDS_DnGRXrW4JciGpW4v0tlJ18HHA
+L1:9b947fe8:QjloD4s8kYxUwFgHgczCzVLihh159q7A6Z38VSvWOYMldCfTmDen1t2ecVwtSiEDjFHPBvI-feRMiDva20qVNiylTuuJNSG9t7Jb0lzyDtZPS6ZY6x8
+L1:9b947fe8:MUKOSH1_XuNzZIHH7NzDJgNO_TVRFlzhHH1wWipTJ_TjrafrtELP968dRjxwCJRFRTxmbWckAFTqYiYNI7QKi2RPjTsa75HAlmXYN1gLNZJowQs
+L1:9b947fe8:5PnYPAxIkhXvWu_suvtdMVDiS1ya7BfcFcCd5HpxuaTwDmrRmJJJMrXSpOFlHJrACcXtjB0ZikIR45XZBmC8XpI_ZqY4X0-bA1NRY17myQ
+L1:9b947fe8:vX4QNGMqacLudCukol6UHvgfQWKJv0GrLFZNvpshdHJJ4x-tttBKffr-_NGigLThvORYa-ps2mvqIaQ3Q9s
+L1:9b947fe8:ZnUsFQCSRWDjKuSihi5saRbTTN_h7sjuhzGaMGLqLbME4oMrr0sQPEK4hc0Xn6tsLCaQkUXdJs_aAQYVm-K_dZhsQ8DoDf6d36SI97vscxCd8QMtxBO63EqgVOJaMlGju6gzO6heP8g3rs6oA9JIucnpwRVSfQUMdJ4toeYFeha9zZStIAk

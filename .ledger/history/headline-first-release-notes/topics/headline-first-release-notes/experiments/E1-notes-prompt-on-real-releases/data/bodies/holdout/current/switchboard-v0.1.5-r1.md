@@ -1,22 +1,22 @@
-✨ Added
-- `switchboard sessions` lists today's sessions with their account, model, state, requests and API-equivalent worth, and `sessions <id>` shows one session's page with its accounts, moves and turns.
-- `switchboard events` lists what the router decided and noticed — moves, limits, caps, pins, restarts — with `-f` to follow live.
-- `switchboard history` now adds per-account totals, plan cost against worth, weekly peaks and a verdict on whether you have as many accounts as your use needs.
-- `history --windows` prints each account's window readings over the days asked for.
-- Optional `plan` per account, `week_starts` and `[prices]` settings to price plans and models yourself.
-- `--json` and `--pretty` flags on the data commands to choose the output form wherever stdout is.
-- Router "rounds" probe any account nothing has read in half an hour, and each account once in the 5 minutes before its weeks reset, so last-minute weekly use is read.
-- The status document now carries each window's even pace and allowance, the pool of room for new sessions, and a list of what's coming up.
-
-🔧 Changed
-- `status`, `usage`, `sessions`, `requests`, `history` and `events` print JSON by default when output isn't a terminal — so agents need no flag.
-- `history` counts only real messages as requests and shows weeks reset and notes for idle accounts only when something happened.
-- Day summaries now include every account the readings history saw that day, whether or not it served a request.
-- The request ledger no longer prunes a day's lines before its summary is written and stands.
-- Tables no longer pad trailing empty cells.
-- The Claude skill is updated to cover the new commands and JSON-by-default output.
-
-🐛 Fixed
-- A window that reset between readings no longer inflates a day's climb or double-counts limits when an older reading arrives late.
-- An account's probe backoff and error reset when it gets a new or first usable token.
-- A listing that fails midway through a prune no longer leaves ledger or readings days silently mis-summarised.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:4K1ZAkc1vFSC7_lNA4mDT21c-v6qbb_KTA9T2zNfNacnX0nqjByXlCCek9n711p4tX3l5AfqMLQZ-43sdKwDb_yg0fRE9HehvnRKa-occXrcS60kFEZCkjyICzacWf-7HOWx6v6cvO6Tzze7DrWn5VqlY6QhbMRch2Ek_4fka9oVIN51rtMzCHqtDUbX4Z9BxOuD5OOp4FPMKlHz2iHvZpq02_XidpqzPTVdXMoFNo3ISkAfna3NhHi1b5SDsMn-TEjgZlNkKjoqo_ALateyJwCX8Xji
+L1:9b947fe8:6m3ibYSYKYLg8GgtQ6RYJN6kJXO8b3J1cz294Mw9ozbClnqjio1q084A3eK4pqO4QGNr65pAG-1bgfZTw3PieNTxT5T8rGnyMHOXTr4cvhE0jBQXgDU7Zr9nS4i-xXh5t41fKRk4qgdH1cbQFH86FcckZhbXPq6GpxYxpmnS6l0Pi3itxUPFGahHC-eXUKuFiL-zwfiR
+L1:9b947fe8:Y5LpJD84nhLo_5kNMf_dep1Cm7tchicrXyh1GPxd3bb3jfgHXdQdA9PlJ2skncr4gMwd4YzchbwT2WvvzsbdGQAhF1WE8Zhq-0Sqw0NoCaSkIwbPbW2FNzxxWZkiM_FPEQ8fiVbWZKwRfxooD5JtQPEJmEqqCr118Fuq93zmOC97o46seFxezTiJfoUqEZHAEUQiRfjTyGqpyKjFHN59Xqh4glJeE2cX6xyUE6BQH-4
+L1:9b947fe8:k6UdsKu14rOqxN7mVuXzXS7b5JpH3cPYeA_ipjhLHxsYhvLOMwJ_TG6EqN6114IDXbgSrun2QKAhAfUTT2O-fr7GlPRen1465mNAZ2XAFLutQvrthh0_KkUd8ZMenAZFFtWJzA
+L1:9b947fe8:KVWcwor0RA8gcH5BcfPLSLHOwq8UuSwWj_LhdsaRbRAfzIBMya0B6kZxKBA3V4QQhDqpXnjm73gUihtZXNAzcU1ZikOKIa3PMjIbnY0WMmE-FRnJsGyNoQAEP0NEKIxg5QPKXIdjC1D2PQ3iJxgYiNDQWhrZH9IG
+L1:9b947fe8:D8A93jpMh05L17mX5d4kAnfYF4QzIkTRbo0m0R8KObP5GbKHyXO7fb9PvPRVdZONN5JzBMnlbhNfXdUw9bfpxsSvhQoo1aRq8cIJRrpT-CPwjN9dY-wwobDnfpKyToT97mSOOG-f9y9Nx4N1P2GfimBk
+L1:9b947fe8:g91Z75uRXdN6wDCeBylbfTOmPay8mibrcGVdQlUCS-O2LpoELnKjFW1BAcsCsweCxCfsweAphmFhOHXwTfl38lM34IcXGsAgbg3Y1KnCpcbmVKAg26KhSIC_x-6hm3tio4a4Q2CuTu3XdCgbyR3qPstDZiOIKRtZpwOcqnUJW8wvVUBjQqTHwp3QxE3O-0_0Dz4ycVfRAM9kIoJT14aXHv4B17hM17LLXW7Qomizfq2TM4qmEuaR
+L1:9b947fe8:eOX6Y3aVLaJIc7Cvowe3HarOwJOtEK18WkBE4nBbmuxxbXK-xgfvh4jODosBud_q5kqUuANmVbfFj8IGplilBeF3n3ywyegGutZEMeUFKf_6vgi7Dx1S35wYBH1DiUv3o-TYItpEZlIrzvGe6iRVEuPJRjE2o_66Bh1c-75RfHXEI-qt4IClYkJFHV0uUmH0_TqpuxvjFWVjAzA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:iAeQAAPGgJJt0YLR6u4N0F6chbUHKQDSGhpSLBbeaL_StgEtcQ4WgGEvQq9CfvHTy3B2l-EifLr-I4qu9s4WUeqZcGaiCDw9eVcYxO-54WimgYne84j2diJSvm8N5TJHscdLgGcWG6DV_rFGvLBu4SLMhR-To8KFSmGxcTVxc_sUq9QC3ueUvC0Nrgtd4Wyep-CnBXKyHtoCAW-5rrdUE3gq
+L1:9b947fe8:CaYz0d7r_jal-3_B4W5YsRCp-Iu-2mZ_UutpY1Ufu0XG2-tSQQUPy5pfCamMxoOr_5nWPZTUAoyk-aGygj65ufhXivqqsqiAw1oVuPPoOlTrsTA9UjEprtbunRAqhxNFAgji2LicBSUMsJj3FYzKDyjVW5QYEexIjDW12tnv3DzLMhTUh9QlSJvem2r6C5qiBg
+L1:9b947fe8:UTFR8IjCI7lYWaYpEWwFp50npFSCIydnMdPUCx11Ydp_8R10ZB7yAbyWeyGarbdIbc_dq_N7WhAegs6F9JRuE42aTiiQgp37MePDP8HnaoV4DQ0pawuTOF5gniNbTKO0hLli_4jo3BdNpR5gUyvGXA9B5W8dLPJhwWH9QTmlBOE
+L1:9b947fe8:R8oegGNNxrI55wMIp5Y2bUBwTbVmjr5vpo59Zyjk2E9U-zfIMpb6oAMce8oVMeeRLHDtPrnnxznJrE7QQEvnfOIG_3JrG2orERr6NPxOu7y7v4Bu3aHsMmztTL-qXfcXvb8LM8pKPcb-njy4ug
+L1:9b947fe8:Uyy9DJvr0_KxPTY_TCG8OLFHP8REKQfO6w0I-s5DU_gjtEuJYAhhnzG30WUMb84QUz5Zs_bknKYLpKbg
+L1:9b947fe8:_IhigaxuyFIt6grjBOxGpBaYJEvXmINCUqbm9sNfPL792B78zE5yQB2QBPfGd-BdJiMruWb_id3vwcw5_yK1tg1C9dRdu6iGE0Q0wNlxnO0Ny0aEfOm-MP9d5px464_EJLr5
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:QFWm2M6QF6srK-lHoC9wkmyip8MaUvTul8hC1ov1l-UDmyUHZjqQsY3HYj3UBQwQ8aNSSDBcdrcJfwSChELdL5zYnMWLpSgynE8oqVO6Cs8nTU6k5azI4m_YGLIQlLdHIxO0k2SxdkZkndHS0IsbG4p_OeKFQJyRRQ3qSeccOkm34jt2WUyuCtC13V_a_XqzwLZW
+L1:9b947fe8:adsxfsVOZnjl9ySfyJloPXQhKaauCjg44_6Jq081AUAsIHveDDjz118G_TqSgpwx3CfQRoKEwA0Oy_JUSQhs7ODs2xNpRSqm7e_rLzXzDQBsf7XaNMTdD9OdFKRe-iPdomErbfaf
+L1:9b947fe8:XjsQOvhpKPiJu6ErMAKrrD_A6jetw7jtBxNWezWUp5nxiEzZ9HaPc34dSzMTl5u-ayTGZfDcJpeVoFbJU3VBGFwOTOKL0P4tjRd_PgQdbN72SNdjqdIw-nErFwhELGtoTnfnUa144gtIFbOVZ2_FDu56nKWVGc4yQNGMVa1XKA

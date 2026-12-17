@@ -1,19 +1,19 @@
-Tasks with very long lines in the task store now load and work normally, and `tick doctor` judges the store the same way the other commands do.
-
-💥 Breaking
-- Descriptions are capped at 50,000 characters after trimming — `create` and `update` now refuse longer ones, so shorten any longer description before saving.
-
-✨ Added
-- `tick doctor` reports a clear "could not be read in full" error, naming the line, when tasks.jsonl cannot be read to the end.
-
-🔧 Changed
-- `tick doctor`'s JSONL syntax check now fails every line the store cannot load, with the store's own reason and line number, rather than checking JSON syntax alone.
-- `tick doctor` advises fixing the failing tasks.jsonl lines instead of running `tick rebuild` when the store cannot load, since a rebuild would fail the same way.
-- `tick migrate` now applies the same title (500 characters, single line) and description limits as `create`, skipping and reporting issues that break them.
-
-🐛 Fixed
-- Task lines longer than 64 KiB no longer break list, show, update, rebuild, doctor or migrate, and tasks that grow past that size through updates, notes, status changes or dependencies keep working.
-- `tick doctor` no longer misnumbers lines or mishandles CRLF files, whitespace-only lines, or a trailing carriage return.
-- `tick rebuild` leaves the existing cache untouched when tasks.jsonl cannot be read or parsed, instead of deleting it first.
-- Parse errors for tasks.jsonl now name the line and the task ID, for example `line 2 (tick-a1b2c3)`.
-- `tick migrate --from beads` no longer fails on issue lines longer than 64 KiB.
+L1:9b947fe8:wfkJSbC_WjBrv8UE2LBYbQ5jnLi1ue6XFeJvAtjWOkwhJwIAXEEKUNwkmW2Zg8mXQ2PdxQJnbbUUEvJmOxXYyrZDEivyLWLkJ5w_IF-cuw3-bMo6Xp49MTih6cRZqXdUUuSd_fTMXyWkVfSwWqt9k-o2qK8KY6aTbyvSkF4DHaBVZO0Qis7Gt47S8t-DDo_OHr3lmJdtO-Izk_MDPeNT
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:ROtdBCH1BhlBjZ4e-TAdvye83bhpQa8iiHAxiM_TSJTD16v3RQVEnLgFV6oJiNRbRjhtxEbCo96NdhqNDzX5N1i_plJp2r8iptZBs-X1c9OviguBki0EbDLjpmMyaSelVPa_XS6BFreOP_qtEP_iEcwxIjHhd9XyI2yQQslXBkBUd872vVsH8fgxnmPpb3aDgFmiaClNWlU6c5VbTDASc7RlSOdOmSPxv7_1sEAV_Ak
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:L5chrGgFmVBhGHUz-q-hKtQ5RX0vsTUgbdkDMHKBns7iH5RDQSZ3lRdZXZ4EV0JgVZg6uT5V1SLPz8CULO8z142xmeVvCA7QD0S4evtLv8Hc1k9qMIpFHV5nzmRGpT9l3klEMAgS3H1v0ZTW9Ihc2Ay8-s9_QQbri9pKA1LIGQYQUbk0hJjBPoMza8l0JAY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:TJmaGK2YHzRECRYPdjnW-BipWo8Yzk8pS5kptvf_hMlrC7as8CMcqJHcvoGegX_mTRYkZ7LGVLQSUgXH-Up20244SOY09TZg_unxxKNLhw1kORlKK8i3Zvzvqb0FQ-eXFYFYpJZ9U3dkzYtHRUJNEP_oTRQ51CbzPfacitBvhkBnseLvaHBGCb3B6gLOzBj32BXtJ_GhqQ3vyJtj22F2WJzjG0yv_pUGAfJ-A8532NChWpnPxA
+L1:9b947fe8:wRuyl9u4LGisU6QoGibVbwSQvQVRyixVH-8VN8aFGwcBDc8oKoQAZ6fAxCeIzDgHuyf51csg_BQbRA8m6t_H1zriif4KuTkY8H_ap83rkhAoxYIZW5jDC-no97g3BevtwbipW3HCXHbcZf3RMkazSdkdA9bGcuJ4ihD428i5H-ousUlkf6XZHl6m5nEsalFCeAmZ7zsZD9bTj5IsWaxEQ9oKGyoXJ24DojT28Gv19tJ6EhI
+L1:9b947fe8:QKCicSiM0CjgNk-uNxGzT9uWHmpQDJ_qaDjZj6gCXihcP0EXJqKYaCmYl7STmpop5CJyv5s0CvyU_v-r6vkPAWdHlcaI6aAbXb8A2RitvA0oWoE-seabkSu52bN48GT3tbXGkbJqFJJepgne8pH0jkzGf3Fg6r571rwfmqtzwTp_Z84O8Lm8JQzh492ybfWKRQToCZg-N3nE1vmxYzw50MfQFOkfaPdBI54cxw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:6NfTHTEXy5NCQNYD64TuaNV-5vD1a3mm6SB36ZjRdgwPjCdW8wvUQix69bw0yI4phOJhb6sJkx7UdFIgAS-uvm4wrqxyr5eBaTQ3o5CunGjtLj7PVcQYcT39E991s62UZyEKIILgMpzyXcM4nyFLHQGcuksoSYX519MxqaQHaTw_eZFqWGK0x_IKhuAE8pPOGJy9LuDQgLmfqqBDfSBWXYEf06EWFVPJSg64CDvevAI_rtbTVc5eMBxRSTF3Dhk4CjF2sr2Ms79Cn-vlfsYqx0OzttUR63o
+L1:9b947fe8:LYwuObQBLPHSc4tju07RlMNtlqj2MDG-DUJBNWJPcyyOLbD5iIB3-ZBXcSkOBc5fywiW6enU9aEFPMtRi39OglTrIEIT9rpFgAtHBui2ksIROWZZtid5GD_PGAtBjRihCoVenBFgSaskLWI0tJNU_4fYeKRsEtROA8p8i1oi_YLOFg0cuUC2A4cP
+L1:9b947fe8:2zjJwvWGPFYKMeaaV8DAd8hF9GWonHqzb5Iykv7lIRA-Tc4fk0igEL-RgV0ziFajSb74xaFiHs_jnhyreVeQC-aWafmBWbk8DJkwnFx4AlThQiqLDlflgO9r7d7wwaMJ_VHpUsd_DKxvmr7VoRfkIMfD_gbsuLddBQuCjgSPLSCyuLYPaE5TYH21Pp-U
+L1:9b947fe8:XBnWqctg1IgKI0nnmiHPi_WNDnjsV7xOV0qNIF90OCk9vWi5JH8RGqzOzMcC6-7cwcEzf_WEqiR5-P96eDP6P_gWCx5hLKILBTFiwlY9XlYKA4kDC4WO0CibXPYmfsUcBP07i4A8yH7-KFAKqygwSVcQz7Se
+L1:9b947fe8:weP9HRoj9mSIutoJdqOd4g6HLS-L9J8j-jYQR9fi6EPTuH0nsCJ8OYz7OnwPEsnmHJZk6hNbsEztLiPpneySXyZBBvG6axgzxh_5RuwBigW_zk73YI-D2h7geKkXlOca

@@ -1,10 +1,10 @@
-Rate-limited embedding requests now wait and retry instead of failing the knowledge index straight away.
-
-🔧 Changed
-- Rate-limited embedding requests (HTTP 429) wait the time the provider names and retry, up to 60 seconds in all per command — indexing no longer fails on a brief rate limit.
-- Cross-cutting context in planning is only queried when a completed cross-cutting spec exists, and otherwise proceeds without it.
-- Setup's rate-limit message now says the limit held through its own waits and points to your plan's rate limits.
-
-🐛 Fixed
-- An account out of quota (HTTP 429) now fails at once with a clear message to add credit, instead of being retried pointlessly.
-- An invalid `--boost` directive on `query` now reports its error cleanly.
+L1:9b947fe8:krZFed2FFc87pi4K9UyBK4PaJ2rfq3SU0tEqw1QO9gvbOlE2DHC7v6v3F0ftCuGH00lFIow9fwAPAMfR7CT4r_LMOltBdSysrlYz-bDG_d9cTki_oWh8mxAxrXo2C95NsXvMMNVVj2znwil6q-e9G7aA2B9_ZWjZ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:wh2_Ya-oFy0G74Uf39NJqmaEkaQDAG8nY7EfgO6k2MVnO0PScp-P92JknwOIkMnbhq9aH2KrGNeEEnWc8LtsdV9dQY03lbs5SqdlwQqEoi5t6TEepyOlPotc_RVjhpIqU4FpAhyjLl7nKWO2o3Mkqrppm5zMSZNvT6dXr7_Zs-_F0Li-aVemecs79wHnL2vKo1sHr8MsJ7s5eKEYVMy_cgI1pScMhv5nOzDAfh6NxFwJLuaKOEaygNWtsv8CFQA-
+L1:9b947fe8:l35Fyc6gkulK9Tq-ZOPl8Q9oiAZsFxvAX1iN6fJW07V0u2SpMMi07PatPNocIuDCOWJgevL-SFcNT54PpbfLaKcGhjn1lME0Qwvsyp3aUFCfqPA0u9rQzq_kevdxjZufjrHzbWHbaBcANJufTr6QFnp0eMCBJkp7giaXhPPuQztCGpQHAzbF-gkiPf0Hj5Ju8xI
+L1:9b947fe8:6x3B28Ku2SdIgULoFjpyYHhvwwzZd0E3auFR11HuRrMQGjV24h7jEdFsUvYaMobZmn7UH3tGd4ZUh3sAhr2uMkBUVMrhvyN1zyFw4zXgs9B2OcPaTwZEA8cwYdchgTnp8stT7L_-PysCChw-tvSz3CISYjLW1ikGVPazYvJuUNv7
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:r1235aWJosN9AUvK79Ny1_GaxGLWoP_9ugx1R3snpNDo4-icwEC_SWrDc4bJbEi9wdULTS1CLP0gaJhItuKh1nZw7UeR5HBWJQgwWkpud41mDYk5He-Jz1Xc6pRlt5y7czKeYAw8eeRYT6ApRrxhtk-mLbFvkS9AEbLMzB7vSAqQA3Kh8dku5XfSvwPffKG4
+L1:9b947fe8:2U2sVACM5OmCT_HKZ2h0JYtOjtVvawGkNsTqEmMuL08X_3ZX9oEyRwtZVlUvadvjxjPjeUZgpolX4zAnY2mrgJW2r7o9r_mKpJGHWZr5cHmOPOQPCBlAe6q7

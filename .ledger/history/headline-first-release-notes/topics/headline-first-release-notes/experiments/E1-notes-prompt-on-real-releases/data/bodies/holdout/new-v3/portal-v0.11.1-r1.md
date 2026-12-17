@@ -1,26 +1,26 @@
-Resume hooks now stay attached to a pane however tmux rearranges or renames it.
-
-💥 Breaking
-- Resume hooks are now keyed by a per-pane token instead of `<session>:<window>.<pane>` — existing hooks under the old keys no longer fire and are left in `hooks.json` untouched, so re-register them with `portal hook set` or remove them with `portal hook rm --pane-key <key>`.
-- `portal hook rm` now exits non-zero when it removes nothing — scripts that relied on a silent success for a missing hook need to handle the error.
-
-✨ Added
-- `portal hook list` shows each hook's current pane location as a fourth column — empty when no live pane carries the hook.
-- Session names starting with `$` or `-`, or containing `:`, are refused when renaming from the picker — the picker explains why and keeps the old name.
-- The picker's notice band no longer collides with the theme panel — the panel lines up with the page beneath it when a message is showing.
-
-🔧 Changed
-- `portal doctor` explains why a stale-hook prune or check could not run (restore in progress, unreadable `hooks.json`, locked file, unreadable pane list) instead of reporting nothing.
-- Generated session names never start with `-` or `$`, so a project named that way still gets a usable session.
-- Stale-hook cleanup logs each removed hook's command at the default log level, so a reaped hook can be recovered.
-- Saver daemon startup waits longer on slow machines before giving up, and bootstrap now reports a warning if it never comes up.
-- Restored panes are armed with the exact `portal` binary doing the restore rather than whatever is found on `PATH`.
-
-🐛 Fixed
-- Concurrent `hook set`/`hook rm`/cleanup runs no longer overwrite each other's changes in `hooks.json`.
-- Hooks registered while a stale-hook sweep is running are no longer deleted by it.
-- Sessions with a period in their name, or a name that prefixes another live session, are no longer mistaken for missing sessions, killed, or dropped from saved state.
-- Hooks survive session renames and tmux renumbering, and are restored after a reboot together with their pane.
-- The filter footer keeps showing its keys on narrow terminals instead of vanishing.
-- The `hook set` command asks the daemon to capture the new pane token right away.
-- A corrupt `prefs.json` now reports which file is invalid.
+L1:9b947fe8:DZL2Bo3gY17anYEwCqHvUQDRiJ6Mzk8Aw6Myx6qPujc6SFcV9xl_wPX3b2ythsxKcof91KWbyoxaH8Aa07nKTuqEFdh_f7T5iMwGJ53c53u4-0fdJSkGkvCcBwf7Htk
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:VYIt4eAHelEJaPBxHrexmRstzuTWz3sMmnLi1PhuTwiFQ-ZGwh_Tz6lBBsuFM33SSac20vPxIoojSi-G24ws2VpdYmnzNJ4cPXf5xdloheDjBjUlHp2ZDrqeRk9hKnghtXIS41i1RYJuk3EcI9J45y4uv8PUGZX0cArY04L_F6y2IUlYsX6sDrfItuwZYI24-nsLYQJcYjqCfJXFXVfQPzG71W-67rA4MfgLnNlU-qH3fsypYB6d3643cRKDEBD2fE7iCUtZgHG5nD22SyCwGviIad3FoU_ToQ0S3tm15NJgSxCLKWf0JamwObBDepDbQiJZpTjSjRD0kWT04pKvWHynWN3cILBbe_nCsgncLybxVVP_G03oi7tgnLbWH1bje9fPjkvo
+L1:9b947fe8:yuOSpatiHIVhf0TExR29QBrkHaqFCljoqYN6mmvy3Sq3CH0NKCOPZP5hix88sB1MkHoB2Nf48mZRt3NEytug9xNL-8D3P59ytR6MMqHT8VL84AoMM7i39O_AYFKQRL3rmShy-kJnuy_Lcvt1mearxuKUlncHFqiOSVl6sz7JI56EV99af-M75Uc6ybnIDr4vt67z7RWoakQB8haaPzNyoiVgrOhf0w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:OsJWaVpD27n_J4hVy8vRkcSnk8Dd1lHPsKviwrsmkfOEfQXUEu3wziThFfZ-oQPbgX9ztJIwheKyez50Aslganra1_-oi5UcKVwb97SlD_niAYLfiwwq7jVOtnnr2z_EAdJ9Z_Q6qjGLQDeU3RRFfVygqiSHAkSZqAhupXGYMxi9Fsh7jQKP5voMioqn
+L1:9b947fe8:dtHGaDLZFtLfjBvMJVgPaVyyJvXxodpEszxOXp5FbZasbfQIan8T0DQ04GE8pzpl3_2P6iXiOcjxzSmotpZFv8-C500ErtrRFl2aD5gbqDjq2psXklmQ-cqq4CQxuZWO7MKbUxg1tgusKt4CsZMYpag3kTabEKK3UiIOimVppiijJCW-XoC7V-StLOd6xcKochbp_4BXWM5KdNnFfejvsx2OnD4YT4WDMuI
+L1:9b947fe8:YYuulc2mtf2-5nxp19KkHnixm-fTdG2A-ZxYYNVWw7EGcwXJxXVI-MDDo2WHfg_IUoPkVL3VvbE7ZpTZVWy8Dx-luphmlZ6o0TQMXx_e3N-udXo3xSs18sCjOUSLktokika5GJ4kjTkFRGhVXpqb_7Ee4CJSAg_rq4aXoKQryF-4kXgpL5xqxYmHi0wuHsV7hUk12OKCTy40XSLVYA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:pdOUDU_9G-JMsjixCsSHqIxPlXbeNK3xewl4EBD0AwFPFW7t0oIN2pH32bTbgkxRZxyxgbyehKyYGKOW_n9cIItHYHgU5PfsBcp-yca5HS2eK0nw1m_HhJR4WHHiD1rqQyAz-Ux6tFBPH8XMU9n3_Jx1pU7ErQb7iDj-RWhqJWqBvH7A_hrxJWWF1_5xbG8srF4UvB5gShBVZvH1LQoRb8bYJBKRxSexwKo90w4LFNePyEsp8OA8MGolWKGwKp7fRPN6u1M0jXc
+L1:9b947fe8:fTfWCOW8m19GJDzhmJ1CxyKSy1VKVaxdPnBE0Gvx_UxzeJhgTSc25ATAQ2-qSjWTJNl1403pz6aQ_JbP7upsrawS9dxYTmLoF85unH27ugPgcaHofHcW0gydV9PUeeVTg9q7JX3Od1zhFE7qG5Aa5Cg1K6q-huiIBVGecqYImw
+L1:9b947fe8:owUqxFhtvLJGZ4UYiPTl4HmALx5KapKrLYt_RrHc3QRS3vkqFcjD333FeMT7tSuskzSZ7mk3WgOTfcnbhtFwVdBPrKSKiEtQHNAx9gHFe062hArS-cDPIZhtP5QD354CJO_DA7AXgEK5Kx1uSYaY8xHesbczL8xTtYcnrU8-MgUpng
+L1:9b947fe8:OE1kLLFZU0rJebr5ypbo53Nx3LhlNBnst8QtNqLRtufOfiSfv8FSsQiA5iJb7iaqVHweKrSHNi62u8F_clJ8N1Geu9O5JuHGoYK01SQgewsFwsLndZJYt0yeCeEhvvWTg7sldCFmaDnZ4979uKvoCQ-t_KuNLgl7dngU6WT1C37kS-wzHlpKpggsAWdWS6PQ
+L1:9b947fe8:GsKs-nGPrBkOUUhdNtg-NW2qIHsxAweR84jdXnjxkWzSW-YY8xV34ZGKlZZe6JdcBLkXUuRTv-SB5CiPZXlCSbFvLeid2OPx-sFPWqmWN-296U3VTRxC59qfjA8bhViqtz_BpeTMRI7HCLcS4Mi8AsGWGlBjyvXupXB831_z3p8-8vIe
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:OXIUfVQHRyJirWM6PrTRJIIfO-McPKTA4iLxZqJL9SjdY7PYP_EOJpICAhpw8rchUH2Cq_er9EdI5cAuZmBnMEFx0Ej6bb1UHSr0SrGInbi4KVMnWNNDIZ7ua0i7046K5fdIzjxp2gT7rWZre-iFInoSRo6NvHNq
+L1:9b947fe8:zoUiw4vsoqBW7gJuQm7MYSJSlM2guE-Qz_okHOPVBjEjrkRN2Fe5rCA0VIuJjeBW1gv1am-k_YReTPIML7atAT97j5qq779dl5ZBiTS3ICghxvh8b48YEZN5b8BiUyzLhCtO
+L1:9b947fe8:ex9goFS9aOJEQ7QOD4nnfzYLnvb_WtCTokHKc0va5epOQv7iSiSBAr9RK0q1kHcez8edh6Kto3LCY97YGVhNUpCjrpdu8NY9U8b6EJoeQgVJU-e5Xb4h_0M6c4BqXfnhbfi8n4rumPK6zQUdTNv-fsYUkp4egAiGLDrSYZzLxgUrArRI7X2qjcx8sjaEmRrR4YVJSPKgoiE2Ejr3JleSaoSAoyHV9umL713hSmz5s9Ipu_nE2_-E
+L1:9b947fe8:EL9d2VHJxN3MP7axhdrTdZVubbY9pPwoMEuXztN-oIITMAuvkR6Wpqg9fL6aWPlloAjqQVa2k5gGr7mOSNsO9O42cII557p2QD5BFR4tBMSbgilh0Njs58QKvQrG8kY69LeEdm6ycd_qlU4wlQBLKWXDaWzDPPedj7F5svlDtA
+L1:9b947fe8:1FHukDB8UIcArbGSXOG8SKO_pEOO7hx-FKN0rF8rXL_FzaRX-SlQJFGBEip5pS9_3eLotx4FjJntqM8Cc17Cod7O_5K4juzTiXWTGM3hAAklEf-zJh85NyyHJRkqrsBd4TW2ZQ
+L1:9b947fe8:fTXP77mXB_d4-QwfLccKdS6xrShv0zCkkwZhI5-_1W25plUIrSwwRMk1NZ5jOMsM5anRyZuz205NIM9So_Fon2wmSJg7zUwMP0IF-YjiaxwVe9mgOip9kPHg-VB95HpvqJo
+L1:9b947fe8:TCvYRjVRpZj7fsM_GnzwkQqNvYsgBvNOQ_mMhcFNubTeuEAFmaYuamSE2XTbNC_s-DMVplAka1ljf21SDuf5Tu9LDUd48F8K29qz

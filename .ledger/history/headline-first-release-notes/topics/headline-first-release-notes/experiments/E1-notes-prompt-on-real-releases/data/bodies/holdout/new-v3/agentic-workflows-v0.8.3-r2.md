@@ -1,30 +1,30 @@
-Starting a session no longer waits on the knowledge base embedding your documents.
-
-✨ Added
-- Vectors for new and changed documents are now filled in by a background task, so searches by meaning catch up moments after work finishes.
-- A guide to running an embedding model on your own machine, covering which models held up in testing.
-- `engine knowledge setup` now keeps your tuning settings (such as `similarity_threshold`) when you change provider.
-- Discovery's topic preview now shows a short description of each proposed topic beside its summary.
-- Migration summaries now render through the engine, and `engine commit --migrations` commits every path the workflows own.
-
-💥 Breaking
-- The knowledge CLI is gone — run `node .claude/skills/workflow-engine/scripts/engine.cjs knowledge <verb>` instead of `node .claude/skills/workflow-knowledge/scripts/knowledge.cjs`, and update any scripts or allowed-tools entries that call the old path.
-
-🔧 Changed
-- Knowledge base settings no longer stop anything: an unknown key or an out-of-range tuning value is ignored and named in search notes, `status` and start-up warnings.
-- A failed vector fill is now recorded and reported in the next search, in `status` and in start-up warnings, and the next start retries it.
-- Starting a session now commits migration changes that touch `.claude/settings.json`, `.worktreeinclude` and `.gitignore` together with the reviewed migration commit, instead of a separate commit.
-- Implementation setup now asks about linters and project skills for a topic that never answered, and treats a confirmed empty answer as final.
-- Questions at a gate now set it aside until you say you're ready to move on, and postpone and cancel requests are taken as said rather than checked back with a question.
-- Roadmap items and parks must cite sources that already exist, and a park made before a session record exists carries no source.
-- Discovery no longer records an open question or an unadopted suggestion as a settled decision.
-
-🐛 Fixed
-- Resuming a discovery session no longer opens a second session over the interrupted one.
-- Cancelling or postponing a topic now writes up what the sitting discussed before the transaction.
-- Resumed research and discussion sessions now say they are picking up where they left off instead of announcing a fresh start.
-- Investigation write-ups no longer fill in symptoms nobody stated.
-- Specification dependencies are rechecked and always written, and specification reviews no longer treat an analogy as the record's own answer.
-
-🗑️ Removed
-- `npm run build` and the bundled knowledge CLI; the knowledge base now installs as committed source with nothing to build.
+L1:9b947fe8:5qBsI-RMSFan4B5ucRIdCV2vjPgUx5IOpBzGC3CgyT1LWgGFrH-jLZzQKNL72wMh2ekdIvGj3Xwi-XJnDGFvxJ1eELc6NMfcNVX6u8X-ImNSaChqzsmB4WTsWsu_CpIW0W0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:fdLSjrx3HjOqqGjwutHOFtxS0g9gJBlT4gG4AFC0q1CigMZBD5ldUmb0HDn37rlUqKH6xwBMJtiIIPbNb-h12WffnSt5ve-Sjkffg-KMTXHWlMgqe2QGjtFojY4e2SxtE5rmm5aqQNZx977pzYytnMmS8IXRomUa9S3Qhyr8X5cEHY-nRAjNEe6_BRMBQQXDwKSoeYPOBX0BRUQO
+L1:9b947fe8:7ei-gULcUcCcIp1nHmDZEnSM30utqUDugRgIR2sq35lR7pitLC_za2yF6oV1i8vjreDu20q0k2y-DW4DzC3tsbUG4tRmfnz-4mte4Luvs7H2WpyR2gKJWeAjIZAwv2kEuBq1N7Hy4t79y2n7tlw1Invr7BNQ2A
+L1:9b947fe8:56iqwVrZDijQUy-5u5GFMnnbFwPiX6MmU1toD3tPASNDcQ4VLaB5J9NFRnrRx5HkbrKEF-nnB62w9HOuMUlG1ThQwmjcNVqOgYLkSdhJpcFzjpbuz7Xp-H1uwutPPuJ1pMys7dlRO0rw-hQDV8S7hsfWTBzi0mCMMPCnlZfqpUY58QWW
+L1:9b947fe8:rr_yUD-FyVLxHKawYwTug53-AGdXf_SWITG2SxvTdO9tNRpGYN1UUKgXmqODK7tHNt0tF9eILGQbK6fprBqMbjpHFRVQIzmln6p6EWTo7jT4YVMhLvCmlyddjJTrQXsryLc_As91DVu62iXINjusFfRonFI
+L1:9b947fe8:lnLOlKoXheBCT42FP0rlpxqdL6-D-3Bwy6CcdbXDLdLX1kRMuMeuhN9zEiWK_jW4gMk5YU1MSWqG4QPk6WjlUDhVTwct2kNoIacJK6BshH5Wfxxd3sQWtO7wNFMFTc-Qns_e3XcHcm8XgKXc_VfFIWxIjzPwWqkG3niPX-Ndc-wTrDmYrAqN40We7w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:X1BhbTWPVDt6aWdapMJJA5CX8KYptBwcukTOC0XJgUWf3wRNhy0NYLU1SlubAvjJ-3vF24bRrgdqedbx8Ew4talPJ6G_Cl8bzTPN3n_ZE8sa9ild_QFF8tCCFNzW4zK-wyg3VLuNPNkaRtsY_ZHPzwGFAOsc6J7iIYk7b8TLtZs6EpOwI8ipGgKWS-qqpiA5O5fm1dPAI27DMGLpmjKkNejddNYdvx3-5BpJu_qPlgUpjgr9MG2rp0WnAKOz-PZIqv2ywK-aSOh_-nApYsXn_qmorsRIrvENiKq9YlK-JQsBirEbjzC8EMWGGdaXKqxZh--UpWcpKf0EnvCW-_NbgEVm87U9TfCQNFzOsZw-xdw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:RxpuT5nf1hMbFDS-J-YLhRMTWa03-7uum55WIDYY-Aikvo60yvWG3LWBtsXhq99nBljfhlq4nBAVtcOaOuLAaXS8d7ROmRQupeMutjyr7XfvP6xdDROivHFLPGw6xo_DV2qzBXxSRQxU7-4xwTP9bUnUlq4_Y4QBwUzzoBVYQwtlmVXoCTV5TWCLIrb47CdfXXjXOc4PW5RLEYjU8Z9mU2IzK8CcXFQqNr80MfSdPkVeiC-rGH0E
+L1:9b947fe8:bmSJWYtr_UNjpRKd8QWp11ysggmv17gY98ZO3nPBGwRTJFnfN6X3TkhX2_4NXyK7dRqebWnuYEHkeEAkFFrVp-3BVKhWUAfPkp5oEzj4f2m_eyJv5tlwyVyu0m4_7gX1V-sjpZPUMXbkjN7BPR8zYk1Tn3KQPtP2Oe1wmDRl5inCoAqOXdu_FcaiFAzWqX0_lPMbQQATS7Jbkbmh
+L1:9b947fe8:BT8d6Yk-P7pcaEaFnXUxMV1lV7nDpKWVU4Mx8rjMZRGlkTurliexFHZpPnkja8Phgmd-wdR4p2nW-n4m5yV6hqrIyZzaWAr4oVoA1x3MR6HYmXXs9TqBHayakyy4A57RCGNMWt-gbTwYrE00ozSiUQLoFgUlcFIV49ry0uUqpNp3b5CoTkS38RhjLstHj_QaaVRK6mHtpHTQ7TCWaGhAzkDxhC2Qa6heI2fp8nCuXwNKdEg6oTwnPMPWH0JKqm_xmuC2WzOKitn4GJUaaQYDmIR9HAZ7
+L1:9b947fe8:usTPNMvrmTl8UtCSRwqzymLCNKo9gBmYDAFS4A370kQNEjZcUiwo_beCfZhMe0rX52yBGCoFg1n46ilvjfLdUmssDQAGaRY5FSnRrKqFvmbLi1jFyCRAtA9IJZqqRrJUqC8HEkpmhl8VSKASIz89_Dliar0yNkDKB6yu5X4aZXj8bIbWEoKm0zVPAk4qIgPVgZsx5i3hMfpmOI_x7XdP
+L1:9b947fe8:tCeqpP1HAa2kWXYwSAXWFu9nROi4e6aG623FLfbpxHSzT5XynS-S3zt5kWxYKjimxOTwwuH7bfnxDiXO4JXvzRwogxY65dTTKhi1LOFAH-qMo_M3jHx8iZXLogME8r7a2S549kK88pcTHU-qYq0VIi6pwRJrlWoD6401C3opx6noXf4xyNR81ubKbVtyU7MD3zDShrRtVqP0fOx4MCF66PsdTHlQDk56NbxW6nFjnWsyzR8r2tlIyPDX
+L1:9b947fe8:mMQ5ZfWo7Hr47F5JuzTQseP-F_6Z0E3Pb2m9jvIbw6ADp_qqgrnC10AbXRcJXMjfhZ2ZEpESIy_OUaMtexU-MbN_1zJprHCelvlGEVLPIZH_v0uvpA6iT94ZXxhftfRV8JYfPRWsBdQPsiO5UxFxMsHMbvLyNq0pIoEJSJ56eZ33iX6PAHsiMWoDFxyGE5WnGA
+L1:9b947fe8:g9KNqlb2gGXTIYcUBcYp5txEUy3AgkWObFPJXLNwF-E6oMN4s70qK-FqQkk1iIUUK_OVWUNZPcDuUrfigTAgVJ-b_LN32O95OiY09uVaZKhUUUtwANPTcDYMx5vYbSuNsbVJ-YLBV2YmyWxmC5VOjA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:U7Pc6FSw9jG4YXu8RLmzAHR5i7NBbq1Cla1qhcLogclbCfeXasRf5kdlSMH65d9TMu9Hmm4vE-EVXnaZ--e8SoOK95E_otqbLkGmHcIJASrb900bFggxYJZYxg8Y0fklZ-mexLitLc2x
+L1:9b947fe8:uAfgm_bbuGWn2addu4v97xjCIV192PkumA3oe-lVCSUV5YURheouj-kOPLZwqqpqJa-5cHl9QqYesgRabHr51m0sX4BGGT7oM8zIIXgDxNY37C3z8IRe58FqVgIj04p1m0j0ugdTmwHqQk0btheX7eyU_A
+L1:9b947fe8:yPO0NGp2IPoVzju1T7D9A2ZntjTn4plU7-ZQm7vZg_2UD9u_zgtCJXHnW3-gUaJqapxOJGE03kfE8ffohFe5vVPrPA5WR4X9mAX1zCOz6ep0zISRQoOyMAIEOorb9-CVlKDFYtQPh3l29qS4bdPhe-_GICCCBbFUZHynAhhjDCiaHrz6Hw4brez2h74qZ0E
+L1:9b947fe8:izJfVlXwIWE4eZLGquWlwXfMYgENQsLCzKOqGE34bkbNPd_jNbmCP-nmYagJNU-DdacXFxWrdKWMwUM-o7TsciN_FtuVpsT7u3SIZdEsho4Wxfs
+L1:9b947fe8:nw39td3pfJHb7ABRjTTNYOvYLWPMusZiMVtuIVGM1UgYXu8oIzbxeFqNo9pkiW57FvEc0OxKPVj_oluhAPuSXcWA0qrDPNKp5nMD9P8aITORLAQnWt5OMd8_ETA4zJeDM2KaAqIq5t6ZD6J7pTOUpTbwNkIjIS5veGP9dAHGmvzpfcfy5GtQL6IKTbfCJhGVDmRCmSarZQSU9t7vFMZa
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:TN3-klM2mR0RKdG5NuVavGNMtH0TTsLVZNkW8VGSlJmGTFtvUtXG9e1s78dSDetmlE2D4GRQ5zig6wBYCfjYu7eggtEmnEuvoUnOnH6DcZ-9dJ_L8QnzYmNfoz8RpMWMEaeL567k9o0AlipClLB1RTPwALMLZXg9GM0fDd82tOUneyajBm1PBDqpgQ

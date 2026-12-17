@@ -1,27 +1,27 @@
-✨ Added
-- Resume hooks now follow the pane itself — each hooked pane gets a durable token, so hooks survive pane moves and session renames.
-- `portal hook list` shows a fourth column with each hook's current pane location (empty if no live pane carries it).
-- Rename refusals in the picker — names containing `:` or starting with `$` or `-` are rejected with a clear message instead of leaving a session tmux can't address.
-- `hooks.json` writes are now guarded by a lock file (`hooks.json.lock`) so concurrent writers can't overwrite each other.
-
-🔧 Changed
-- `portal hook rm` now exits non-zero when it removes nothing, so scripts can tell a real removal from a no-op.
-- Stale-hook cleanup never deletes old-format `<session>:<window>.<pane>` keys it can't judge, and logs the command of every hook it reaps.
-- `portal doctor` reports why a stale-hook check or prune couldn't run (restore in progress, unreadable `hooks.json`, locked file) instead of looking like it found nothing.
-- Every per-session tmux command now uses an exact-match target, so a session whose name extends another's (or contains a period) is never confused with it.
-- Generated session names no longer start with `$` or `-` or contain periods and colons from the project name.
-- Restored panes are armed with the exact `portal` binary doing the restore rather than whatever is first on PATH.
-- The saver-daemon readiness wait now tolerates slow starts and reports a warning if the daemon never comes up.
-- Capture and shutdown flushes stand down when the restore marker can't be read, rather than risk saving a half-restored state.
-
-🗑️ Removed
-- The hidden `portal state migrate-rename` command — hooks no longer need re-keying on rename.
-
-🐛 Fixed
-- Hooks no longer get orphaned when a session is renamed or panes are rearranged.
-- A hook registered while a cleanup is running can no longer be deleted by it.
-- Live sessions with a period in their name are no longer treated as vanished and dropped from saved state.
-- The filter footer keeps its keymap visible at narrow widths instead of disappearing.
-- The theme panel stays aligned with the page when a notice band is showing.
-- Config-migration failures now log the specific write-phase error class.
-- Homebrew tap update runs as its own release job, so a tap failure no longer turns a published release red and can be retried alone.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:IXrTY46G3tUzqaYbPVcQjflVT2MJf7QH_2tjpf5t4bbX8INOpw_ImDKOoCPdW0todq1EBIzR-5dSoMECvvkQd2IIfowTwM6IOJv6hHEOqXvLWqenhciEITyV06XXW5Y3EJcN7grOObG5aep-2Apr2Pw8ACOS-BIyLpqIbrshk7p3ChhBgwuzLIvI3u_twdj0m1gBt2Y
+L1:9b947fe8:mMkCjHU4scjPWdlgaLPxwHr4ciE_8jGM11-VxqyQJphHBgwQB6hdSFNtytLSJg4rYWFYi4ro-rde7c6G1vfYyutkC05wpKWDqV2fR2kBxb64XER6Z7Id97nol_nVK0dA_F_qfSbKLpYZ3TpVQjx1kjJYawi7dD7psYpKQon4bDKDl8QwuQ
+L1:9b947fe8:_KXwUlXQCORPwBZ_Md2xk-oi550ciMvW65IY9BYhucAQ3qkE0g0qwjNO78mTLdmuuOn5u8vpxG70qUT2VT_YdyrO-yvxVgOkUzVpt7FoRUFGe4TRgXnZwk8-P_X50JyNG3_g7dGggA0A_UBO-huvLuvlQXGTZ2yTIIWjkTru9B2SP50aZWA39fynUhgvqyBSL6RwjyhoTgs_Yt2yxMy_JebFhaWp7EhSKnqsxtH0IH7DCmUTNfVE
+L1:9b947fe8:5vZFQMSVzg2ecv9u_RCdbAoeFBCYs10kdreqV1qIy6oWOmBb62p3Z4lCuHl-QcpQG2dA_aAcxsOFvbgIG4qEzc90ouXADY-fXiT8bq-82paKr4FpZgfLr5majijAZv9eDGp6rZCK3BxNugsCLQr9bgzc74_D8b7ZIBEB9d00Fh8F3oADgIMpqJrN
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:gW3iQ_4ax-U7RpHaHMUmD9bfPahCTxhEW6JkTwAEoWoUkZAjhsGdwHbOUXTRp7ZkOo-kcs76EkwqO2WK1t3od22iEjSo7RnxTpI7afOvLlphgpMsQit-jlGDAHdOWH3xHX8YHF4sazkeKwErTMu8zhd1M0CkcTGUDPW_3ep7Mw
+L1:9b947fe8:O5qDsvj0qr3xmKoF0eCBsOCPNymO08QZI4LKRxj-IVmslmvrwfJf_ZpTxD-AD_QI65Jv7NKx1k5Ij6ges_Lg9tuuqbfCB-07_o7E00gtgeyHgCDnY49kmUybZGjm7HfOjthlHZB_EhPpFaqHSD1aqDAhRByq8aBEXypyUSKXRIPciHE69XZDwao5jPeUdGXwgQE-Ulqltme86_Q
+L1:9b947fe8:I8Q9pev0nPmnkoKBwJVMUhr-ubfuiVQIEr7etxCu5bAaEXXwtN85CnDi4nWBhngIEfnsKDMczvjOdPBCt97AhVj8O18Xh6FdNUO4Un_GGHaFlnseu2c9lMxGJb4pPydxhWtO0OQnUJgQD328eezBKT3ttAbPNINpXxLICg-j0VBBb7lprd2EvuTBgT1zZTDtJCbIRXBsqsc1tlwW0kHU2DB6Kwz3KOWFAkG1ytn-Ou2oAQMZVwXYdK-Aup0
+L1:9b947fe8:ZsKd2JR0ydwAf_LHSd4RJgCQKhOM4RNkhu4tza3nFtS_91l0BdapPnMMngeeVRY8b_PjYCVkJ3dBnEvecfx77JbF5SuCaUp-GwEnPIlWi6CPDrcbUpuZVpMqtVuzQdgA1CagsOXFZ4c804zdt9HwIYZ1uTzxoQu4RHy3Kc5Qjo1f9kjMzkIYimlXV1YdGbeh2DwHQJqxqywCl39qtPGy-3y3dtnuPlP5-fMsuw
+L1:9b947fe8:_Sthd0j0sM6e5HfJ78LdReVdpEwvfsEBmWxGprocQtk8oGD3MN37KSeFAqjQM01S3TUjmHTqmLPQjbSKJKZUOvU4-MCofVfQ5PNUTwtzh9HlX0L9fcirT1TE9A_sHvt3zTlGv44Rq-qt3wourtip3zGtsaKeR34MjwbxH-l8
+L1:9b947fe8:c8_NJ6LX55nfTN1W4LgR8rCIpUyU2lyNyQjpEAY-mJ6PP6zMaS4B4-VBA3ZHYwQAiDoyP85Xu99rSQSRAJolUTfsZg-H5Wc3bsrV9VwZgP2TvCOaNN98PfTR1y2CAXZDVEKbnKMcPS-lxKFhU3bPO0i-VtXJ_phG3V76hk7Ra-0TqA
+L1:9b947fe8:pfiYY6RnWHmCP3hHomrC2gYZV88Kc1fmKcP0MryBksHRTB05OjtxWq0vt9M6r1TMYfZ3Ku3UbAlM18kN6qddJ8rkLLF1PBK_DcFpi_OIWv1t9zVhal_o1HTtlKu1jZGRgOdCl-VC34OF4hoZm3MjUprMRFbqZamSiqoLcStUZQ
+L1:9b947fe8:QwIR8uzqmBefh7kKyj5N32IdAk4Rq_hwupHtbgb9Uv-IgHdv5USZsW9m_rG4E0eP6I49B8OA-Pi59QTMKNwvjWe3yeetGtoIWnfCwZuzk5FQmpjXFJuX38T1SxjlaB-OsW9b6T6ZUF24t7NX3mbn9aRU5Bh9aiVg5QKt1npG0lUWEv200GP9x6LAPMQVKTs
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:8y5sPr_RxfMB6_-cCuBbm-aMM08WSfHW5i1NAwl6UUIn0CFDyBs5Z-fUuJyTWM283YPufz7X0T2-UcKBMv6Y8O4Tq5bmAcbVjFP4qBmwr2LIAOWNOwIVoEx6VU6iSfwhknfhg__2gcCbxEk-sx8pvw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:7DU5qHiNzGpr8lZjKhyqHA3Ie92H5GrO0qpmeX1e6nXJZYXzczYsHBHFOIT0m-ZoQQeDv8IFzsWtSHnvCutVm84CFWi6iNjiwEN16_7S-JH88uxOXwknr3UwKpXkv2T0mQ
+L1:9b947fe8:iuSuikK_csaUolIErPzPMRaCm58HN5x2vb-1pokHxs4Jwz-Iu4TTA-gyfKqgycAhP5bK_op9RWlDLwQ7sJVJaNLrG8Hzp1g-QrsZgNgqnKr2huI5hrrMomJqcUD5MA
+L1:9b947fe8:IA2OhSFQIPH58CrOQ3teP2WQk6frzLBPAFAbj6eH8-yudoXSKe3csGJ6M9tEPuFIlIIay2aCif1zPZCtFDsd8SFSpgJXF-7Fi8tzr6YvB9ttrFp8Y-bQZkzrvQ7xhMbiwFbcLDqJ5BpofprHZkPuAJ7HIZ7V4lPcfEGY
+L1:9b947fe8:ML-f5tIhTAx1bB9gBm45OuoceS3vrpM35rysXZAioP6fHTkptqq3VU9H5RXNrXCV8JffKhMRjKuA4M9Bt_J2vAe79_SbIpfky7DHHRMHUHkgh9pJLq12_vazSL15mcQHmRWwUO85
+L1:9b947fe8:TGk9_O-zo9gb_MDXgJVBHG4Fr3uQ55W5tME7ljXKOnLj03KHY5tXNME9wuOEa9fVeEuk9kx1bH_4GBfDjbnYnBdToho0BfEQ2Mt6dh2euV9URokgLaYvPNvstUw
+L1:9b947fe8:vTKQlM247TnYxW_ryemD0RDoct9Xfx7t6KTYLrjVeBslwj9zpWeIMFeD3qbtsHgeztofBZ4Becb7Vz7ym95yV78mtQWivwBdYBDJWZMPHnpoGnKOfCzQqHE
+L1:9b947fe8:BPBXoF_LRkD3OPqK_4JHBQv9QPhkQNeJ4kM3Utb4JVlL0co2sZCfOdl9r0jIAT5pefpR_4Bf6y0-3zHpfOS8afkxaInQBFQqCQICzkUTV2Qh7J-krodplxukNSQlPcXnRb5VLmeSmwKMd1pWkdpyzxi05XK1ywIinpWqxwoarmhPQRSwQj75CF9iROd9SvTZndYhKvU

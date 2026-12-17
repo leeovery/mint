@@ -1,24 +1,24 @@
-✨ Added
-- Epic menu can start a new discussion or research topic directly — name it, it's checked against the map, and the work begins without a separate intake step.
-- Specification grouping now runs inside the epic menu's `s` row, with `b/back` to return to the menu.
-- Specifications now automatically absorb earlier specifications that cover the same discussions, and ask for confirmation before doing so.
-- Back option on the epic and linear continue menus to return to the start menu.
-
-🔧 Changed
-- Every phase now starts in its own skill, which checks prerequisites, resumes or reopens existing work, and gathers context where none exists — the separate "entry" skills are gone.
-- Feature, bugfix, quick-fix and cross-cutting continue menus merged into one shared linear continue menu.
-- Completed discussions promoted with a cross-cutting specification now move with it, are marked as promoted in the epic, and can be revisited by name from the new unit.
-- Planning now collects extra context and cross-cutting references as part of its own initialization and records them in the plan file.
-- The framework instructions load once per conversation instead of at every skill, trimming startup cost.
-- Rarely used start-menu branches (migration review, setup notices, walkthrough offer, session labels, baseline judgment) load only when needed, making a typical start lighter.
-- Sibling discussions that change something a grouping depends on are now recorded as tension notes on that grouping, raised during specification construction.
-- Re-running a stale analysis with no groupings left now goes straight through the normal analyze prompt.
-
-🗑️ Removed
-- Consult references are retired, along with their manifest field and sign-off check; existing ones are converted to tension notes by migration.
-- Obsolete handling for cancelled experiment series, logless work units, and `storage_paths` backfills is removed; migrations settle existing data.
-
-🐛 Fixed
-- Cancelling or postponing a topic whose specification was promoted is now refused, since promotion is terminal.
-- Epic menu's "already on the map" refusal now names the right way back (reactivate, pull forward, resume or reopen) and returns to the menu rather than stopping.
-- Reactivating a specification now points to the epic menu's `s/spec` for regrouping instead of a removed entry.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:_H9b3lmR31Zo-0fhx4SCagDNgMaBCI8D71OkgmkMwjEhY4nI2NpEIQ1TcmItBj359kNzqQZBX4Xvs3VZQloFFqiut6VfVXagTZUR7wocbtu7owM7593o3KH23mtEBqyydzFBgrm7QrQM-Um8uKCDuMiFQSJKUpvWsrcXNX01NSxAgv_b0ej7Zkc1jQIdGV6COY7OxovIibrT_3pXgbPxqA6geAb1xxmKQooo9fyakyk
+L1:9b947fe8:SfxGheP4WAmNhJ_t-m7TXVtIzsac6XgpaLVczZ2OEFi-C0eeR8CwmGmWyJZlWXcLD6bt0O3Bwo3Oo-ehEmPPuzVIY8iG03qjGfV3x7_0kgypwnMPAR-fFkldXGkl2H0VxbJSi4jfdBzMQlPepQr49OXuWGq8AA
+L1:9b947fe8:1F07l5Jor1W-tPrVj0qNolRaId33lh9VYQOiM0_gb-HZauWPPhNdn8LD8UXEdpUxeJIo6J3_faI_LHyI7sSX21WKL0oizOfgT_aDSCIYF11t4nR9AWhErzbOnJBdvZ3UF0TBXKIA417WQ67x-Ah5oEEgGxsPm4OcS6d-8KOvd0KAxRCBmBqVoMqXm-rsj5DrznVRa688nCAK2Vw
+L1:9b947fe8:-VEpoxVG-LMW4F9elr-UXCT3_to-tG3F3mibiDoKaYlFWgUOCz6aGObTO75C6esxgldmNrufQvBAxeuYt5HO7b8RY81rwBJPYdLNrA8L-90_4o2NGootEDTUAGUKmvHn
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:1KL0VWa4w5GfrQVKbgFbVXTU2gDGCkwwF2uzhMKmkdX8nW6fVTaUzYFolpiP6D_Muxn6tpa7FSLatc9LCHlQGNZwlt3Rs85Tu-vo7AJ_4owz4oxe_Kz8ZvBewDJ6HnKUvZGpfv7ImakF1MWqBmbbwH-hu9QGfdXe0NN5QVbM0oaThVAPj0N45MoWSPnZnxyB6yRjVxRjQ2FnvMi56-8DyDpT5kBZXN9avymC8mPrtBWh2kwLBWlCVAJtpyMsPGFQJrgsfb3pANg
+L1:9b947fe8:x9SxeCJTQt-Gf7vXtwScpUtRE0BdDvvfV2rDBwLipwJbKHKsgxfMDWModVXwQnQah191WRdqKLtCj70mmvJsHUQsKJtGkvClw5A_rAvzD4EvPr5kIvGnFGMgPH-YBo3n8FqtZZFM92XNbFOa8tPehc01NVe1_Gwxw0g
+L1:9b947fe8:H-LOGg261BL_79-1QvqsU_iMEj9A_CH911kHoMK8rHoCdtsN1dt2rCIx2YMgzqgXiZqEquY3W-9nSc0MAglaZgAgp12w1gyghJgUoVKqWldjGCAqoFgsggigAXSfdQ8pw5F8FrUlg8qfrhkiliSeFF0Q-Y9U2B5ayrp7d40MhRep2AXpyBunmevh5tVhe6_i-739D3vkVIVCb3CRM8O3w1LV4BBuxcLZCNADOm9k5Nx3L9lu7JTA0CU
+L1:9b947fe8:LBGM-Ub_aEi9Knq544Lfrgmf8N6AnHWwxlNOI1lN5WIi6Gsk6FpfqvaTvRiXJkHRhprYIntKIBpZt8Q6fAFIar0lzKonqkk-WttDsTBbJM4cAyAF6q2tN4knOrY4cbz7f0FqpoSTBlBmyG5YVPbdrk1RpjWT1LeodDZEiIlOfk_0tT1iZ3530MV_8pQaT8oREmICJoyDjw
+L1:9b947fe8:ToctJSTK5G3Yr1biIJtTceVLl1-G9iNNLV7LeZFO43xgKrY12bpQkLhgZKatn87n1ACOqTrEdNttMD0-tOJV82JvDegQtRTo8-ncfQo_bcMxnGlKveN1AUsjbEVHvQ1lHyMjF-MXETsEzJeWlPma-rPgud4-z9SdwQ
+L1:9b947fe8:TEHvEeqpsuEaXdsdX6h54N8sfMuFXvT39D8b_pBc1GTPdbSw9dMkE3n1967QoKfr1vv5KxxaL_Jcc7qnl-kkjXSZ2G-sDKuJK4MY796_z2iOtQElMy0ORQnyrCiYGCojd0PT3HTOz0gvXXJ93C5Z83UJz3KL2zR7VnLuAYIjFsDSyOrQ8_HwxycU4FdeTQiTA6GYAL3NM1SplxMLi4Ix7H1jCHthUZ5rjsMKOdTVANwZnaPLqJOP9EhUP3qFUPkY
+L1:9b947fe8:1VC3Brtv4iqvUJN2ODpw7PdDbECmP3x6nfY2Aw16Pm5b5FlKeSVoRkBxlr4cNV6vPE7wOFckWbC1YH4yksaft1g_USgqC5l4UvBS7l5V4f9KT4hb6neQq-XRbJbBt5aCzz3rKpO0qVneWRzn6qlPGjdaoQnmYg98Quwb3Pg74ru3klyqqWqMNqtA0tSuwHSHJioRqxm9JaimOhX9zkksPuKRyodGvzlb65eVTbv7aw
+L1:9b947fe8:x_XE6gVUJMjOrnWp4gJ3tXopWWbFz4d7UayJBbUSUBMJdoD5T0k5Uu2dS9umNgnuSFUlmjLhgAYJfCeYZWkw6VpO1QYHTJohU351mp03rzg-MysPrfCKQ9zMPKbKYYk3d4iiCRwUw3Wn7-VgyIZZz-VTq2bPtsrgBQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:79NsMZ4rUwe5den5O2B9rAjn0cE5my0pJpaSWzDxGB3d25wiNmRRNSYTEFjMFzU8WSBFaQLzmS8oT-5gp7UUjauSvxHd3-SkksoT2M2KGXylyRl8EbTzMNEswmR_GuCSWPmeI5HLCMDXPTbogDTewrK3XpCmJItwIwIvyWFPe_GwmCpMqbH0tMYbPH32HxfMeglH7GltsU3YC4EXLKg89g
+L1:9b947fe8:mx9G5e5fy4cjq74EJyXqtqKl1P3RHE5gbboeYPxWLkomwnsbynRGPCUBi82eNh6wkS3AJBfNW7CHFZAHrM739zqNZkLoUSroMi8CIA_09gemoQZ-sSoWv4m_tRth2PeFWF8K9ZWt6mEXtkNL3kLe7sNVn7C8hMqE200sa2mIH-cuZfVnwjwLSaj42ClP13Y2n43-bCwm3iKm_TVrL90Td5zW0Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:kMSh9z96KMr2we9kvDdTqjmYF6aFegwiyfJUp5XkHOy4pBGunyPqumqnt1Hg9sAqnmpleLqkjudf51ceZ9lkcxUP9-AlG47rwR9ERDlGFvEP6LIqi933MawdQAcrAj4RP3TDX7y7mm6m7EcBe8JtMx2vPGpwh8Y31_7QSSQWriY
+L1:9b947fe8:k2oE2v8962IDGm9E04a4LT5Yk5PTRJ2u7luCkm7010JpbX4GCzOwoIac4U7FiiChVgjzIWYJ2NDwgVHH900qK7mQ9u5ZNo5B3auq-6ey5gKiyCkb_4M3DqKxn7eFJA5J1tLf4-06JKbvzFCyD8Ng4XkejjW_GPgYg0Sn8Rn2LyB36l61mFuUxmNevL3_AR3QoaW3oecCV39AA6Ui1SrC1OLrspH4wHC7DbTETumQw5YoRQ
+L1:9b947fe8:PCGL0QWP6zXz707S9_p6goVbuAP36BEyn0Mg7_8PBTqGAp4OM5mTAAHX0uvGTKwRfxeAmiyZxfAapdSXNwoeI9cGImJWrtmd0S2GuFV0z99oDyVtW5oVFBoY0NBuHkCyU5HuQ4im5JTadHyYTcIy4uonSvkxdteiFUymthYwNtQ

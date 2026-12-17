@@ -1,66 +1,66 @@
-## Discovery Session 001
-
-Date: 2026-06-04
-Work unit: mint-release-tool
-
-### Description (as of session)
-
-Build `mint`, a reusable configuration-driven Go release tool that replaces the
-per-project `release` bash scripts (copy-pasted and drifting across ~8 repos).
-Distributed via the existing `leeovery/homebrew-tools` tap, with per-project TOML
-config and a hook system for project-specific steps. Each project keeps a tiny
-`release` shim that delegates to the global `mint` binary; `mint init` scaffolds
-config, shim, and example hooks into a project.
-
-### Seed
-
-(none)
-
-### Imports
-
-- imports/release-tool-design-handoff.md
-
-### Map State at Start
-
-(n/a — single-topic work)
-
-### Exploration
-
-The user brought a thorough design handoff document (`release-tool-design-handoff.md`)
-for productizing a release tool. The problem: a `release` bash script was copy-pasted
-across ~8 repos and diverged over months. The goal is to extract the generic engine
-into one reusable Go binary, distributed via Homebrew, with per-project config and a
-hook system for the one project-specific step seen so far (a knowledge-base bundle build
-in `agentic-workflows`).
-
-Several decisions are already reached in the handoff: language is Go (for testability of
-the fragile logic — `git_safe` lock handling, changelog insertion, version extraction, AI
-diff guards — behind a single `CommandRunner` interface); distribution as a new public
-dual-arch formula in the `leeovery/homebrew-tools` tap with source in its own repo; a
-per-project `release` shim plus `mint init` activation. The 552-line `agentic-workflows`
-script is the superset and serves as the behavioral spec / test oracle for the rewrite.
-
-Open forks remain (for discussion/spec, not discovery): the hook mechanism (hook scripts
-vs inline config commands vs both), and config format (TOML assumed, confirm vs YAML).
-
-Shape conversation: this is clearly something to **build** (a tool), not a fix or a
-pattern to define — so not bugfix/quick-fix/cross-cutting. The real fork was single
-feature vs epic, given the multiple distinct concerns (release engine, config schema, hook
-system, brew distribution, `mint init` scaffolding) and the productization/multi-repo
-framing. The user reflected that it's a brand-new project and "depends on how we break it
-up," but agreed it's relatively straightforward and fits inside a feature, with the option
-to promote to an epic later if scope fragments. Settled as a **single feature**: one
-coherent deliverable with a clear behavioral oracle, tightly-coupled concerns that
-planning will phase out, and a handful of design forks to settle in discussion/spec.
-
-### Edits
-
-(none)
-
-### Topics Identified
-
-(none)
-
-### Conclusion
-
-Routed to discussion.
+L1:9b947fe8:_P1HQqaCS3iJgkhFvz5xSKbuAtAsWrW0SnibCXHpSxAKW3kDeIOLvQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:w1OFODFQZ_yBSxUaWZfiQvbkz0slfPdAsACfG-GJQn8
+L1:9b947fe8:DyHwwBq3irToPlNQO9cHj0gJnUhyC1h1SrOeJJyYVpNyg-e58zyO2mQ1hA8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BICT0744MUAdN-Fwvzzk4vvf91pnngvccdmp_bE9U8MLqbAYlBA1x2FNpDPd3co
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:B9JKqj5acVeOebhL4IAL1L26UOrFIbVQzKxoagUC0BMM-6mLeshkx-QuiV2Y0YscU097Mu87ZNw33g9U6uyELQjveDSyjt20viRMTyDsrgfQEGP7EgcLsPv36NHR73I
+L1:9b947fe8:frrRkK26WOEIGlAH5johb7s-3r85Q1tmUmpRiVAoV9W42jXrTEkSUW2Ytb5LdQsJj_h-i76NJE4eEvZ79fs4qLjiSGNYsMmUWfcYTgTKhxkmaACrqObpdogyTDxJEg
+L1:9b947fe8:ar5TG0viRkDAoKHlIRyebSv0vR-tl5Sb-o16KbzZEwr1eTQ5ij1TZQ8Quuft5aDi4SDDJAKRkk1kF-a_tWc3beAIko8z7yIgqU4W14LRPgzJ2nO0avZs4i8FEE_dVhgG7w
+L1:9b947fe8:ALXdhB71CY8bvKzdWfFzJKTW039FPy-LPTIfZtwW_tTddQ_naCwwRKPXhZOzdUQaA9d-anlfkgATuH0HlEHvU5xTIhLIvDLFUyQm0lRS_6vpVKD8NphS7mibubdrVg
+L1:9b947fe8:b8u_Dp4IFjVWhyfa3aqb4VLm6U_ZTHesXYBH28ASRl3X-VmpwsIpDxTsodzRlIcch6QyvWeJmT7w_hNNvhAhVO_mdyNuu6zSb4nGw-4wjV0IRCWKTo8xEvWs-MBot9Cn
+L1:9b947fe8:C64H8Dknm0ekOFrcWpQhJ_H_J3IInDhf2-h3t7JarF3tlSK90A9lE1NVaKcW9HJhX5rF-A42plz531bWuD2W
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8LxELIeli4oNF4TGdBBSrDxN7lOBkTdH
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:GZm2m9vwACl2PMTqvlBmspS0qAOOAgYheCtc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:cV3iiFEv6byTGBWg5PUDryaDCjYZPe22ChTFGWtrmWHguoq6cLXUufqQDRjjhZWMTtLiQbRpKT8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:46c5gKMHZwX-xHk8Cs4-qjd2Ug6p_SGhyXtGGrL0H-VGuxhwN3o
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:MRrDU4Zj9O0N6wGsEBO-3gfnxF87jxMCf7gvz0qexUDZyi0lO-9a1Dx7Lg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:YwuVhyRhWePB55PvUMRTbvQ2NpKxJ6KKMpHpgljdbQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:afOM0KJCzcZs8rsytdvMEeT3ySv3WmjdG683onBWUXhFgFyfr6LxrELMRgePAfaFGBhshsdu6Vy7aOLy4l55xFzjUnNjz4EUVIR88IZ_xqvt_kSbf_1GmERg6TT4KTkzRBM5VH4K
+L1:9b947fe8:u0joMTBtPdWaQV2nZhnNhEkVHicyNDdDZi-Tdc8Vz8iOOY3FJdgLfGvGWjmnOLwsAHcLGtM48f5DlYYqPtUpdNvN3l7TREXZ5blGza7oCFJB0HE3E9UhVLUVZzxcTenBj7q3sKw
+L1:9b947fe8:kzIEg9LCc75zYZLlOWsGkNCQU_kix60oJu21JQC0UQCq5hW4t95uZNDV6YbTeASNqCcEdMRBCjPEb6t4Y-NH0evGrbMBewasJMHwsRlUR2sRdO36Uz1MfAWsW824tSr4AthJ
+L1:9b947fe8:pWBnM9n1xcvikLsCn30ZxiG1-_h3cQ1HRRgKI0rKnrmRdXeQElAt1STWTuCSNFLhs5JcFE7rZTbFdb4Ltwj2pUz5GO7jZSm_x-yACB-64llRuOgcxjIO2llp2K2DHTEgT8dFyg
+L1:9b947fe8:KB5gYzK8mCSPbtxnd1iltiC9M9gdOErHwiRg3-_uZHTnr7Qmensm4dYsUWWmhS7fMt7005szK2o6njwS_W46ZaKggQ-1_dbsuuq25JEqWlj2hnVQxk1ccjUBaCcwDi5h2v8C7xpY_0E
+L1:9b947fe8:XNhhHdSwfkvTBxoqb69hz2VPss_2a5Kon-LG4dKcItGpH1OIQZQSLA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:zzHA7SwRxia-f-wR-pmciik52F36908Z1Wt-Y4zwlu5JN_r_B8QCeJUEDPSi6fad3MQEKw4NKeVSJG8FydjkxBujcw97XoRwQhrrMwP6uaE6vHOFgrc4_Pk7ZkhpsA34QvxDi7ociUg
+L1:9b947fe8:5VecZ4buuC1cAK-sj0Sd65YODuHdWaWrkwkZ4FMfhY3mXTj1Cs95pmu4Q2PIUOtdXe6e-Ka5wUJg7nr90Ji54NLM-d_t05reLNz1iPo_QHN9jeWYpp4xAEHqclqsXdrdtpVsJ2mKhmJGSj0
+L1:9b947fe8:VNaDV7XbbDGSpM1i-OCFvWLBIJ42vld8woWR1ncZ0G_zm0_JHhqseGctgIlgHnUJcpqoAwrnlkL3XWBIf-dwnUGXPtMfdZujsjqdtSsigAmGgBK1z_lHCni1Hk5_CixnzN6d4LZy2oU
+L1:9b947fe8:lNu-002Ss8vi5LpJuysqg90QeVjcjRvmRuDx2XtQbxmuiqfCkYbqHkeh7lEE7u-m30AOim89POgVxgmpkSES53pMBmP0sm3RVVGtmaZp_T3iLo3A8Nvw0VWbeEFckA8HLqrqNjI
+L1:9b947fe8:1cWu5RxQMiAQYkYh_oKS2VbEFtweD5BZDGxhRuEzFsazVrasNwWgH5jDudzGarZQpYG29JObOHW22KJpYYW_47KMlh9d4X28jHjjdbL4d-_ERehoMH0hq7ap8o5WMrConbwwDmhA8B4
+L1:9b947fe8:Yby85e4nKxddu9h-O1AoNi-lum-0VIVJqZ36QR8VmQFjPJG4va0rDZpJU1swmPR-dE1NlLPRrI-wNVEG-FROOOiv8iMWlq-vIR3SI6G1ErIDqJ8mNy9ft7z1NAbFTL215GkMbNqxDQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:UtcxiKYi_cF9uRgIAfEvKSOQYEnCp5ATKsD-imNS8QWaqWWtR9IJ4ofTvOHbQcwuKZ27Pgkz8pObEEyzXDpgkS94djvTpfcpJ-gKMlJFKjCRuOdA3F1AREefDQg8XlyEvG6zyTxKIlc
+L1:9b947fe8:kgTv_9U1x-aEaplhKN9FRDgvQpca__QWhWE7phraMTR7TVx-zcVG2_7cGbPRlBXGgUSoTEIgxKwboVBGwqPEBFVP-t9bBxOQB1nOUHEAVThQ0IFPauCBLedT9KKvu8mOIhIGfdPT
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Jbd8AU98t7Wrg-R6Q61LTD7wSMsRDlzS4hdhjNGFgCMTYPtfuWrXwkT_gwSG26yL1mwn3_DcyOSr5rzgPQUxVUG1PJqH4q239mDJd5gXVYBOH1OHRPwIeWuJnNJqiR773E0q
+L1:9b947fe8:KaB_9pbFCT6Z9DiQx8izXhAe7OhYJDG7VnhSKFe7IGRdWbyIfO0jAQ-oplXw2080kd3FgQS99oOXx5nq9NbgvUVdE0Y7vFozbb4kPePRsB-Ca_iKnoMo3kD6vqYjV7R5mcazVno
+L1:9b947fe8:PqmIcs3Q58mWVzYZhkz2HN5XWTzWMERmX0fFTPpbNnaGzOQRtFcweRa9ICNcJUI23Mls4DdeQOrR0KLWeGHcOiABrxbDFjLpCB5REvsRkO598LQCjB040MRli3sC_Gap6JiXA40Q7R50sA
+L1:9b947fe8:oS6FVg4ibPtj8X3gtmqS4-CbT2CK_dzw8NdmVnZeLqUYUcHR3bjTomlmjEojrpURMwUBAkGAXm2PCU2zNRJIAgvXfGRzXaIJOFUg0d3qywy-dQig596cDQTL3uIFkLbEHhP0hdA
+L1:9b947fe8:mj4VqYs7lkWI0m9zch0c8iOOoiidVR3Jvn0Lx87YniM8Q9B5qRF1HeuYgi4JZ-VKCKCli7IbdWk-WLYepSVeZtt6yKjhtALyl7pnxeeSY-x2ELDoNjSspdFjwJqTRgpwlpoyY85riXP4
+L1:9b947fe8:bRuabcKYi4MpZLS9ZW-9ORpRetS-Y_fk-enjkIq3BkVrmQZB9DTnpjW9S1-sKsh3RbwIBymgli2aR-COOTSdrEE6qkVRDA-VtZj3aEBdd51avZDlZrNUfFLGYHumgqimO9X902gRV6QVRg
+L1:9b947fe8:-VPN7rq0YXQgwH7xFzHbQi_gnE6Jkcu7mMa18RjcWtdX1kHjgLgfJQMX0yDym8ROzZnOaZu1NPk8YnrKnLU1espRqiNueFumF_1Z8xFuo9j9NJxPVtrGgI57KI25K31iHYB95Q
+L1:9b947fe8:PsVimjD9C2Sj_Osit0-gqe-HFh7WzxVPO8sb8Kjm-M_uGBynVouQVBFFI5u2h63Bw9fIPPJkTa4HK-8LfJp8HyH9v_PaCR4faJM6SgJzjo1nbhFKH6fnRtudf9w5NrcvOUU
+L1:9b947fe8:-G0JuzTv9iEeTP3UeFB8lACUebsBfihGsQksbxAQzZGnkeh_B7vardP6wGL-jNlJZj9itndq38tCp16XInXQPWD_yJjpZJ-gP609nfXEPxWq2RMor0VzlpuQ3iS3u5JzIFdhcw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2zdEq_2AlevA4LeoZogyqxrpC-mlGhHCJA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:A1hBXJ6uIAlsjEYlAlCXZPVbh3gBn-AgcwCRB4d3T5a9FE4w9A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:RW1KEA41h4DVsS5HrFY3fOxdDkOutvvzX4fILjBi
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:wfMgQUw_egGcR_h1gR991KL18hOUJYmbaV6kExzbDF--97MkYw

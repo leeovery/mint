@@ -1,25 +1,25 @@
-Every dex now reads what you share through a lens you write, instead of filtering shares against a scope list.
-
-💥 Breaking
-- CLAUDE.md is now engine-owned and identical in every instance — what an instance reads for moves to `lens.md`, and a directive migrates your old CLAUDE.md content on the next run, so don't hand-edit CLAUDE.md afterward.
-- Content commands (`dex-inbox`, `dex-normalize`, `dex-enrich`, `dex-exclude`) now refuse while directives are pending — run `bin/dex directive list` and follow it first.
-- The scope check at the door is gone — every capture becomes an item, and only content that yields nothing through the lens is dropped afterward.
-
-✨ Added
-- `lens.md`, a free-form note of what a dex reads for — digests, topics and wiki pages are all written from that angle, and a dex without one is a general knowledge dex.
-- Directives and `dex-directive` (`list`, `show <n>`, `done <n>`) — judgment-based upgrades the run performs after the pull, recorded only once their check passes.
-- Existing instances are upgraded automatically: one directive moves your scope into `lens.md` and Discord facts into config, another rewrites the README from the template.
-- A `discord` key in `state/config.json` holds the server and channels a Discord pull exports.
-- Lint and the sync report show a Lens note when `lens.md` still holds the seed's placeholders or can't be read.
-- The sync report lists pending directives.
-
-🔧 Changed
-- `dex-exclude` now also removes the dropped item's media and pass records, and keeps media that another item still lists.
-- Connected chats show each instance's lens, and saving from a chat goes where you say, asking which instance when several are connected.
-- `dex-new` seeds `lens.md` and a README named for the instance, and records all shipped directives as done.
-- Sync overwrites CLAUDE.md only once git history holds the current copy, so an uncommitted edit is never lost.
-- The describe-these report now names the `bin/dex enrich item describe` command to run.
-- The setup guide asks what the dex should read for instead of interviewing for a scope list.
-
-🐛 Fixed
-- The inbox release check reads the stored `origin` URL, so machines that rewrite GitHub URLs no longer lose the check.
+L1:9b947fe8:qoPz6lwf3Q696VbVeS7g2M48W3Fm0jB7yppm5nCXjR4IG77uWRPJLM1YfwtjHHJz3QWpXAsKnnFjptIlLE0fahtrvIztAzFfydSND27qSnxtl5HBzmjSGGUNjtxouks5UVXL3dziW1s-d2-sAAUzpBQFbXbIxaBTbdZIjV5H
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:DNDcchEK467y2XYvylwjHgbmFc5pGMUDsZ7DYzahdF2ljN0ZQf_llqcgInxI0kx29LoaKfmCJE_6fL6rUGuQFH8RL7ep_paT1oTSxTfScz9egdwuwGsTPNBZabaoRUhpEWBk7AJcGpfDg6kqaFLaziMbtKGRCo6aIy5LsyF-967GtDGlfErOpzsNR-Cr9QEWq6kjLRH-EMnNfPcAeKiIGcRyUJMw6SziEGb4ojcUNsrWGBVwf5pXkS2Fb0I1W7dyebr0eufbFE9Rid1RkafbU1LSBzt3y-ul0NoBADcqzknhYrWiDoo6KsgVdUA9rUE
+L1:9b947fe8:cQUYRwHoHGLVqieCNvHG4YICta_b9TK_ZJaa_7yBrRMIIzF4K49P36VZsfYh_7tbSCaudhnV2EHArZbVXlzKn8eLL6fSCJBa8y7DUX9HRxlNKvWB7Hrm144-WIU45WavH32RXbPgv0U3JdTxXRg2bFVk04Cy8ga7119IFauMrbY0vboAp4-4uVWvIkdizoBvCxb92BvvMAMMbgy2-SaZTGRXoltAsFHSC54wKkmfSTWj3X3ClURCgX8hpXA
+L1:9b947fe8:C7HWxaePZrPO8a3ajeqt6tnFJJ5sUAd7YXNZvOaE66h4fpQisnp89UOIHX7gGwMgEkhr9Zk_wFDrjoydDF_kKa9dM0c4idC2tQ2WMfMuZU1lDYpM-mAsybY81hCEj9liQTgrtPnN7NSqxXVZsjU1vrmABWtwn6vtwSiQ8OWc1XBYZZcM56nQxzrJB4xecEuno9RpDcVuaHr0ausGKpt1LyRngkk
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:7i3Zrw3XHGdBMG9BhZ9Zf6E9Pbo3cp3xYpIz3uT_53tRwOTyFPyD1EZUyMspe-pt1G2vR2WP7a70f27FACK6GIDQgpsrZeTIuXTeRLkHSwdcz6JXY_VL-n4SxIzSXq4XJoMyIjx0asG5AsUsaUyuXdLFvsyEn38w6_RtECQ5UFWx3FzdYf2swkIFSOOulgwjyKu4Hir9wS0uoSb0m8XcAk7e4DEJKaMbe8-SXxSAf4O9gs86ysgU6zM_iA
+L1:9b947fe8:i47q2U-7p_v0WD11pP9EaQ_85jOoLt5ADINDKfqm7WFKvUQFqUvUSrMCvIx1-10vOH4c2a6tAXGdK2Oj8gC7PBGLicsBFwaHzdx4pjvIgYOEc3ucTMTewmph3GLoJGsdYYnBAJIvOLV8ZUgxvz4Xeebbttgb00WXBU_-_bcXYfMX1ZJ4noiUc-d6phH7wdczP2P2VFWjJZa2pJyPl1knv0SAT_0e9NV1a6l_HS4qqutdgvc69A
+L1:9b947fe8:eLZtxwX8V7nA6VmUTDzexJjQMKH6zXCUVDgRp1rU-x7prGKQupkLTAJCMTPKHxKtHh5AJ7VSM4S4SDc7UHWw0loKLiBJwVDWrUwEnr5xWGmbC0zxZWGTEPKW4hPsCc_TN-d-pYc8craSL86Iq3ZtGD1dDM8RTlkusKxJQBUtbB0rlCyQBWRp_qgNo1n-k-RUJe8RJ7LRGOOGHMlcqpR3cL6v6Bjp9Clip8JklfiCIddkT47AOxXTcwneBe4
+L1:9b947fe8:syLnSOix-OaS3PACKRSoFLaddY0Z5hJi34BKY8Eskw7hf7oRJe5v-kLwLMBqP972VuYSpA1dpsEmyhzcyfXvkVTsaaENbIxGzGJBeHvziJvA9mDETsFTrm7eFCpIjA6twSuATFF3q0-jFPeyJrA
+L1:9b947fe8:KGdv1OKHichEkU_Aqxmaje9iOxs2SeAceUxWkU9Y6OvcCJiEruvZgfTKiAwdr-8pMvisb31Jnq6YOt7a-BEn72mMC_Vf5GSfx-sxHlOYGr70C0ZYTP1XJYxr8d-AKjYrEYpKHVO5J1x276-tFdXCmqjWkNCSGfpwafTVwEZvkgM
+L1:9b947fe8:rVFKeIOMgnAFramuu1sUlRYnglPO3JpGIQxiCKQVhVRvFW1HVNukx31tMJburg48RS0ZI8Mocdm5iu4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Pp0joMDsZxB-tixI9zcIkd8JSnnfEHz72FoIhWjMK3vrCLyv9kr9HVrVF1Fs1hZbSWV2llYg7MGfmgydN9QJJQWAzyWzP1q7cFGDTFH5PFxmwDYKwE-2cSJd9DJqYrjk538C2CEj6ZMRIUYiJxM6UoJ2-bV2LsWX-RrKW8hYzffJmrBgbeqckzBo
+L1:9b947fe8:4XjpOdkyrTDgYRNK1NQ0k4HCTUYZRT_Z-1peyV1sVBbg0VLb9KRGPdYsSOtAwm6O819KWtCMfDpa4WET8xJBfA7Y0Ls-o-coMZFKG74kEaIWR9FJwu6MjYIiPp5EgfRml9cpRCzJ0vb-aAHVH56VHTo4wIlAxddeJJ8WuVWG8PG02uEKnNTmdi3oRxnt5fY0mwqP0sE92bdi
+L1:9b947fe8:PuU-LGX6qPfVzpJbm-_IB7Hh26s4TUT6Pg5wxmc0UC1MdHqY2qLbq-V4eMFhLAihkR8f62QzxE_QVQzC2pKXs0zJo_G4twD4fUXnP0-is58golrsmY0tokHHrS1HFp_Ts07LpGUpAHTat6B7b6XkNnwkt17JPg3W48tcgg
+L1:9b947fe8:IoGYs84_drzyjSkQzAwdktXLT7IIeKK0UMmbwZSpuKIN6XLDq0SGU87DSEuW_GUshFGJr_3pKqR73qJQRe7BBHN_aMUIXcaTLmSn-A8eSM5Oy-y9SmrlcBhPix_-cKoSLTnkogYH1GVDcq333O3IRGVgMJqQWJJxXqtEd8ZpuA
+L1:9b947fe8:EJaCyOotoafTxDTaxMhJ4CiioZP-r_ZQ1SskDEJHUylEtncggoYjmhFNDJ4SKWmC2Ety-izH6N3A55oW4S6TGdS3qpprVk9gVt2rtrNkIfXjFfHixwNM9VhN_S9wlgaMpkcTsusrxz0
+L1:9b947fe8:_LXUwf_MHDhV74PmI7ls4x-O5wZfz2POL6q00bYJgesvfIQDLVf6iWcU2q6RnwfL9RxoZh05BhFBLESbMm6TXXPDOT-Y8M1V2G0QvyLbqQW3qqa1A2sOctqWX9xnR_pPIJNEnJc0pWsF2afTpA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:LeF-2yKF5dtg3HWwf3eWCRweG6ct4adE8FCgebdF5nwO_3Iy0dTVivnzSNcQyOpTaiGGSrvwbmaq60WnL95wgR1S9uFFneb7tqNYA3FsaRImmEM6c6jfLZwTYT3Cml-MR4Gfe8BjsHyhj-QGDYqaxbLFnwhokLNheH3-sWXr4TY4SItLQ5oM

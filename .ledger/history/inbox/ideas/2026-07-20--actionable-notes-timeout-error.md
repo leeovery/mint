@@ -1,15 +1,15 @@
-# Actionable notes-timeout error
-
-During the v0.6.0 release (2026-07-20), notes generation failed twice with exactly this:
-
-```
-✗ notes      AI timed out
-```
-
-The release was the largest this project has shipped — 75 squashed PRs of diff, even after the repo's `diff_exclude` list and `max_diff_lines = 60000` cap — and the default 60-second per-attempt deadline had no chance against it. The fix turned out to be one line of config: `timeout = 300` under `[release]` in `.mint.toml`. But discovering that took reading `internal/config/config.go`, because nothing user-facing mentions that the knob exists: not the error message, not an obvious config-reference trail from the failure.
-
-The idea is to make the timeout error carry its own remedy. When notes generation dies on the deadline, say so in terms the user can act on: that the per-attempt AI deadline expired, what the current value is and where it came from (default vs configured), and that `timeout = <seconds>` under `[release]` (or the shared top-level key) raises it. A failure that names its own knob converts a source-diving session into a ten-second config edit.
-
-A step further, if it ever earns its keep: the deadline could scale with the work. Mint already knows the diff size it's about to send — it enforces `max_diff_lines` — so a release-day diff near the cap could either get a proportionally longer default deadline or at least a pre-flight warning that the configured timeout looks tight for the payload. The existing `token-aware-diff-sizing` work unit in this repo is adjacent territory: that effort thinks about how much diff to send, this idea is about how long to wait for the answer, and whatever sizing signal that work produces would be the natural input for a scaled deadline.
-
-Kept deliberately separate from the publish-step items logged the same day — this one is purely about the notes phase telling the user what it needs.
+L1:9b947fe8:Zb8z37ZhZqZ3KiKs-SKPenLoLYN-ssSjl-XrFPqWIEnihA9gaB_5WXBwr0yHEGhq
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:QbYgjwC0NTeTJVxby2bLtoYvi-56JchvMVhu9Z901jGB_cHctJLj0YOhXVWN8ZJz5sL0x78A-TJVfNgLSB3aUnLdPNJV7qK5dluUp6TX_t_R2PF9SBgxwqlAMt9miIvlVcPrGQ1AYO0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:XSfFcVYXtGIA5ige-vouDKXoFocyvXwIVS2UWdP0f-2ImnYHK7t-Eg_uXw
+L1:9b947fe8:XCtQOjDaARGKOOnMa3Xo5iluQQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JHuIIw4VSfmczyU_5Zy8u-LJ6YL-NDcqFv-3c-_9b-qKfPJBIGuyPloVSFkpqKgr-ZRGCEzSCyPwooneDtDZb75tLstXYhaSDrlzdVsEDqniVGdtYHHIl0MkZAV-_yA_eob7IUnWMo-MQzpZ6fJAH3NfYU7t6BoUljDUQknhtiPYVeyCuQinOooAQHzv6S4Tczy3_BFZYGPJqbevlh6byTE9XyYhPzWn6DpOHQ2SHbY5Sbt3mP0aqua4pgT6D_vu4qmDS8OpWmgwIQUNOWeyNuj74xRCg5aIVYLgr0Es1j4yGDTQU1QN3yWqu3lT2mim0vkH63WUTq8X6Yhwo_q2nQXDB87awLws7D-VkA5NpoxQqs1hFqldGkR_grdtZWsCnVQWUCljf_cSKfwMVlxYbKWaL3P_SGzSXWnFO-3uU9Z3PMAELrO5KB7b_u5zsPEuNiacdQ8npqTnJqR_gY9BhDTq1x_3x5RmtSqeJF5Y7vrbluLbkY9R3J3a6_-Lgq_cVSdHdbQOr828zUioQKSHOOYsOobCZ8A77cgi8VzzgipDbGwu-SbLyKc85CP1ZeZJHo_mJuYRy2Hq_F409hS4nhI6cPTNEqUuBlEkMfXYapL2zGMiF2wRQn3sjb6G2KNUvNT5x7yP_4wU96zXiiDnKMPGfWw3tgD-GInhpfLluv05QNwKxuNpUj1yMo9JdeP3nOnnWMCq744KFZpRpo3mXfcL
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:yyGiuNQklTeoeqC5NqohS0E-yGsd6hiRPHBtaX7UvIjO2sDyBu1-TfLiGrqFU9UWYQOw2y4xDO4aIQzBhDEqxWFbBG25AE4rCTPqhx0BcitIvffa-WfNnKMC5LBIF_be-7V18QejJ1VQp8VFWkSVGPPApClNGfDeZCeZ7WV5eIk8biee6Z4LJY6-ozfC4Z5oV_-Ke9-DSQHpC9b4Mdy4H8qDcmYaU2hjR0t6M3YeNepHKNevfgmASPX7c5-4Pb1TlZJ5pCoCmxc9mciAcWoI7P-XOhTlAo2dv49CufPwUe3kC1hb3ubjc37guTVHKO3ywVm6GjHlg7tfk32-9SdsRgAlZicH5UudcaZ5AOMBLNrxCsBUjsAPB6da2l4Tnved96Ou_i7w13j8vy26WsJVCN9Ke15m07b67Ay8SqKbKSjmGx0RQyhV-ZPJtH4J0-tIGsfgLMzFgmo5Pe9M9K4tzYwBGYlv7ICBJE0axt9xQfUvmznmASEN2MGC3M8RsLjCjO6ZlTDFotbJ0bKAbRcnGpsaUgljkQtbPJ0G5dZCJt98mj8uww-Goz_-JfpqBunLIxkMSfDvjViHUP2nJQCUgsR3lo0K28zZVMHWcg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:AIfgHjjMMjzGzjd76bNiluzdSGmX2NMw25fby02jX52eqzCE_HG2LrOfwixQMoznLX7GHgtndGYmPhm9ROgCrw31XReNS1YUjfLxSAopY5Arfp8q1qBaHrSPtcDjzg7-ZKhPROKDSpwFw0wlekKLpLMR0YdL6JDbAbdUk2iQhkNjWdA9IX5Vi8_XzufcNWF3vNnl1znevrwvpfn-fs8c9FzYIA8fUFnDTRDnR09lRJjDyPO8eeWov8vxg28dIzfnTKdZWQPQifePjYU3bF9kpUsq7hdqfEGUBNipgy3lxkkr4gjgZ4Eg3GKHXRWW1-wXXQOvRhQBj-GoXHxA-yr1pLT3SWFSpC7D1D4hG85Anax5Np5zEpzzF6qy-SqloNTNaAJzzy4RuR0R2lO3VB60z3ewAPZteZjCFPsJyvDGXQ9qdP1tH7NuzQ_GhXtdPN84RmyBM1XDPu54xgw6SODLwJZGXAWh-2HRf2f8zVtRcl5WR9yRNBqYK2T0_7WlfpJQVA3_WL4TMwBM44x09o1QyD5kxO8KHLRHLEXTFmcs4l6qi6NETvDqH0SzrUKLot7JyIHHtPu1WEw1_R16sgQybXGQojgQWO2K0fDKKBjiUd3tl1KuFbgXGOiIvaYyLDkEZzH3TCZo7UVczGcVEQVOzNxI9vWH1Qkg_1ygJcw2DNrJm7PGdEEypayI1n-jaMIQ3quCdcrE4whmOKPA8K5M1-6ILXKdflfPdjF29As6twurJU9eEtNjwGxhHiyIfE4QiRF3Qs4Bzl-HPuFbktrOsJ0OJGQUoqn9ogP-ymrz3l8zKdKkbuC0L5Dlqi6CwoEQGkZySr32oQthBYdSqIYlPIV5K_398cC4JZJT
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:LV4lHzBqJP7stHlTNjDQ9A1KCuzRnrd6ofA9tmw6HbCLEVDhLtVRTqePEdGjeHvwTwfZ8M5W0HEoV1qdodPBZCFdnkVYJg1-pPM7rj1IRF2PCDd5uIpm-hzcTEOYgYuAOHqyr8JxR73JuGXfXX1LxmmEvjdewSGyPrMSolBgUsJce_IeIpmNliOnjOxkGXsh7PNI9ApOYaX2wXdhr79m0N_OrSABIrk

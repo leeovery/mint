@@ -1,38 +1,38 @@
-✨ Added
-- Deterministic workflow engine (`engine.cjs`) that owns state, transitions, and rendering — dashboards, trees, and menus are computed from disk and emitted verbatim instead of re-derived by Claude.
-- Single-call transactions for work-unit lifecycle (create, complete, cancel, reactivate, pivot, absorb, promote) — validated up front and committed once, so a failure leaves files untouched.
-- Engine commands for discovery map edits, discovery sessions, discussion map subtopics, topic transitions, inbox archive/restore/delete, and analysis-cache stamping.
-- `engine boot` runs migrations, the knowledge check, and compaction in one call at startup.
-- Conversational knowledge-base setup with non-interactive `knowledge setup` forms (`--from-system`, `--keyword-only`, `--provider`, `--key-only`) — API keys never pass through chat or command arguments.
-- Engine-rendered gate menus for the implementation loop (task gate, fix gate, blocked tasks, analysis cycle limit).
-- Full documentation set under `docs/` covering every phase, the engine, knowledge base, agents, and project history.
-- Migrations can now be written as Node `.cjs` modules alongside the frozen bash fleet, with new migrations for discussion maps, discovery item status, and nested `.workflows/.gitignore`.
-- Cross-cutting work units can now run specification end to end, including source validation and entry handoff.
-- Discussion subtopics can be marked `deferred` when concluding with unresolved items.
-- Quick-fix scoping can be revisited: adjust the existing spec and plan, or restart from scratch.
-- Typechecking (`npm run typecheck`) and a much larger `npm test` suite.
-
-🔧 Changed
-- All per-skill discovery scripts are now thin `gateway.cjs` adapters emitting DATA / DISPLAY / MENU sections, and the manifest CLI is folded into `engine manifest` with batched `set`.
-- Discussion Map state now lives in the manifest rather than the discussion file.
-- Background agents get a dispatch-time skeleton file marked `in-flight`, making running agents visible to resume and conclusion checks.
-- Planning and review agents no longer commit; the orchestrator owns all commits.
-- Implementation executor reports are trimmed to a minimal format.
-- Task-verifier statuses are now lowercase (`complete | incomplete | issues_found`).
-- Final reviews only dispatch a fresh cycle when the artifact changed since the last one.
-- README rewritten as a concise pitch, pointing to the new docs.
-
-🐛 Fixed
-- Fix attempts no longer leak across tasks, and restarts no longer wipe a task's fix history.
-- Legacy research split rejects illegal topic names and avoids overwriting existing research files.
-- Indexing very long unbroken text runs no longer crashes the knowledge indexer.
-- Knowledge commands now work from subdirectories and report a missing API key instead of a misleading "rebuild" prompt.
-- Several frozen migrations hardened against crashes, truncated writes, and data loss (e.g. missing status lines, hand-edited settings, directory merges).
-- Missing or partial knowledge stores are now reported as not-ready instead of passing the boot check.
-
-🔒 Security
-- Provider error messages redact bearer tokens and API-key-shaped strings.
-- Query output strips terminal control characters from indexed content.
-
-🗑️ Removed
-- `workflow-manifest` skill and CLI, the `/workflow-migrate` flow, and per-skill `discovery.cjs` scripts.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:E6AP1iZXeBZl8qzO1qwz4nQIiWpTqE2zTliEW1_Fv9RtTFs4UFigNcP1MOjbH_IGEweePXhnGGHJPYM27tsLBEtRa7gcprokb2eLPrgBVEWC4jHEgxDFNbTEZ2SurDVz4Vw-5KazOgfFZdD2lijeFJ8ordF6HQBzi-HuqDv7E3hd2bOhKR24-NkbibghY7zTLCT-l3JfJv8Y-XkImaJsU8aH6CWYJ88ZluhsSmGKh0gV-9LIwZ_-dRH7iEQN7zMjN-cLtfWMY7HpEOSQgiso1wCtvhlwywYR
+L1:9b947fe8:WiVs0ErJMzLHtCqVZnfbq9fckn6nCJe69a91myN2wW2F6mBWaHzavPzRYsczwmfYiROVFquBdzIAjWBjSS9uUXOuahUmIfDQSKbMypwJUVGd9yEUp6BgMZXv18v27F1MRX7HlCeQIh3u2bcIk5vT3NMYkE7MSggHsoX78e7OWZxV2pLCgvMP_mcjmR3fZyTwi2b3EPpR5jm27KIcJV8QRc3hgsGFchpsRt_DVgDkey_ZiO9aabNaNvUx6XpPJyoNMUpa95u8lk4zAmQMIUkMJuY
+L1:9b947fe8:_UJRm9KwFhgnp5o7R43p4ed50XSZN8O8bF0YYCrZdaWNSX6DcqJYNaLAhTfAaZHhqFNBSl7_q5Ko9IVCLzDIIgjDGs1zxnXviZ2aDo-Sx5TBk5xKQDYP40xxpKGU2yW5iq3STrkmnaVkTCPkOSSKrkMUNoKuK9vaK5LYrfVO-hNM-PzSPQPPvPmzFW-1TvVZlwQMeg76QWJ26pfLun1Cq3hTWPSeb4QfOeMp1Z_Imb3Ybvc5xEA
+L1:9b947fe8:1G83txxJ4YsC-nv1Xg8avUkEzdb2fWAs5yrI6fg07birQnjBwewTsQK3UJJlfW5WsbIqogMot3GmLXH4yKaeXdPqs_pHx-MX3EVX_31I0bZYX5_80erX0S8YUKk1tulm8ASgOY5ADICf4jV6
+L1:9b947fe8:Gd9uzBo7_H_SpluZ03JlzM8ZfSglvad5Xa4tBZO5SxVXN6s4p8s77276URfgYG5umlHoZjN10taBeHdIh8j7tuSCD-dOh9zQAmXm46SuDyhEu54nd0jFjh6FKVuf-52SrTqib4q70kluxA-ck4whXtTS13j1nCfmpFVm1Vd_Lrs0OHhUr5_AhtW-K0swdt7gA-kw-f4CxUxSxnA3D1btgRCUrIqo-C10nMOv9N-RdBS9ZeW3HREyAMSXe5y8NEuYQ_NmP1lRkNx8W_IJ0bHzx9W80KzFM7jAhLwjjos
+L1:9b947fe8:yfDXIj34JSWNzkf6TE7WgxfbXps49x4nSOXejre1nntbPWuqMLI-I0eSHUMRyvRavfUuWbhOyuiHvZOuFiAXNOgf7tEqRB1KU931APv1On9gFqWtpzdsZfSuMm8Vw_pVpXweGxmwFNuPLLI-OmP7_QUHvGUQ3UPxZERMJ2D3nJDz06By
+L1:9b947fe8:LlDiRfMB55RRo0NC7XdRwlBfUcHJI2PibmVr7bLWdxalDJyNt30KSNpZhHPRQOnHqThY2O8rUCt0riLx6Pm2uv8aW6H7sXo3Kz-D3t9gtHsoTg6Qd0xTHp9EIqNOgMPAXuupTt5zJQcZak3TpeYjCBfh0U9O24cdaGHUvgDLOiOSTU4L7w
+L1:9b947fe8:7nJ7y5C17qu9hUy4iS8R0DiimpX7fqBz18QsyREE52ASqSzwfgge9nSAEBU3dwMveHWtqvnVzEY_4HCz_PGxE1sM6H4uVD3h9KTRxo7cogg7N-uy5nEJZszF83GynZaM8PtzIsG_EYP1mkdHjOW4C38MY0QdHFicQtveMS23wQ_uYMmEgYIQTXVo4XRBa9OSkWBZvdvxcVSFL9erctIxJykNXxSP6oyXh0Bw2CB1tLKryjDz531aysICAyVznCW4eZaW6qq910A4yHs
+L1:9b947fe8:QWp-SWk1_Mxe9WS3qKxwlQYa5P7toMxwdrq5dzHV0JI9JIPfv1LqYR_xL2ApkJiwwZOKY59RROyGnL-3u2qcHZ19s2rN31_y925f87mzONbkoO0Odj0AqmriPb95o7LLmXUigPedkyDyFBDkJA9KRAtaY1R3MMUZETNYzXb9YQ
+L1:9b947fe8:XwxyGn3HRKQrXOJguAxKEYarPsmLPF3SZ3qxEbJPpVWZNQxvLlE4bbZipDbcwp-zSn6nurAvTMwsNyene6NHAg8kae2rztqeFRaVex6SvKSmkLTBb8sB9BAaHrXrJzY-D1IlhfLp
+L1:9b947fe8:2G2KybYHj0ntkcHy73uUPCBEwinjxCsE8kS8uAuAai9s5KcvYvULMokOpGDeJIFPMwKmdqkigsHR1w2bmCnneV4zwNjgBPYDPUqk7y-ljdWxaHRcD6SvQgtLGwT0TYMQp_lyqD7RRrb76lj2tkMDFkY
+L1:9b947fe8:YmCYiM0NanULTCWbWEmyXfvTTD5GwvQ2XWmH5-_29oQ65CwQCcCiju6jhmGAhkJBkWief0wLDA4XMYfx4XaBXhB0dwXzcdvxHFc1Dp3D7Q7hEvF3grRW2Q
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Qubv-2zhnzGVYmQ9FYlkdC_O-mLMgL29ZOKARd8NiikSghi1GrkElG8E8sZQuvk-8EUr0Cx_se1JhQW_W_tVyVh8qH0OD-XmjZj7oEsd3Y3rF8or0iAejhbi96QjAv3wpDxX42XYsbkUi5eDnucC5Xh5w-1xVdon9K_0G8LIPO8eYsfcQIuhc2bFjgx0eDIQ_3FWcD-bnx15PyuQBoIz_Z3Cc1UPd0a50KOBnQzl-nuJvvW0jyucEJWxgdn1jzLRvDgQkZcQdQs
+L1:9b947fe8:1Xbq748uaZ7IXq8cowsQ04q-Cl_AObttqLp9sXm-nKV_B3gPQ6CWRcUOfyKXv5LMO1jKAHZ5LlBOHTpFU7k-FxTyBr8b77tCo-YU07ZHOao7wYZWR4kgIWA5xK2OlfMFeQ
+L1:9b947fe8:A1Xt4wcKPaY-aL1IageMKnWPrWg-z0IBghbhSnL8eoD7M4u4mhmTVqj5X0nKXAaQi_O0tetNg5bD283hFMQrKlAPCtwBlvmZ99qYkaqowp5G-Ftmpt68kPFPw8_ilZZR_BVPTEe9DJkBW-D7VbcnhSrAD4_8FxHK6ttEGIHeXfDfrE94sGssSAdqQQjh-Lv1KfhV18R7ceU
+L1:9b947fe8:iQGju5q0pg7Mq7exuV7wPvrcEQxDFlPaySRnd8X10TEux8-xKRoskoMzoDaIeQunB31_YfRtSUXnaAhMCAGz1ejaqXQ-_r4pzK9_gy2WYJvLbbau0cxsPnZbsIKkbWxqog
+L1:9b947fe8:XZr1mQhrDOaLjw_FktaRd0IjSSwtgvdcbf7hus8dwknGhMN27GOmEkND0cP30oZt9ekmUtTWECSmp6Q3eW1Da5RyUqE9QoEqu5w8TsJo0dxP8g
+L1:9b947fe8:ClhtT0rXR8TDOwGMci8njfrGotYJrD_GDCeQhqfj8-IqlwXR4nH66OR11uQd4LJH6v_nIQrws_wnc8m-w4yjlG8SRPzqnIg_7n9XgSGc53XCO3lCR3VW7_MsWkgsGpdeQdkmZQ
+L1:9b947fe8:uH5gwOVl9NiRHnsLr10u8BnxVbID7d1TTWqNO3RYT9zcESiAOfqH004Goyn3-olJTBIZNqB3ptzoCEazOOsPgh16CwSBSb9XmJCCQVrL_8ZtgtXYeU5HoR-Th98d2wft94pZPU7lY_23
+L1:9b947fe8:Xklq5PYRZ2DzoL7DtB5eMhdM181oxORq4hAAdLI9EB4QNyG2tIAm73eejHrs0cO_ZM66U94ehs6sPn27qNWOPdwjGSxN-WBbqRt9d6_7cGY
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:GOz4mWjJr7ffPmu08r7glKfi9-FzxM0Rul1RrIEYS0Oj8LF3SbQ1mYdO0X8k_jzqRcAPjU2HZ95Tyn7psYzEyY8lBs5YENqiYdw6-02G9Cvg4zzscQsnS1t-lWYPiU1bm4SmUHsyGHRR-ArK-w
+L1:9b947fe8:hTojDlFks6PVns2zKvYoYR7Id6HQGtQ9qP99EHi_12ZFcOASIj4-FZX3HIlh6Ebt7t-arqX4KzLTgtCGzgrkqsJr6xafljGoLkRYB_BSMKMWvBoNW8TGEVBPk3ls6iRN6DaXQzm0nx5ol0Ch026GCRS5EQ
+L1:9b947fe8:L5AemWimZNr2paBYVWCN5EJxMkKsWzt_ypyZ4t5d69pt2Opm8kCa6RORatsjNV8peRUiDZUQ4gVI_lDGM4w3go9n-dXI9rqvRPCZOeywgNytPkq1iVcr2OJW240kuweN
+L1:9b947fe8:NWR7GxbI_Lk-PPhgPlzeaVEKo1fyatqsBRNTiQjcwcemthsrPa_ltWnfthr8JRNxQ0ntBGKMPzaWHNvZULQ9FAN0QNbr9V4VH-65KtI8RP5L5cCIPsuKmAwmJAQ_E3WKyvfpVn9uf7-qNCxt-Hrdp9H1Sxqwoj_LNvwxZimTOirRkPvaWE09UA
+L1:9b947fe8:mbDFunlR0iwt6Qx_xYP3UJhYv8-ZxmqOYxPa-Q_bFfpU7SC4sgkWZq-WkCr4YsELJWRaKw9ipI1SPPrj8q8NboyKu2iqQc_bNYItGvhNWgI_lI6_4_x6E4-8vFKN8crvA4fTUbhfCPxt779kfuT49xZcz_Fs-b9OizHmZYwWBHQKWQZtbwPP0k4ZGiZ1CsK6g7dGMuseh4wP9HpHXNLqqzO6cHf4cnyBH48
+L1:9b947fe8:89-E7dLYmRtxm8OJ8r8_mW1_aEt0sronKU9bvvN-tP6wmDGCNzKff5QgytaSSdk5AeOub41DLs-yiX04FzinxIyTB9sPlzvE-Hwih5lViuojuvuYVV3b8LFmJ3R5yc_aE-Ukdabv3G_i7CgkOUo935RfyQjiyQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:QA-vLva5DrCYyDSVoJwXd3XvxufU9tS6M7EQ2EU
+L1:9b947fe8:0lPEnVPPzK7TjQToZVUzZk87QfvI4wD8ff3PAf7C9VDjUd_LcWhMNHIiNd5pe1UxjMiEn932MtHbH65S5fBVOjxnTaXftzjMaLcVyGjucFi3GEC2C_lyZPK1
+L1:9b947fe8:5iUY-OUhEz93VB_LK59rU-Ea4otFT2xNv5vcnHo0gJazYwWCfZKRHupPS-sqpAuFW8CSueCnVTG8mRnv5iUP8zmm1WlziHSNct1mMeo4YANrm7EzxsoF
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:o3PnOJ8yzwjAUVWRA6bgWCAjBQVcyJmyDTX0KuA97eS6ZFR9YtEtXUIS-ZnAIsg8Q7zLaGSjAKR-6gu6_ouapMWDsjoDO9M_-wZdPRvZmSDOHlbqwXGvVvqahZG_sIXR6Laf3ulu1-aqWNmTtCqOv1Im9g6koiaJSQ

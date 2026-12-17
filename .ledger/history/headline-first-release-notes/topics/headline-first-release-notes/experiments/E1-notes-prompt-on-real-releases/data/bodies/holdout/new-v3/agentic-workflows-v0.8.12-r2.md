@@ -1,25 +1,25 @@
-Starting a phase now happens inside the phase itself, with fewer hand-offs and a lighter start menu.
-
-✨ Added
-- Epic menu can start a new discussion or research topic directly — it asks for the name, checks it isn't already on the map, and carries it straight into the phase.
-- Specification grouping now runs inside the epic menu (`s/spec`) — analyze, group, unify and pick a specification without leaving the menu, with `b/back` at each step.
-- `b/back` on the epic and linear continue menus returns to the start menu.
-- A specification that takes in a discussion an earlier specification already covers now incorporates that specification and supersedes it on completion, whichever way it was started.
-- Planning asks for extra context and cross-cutting references up front and records them in the plan file, so a resumed plan keeps them.
-
-🔧 Changed
-- Feature, bugfix, quick-fix and cross-cutting units now share one continue menu.
-- Each phase checks its own prerequisites, then resumes, reopens or starts in one step, replacing the separate intake skills.
-- The confirm before a specification starts appears only when it incorporates another specification, unifies groupings, or follows the single-discussion path.
-- Sibling-discussion corrections are now raised as tension notes on the receiving grouping instead of consult references, and consult references are removed (a migration clears them).
-- Promoting a specification now moves its source discussions properly: the epic marks them promoted and the new unit keeps them as the specification's sources, so they can be revisited by name.
-- Rarely used start-up steps (migration review, setup notices, walkthrough offer, session label prompt, baseline judgment) load only when they apply, making each start lighter.
-- The framework instructions load once per conversation rather than at every skill.
-
-🗑️ Removed
-- The per-phase intake skills and the separate per-type continue skills are gone, along with the continue skills' pick-a-unit step.
-- Plans no longer backfill the `storage_paths` field mid-session.
-
-🐛 Fixed
-- Promoted discussions no longer stay marked completed in the epic, where they could be regrouped into a new specification.
-- Reactivating a cancelled experiment series from an older release now settles it as completed (a migration repairs these).
+L1:9b947fe8:omSTZtJOXKXeMykndU7Djv4F7BWkRNSLhZ9Ni-fh5rdXjMfNFhqwTqJuzbf5bC62uxoJgaLu0Qxhiyd4N-CUpij361uAx2xoBWlZSYZtK189BbWjCCihkJm6seoRpkjBcFKWNtX5KUu4BXAgg1SLo3Cy_XU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:n5MWg_2-xTsMF8i-xX8fsa0AVxL4vIVZ04Hf768KEd3Rvm7l1AAPAjt_Nc931sBHzDUqY6cfJDhTt-VR0n0HUwiuF38dPUwiBJ3fWt2q8DhwtD59qELFC_lSui0HsfnqltovP5CeanqOsk0wxgb-zyOIw9LkJPdv4Qo4d9yuzGV8BWKK256k0CdMx_tRmmg5XQZd2mvXKGjPuym0cH8Qq2kJIXBuOhVgJNjv4cI95KeereAP0hz9
+L1:9b947fe8:boHDdRZRG5dj8A4j9SRvLZF1d4a6Q69LAw61TTEoGdhXX95r11kmmqCW5qriPJblBfKi3DbTqNd42DPQQlUtEyUsL-MJzeuenHrkbY5pxbErkYQoD7IOgFhgVeKtTnvyrX0h6chNVRxYMUJCL26nAANUQmeaATawkaB6kkMydkJC7DkqLKFdkLKC_hjl0kfLkpsl9iFREIR2lwdN7syN1CrwcPTvVmPQlseWGp-otYpAAh42tIB8BWmD
+L1:9b947fe8:oN74F8L1rZK7rXGpLxwcdm4SFaw6NSJOAv1ZEPaYqQRFRjFr4_72vAbEQRqXOrkNCSGr-hZAAYXITzbta7Qiyf-6IKPv7bXxfYGrd18H7Y7WAiuEGBmSA7dYSQ
+L1:9b947fe8:78Q97hMCvSobeDtr9aTKaZXbtxUT1bSqTuU22oIxTA1CTHcytl4_lp6aQzoygDBy0QU0eXgjBAq0x0CGvHu5Q3Fn9kgE7AA08yPUDWGl8-2wpuV1H_Jejy6KjNfQe987k-U_hUEaKxXAW85t9dYoIcQGXpWWkyRXN86kHjoYFxcvdDo86UpUrK9zjGJ03ISTO_H3X5-2AQcJnOKYxAFSMPaKGZBCAdkOB-jxu35gB_Bvt_cQDqwSGXJNZKhVr7z1Gn1a09pZhA
+L1:9b947fe8:foId93nJNktlkHksK5CLSIiMrUHS9gvbqcj-UjbhWlO4ZeCAEpVOs23O0g9ZeFjpwe2RGczhEf-fksrIFP2xJmaBG1fRNmxtds7cZx4Pqx-zmRT_wghCYl6Rqv3DcPsz7nb0UNtL8holjGUyPEr21SfXX6O_YmWaDzORJevBIDRm2w_7UVdnCeLo9nflc8qTD0DR_WlnwBg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:3GcT9xBiDyNWGDjXllDWuP3rY8BM8_DN-6zHMU-tpH6kVpy9m-0K_Ji8AWsOnOi6-mIXAWsudUkDz_MP4HcfoRqnhxZSD_p8uwbVpBI4oZYJ5japWmTIUqMh3mVx5mCoWA
+L1:9b947fe8:zl0d5fLuo-jWgCMpyLJFT568ncHivKiICtpmaC9firZpuJNAI9zdDgUsgU3uMO-UjA6XKefsz5wEZ8kcHatgwbZtbK798-sEqjVYmkFYoxtSi-kuJrAXuJi-ISfAdDeXAbc9oVeRFq2e74aLi06pO0KT1qVyjib5xMwtLI8d9EgR6xd8t86p_QfH6e02
+L1:9b947fe8:3tjfU3ARGbINpk9m-B5wB_UhQiplM04lTK_iTNs_WnXCMFCE6Pw2vDiD7VpaeuXo8fd9U0Txyb1sBCaZsFpUmATjjXKAtfpzP3dhg7H91gR2mHWPZNs1w-2h7nlnEvmQAyX5Z4bjqHNfkrOsR1O8IcBEyjj8XvbaPA1dYNzO2kdF76kzK97VX6OJUQ7ZJY25OVuPcd_JuKj200hqc-y-IUy6ATMAKw9t3kyEl2IT
+L1:9b947fe8:h4teumTVW5hbr47cZ7N9gjeiaO2JGh9Ak6hzBE64Y3CSDrvid2wADIM1AR2QQIQAZwO-ukwaiPXe1Cm6EcNv7ncweXNBQKaYgoOzVnhSOxPRd6CLA-rWQml8APU3d9Ox8bXL_Ivi9DbGEY6YuHwRbm4Ql8cQwBY9BgXJjisgHyUSnNP5EFWeKbxzjwaiAPMFqFOF4_SZuOQFH6WWpkfO-0VXC6f70XVUMpL9lKHcyvZA7D7ETjCwkuWhwR7rD17E77gj8qciGg
+L1:9b947fe8:MXcO-c3eIGCwv4hHCS5cyHUEEHiUnW6kWOoRcvlXu4FGzEhNLjtp5wYSkGFXUxm0VP-Qtci82aWo806KOJ73-qaxNR7lYeaBdAQWgvVzbklFz4Plq4X6MnbDetxyJWDH3zvIHI8CkDlNRtCobh5tZGPxOy_JrEoq6P2nfpC-UE0S969kdjQLUj-YElDIuDdtVlysnSlNGcvwZRMHn1rZejgCUPEET3TJEEyMbjIJAvXHDWZNZ6fffJLVAFSc4Usyoqe72r__-ymxCehav9gqASY
+L1:9b947fe8:stD_enZQ9X0P6GJEpkifz4AvSudxkHfqSIR2dsGs53R0fV68o72FcwyGksstEKLmbyUjywMhtpsGquV3mgfVRRN7vEGhtR6uyga25ySOd7KIKFfep427qIFQ1f7UbhcpqU48x-dCYpXOwowCNFvm7MXmF3LQZmUy_eUO-6Ew-FGjl2KnKBu2W-y-3-6RR54ME9tiCv7QlED1dLHHHW7Y9bbGtBOGkrzxfHaw9WmT0NP01taLvCuVeB4XT408o4Up
+L1:9b947fe8:iGEJs_W3QkRvBqdAuUurSRl0WPEINl7y8mIaUPS5BS7IE3hIYsRk75YdtFiubNdyO2u6In3DEbLg7DSfK1c2KwqwVV-uVBY1BlFYKWHEkMaoCarxPBgfnAJGzuqlfxwjcbwB
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:ljGOmDAtEr0hJ4WXZ28Hs-WTMxwzGXej9YsUPnLmFmhyQ5-ragsglOlHcflCeBHzoimAZf8vjv8itVq-R2U7kU3l44Ak92_IADNUceRqtev6IEkuEfsXsJ_EA6nFDOtRKQnrVp7s1hLABMTgIJ2qVOPG_b3OXNwil4rCcPog5UTek4msPyRjeroQgj9UvUKOreRd
+L1:9b947fe8:PuY-mkLoQEj5nzth8ycb_Cngf5oCV4-sl8KcS0_sdp0vPltrRfOfJnJfDlj6mL_hU9M8uRrrIZDUcSib-8vnKMp-RTixHFLrvyKIvi4OYNBD
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:rskPhAYekBdRbNemcy2LY6HyHlDzHjLEPZssdcetULYG0u2yS9BKsTXLKQ1TnU-CujHHO2w73szgvfDoDyVhxC_60RE8CyPw6H1haohayCZiWUnTcvJeXUOZuuyOiIgYkmhLs4LIjsQNVid7ROXAFsCJcXPkGeVxS55w8ZIGQSQM89Fb85mjxxCiHw
+L1:9b947fe8:StgNCjwHVsOYssgg666e99PmSvVKsHGb8ADyhLGM7nadSMS_zLYKqhXRQvuxjPZBUq75mCznMGYRmuZhdlWkwEv6dIEz1H-lw8yJ9hE99u3WUvX9qc15rp2iS85S8eVvuWxddgPPJxS_v8Fs5WhpD-HFxT9Do4mU2ytj2XMLMUO-LDfHHBqizMDRVg

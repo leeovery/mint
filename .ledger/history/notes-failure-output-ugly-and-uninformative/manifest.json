@@ -1,29 +1,29 @@
-{
-  "name": "notes-failure-output-ugly-and-uninformative",
-  "work_type": "bugfix",
-  "status": "completed",
-  "created": "2026-06-17",
-  "description": "Fix mint release notes-failure rendering: surface the AI's real error verbatim, collapse the redundant top-line message, and settle the failure-line (padStage) layout",
-  "phases": {
-    "investigation": {
-      "items": {
-        "notes-failure-output-ugly-and-uninformative": {
-          "status": "completed"
-        }
-      }
-    }
-  },
-  "seeds": [
-    {
-      "path": "seeds/2026-06-14-notes-failure-output-ugly-and-uninformative.md",
-      "source": "inbox:bug",
-      "seeded_at": "2026-06-17T12:48:10Z"
-    }
-  ],
-  "completed_at": "2026-06-17",
-  "spec": {
-    "joined": [
-      "notes-failure-output-ugly-and-uninformative"
-    ]
-  }
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:mXKMylb_y_PyteXbUYI8FSY4ofVA9BYGi8kMQ45NAl3fiCDA2MXstJAmofkZTBoKHg1VV-xKJrr7M7SvdtQmd0MU5cucRriW
+L1:9b947fe8:rr7bURDFFohuYeFg-taYLoo9Rl61zOJ-VcXJVQ9ljN7v4lq4XRZ_NQ
+L1:9b947fe8:KyS4E4Tx1F0pQIHdZvGtyjBZ5HkH8Tbh8yEot7Ov7HPXyW0OWjqnqQ
+L1:9b947fe8:EafFKH4jC_xnBsz80yV3zWd37sZbVpFo5zRU9VB2Sb4SJuloNqSs3teN
+L1:9b947fe8:cgAYSOK0JxH1ZWBcHYJZ_ZcSBIY1gJh-_vqbkKrSJjpRn_QNwwyXYsHFBSYCIcsB8NdNNzA6fk99QoZFYLSPJEaFSAluscnb4WZPqvluzZfFshsPmbnogwUM3oxvmIA8V1YrL0Z-vn1mF90ymXf5wVxw0Co7eDw8RNAs-iXMgIhlX-dfzMlTRbttXIg69D7ckeU0UmHEFyEHbA3WZKgiSnHMO6rqZZ3sPYtpMgcOIhlyC5m9Js731L3baxrgfyVrALQbRmYz1ymzyw
+L1:9b947fe8:qOEiXkxk0Ujxj0yrvqIKQdYa_Cln8zutfzwGxwA
+L1:9b947fe8:oWStBrpoVtIglY8z1fIVf1N23NzjJSkw9X5O2kw-ZociUj3kFf8
+L1:9b947fe8:OQlKDHfzc3VtVCqfP1OnqbvoomBsO3L94fAazQeMVJw
+L1:9b947fe8:HsG7uL8DfuJ0U3_hexbuDg33V88EGW8Ibgqmlv4S5ge7bYTrWH54Ibjjxtred9PZ4sEVa_4aqDhrgI6OQgb5vZDEH903gcRS
+L1:9b947fe8:ohJLM2xn9jONME51o7glSSsS8Vz2ZQPKnxT4ON7MHCGsR39TTScIhfy5BrmqKEI
+L1:9b947fe8:Eh6g20iwrSWDK-PkftofvdIezIBxtX3QcQ
+L1:9b947fe8:JyPy_xTKPY_LLb1NMI7H-8md5PjBoj8
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:fjgz9ugOL7T-PCbHOXSswbIAjE4
+L1:9b947fe8:rX-ssS4uAy5SUF5Vrv3CI3BzoSxWchPXZ_eYzQ
+L1:9b947fe8:f1pj9c8qnrkyE_7GQmFwH9iGOiNl
+L1:9b947fe8:vZxW0gQjPQH9zAu4qb0Lq31HncKZb4H35Sr07rcmBRfpm4abT6hwtQeQAhX2g2j8YOaeF2RIpfBm-RG77ixb9EGd7AKO2hJoODUWSDEvq1qb-zsMnQTttuR36FagptrD
+L1:9b947fe8:mAKhA1b-ZdcrS9OlnYHcGXMePa9tVAR1ki07RsQqJSx6-zvuSuykd-Mi0HY
+L1:9b947fe8:A_MgIEjwTaFYMbeDm34hBpTmG8ApFp8__hxMKaS53wbYO9xnXp9ZwSzTvlAzbeiQ1j4yZpJePbI5
+L1:9b947fe8:8fhxP3G7cj-kKj5aW81IRiewyNTb
+L1:9b947fe8:xDP0r7A-C5dcM1BYk8u27d-uus0
+L1:9b947fe8:LPHmmyaVuAL5w0-nvWxPnYyVt-R7pxac7QTvf0SCIRVYwmFEHn6Gqnv-xymFRZE
+L1:9b947fe8:glj7RK-_u6zxFf0smql1vj7F2Om3FR-ddGT_
+L1:9b947fe8:YI5n0gSNMBo8ZcZB9KqpB9cR9IQrZQiZbuEJqh3UiA
+L1:9b947fe8:uLbRb16AR8jiFVL4lJMXZRNXuRfHgtrgcSewVMHtr1PM7t50IqCui2nXxDvf4CMhzhNNoYGmYfnU4ORuXcduYnARyg
+L1:9b947fe8:EM2DxvGNnYPPFCQ5cUqk5HzG2cLT
+L1:9b947fe8:pMRa1MDSmLICtwhhh6Q1tmPzrw
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

@@ -1,9 +1,9 @@
-🔧 Changed
-- Fetching a URL already held by another item now requeues it under its owner when it closed with nothing landed (dead, skipped, or done without output) — previously it was refused as "already enriches".
-- Notes for refused fetches now say whether the unit is already owed or already enriches under another item.
-
-🐛 Fixed
-- Articles on pages with no recognisable body container now keep their headings and lists — previously only paragraphs were stored.
-- A renamed item keeps its shared enrichment instead of the unit moving to a co-owner that sorts first and getting a second copy written there.
-- Lint no longer reports a renamed item's own file as misfiled under a co-owner.
-- A fetch URL that fails to parse now reports the cause in its parked reason.
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:mOgCzAOCxuMw9gvVKvPbSFA4xYSJ3vilPHmjeKTsLpGJPavDsOZ0Tc49oz6piCdM4yC15UQ4yGCQSI7vPJn3c_jgKbd9eLQJ4AhVqWWxCzvpvEWT8iUQirChWYCM1nzx63DXeH43p_Wns9LVJdp1JTZE2JtGg0NylaQcl1AKfKaypkOPzY1i33l3Gg-q9siaVXbAlvM0RmE5j0UyzjMrjhDckguCsotP7xUO48phpG3Yqm31MYQpSOKRKCjtHHFAuZStimdZKgOKjWreUGhQ6r3rjsqBpwbs3u0MLDw
+L1:9b947fe8:eIbWhfWB3vZYOk51zO3AtrOT7627iHn2TY7MkREd2f_CJtLCXYdtO8fCN6RQWEFsj3gbSMMESh1WGptQIDK0Hqyt92EbQB74WxZ9e7obTGLgpbA2rS3HO11KZAtRVPrVr0BPL_emvEQh6gFOGZQhZrs0YVpZCs_GoDppnw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:Kg8QZKMOOJYlyGIjD-hYHXPkhCe2mxqqhAC8_uTC0pJBsSem5F2N-a4rpyV-HKh2TS6JqQwPk3mOS94F3q6EMeXsaUKbNSr78rWZe4sYZjrZrXq7s7adEgwmTopGafzBGhXzgmOI-1fwm9FqNcU7DH3xIGvbneP6OxeKQLXeIjcm-tIUapc2rGwxPgWztqkkOwM_DFc
+L1:9b947fe8:6ZAl2z2cHrVrjh2kejwbhaNrHFTNZwaor4d7O9vt0f1bbslyxYDBsZj3iKoakFrY_El_HsCprHYA-DKHgPtlr23m9WPoacYsL00xaBRpykTpGEbcn4Bf2RLoBHBlvmPCupbX8gvPhcS4UeXBbY3hjLpGi5zPm-mZIPlmktabeUdM_RFiPX7bfLZ1R1qdnqTIz8bt-HAwFJhxvFx-7fO5
+L1:9b947fe8:GJCNQB8mWpWbkEt8oVrkwZVhpavmsqOmC-5kFWCiTO90TYEJcVSaW7kSWbHCSSXZX-Al_8jI05pFXleEaqhjgIqtf-kOCgoLTfr3LeQTs43QGcgQbZNJlVqLG1OyKUvY
+L1:9b947fe8:8AstiPXV-uqoXVqkgonZ4muV1xVKDTJkR5VGwuhWiBhgIMbTeKIdcvS3nJmPvL1OvLbtnK1uMnRfCVyYS6YAFkpA5lg6rpPfmYhJ5KXuPdXYSlPo7N_GGZv-k_uK

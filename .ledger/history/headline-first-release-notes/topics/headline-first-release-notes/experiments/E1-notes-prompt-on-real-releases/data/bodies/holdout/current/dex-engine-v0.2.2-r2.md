@@ -1,25 +1,25 @@
-✨ Added
-- X posts with video are now transcribed — the video's audio becomes part of the post's text instead of being saved as a file to describe.
-- X long-form articles keep their code listings, link targets, dividers, embedded posts and figures, with figures and the cover downloaded in reading order.
-- GitHub directory links read that directory's README and file listing, and `raw` and `tree` links read the file or folder they point at.
-- GitHub links to a repo at a specific branch or tag read that ref's README.
-- GitHub release-asset, source-archive and `user-attachments` document links are now extracted as documents.
-- Web pages that declare their markdown source are stored from it, keeping tables and code blocks that extraction used to drop.
-- Math in web pages and arXiv papers is preserved as TeX, and LaTeXML tables and equations come through intact.
-- Four new migrations re-read GitHub links, X videos, X articles and web pages stored before these fixes.
-
-🔧 Changed
-- Captures are named with a random suffix (`20260917-082604-a3f9`) — two machines capturing in the same second no longer conflict.
-- Media captures are filed by their staged asset rather than file name — repeated names like `screenshot.png` no longer overwrite each other.
-- GitHub links with no matching route (commits, release pages, wikis) now park for judgment instead of storing the repo's root README.
-- A rerun whose re-fetch fails keeps the stored copy and a stored transcript instead of replacing it.
-- Items stay enriched while a rerun over an existing landing is pending.
-- `dex-enrich compact` keeps the last line that named an output for a requeued unit.
-- Scheduled-task setup in docs now covers the required description and folder fields.
-
-🐛 Fixed
-- Docs pages with scrollbar-styled wrappers no longer lose their tables and code blocks.
-- Relative image and markdown links now resolve against the page's final URL after redirects.
-- Media downloads no longer overwrite a sibling's file when two units claim the same slot.
-- `issues/new` and similar GitHub links no longer die as bogus issue lookups.
-- Multi-paragraph quotes and list items in X articles keep their formatting.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:_G8lIem7f8KozT9X7qWxkFsMR97ypZiB9WHJYMaFn9r4Ch-ZdqpLvJd2Ffn9gSqqxs9FbFIJyScfkGfcfyzX7Dmytwjp2xhZ7EibkblnfhA76cchkV-N2v3m0bIacgPODk6sgSQ1HZLZR_0X9xkRpPIPpwYw1Ya_KWRCxrRM6f17Of5QBJW-LFWZ2GefFmd3vyEHeQhbV58OSvuQ
+L1:9b947fe8:76EM0WT6ogQ_GRmlxaUCZUPH0cW6iPv7cYg-l0-Bi8W0s7JYgl5o7Xcwuu54sFfWgFVDSUcJ8BWwkMnJLDjH1VR7R94YhJ8FvlFqACrG8wGb-_h6BD1JrKXjcN9Aj_z2vYW2bIUpEYwQTjeS_wTlpJqAiw_e2mLK0OTO95vpxlX5gFW4daxwhCgN_JYqrh1l53HoUttNBzj9KImGU0EfoQkkB8TvzbV4QS5pNA
+L1:9b947fe8:L8f05BTMm-vPvIYTSMAMX1gWUI-WpA7Gdt8EoZAMkLeavoi2EOUWJvqxsv_qEvoZidxePeq0klNUtwHGY2vjmBr0P4nTI61kKpBzAMUng3s_hrr5pZldbAnS9W2HRHsWpEGYb5WEcLVzMH2rGniDga4QVqF7iwIJe-UYaZDUShIC5a6d2OsLYCdjXyZOs5xstov_wsID0bIy
+L1:9b947fe8:asS_fj9yMO3rCm26NY5T1VTQeSpAkPa3PgCAd9N-evC-9jRkKzzTKruehQuZVw9QxVcLJ1PJGRumV8DpSQJ4AXViU8V12uyUi-RrbPIyPneNB-nNo8MNsJ3Oqbo
+L1:9b947fe8:lTPZN-u9vnPOxfxk1cOxri42mXCNhchRLtMk4aPMKFdsbfc7sid7OUfihypPdSKRGvK5VH4GEF9rQHtiGesdRp9wYuteOYsPAp_t7CMOyVzloWbndnAODqwc_oaTS4t_0R8JZnfCBIMFdEavJUxR3mlYAK8-_Jcm3TrqIw
+L1:9b947fe8:gQUHdZD_4EKUrnduk5nAorRFdpcgtwFtXyRrvSeTA6aCs9H_a9VSsob4LSlE-rNoOXyLk4KQJwDo8DTb-OP84etxk_Ro6c4VOijpWxs6-6QY18hgDZ0N_k7umu_QXO92NA-y6R_oBTh6cngvYPEJvlfhT6Mfgyln5Qdpr91YzlD_o4x8yE7aBjhuF6eKJlI
+L1:9b947fe8:1bNV1bMIHYByjhWwPTzy6XqbFx6gvUqtqOilcF7yt6CPBmNCsHloAqXxvK7bDj1qQU2cxSD7IGnDVicwcWpfa1PQ838Kzmd1EONVlMfZ-T-vO-cCVXO1rrNQ-l_NUf6jc1vD99t0qnpag4BoLJ75ATqvYV4IyunkoBadLpJ5sA
+L1:9b947fe8:wiCpDlSX_yA5GNuo_cKrf2WOSK9CK1E4gkvvkji8KleteLsrzntBrSjNeJe0QLzEPugkWMrh-xuZQiBfprVk5m7yLIwr-Hsx9JtgWVtvvDlo5uGduViJK5pZQk6IxAAvpmYDW7qaaUGgQLIbZoOUQcY1VmI_QHmnMA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Y_8Weg3ogqH6FNiSGtfzliLW3xB_7om-jQNXPKwl6_yyNZ2Rjyu196bnNGmM4sUtYMolkfbcUQ3ihMRJdyvz170Dm31CAKiwEHGO4ioHiA915SHDDMlDWR89xhpUqmMdV-4HWwMKq79aAXbhaW56I8CS8d-JVdhGCS2GY7F7pP_yjs0UQ5anqdFf-901Frmbu1Wh1A
+L1:9b947fe8:pDYcPL1QWXni-IpMk6FCeVKDXdR9HhBij2sM84my_mu7VUQfFFHwKl7HKlbC5FJH58bzZvwVOon-I-lVmZv4FUFUx_hmj8AQYckpuU4kcxCN9F8RDFJw1YLBsAyvrLgHCWTkvKyol0ziRKOPIExzRf_jPI7oMrmy2U94HgM6OKD89MapxtNd8kfSrNn_sqYc2Aq2XT_4uaMnKL9EEEzB
+L1:9b947fe8:vcIbDk4sUs_bre7wzL8lT0mkiWy14wmR4MsupX1oSevNsKylOHTwsx31BAzAM6t_MsFI0aK1ImubMGppvTQ-YLfx9KNRdAyHW7-9uOego0ntdR4kRvrAOyG6znej5KITCyDU85WpmU5nqQcgCrsWjh-bHLXhARKFlMNwjBziFv7Fa-JdQb2WwcCLLUSs0a5KAkJuzuWF
+L1:9b947fe8:u01b9Ro2k2W5wq8cyiLDVnkJSSvUhiAbKp28OH3RpRYht9ZmSu5vRGh9aqc7lmpuRMpelIwowVd78NHJO4ehIdyca5rZuH5MGEFKDFB5_9ouykpgXI-MJ7jWa7WLR06tu_jcygYfkaeRRW1EooeeEKrXAb0o
+L1:9b947fe8:kF1oNtwtgl3pWFaKhuOu6GhoVD4G06BuReJ1NT30mFwPCOTk416T93c29_2CBSPklGv0qa1EweGdTCXwAu3HiGOJGYRxor-Tv_y11wJ-BYTvZkGE4NRHGA
+L1:9b947fe8:ShofUZiZ4fXCF-yc1lzu4Zg3cer2rjZqjj-P2JaeYcgiVrqGa4yU9AEe97xQjiAJYFT2W6fEd9OSU97GwSYcFulUSq2nYDiiMfvWE_0WKpr9zadU3NgBfIx_vejdg1q517htUg
+L1:9b947fe8:b0bvkMP01GuPLuMizqYRiu1W0zU67xflyZJvux-VgZ6AQtfJHdlIFMEwgdOzeUNJ1zXVSQ_p838jtoRdiQrsnJlaFsylZQfdZKZTzZQb_9O0MA2GYeuPIJ4ma_slNf35_RSHGI4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:ebAtImeUu53LdPFJ6D10BQacHbt0vWsn5rjVdz54abRcw9n7-zA8w-oWo1NEp8MvrbQdSaCmGBeZanErNsoHXpA_ee26QiBFcutsuk4mHWsEcmZ9IH_YTCbbd1ARH8ijBReAHUxI6zo
+L1:9b947fe8:FZjIuB-gaTzwJVnZHaGPoOadpBzHCbK2s-YhuCtRavKCvAjj6HZ-vRYbjONIhwyPNbvaBFgZ5ZXh8bOeqqeyIbLjIxbTImS-qEx4o5URLQcU4-LShVwvRLPaFx5TfCg_Gmz-SBmQEna1YoqKsA
+L1:9b947fe8:zBnTmvB16qhlFKWDMxDk9F5XKPG0JEChjxXI-cc92K1YxqdXJuzlgsUtT11X4Tn20zNk3lU5QcCtTbBkjre_XylVuJKRJmMHzp9gIUBMHE-NqfVxaST8peyXtRd5oy7KCsphq_AdUBLOpA
+L1:9b947fe8:aCHNAuutQaTLH6XJPXNhj7guLVznPmKaxiLjYc8C-orMbPvS7fa7vkfiRdxx4yLd9-6Krp_mjW6hHwcGIUODudFLC8rsjBaEHnTYLtKwDDBeVcVYaO0cFSeFdx08
+L1:9b947fe8:ls4B05QpY14h5AQX564ETJYZWyeAgCaJ4H1OFmWN1FsEoB6nex_SBGK2ZTjJUjpGmErOvUPuJGNTmdMIqauv8mIlUsvraU3BFOIT2w12tdYt_yZhtYwnbpodu5E

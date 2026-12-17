@@ -1,16 +1,16 @@
-✨ Added
-- Descriptions are now capped at 50,000 characters on `create`, `update` and `migrate` — over-limit input is refused with a clear message and nothing is saved.
-- `.worktreeinclude` file so the knowledge store files carry into new worktrees.
-
-🔧 Changed
-- Task lines in `tasks.jsonl` can now be any length — tasks over 64 KiB list, show, update, remove and rebuild normally.
-- `tick doctor` reads the store once and checks each line exactly as the store loads it — lines that fail to load are reported with their line number and the loader's reason.
-- `tick doctor` reports a read interrupted partway as an error on every line-based check instead of "tasks.jsonl not found".
-- `tick doctor` points a stale or missing cache at the failing lines rather than `tick rebuild` when a line cannot be loaded.
-- `tick migrate` now applies the CLI's title rules (500 characters, single line) and skips offending issues with a stated reason.
-- Error messages for unreadable `tasks.jsonl` lines now name the line and, where available, the task ID.
-
-🐛 Fixed
-- `tick rebuild` no longer deletes `cache.db` when `tasks.jsonl` fails to parse — the existing cache is left untouched.
-- Beads migration no longer fails on issue lines longer than 64 KiB.
-- Whitespace-only lines and CRLF line endings in `tasks.jsonl` are numbered and handled the same way by `doctor` and the store.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:igAb2aGxiHqVPPnz2VRYGYrau29SdjKMWrKCgehXvCCYmxn3Xd1tvSGpKkqxkQjBrdiosvaWPyapZNtYigr3o86pYG5Dw23afHw30sI1iJKmf2QNv990dpcLpch2_BipekXBrswQnHYO8jDldiqLDPA3pGSy46jidgYMIi1Er1ZGbbdgVzvDsHpAfVcTi3U8NXF2fMv_BcqSswbNq3InqEpqKYHkz-hodpsZGDgbEBSs
+L1:9b947fe8:ZHHAS2-JGKB51YjdOMkpk-yTDeNfy7blKT2kBvHOJ2pzuNZdBrnQLh7WJIWAvDQ255XUEPDaneg99p8T4fw4xI-95EpA4OknpvJ7d2VVlm0jOd_gdJb7RL_0V71d64WR
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:SYDQgVAr7X9QXxuwVTOcssddO6Alg2tBbS9fMLc2_4M7EuEzHEiNZhqBEYVjzylBrksdW1tnMSD1Ss1WwWR3IJ9WMKoL0VTY94kuofWcCJFnSIZ7Q58O1Ff_nIMzJwxO4G7C39h2MAf4l0PuQ3M4xPqjPUvgTTtxQZI9rjPEOSLxtOpvYP_nsbUt
+L1:9b947fe8:4p8C8o0BR8LOifZl1xTZ9QHhYujFYnOLpR7ftjCfe4QtQiafO9Szrkuvpp7Pj6oSj18isN4cV1DFZEOL4qfrKRlbww7r_Kh1NgUm7OW2ELQcUXJpV5jfJxymSWTEWEVUuW-xSbcO6ZnBtXJSSv1CNlxEKOkTSjUoXg-4xxhiSbaRy0X8tgCrru3JLt4kl5aPPDO3w0SD70Xi25Lc4wAMZn1dpVa3zl_AnvCOq2Niuv0pcLQGlHodmC4GK9huwXBl
+L1:9b947fe8:rCg-lE0lB-Z-2iiBQOcOaMbWR1M4N0E_9HiMb4FK4ss8ZnrHbjWYKZl18ikEb0-ApDa2S4wSsnvkQDfZnugs6JGvGAZ63KdikJJtA-_FHCai5Qm4JaTxBjl3Kn99Y5nzRXyIOiCDzHXjv6rihhEM_uT_sQt6Rne_1QbrLTdOdhyPlGtQ_zk5HlI2Eyg
+L1:9b947fe8:raIan0u1SYbPnFSiedEpU-uNAUmTM5tIl6DoreAXsLpCgff81zuJnfbHnSvoHhuRgaDfTHEex7pIiMs_p6RcoZxk5X5zuAdwFtV2daSd-diqtNeBZdxf0mVDIi3IRf4ZmgH0KYbSxKlQNrlRZOJk_lCQ0gXwIj-kZqReUbEs1CO9Vs8x4uPTElwQXW94
+L1:9b947fe8:qZ8H4BK1hfEWowKb3xyo_5ZdY3TcIXaF9tb73GK5qCojVify46FCk1tcsErnhBIGDcVzsIS9JAlVqxwvyoGS5g4PGmI9pz2mGli3GnOYcyaGXP1pr2WNYmdQaxO8rTqD5oJv8HsW8dZosjm5c6zHjU-H4-9HfArt0RiCaFX8-NCwkAmpVgCge342kScQu-rRmQ
+L1:9b947fe8:b3P4whZp4bGM4bqmSFwtoI-GHJ8I_ZKYUueCREHD2QohojGRNC6D4lUOUg7_0JpvFxZ4UFZGw-NbQALV2MAF1J20nkYO1-IcxkACvgy2qPrRMrEXItiEtVjzypQoNd4cGaaDv34h-fZ04TOByyuYfwzrC7NlB_uZ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:sZQz8Vp-ViXYOMqkRKZKRf1Ss6lzY1cD-YSp5zKO3T4yuyVowmAW-gA8D9HRB5vm5QK4qFbio1x36OU72lGY2-rWfU9Hfl_9eBcraCGMz0ThX253l9caEwl1i9XL4RoGWrYDYTyMYX17hy4ydhY6YGQ-y1zuOANrIOA3YVs-TOxSRB_YjL9gj1Q
+L1:9b947fe8:sT8b1BIhH3wK2SHq0zPa7XKnsPVoU0Ha-wKZrRADv-8N7UxMdnfWo_2uxEg1N_b9271vcZBgl4V_tfiuQR1FCpDS0sS8ppQIqO-_2Og0NJbrctZY
+L1:9b947fe8:Ph_g6kOPXPqV1-XEW7KNhwFGiUMSAK41V1bGUAbEw3bhCPFu-2lVZb3AQCCtz1UER7Lmk5aoTGEbQEsN211J5v9vXWw0vyOthWDGi-k8W7v2MsIw_1TucUctoGGo_pC8_amT23pfcdRjluSi001QvEEPFZAIUkT68LMfb6XKm2ysE__Esmp7QRbmWuyEQyI

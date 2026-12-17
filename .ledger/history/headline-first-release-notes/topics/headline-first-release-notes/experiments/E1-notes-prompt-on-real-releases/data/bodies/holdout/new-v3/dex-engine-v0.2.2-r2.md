@@ -1,25 +1,25 @@
-✨ Added
-- X posts with a video are now transcribed — the transcript joins the post's text instead of the video being kept as a file to describe.
-- X long-form articles keep their code listings, link targets, dividers and embedded posts, and their figures and cover are downloaded.
-- GitHub directory links give that directory's README and file listing, and `raw` and `tree` links to a file read the file.
-- GitHub release assets, source archives and `user-attachments` links that are documents are read as files.
-- Web pages that declare the markdown they were rendered from are stored from that markdown, keeping tables and code blocks.
-- Math is kept as TeX in extracted pages and arXiv papers, with equation tables and span-typeset tables rebuilt.
-- Session captures get a random suffix in the file name (`yyyyMMdd-HHmmss-a3f9`) so two machines never collide.
-- Four migrations re-read already-stored GitHub links, X video posts, X articles and article-seam pages with the fixed extraction.
-
-🔧 Changed
-- A rerun whose re-fetch fails or comes back thin now keeps the stored copy instead of replacing it with a dead or parked entry.
-- A rerun that parks for transcription again keeps the stored transcript under the re-fetched notes.
-- Items stay `enriched` while a rerun drains over a landing that still stands, instead of flipping back to `raw`.
-- `dex-enrich compact` keeps a requeued unit's last landing so the stored file stays identifiable.
-- Staged media is filed under its asset id rather than its file name, so repeated names like `screenshot.png` no longer share a directory.
-- Links to GitHub pages with no route (commits, release pages, wikis) now park naming their shape instead of storing the repo's root README.
-
-🐛 Fixed
-- GitHub links to a directory, a branch root, a raw file or an issue form were stored as the repo's root README or failed as dead; they now read what they point at.
-- Docs pages lost their tables and code blocks to scroll-area wrappers during extraction.
-- Math values were deleted from arXiv text, leaving gaps like "an average gain of  points".
-- Table-only appendices in arXiv papers vanished from the stored text.
-- Relative image and markdown links on redirected pages resolved against the wrong URL.
-- Media downloads no longer overwrite a sibling's file when two units claim the same slot.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:_T8i8MJZNwmrcUu4Ix0_ocpRLgaMsgNNQjow2Eyc8Jce4ZfYsG_cf8kdwCKfJHi1XSKlbl7RKftd1LHhjQjUbEPbNjnkTXYb60s_s7t6ndwF6yV2mrb1-pIoQERV1p5K_TPbqCqotbInaFv7j1sfyLQv6F70cKqcTdiPGAnUk1UsMLFfJ3aujHa-vVe8z74Nq5XD-q7_5iq4tQ
+L1:9b947fe8:VMLhmIuXq-fADWDRa80cOii6obhohR7deJpOug8cFoKqK3eit1xHtdemUFqWX0IYCkDw07KCP3J1HNRWUBp7crBWPvgn6tZx1e6qJJR7brzstWsvyUye3eHxt2HkEtCgR04oNfq9Ey6lWQlT4Nj8WxsWKmR-QWzJBzBdT_q99MWUBloq4GFxJLnTFnT_TuAOnozoFXaffA
+L1:9b947fe8:DbWOQC8lrPGn7mDS3j6zNbUMFx1FnIROH5TCPmkA-IBQbZF01nMDF-SBFi_zho_HfLC475ifGsiItL9amr6ZLm4og2aZr3gIiOmVrY01sDTaowpLqW8SrXqO4co5PuRiu5xUW7g8d5iyoRP4FWF3KQ9pyisBDUUpvzsOTtpYhsGlv-Sy1QWW8R5EEA
+L1:9b947fe8:X08_k-EPLlfMHO4KtgwQjP1L6_0tSfr33q_Ak9BxI19N45o4vho4Hli7UI4Xm2unSIqcMYeqf6dXJy84BsGQGbRW4iMXaMV55kYva76xd9OCPNVjadmXzGnPjeDvF2dVgErnRyjD_QS3MVcelyddFtjYKHZZffjW24Tz
+L1:9b947fe8:iWzZfmaahlrLaS_HZZo-fNYTxTkNfd98TRVMo_8Y3iDFDJJWPsdAwe5UcmVy10u-a17eTPfjA28CGKIjBzkYfGn-ch_aezpax1Nqy-tjIJSQlxK1_tQmWTOE2bMUttt0_Da-IqpbPQb2O9Gb0b7SUFGf0fzkCefG8vZfCMIXKsf0xW6jwtZB3Rv3YnE
+L1:9b947fe8:RYgqHdkzllbNSyZlyDIu44cO0N-Eo9Dp6GNZTq9I8os5TXlbrRgcG95lGupFCqGbgGmU6DcSA4RHuLlCO2NeJoXiEy27g5Mf6FJJ0ydgIzY6tqtyIbUMxTB_ScgnDF8DVwbFOtQIyIwvIgPpmf6sGd9b5l6m411iL572jQm3Sws
+L1:9b947fe8:Gxu2J2O7tApCmqrYKCEmyvx4riFw6OF1tCsmuCK5jNlgYJkygL-HJ0pls9zpIL-PUQlQuLT75HhG4Uo3t0xQ5OZu7F9Hdy5VuKP0BOquQX3GxuhEumjRqkEk3Ks9hL5sw8Q-2Cqzqx1xPENrXUJNP5nfdr99PAgWWhVCEyaXpA
+L1:9b947fe8:XyGl_aXaG7rcrtYhtXDeAlCdRORq1D881FOChZVA8Cdw16sCjVwYZ-DL8nssGAgxyxf1j7n3h8funPSnyHdyzK8tGBxwC_Gw-4REjUpp47NuFb5_VOqd8FHr5LtT8INvKsAcJyyDR6JN26z055aWFX_blCBr_IKtlGnNYxJ3C_i8YPI2LdtdGvRNi9v4waYpFO8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:Fo3IwSQO9PBbhbFPYQxA6NEnJNiGzeTDQP9WJJqqK8o2s16-fI2ALCkovZa6JDrjobUG0hGICR4CApMZSqJi09oRdZAmOwiutlqNZvOAZ8fc4gihxu01nkNbau4ilgijnhu7dEbclsxLE_HebaUfcpoDyGZ-8b3Z9HgXUOUkDQSOMvUOJgdnlKWqSZQX8rc1
+L1:9b947fe8:gea_OHEexO0roBl9kdJlLpvasuQxnINd0spiAHCFmoiMFdQSuq_uGIf5I2ufVxTW4TV3HiDKQ2AOnudmVoHHhrRv3XeXOCdmBYLhEngwXs7x0l0-QxltwXJuO1u8pvC5I-ketVvrpAiNqpEPs9K5T82F6uc
+L1:9b947fe8:dear64laNyaBBTCsgOnEiY8blRB3Fa5fXIqhNiEYdQnVmTw_QNu7Ll6n-01p9BVKZTDk-MgQFZHQcQgbNqIB8sBHOTqPRe3Z4AjvVcnJxW9FqxgX5RTZyOK5E9ouzjLd1eo_WUux3VyLzDGXXaNvQu3w-eM7WgJdLzmsbfGiom89
+L1:9b947fe8:almHznE9QSl9IHzBG4G-sIEht6eD9MH4SE9Y7LiGj0EuQZCouZ_4E6pcbLi1tv3sDOyivWYGaotyQFiBrzV1C1nRoD5Lt1iH27jMT5mJirvr2E677qe9esWXPbjCMUdSEkHHLe_8vqwGW3nvHq2_afNk
+L1:9b947fe8:Ni-wAo_ZlAfYZLKsoRBrIym3K6T3yKREBec-0AnagKfhBXxQKy0s_ZSe0bwAq5p0OQsn_Q6000CCFzM7S2e3XVq3pExsnLc9ZY6SvIPABdej40DswYWl8n4MjIQ_R5YJ-ccNAxPOFHVgdJGfQqa2UazsgYh5kUxQgVv5AY0lmzttr7dT1H7rY9yjcZanGRqG6Woagz1PQU_qiQ
+L1:9b947fe8:L_6FIFIVzXnsxPbEFO8OJcHTKTDAsIymUi9cRchuJR4gAq7F-2ZhSx98UqNO7UHKW4Jf3vnGXEE-88HZ7NarrKjl9Zl72gOUGFFIx3ghYiFGcwcUxmcfYZNRk2Qj2GdGeI_q5TIROIei_tCB2LnS-gm-HqZDR-IJ_U6H_8An8UsC3R4nMKBhHu3RCYaxJDjNTQkNRVd_GvYKORRi
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:k7ljYSk08_-EoY9SXfGeJP0rpRhiRWs1TAVcREntkZuVBiA20ZiSdsoOPOxYrUfu0njdJs88oOhZoiaihNvCOCQyiVcLjoRuvl18Lp-vZ3VqRtq3UDHQhYXQff81QAYtTgGJvQcByh5w1CIsXM_IVBaeaxk28c99qYfbSwdpVchlvtlpn0n_-AvUpn78CntYCLiKc2KgzKZ2f4dzFYHHv-JDGxLgZZz8XQdzUwMZJolKfv5P
+L1:9b947fe8:o8Actu9lV9LPt-X2X2pSgBr5BoQglSH04EBbXrpcT4EddkyDrBD-sXlaG0ecNoluvXX2lZ33I-BbuFqwtID9wzvgyjPTfJfYneaaS4Y2WDNXRxDXgNHE-lKgWJAVAkpio-Ii8osK75WM
+L1:9b947fe8:9CVAQQMUWPEvZIiubNtT4SvAqbkSgN3QCwaSTfjh5wwON5HYMF0modBQyS3bLppbQsT4MvWHLitWtUn2AGSYeHLmVROq57gkETcZ4tmkDnzAqa_Iti5_TQIHwXkJ5T-2WtxefMzyCLTte3c
+L1:9b947fe8:8zg6vTzmSo7JuAJt4Z9sfYOQCOvZ4xWBhxIRqesIE7Wbd2NMdghZBz6ZQ95Lc9KFQco1vgWbUmQFSKfEu6mnZ0PjcHaFThOtX1Gk7hE1pY8yIX-ZmM0
+L1:9b947fe8:oUVXF-mYmMVwT7694zPt5x7-t3CfIHqyaU7ygTEYl9-UtI_YsNbjMizeffOu6cbtWOJp_Xene-DYRhN95TX-VR4Z5nd6PgKlOSHEyFr-DsSGgCWlUGET06r0mQjCvjGn6JvCZ9MiJw
+L1:9b947fe8:zBnTmvB16qhlFKWDMxDk9F5XKPG0JEChjxXI-cc92K1YxqdXJuzlgsUtT11X4Tn20zNk3lU5QcCtTbBkjre_XylVuJKRJmMHzp9gIUBMHE-NqfVxaST8peyXtRd5oy7KCsphq_AdUBLOpA

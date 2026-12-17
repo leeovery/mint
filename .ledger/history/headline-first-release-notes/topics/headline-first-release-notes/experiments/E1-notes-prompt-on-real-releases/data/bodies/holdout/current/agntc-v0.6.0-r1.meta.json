@@ -1,40 +1,40 @@
-{
-  "repo": "/Users/leeovery/Code/agntc",
-  "prev": "v0.5.3",
-  "tag": "v0.6.0",
-  "arm": "current",
-  "instructions_sha256": "e25d36b546116de49b6e870c99c092c9a0b56b16ca5df2a3e469a08f5fd73e88",
-  "reminder_sha256": "4c0f0580b4484133a7de59c77d60b3ec89629babd0adb880f79d4a30d05fd6e1",
-  "exclude_globs": [
-    ".workflows/**",
-    ".claude/**",
-    ".agntc/**",
-    ".tick/**",
-    "CLAUDE.md",
-    "design/**",
-    "demo/**",
-    "art/**",
-    "tests/**",
-    "scripts/**",
-    "release",
-    ".github/**",
-    "package-lock.json",
-    "biome.json",
-    "tsconfig.json",
-    "tsconfig.test.json",
-    "vitest.config.ts",
-    ".gitignore",
-    ".mint.toml"
-  ],
-  "version_file": "",
-  "version_pattern_set": false,
-  "prompt_bytes": 476533,
-  "prompt_sha256": "aafa2d2e29c29afca1e8950864b58b07f5da1de2e3df4bdb139da8177c8a2335",
-  "input_sha256": "b0cc158624c320c84d96ac543144d9b500f5746d77472d079e2b099eefeaddaa",
-  "ai_command": "claude -p --model sonnet --safe-mode --tools \"\" --strict-mcp-config --no-session-persistence --system-prompt \"Follow the instructions you are given and output only what they ask for.\"",
-  "timeout_seconds": 600,
-  "started": "2026-10-22T06:54:54Z",
-  "finished": "2026-10-22T06:55:05Z",
-  "seconds": 10.889911542,
-  "body_bytes": 1806
-}
+L1:9b947fe8:jTn95zqEIR-MtU9s_LyYkAo
+L1:9b947fe8:HuBsvAZbIERuGwZ56Eo5jhV8iUwjQ2mdCPxIKBiEp7SUL6FO8Ns8iTsjn52wAipqx9bHIr8oFg
+L1:9b947fe8:OUm9okMO8WI2Z6XMv-bMhJdEExX1BOpACStZSTPq9LZvuAA
+L1:9b947fe8:jnSljClNneR3T8_lUTdcT7ugY-907TmH1vrta7ZeuVsfpA
+L1:9b947fe8:bAEcCR7xHr2ItKE_DUNXhfnMtA0BzccU0lsMtg54tM9B-uc
+L1:9b947fe8:pitFkWcb66fp3BDN5RhGDaiDvaZ_18VbZ3JFyLfK_6qgTb7Tt38qSGKLWPb2ztLosRlhkja6FTX7RQY8fQdCUQyeqT1UJaWoRuCU7K4oBvy8HewAEIWGpxNuk1SqU-N82O_rtB2lIMb_PPnd
+L1:9b947fe8:sn3lOdQ5FSc8dArXINGl3har7m6_rY_HFqpsSSF2CnUzyIzTCdrjLJJZrzGh3fvqIg_AEMZ-TCtbJy0DjuJf3sicmBTMKGcS-K4sOiVQ0h-kFxsfzgtOyV3bIElC0gn2yotiZXjX0OQ
+L1:9b947fe8:QqHRyfjztgaU2KMbWi9dK85-e1vPLKfR3dNglzPWlNv_PYJo
+L1:9b947fe8:T-ZG48YiCpq-lKxmZmNXjmYAFDPPGOnBAu9mCPg_KE4fosiC
+L1:9b947fe8:7JbqEXqwP1eqYrMAaqcBaMAF8QLfIRPLTfao379A6wyA
+L1:9b947fe8:Z2AJ8VFX68CmzLtMdea5f7lTSSx5_wDLWFlTqZ4mNPk
+L1:9b947fe8:tm6e497-OsjZt3Zxn_55MJcgyg3R7J1Iyjn5KlH8Ew
+L1:9b947fe8:fsbnxPrm0-vY2KCGASSMq_JsK0VdoUxUyedFEbnxTrE
+L1:9b947fe8:4tDWXsjCfoWGk2oO-Kcrth-fF4qhWqjpSwxS6ro87ZM
+L1:9b947fe8:C6QTs5WGYipdFeq47HzxTlx6FFnLS08Lv9Ku28JH
+L1:9b947fe8:v1ZjLDPgz-fIhy5nDlgyi1B5jiJIVVwP48C1DAE
+L1:9b947fe8:hRYlTC2PlTixX8n9Zx0XSpxixeCVJByOPC1djsleCg
+L1:9b947fe8:hEQv1bCoR1xE-Rt3NLMTqUFm57IKosW7FwkuEuoGyKyK
+L1:9b947fe8:BiE4rG7M1v3xeGUskCWU-xC1rswoQH5-PV_eEB6B
+L1:9b947fe8:9ZD8VARBREDqQzWTzM-fYBgrSeXnD5o1zyDQoaZPglnP
+L1:9b947fe8:gfxbQrh8_7g2paR8eGlRFjIqtT6CkXwdT4J_W3KB4KZaCCG2WDb11Q
+L1:9b947fe8:QTWNxcc0qramEZu5lKnTofXdRe0d3EUx_kcWW9HWltxC
+L1:9b947fe8:GAbZQ975FKglIurO9NAd--XWttV5DrCSaRc9w1KPDDTTbT4b
+L1:9b947fe8:Tq5Al9D0GWuC7Vh_au_odWj2K301ZpWEJs8vpnxY4tggj4b7YhRqM6Y
+L1:9b947fe8:oq5zzboOX6FXMy5maX8yDFtGVC0mZlpjf5L2rT7nYZSHujgpKUqc
+L1:9b947fe8:pt8LPH6BZ_cDUj413WdExKJWWCuGPU5FqHzCrSMcRS5I
+L1:9b947fe8:pTl-M-udk84t9cpmT6axNWp6uJ2hnrhLZWg7E8rz-R4
+L1:9b947fe8:xDP0r7A-C5dcM1BYk8u27d-uus0
+L1:9b947fe8:JdK3WXyeQdcLVqlF50gGET06YO-I_89ACsPJGX0tAfcVgpW4WQ
+L1:9b947fe8:S1fW1IK5nLi-oK5-T6xcZlnShEi4hbQ6bTT5TEmh0QcsP_9-i_-UmCpG3i3HFv8
+L1:9b947fe8:Wf0UsnRrk6Q88lkHQVmk_mfyLR4xKjKwKFRAkg7g1g_iwLTWdiUgrlc
+L1:9b947fe8:OQ2zro6ZfsR6IPy0Jec2_b-k5g9khjXSTAZpEm0TUruymHg-vYbccDLg4VLbEV4LC-oqHpE0-HBMwIe9QuGsyINGNX-jlzq5evB2B76FL3nPgcrDYkA_idsYaZjfWRY-slheUfKP
+L1:9b947fe8:mYEOwAH_stTqck1aTmKjL_fje2FMP_mnkoS8aEb0y1WwehX35yKmzkpPKErJFZyv7GhP6ROXnNV8ox123VeWmn0x01brfHVFP2kqSrepMRSDSImvcZNv-0B3ucMuOKEiUxlXvCc
+L1:9b947fe8:Pbq5hcx9IE04spH9OzJX551_WMAvgrmlcUGIMcz5OkAZDDVygmKLqZrgP1aJEbYUmoBLMAa5Mau98kbMcy7nZBx7dJK16X_Ss5mKxzl0UEuGyIvcJZhqea9YLB6IIEt1ySLMMgm0Gu1H9nzCqWnyeRcTHeT91bBCSVwYiVWHT4WuH5kgkUQyLWrnAFPl14arhdgQeWnhpLGC2rv0T3c2kPNVG1NCYiBx1Lk2vQi334BtWV7MwfuNxLj3f4vA06gJ0P0tHdlGg1PhPG1yZy7AzXPyDGe_E4kMJ5VkcS86
+L1:9b947fe8:H7X9njdfs860tcELzPr5bqhCFHfU8mQ3iQndo48fc4XoeikMQtO7dhM
+L1:9b947fe8:3rqXcP6KOvh96SoOS7kOo0TLWdouA0sQhgYzWqtZ6KQvfv7kROJanpM-Z7TYrUkXBk7Dug
+L1:9b947fe8:fp5969QtfJRCJnsBQ7WTyPq7L5J3qnD1xjb3LFQFKB9mbw4krgdpwb1kNFuIZf-YhSg74kU
+L1:9b947fe8:nffbgAHDankXQ2Qs4taiP8Wa1sGsCiW5vs_QcU0ANM4suF4DzW5Eg6wt
+L1:9b947fe8:MdB0Gmr-1ciXTb8iLZqHwdB2jBtm1jz0xQhsUCTOrmIOliQ8
+L1:9b947fe8:fG9UtayQl0CAqWtDX4vcbZY

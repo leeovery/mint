@@ -1,22 +1,22 @@
-Look back over your sessions, requests and days from the command line, with the router reading your accounts around the clock.
-
-✨ Added
-- `switchboard sessions` lists today's sessions with their account, model, state, requests and API-price worth, and `sessions <id>` shows one session's accounts, moves and turns.
-- `switchboard events` lists what the router decided and noticed, with `-f` to follow new events as they're filed.
-- `history` now totals each account over the days, with its plan, worth against price, each week's peaks, and a verdict on whether you have as many accounts as the use needs.
-- `history --windows` prints each account's window readings over the days asked for.
-- Set `plan` on an account, `week_starts` at the top level, and `[prices]` overrides in the config to price accounts against their plans and change how history counts weeks.
-- The router probes accounts nothing has read in half an hour, and each account shortly before its weeks reset, so usage stays current without traffic.
-- The status document now includes each window's even pace and allowance, the pool of room for new sessions, and a soonest-first list of what's coming up.
-- `--pretty` prints the human-readable form of `status`, `usage`, `requests`, `history`, `sessions` and `events`, even off a terminal.
-
-🔧 Changed
-- `status`, `usage`, `requests`, `history`, `sessions` and `events` print JSON whenever output isn't a terminal, so scripts and agents need no `--json` flag.
-- `history` counts only messages as requests, leaving out Claude Code's quota checks and token counts, and lists weeks reset in each account's day notes.
-- The Claude Code skill is updated to cover the new commands and JSON defaults.
-
-🐛 Fixed
-- Request ledger lines are no longer pruned before their day's summary is written.
-- A week that ended on a quiet day now keeps its peak, since days with readings but no requests are summarised too.
-- `history` no longer counts a limit a window was already at when the history began as one reached that day.
-- Probe backoff is reset when an account gets a new or first token, so it is read promptly.
+L1:9b947fe8:4Z_r3iaUUivZxO9i9p49j7YgVd0LcWY7H9BTIC5UVpiTPThjkS21W8X-7YrXc1LFDJof848S2wLEYWvz6oV29qbdFtJlbO-3fGLjyC6csQdG2KIqk2P0LulJVdlNbMSagxB-MWI863T1SYJvMtr-cKFL9JKn_L1-rk3qK9p9ZwwXFH1mNumXfCjzGugcnw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:2NAu4Swl9NyO22SYvMSs1LHhF_24ktsGhAnubqDtgCAtHa733anYUXSzHbDVTS3RUbspbCvLJjaV1XqSJ87kw_jYHyCfkLBbLhMNTvfBJaloRwJU-KJb2bpc2MCrJtvIbAUrvjQY1dlGCA_3AK5PvRtULKl1E3aiKtE-G7CFSfXW1XgpXRvBju1fZdd50v1zE8ZHl1lZSu8Ud2-9lShccw5M7gUUwsBaNJo_ANutVY-knX5dAcxfKT3XPdYoz_ziFAM
+L1:9b947fe8:LicQXmZgFCHxz9aR7Skk3Acuz0X95WqrHwDNra4-hbhc0v7kJZsmEBLYRdcb_YROHa4Ln73RNQCXlKZwShupIoT7fPtRQRHF9mP9w3I8v34mtVcb9i69gQG_CtzAvFPQeXqQuhCBENS5pFUSERMokFXdcsTcpFMW_taCuU4xrLnoow
+L1:9b947fe8:QNT9DH5atpOwy8BJImJhz2yf1rT5jn_ePVrEyIjp2O8johMctUEDAJSkgNFU7TeRVdDXOXy2j08qhrYvFFaIg4_P2yz76Dn4F6G4NIEvhFCgW-2kJYf7SeYm7WBBY1zvIO_w56n81LPmdgV-062GM6HCU5CrJssrJ66loFjsYuHBe_03ohSIblKWxN2KG2scsXkEjlfrjof5hGD8DYGWp3t0L9kVpbfldkC85eGE5X4i8juCadcfPvGWXfS-NQ
+L1:9b947fe8:k6UdsKu14rOqxN7mVuXzXS7b5JpH3cPYeA_ipjhLHxsYhvLOMwJ_TG6EqN6114IDXbgSrun2QKAhAfUTT2O-fr7GlPRen1465mNAZ2XAFLutQvrthh0_KkUd8ZMenAZFFtWJzA
+L1:9b947fe8:VGCot0BO30GmTNh2ZkbFrQpsZ1kxxA4bbhZQCHrzPsYzv75HrzSWoHyKBOa5S0oQAkmhYXOjyTuYN8IG4E-Ek5qfbUJhgG4SDZTzaq3op0JImNfvu1IhMVrhDc5PO3cV27jewtrUtq7Za2opqmXBvPtmUGq6QbHsjm5k_pWYNU-W5qbPw9o_FGOudh6nh2MAXwT0zsz9_T81jBmrZeN5SEXF453yJbcuqgs7NSBelJjPQWpHGXV-ldZ2uv5c
+L1:9b947fe8:Xo8rdZi5dU4AYQDd4D6hADS3XmAxNnEiJeCngDBOiBNFZe4X0BMH-G4To-01auBgOXwQExwIl6H2IkGdyHSoTdAIk67G_Ie37UpNoP7UeHoxhHRlVU42oiDsbwZmdpYNTRFwuohetsoND3pTFoTc_WaFkpC39-lRqzAVKGHH3O2hcrEJkdq2uUQHjoICPi0b3b-H1CEVs_64MLK3LC0UJJg6kJy0sa0
+L1:9b947fe8:sDLB7bRdHpOt_qgc2wi1Ck4s9tyTl43_i8TXFtQ-_Mvy_zGR3EHpDaeXDsqygQagT_dOBwfTxPdcbSc58k6qtbN_EVawf2ciDturCP2GZ41ApOf8Ebowqm0sH3P5qxoAgBXnM7hdNJWhSalstWwMwe_HYuPk4ERWUea8ImKty4HZf2jiwiVfIek0bCeol7R07qoycp7cNaF2nuFhu7_yNv9s7FFvTTjpMJo
+L1:9b947fe8:JywTnC28Oamnq8EqfAHMki9bGJGmj-Zt-TclFJ7r0pMQFcpV6KOoyQ7-wHKWB_-M8LfQ9hgftzz9BwXryVbdm5NLT-xsgW-yX25jVP2TESFv2R7ehcCe7PLQsnlDavAUMfD79q4Q5nqsCbiquItrLvo2euC-Ck-igb8aD9G6g96kDrJEg44Hx-gWllMAwHwICne8RD_I
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:fjCKijpshl8IgUOHktp2ZAjJZdKVBVAG5PRkr88Y-5x2F7Zwh20s66AijsLKCaCfnexnmghjm4JNcoGJbke7_e-AgTqPAl6UFj1TBImEaMe6hubzENYQDnpTxGaR06sNJOU9g12PB7Of9zstRL4GSxWeZR4YxH5cBZn-g7dPBkki9TCq8ElXRwYldZM52p4bzWxalE_3j7gA3rGYC0D6CJwf64BBbGCPoTTxj2U
+L1:9b947fe8:PTxO6hJUjZLegjpquqwiPMEFk4gAlrpf_YA4J8kyWGx5x5tAqbcr5WNuVQQPd3GGcCWWL7JVPHPmE59RgeID1kOC-dd2LlJne4Esa6rJ5bTe49Q6sq3_zHlqs2TSGWBToPqIfvHgbMlBKYu9vHzTfHynpi6b_wvsjJC7uYPYaRks7LZyzOZZz74n_OyWnjSeBzPYhmLNCMBbSluPOxnHFGjK_PAZ-3mb5A
+L1:9b947fe8:wfzEkqxGoTqQyENAj4Qv3Uzu4iyG0wrYcVQ3kUzJ9LWIruxpGhghpsdcv6MYlG1LtjbOGJIuBTWxkU0WgFrTT6bE8DdwYsmQNvkNWQZ0P-K4wYTCqVjJbizQVFlV6WA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:NxwPVuRg3I4wyE0fGS9qQOjvv9I1zek2_Otcs_Tng7bl1_mKl5poZCUzIxT6kQ-gmb_pMrNvcA0dosbt_ap4CQTdBYxSFq5aLQYEGlnQ69jKcOt2ZIQePVfCvaWFM22WTyI
+L1:9b947fe8:esES0b_Y0_iHqbM8aJCu_00E47n4FJ_QBYU_5WbltWtUlLZbyZZE1thEofBM0_fmhnHgxVn18jdcVNzQjvLy5dKH9pOgoDsY-AndAzedrKafksqi44gqq85aVu3YN1YuHOH0cw8wZ5VuohemKQSlXEIAjzYAz2FF-oYSEcHgJ-vNZGM
+L1:9b947fe8:fX3_vRC6ojXA7D6QAOZDFpPVRSc_WJGJQhs4jt32fhwiH9xHZxKatdAtQg5WdhAoLVuG9p2XSYCVXrogNig4hi-1lGG16FudVm3oqNBWb7WHTSC3elI2XcPDN8D948xLLWIAxXuhy-vB82vnSU11f9ylYGQkJvCsU6C1AA
+L1:9b947fe8:Z3XkQ7dz5IqNfWjZCL1QaU9HXtTFjg4aB4PH5aLasgvREeOqrd94Wh5Ce5NdmaAvUbbcTiisRjXWduCh9B6ACUDxb9_FXlSM6d1Rg_N3kdUwa8qiP9dae4geCW0JtvQIw5iju5D_RJV9B64

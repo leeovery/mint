@@ -1,25 +1,25 @@
-✨ Added
-- Epic menu can start a discussion or research on a new topic directly — it asks for a name, checks it against the map, and hands off, with a `back` option to return.
-- Epic menu now runs specification grouping in place (`s/spec`) — analysis, groupings and specifications menus, and unify all live there, each with `b/back`.
-- Back to the start menu (`b/back`) from the epic menu and the new linear continue menu.
-- A specification that takes in a discussion an earlier specification already covers now works the earlier one in beside it and supersedes it on completion — with a confirm shown only when the start does this.
-- Planning's "add context" offer and cross-cutting references are now saved in the plan itself (`## Plan Context`, `## Cross-Cutting References`), so a resumed plan keeps them.
-
-🔧 Changed
-- Every phase now starts in its own skill: checks, resume/reopen and the opening interview all happen there, with no separate "entry" step — fewer hops and a cleaner handoff.
-- Feature, bugfix, quick-fix and cross-cutting continue menus are merged into one linear continue menu.
-- Sibling-discussion corrections are now recorded as tensions on the receiving grouping and raised during specification construction, replacing consult references.
-- The framework instructions load once per conversation instead of at every skill, trimming what each phase start reads.
-- `workflow-start` loads its rare branches (migration review, mod notice, walkthrough offer, session labels, baseline judgment) only when they apply.
-- Promoting a specification to a cross-cutting unit now moves its source discussions properly: the epic marks them promoted and decided, and the new unit keeps them as sources you can revisit.
-
-🗑️ Removed
-- Consult references and their sign-off checks on specifications.
-- Cancelled experiment series status — migrated to completed.
-- Plan `storage_paths` backfill checks, `--no-session-log` on workunit creation, and review's single/multi/all scope.
-- The per-type `workflow-*-entry` skills and the per-type `workflow-continue-*` skills.
-
-🐛 Fixed
-- Epic menu's specification start no longer skips incorporating an existing specification that shares a discussion.
-- Revisiting a promoted cross-cutting unit no longer starts an empty discussion.
-- Starting a topic whose name is already on the map now shows where it stands and how to get back to it, then returns to the menu instead of ending the session.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:Unp149e79xT6poH7D1uqmkYmu6RyWkRnBTXekwplIaJUYUxYxnfnCTom3Wp3WQQrlSfMS7vj4Pvsq7V5jluy_1F1aCsQnHisTMFrNP-RjEEuRM8caHKi_a7jrslc3kSr-HDx8wi61SNjEZbENrXh4I4eEjdUazls-fdXIkcHT_BnaYdJTzwMqxHPMqmMguzwtLAuXpiBnk6vlsEQWo2Sbo1IA8UZfxZndcxgzBBsi3AE2cyR7Ek5Mw
+L1:9b947fe8:79Ad3D3P8qb0XgRlY5MzNBQn9Wb1OGFGIGiSDLwo7g01JXyqlkTL0HAVK0rz6hBTvs8k-zXUC6NhZnryprwJOakMO7_hX_R4L3TGDraxqiD1ltRiCayQbZre02DUx5IGgXeO4Gq5u68ZUsOnTav79kLds0aFDbCG6_qjN4laeYH9qHAaa6iKmpcOwkTWjlQ8rp2c4wUn_DfRFIQ-5Od5hni5ONVwupvcc4xV9gi7rQ
+L1:9b947fe8:-CwtJllidofx8ZPW4VvBBzLe2QPSLrz3oxJWDR5wKmu837a-HAOwfoKWFhQvnMiPKAOEmjB70M930GXm4IzseKxTda6fk7dcnpYrvNyrzsJLjt6KnPanoyY_FbwgPuo6uIjaE-qOl50
+L1:9b947fe8:xAuxKwxn7aYCNx4hoqX8jgehFvViyveVKdo4QSzg6gxyawQfeOZu3bWCebdE0peozWqO1TTprl-pYMHZl_lY7VBdl3rXd5mQk0LfAPM2L9aqwSX4IVbbV5WNFi251dEh6noD_PcxmfZ2XdyLlf4MDB-DBQJ2_AVdXszch9qhiVWBVQtZzskYEW5EU2SW1TU8WogSgD6KHoDEUlwrDBrBZEATpHWP-iw6icPSY9KDq8spna8kXLnKp-ObkptBvWxsboXLaJ3ZrgqEoJhT8-WrLzFpbCmCfnfTEGkCvo7rjFNs7Mk
+L1:9b947fe8:fnGc1nLZqADOMxp7SjTYKCugmcp0I6aCxdZSoZTxwUfVwcze4FlKHyQSxwFq6podxDQivJUzZ0Lji7Iw9gU4LF_46qvzx-gIsNQMVO-MHaAiHapXgGb3mPqL9NdBGAZWq2MDZVHLu4Ecv6kATrDHEig9cTswqzGweEfU6ssPUMX_3O1v8dHnjQN3R0T2bY8MR5VATno3DM1J_lhRLYkoRh6LbusaCo5wH8JtVL7HWD83QfmgSdhab9ZBJHPXROZA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:KjTiDm4RpaTNVZWKoZbX4DF_bIBCveoaJ1YPj3nj5ON3EUJZOeYzzOVkLfMsQrgr1GQTfJXHBP1YGS8S7dbDpcLlp04-L68MPzGY22tEAYRY2e1EcvputPTCZd9DU_NRbxEjmoEbgElVo2URQPd_ssBgujoxSnlYYi4HdCQNBleHb0QKwmN7HxoyBW_3uX8E0-NjQeCJQBB3Ou_5eI-wfjTqA-CK4oI_4clzXJ9Xgn1ZTp83rQX3NCJpAKMhW5EN
+L1:9b947fe8:s6vCBHJ2G37TIfGqvQWAWZx8k5UBM6oRXdVPMqcMumBNkz6Iz6pyZEqRJofiFTY_WBYgI_hDCKKZBXkcTjsrpK8nmb-VjQXDomOr0AlAY_UTEdwMoCoulNZqzy4TK7BnP4trMyt0TbA4t-Xiyu5CUO0zmlV6HV8
+L1:9b947fe8:6yeAInFevLeSTeC8H8r1VVOtWYaQeptXsJ3OTcT-GlPT7S4R2T3pbKZ3ZRvpMfXYEwjC_vHq8OQQbcJuILGQhiIMaGG7ZAqpV6fYzY0HaPEmPi9sRtHjAV_jSCXliwFW_3k1yVvZ7I7pvlR40-_fpjiJxiAOwz6mvQ84EghfzkuqcHx1VXyyUVVZPzwsgMhTkE_Ps_2je_WiJlpW04VjS7oAkixF5rmty4YbR6ims0RbYAM
+L1:9b947fe8:KT1VMvmZLAJL2wyI4d4Go0CqARMFaS06dAy4jnqLHeNTv8WLJRx4-xPT7WLNzQQn8ynbI7fgRmHY4tGkGhIeUxLyVaKAqCIjzCc-cPuDPjMv7XNniPT3B2qAx4UJnY5XP1o_UwFCItq-cDIAMweOFbgjRvH7NlAJVGb1PRWFQYWG7Nen3Qo9dA
+L1:9b947fe8:k-Y95XHep8bbgKlC1FxvyhpFR-m6ub3fmBe5WbYBPyXB33cW4Df07VgL6NGu3wNXe-USFiP98AXTrX1lNZlBBX1h-dBEiyJoXyWyYt4izVea-JoKzBfn4wnoGXfIGbijg9tHqj24pVQtO3dNbaQXTkpVnBc0gVCSwS6szLGP_1Eigv2pgVaYILT5eizBCxmNi0b_AyrcuOPtpzqMl7vFJJtNz7vE
+L1:9b947fe8:ywgTZqNVZnlqr3kSjOVsrD3K7g3DXm89b0a1AnxRJH09sCyIc-8AC4fobb8bbcxuV6FRZUXJrJG9ArExCSiP7tEa3e2zDR6HdUxHqDf2JA-a46DS9yo6Q4PFfsEQbMp8kGDN5pSaeFPAU_9Xgcl67Vrknr8E5Dx0q9mq-jAqvzbYzHQLKPkjt3wAN-yUlqd2WCeIHH_mFpQ0FdlgXpwDw4Hwnlj0rnE4URd7srlrFsK8mHwUSmukqKn8bCWwenUam-wh4q2oYAIMgwPo1mkLVw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:s-RjaUiAilc_NDv6YAV60EQBYKdd4LI2MAHclUBtNdeggia0ZR-FZIpiRdc_iHJv6V_VaWWZmXYkbgb1sG_Q4LjRQnBbw3bGaMrGPwEtMivl
+L1:9b947fe8:sIAA0aGHlPSac05x4VfFeLxzV64_yjFRmkOGeidRaQNb-gulw2AWSnO1A4D8FsDNROhoVARB5cMYJwI8pKyRPxRwULaab-EUqC1admvAIw
+L1:9b947fe8:7tritcCKZTuaFKr8mutco_VvUNMPNsnm_lh_q1XHm1tOt9tw38ZOhJVOPVQH2KoZb_C0WZpMlOwP90LHDttwu5TL-YPYvxsqFRYt4fYe3KtOkcXQ26zpLxzw2dJ2_6A96WAC-3LxDWwlxeS-0hWP9OudEKwjp1kbQesjMO2t5jU4bDNDJA
+L1:9b947fe8:enWOPBGvEZrGpD5nuZ19sb9lr7lO6BvAGLILvP3UiRRLsBrFAFvTLPcUYHYGJDPIJdguaCNzAw90hDDE5YLmFD_M1GK03i5sRqAo7mRt1WwOCf9OJBa2iEqLu0CfuH31MRx3-XNofQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:Rca3HyucjejSe35_0vCOupxsg0aDaDRqG5d1rj5zhc_CB2PZFGtOeSa1yLe9tCl1vJZg-_qLq7TjOvGwh4yRPFyHS2mXcAkjBsnFmYOEmPVjPo9BSzLgXCWUlAlP_dzHv0G9GaBGAWkYIfdAjzU_omao7jxZdV1AL7V6p-v9tKWha1g
+L1:9b947fe8:RrwJI6ND7_-rFYbl1HjNhCjMumqwnBa-AVaD9wrgph_9f4DctU4T5mOBLWtuZPIcOFUwBB8JQa3jxF46O9LoMQttY_uwH-G7X73CJITQP-XUbFFLfKz1gNI56taLHcXN
+L1:9b947fe8:ATd8jATkDe4WlBxuhql81LrdESjeZrPfPcL0JyH6HubEhh2eO_x6w0650nknm0e0uVzvy5SWl9U9IIalc-Ae2b0ArUmssKWht4qz0JSajKa7bnShyOyQAecWDf5n2Wa-eWfQL-5uQrCHaGKWeEOLoptjgtTABYMMaepVrCMRNuoaGDoydw-q6BBDOINvZa4-BfHgIp4MhIXQk2WEkNU7wUMc58RuT3dvOFUksbU08Kg

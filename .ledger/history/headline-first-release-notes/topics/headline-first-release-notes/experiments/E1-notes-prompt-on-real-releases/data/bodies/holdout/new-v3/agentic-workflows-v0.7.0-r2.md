@@ -1,20 +1,20 @@
-Hold the product conversation and stage capabilities on a roadmap before committing any of it to delivery.
-
-✨ Added
-- Product roadmap — a project-level layer above work units where you name horizons (MVP, v1, someday), keep capability-sized items in them, and see each item's state (waiting, in flight, shipped) computed from the work it became.
-- Pull into delivery — select roadmap items and a work unit is created already fenced to them, with the remainder named so a partial pull is never silent.
-- Product-altitude conversations — when you describe a product's future rather than a single piece of work, discovery routes to the roadmap before any work unit exists, and the session is recorded and resumable.
-- Park to the roadmap — say "that's a v2 thing" during discovery, an epic's exploration or a discussion and the idea lands on the roadmap in the horizon you name; unplaced thoughts still go to the inbox.
-- Epic harvest sorts two ways — topics for this epic, or items parked to the roadmap, with a check that stops a new topic duplicating a waiting roadmap item.
-- Pull-forward — bring a waiting roadmap item into an in-flight epic as a topic.
-- Recognition at shaping — new work that matches a waiting roadmap item or an inbox capture gets a single offer to pull or read it in instead of creating a twin.
-- Start menu shows the roadmap — horizon counts in the overview and an `r/roadmap` row to resume, browse, or pull; a harvested roadmap with no work in flight no longer shows an empty screen.
-- Roadmap sessions and imports are indexed in the knowledge base, so later work can query the product-level record.
-- Horizon management — rename, reorder, merge, split and remove horizons at any time, including ones holding delivered items.
-
-🔧 Changed
-- Re-bucketing or removing a roadmap item that has been pulled is refused, because redirecting in-flight work is a delivery decision; cancel it from the epic and the item returns to waiting.
-- Cancelling a work unit or a topic hands its roadmap items back to waiting, and removing a never-started topic does the same.
-- Absorbing a feature into an epic carries its roadmap items along to the new topic.
-- If a product session deepens ground under a pulled item, the epic's topic is flagged to reconcile rather than edited.
-- `roadmap` is now a reserved work-unit name.
+L1:9b947fe8:pfPe7WI3oBZdqTIHgz0n-9l-iVKJedLcH9OZE9M2lMnnrPW0K-0wv76dOnA1wwO08rWZyHaB1nEM725MbvkLMJolonZ-w8ItFd9onoUa7vOO9sK2v8jkoylX2gM8CPpxbvdK0BIcBvKjJZDEGOru6qVlzYp75Lcrm-8
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:ac74erUVoyZKAVwExIcpJ21fYwFw9TAxaUwtdz5LbFiSDBTVoCBm86Xy6dt4Z1n6OdhRlDD17HURsmNFSSaQ9-7DHAjAviJDlwdlwauJ7H0DSliyAxbDKovZcdqD4pjQxoOurDWtXKOcMxXsid1SXaJ7fso60qfdL_dK1bc4tBO6GcCXXBem2bW73lqZNoAmWJJH1WKK8OblVVfpdcL6vv6TZXtidW9O_g3F2XhVVhd2tE9dmlK9u7CNWmRprb4E8sRuZ-fJGRMStGKrmB_0jk7mqh9aPZQhx7VJ1fnPKj2v1e3vY9NHXVoxvBI3sbj04ICPslohKA
+L1:9b947fe8:c_t25mkUmwN7eskhSVsJwD1etEnww_w9eR3FjnlC6ncjOSaQaqBCknh_tDub0uPsdR0Rb_y-AqnFQyTPq_L4ZZ9T1x3c3226Mvk0BgAWfYoM-CFeCukwxTJ4xPJrQZHSX36qOXcDIUi2-YnOuIzG7Fzmcm7pZZqwMgLQpWZdP5z6U0fe2Cebzs0UB-p638pGANDPbCjpcYxrcRNAkkKeTj4nI0ueWmdE5le5Mg
+L1:9b947fe8:y2QRVY4cIv5TF0M8VWaoofSi26LqDgiMMI8AtdutfJ30vdrs9_crrNLd_X-cVYVC1H2u9TbxohXV4Ms-g9lgVGTDkBjhSkFYKU_cJcc-R1oP7Mksc4BxZ6Njhw-47mmxq_JvG6tM0yeRY8VXe1e_2ci_ukouQuBbfCDFfqn4EezjeM5UebPbnUYCHx_SZEEQEfFcZ8OgVq8Oezf31WhuY4GmFp0fsJPNLjtqaGUEH8K5KPAGVZsl_NdgrNUcNw6FtFBu8o_DV7MExKAW4ZrdLWNCYHNcGDojGzGLhF7NhE_te7EkCw
+L1:9b947fe8:ccqGKy0tiAjbOBAE8CbbffHth5TKshmpOvMAakfCZTI7_dOUEbn8skxm5NNrcLjIzvvtCelYnLrHDrVDOVF9SOq3W34ut0sYGsgi9dBktVTEklLRuvxkoXekbwLWoK3g-Ne9iSL4oqJ4AQkY7WLd0uF7Oy7GOhi88hkyO-Qw7Cq_zs6nN6g032ndV444gGs2rWHCrEK74kVO1hipo6VTmarcketPJRYxgch-RAEIH8OsOSHZwk4LYPxpWGQvyJAQviJuI6N4VRg_FoMZow4pNSk4hyKYAmBfSPPX3E4
+L1:9b947fe8:SDqE1xBlUWBxO6aefqy2B5WC0we13yrj42NksB-OLuRfXVK4w7M-ApTqfsbK5OPdKqbdJM7kUdjD3iqgPU1f6LV9Vr3Ytp_XvKhVvRkJVrzmK8_agW2hkl7sXaB4_DYgKAPPIr2Sc1-dERA7ooDXTw2-_C9pCz7R3KcyfdXh_CI4Ld1SqgR1td7qeHX0d_A-v6G4Ff63lth6MN9JxaWJ-HEndRgCnruUMu95tqVajA
+L1:9b947fe8:vT-ov7VUiL-bveVmKk19_XfgmfAIW6wV7sYVP6xu6uKXYzDbAYMQtddLSvbQjq9ZY-EMCQ5kiflDRduQAWSO3yhbpafcCVSH4CPkyRDPllNPGnCAMDXmzDu4ICJBTHdpacE
+L1:9b947fe8:FzpYPYJGzRohECgzyfZl9UHy8PRsakRI0iACtop03MtweVW9qfqAdWkGb6vh8OI7IBx87R6RETYTSzaFRMXqtc-UenM_r1h2nptHn-hUWApbetu1gF1iJTVaN7CMRyqd48KuHM5Hki5I8hbYZZOMeuXsUAQ5Q3fOXRQpNMSV8t4IRXeutML0kG0kr0iYM80EemV40J6waLfofHV8qyeGo6ZVJTEP6P6g2EiX5C72A77sfKc
+L1:9b947fe8:hZQy5iqyO5OXxYI3jEEEQdKlIbQa-d8khVFmirfSMzVFyJ7AoItF7GilUB-BTJm-ZvGi8vvyiHq8_xbR9iBHLeXnfwZyDbsgq8zIVdVTnsOQoDKihQD_fOZv_xxzW9KNX9Aq54SrYU5KZWF_NihMnkPywx2SfqtVGldARJsgFSTDD5CAunzjxNWviDdC_I8drccaTnRrD_37hbz4LxUi1TVG8CO5Y-H-p2q5sdKnKMJy4j8TIIchJRg3opcCmfV5Dg-UD5taRcQ1v0m0zRnGfQ
+L1:9b947fe8:zQcBVy3eBRKLNw-22hgaYXJzWCW_7W5AZDESyOqviOsI_Ou-LRqTg8ql4CpuSC_ncUOftPvY8CAZYcXixZmuXZmlMA7Rsi4Fr_Bmpf4rxrQlDrm9nmAYR9tUYrwl_KcPHmYWwMJUZsj9GCj-SpWc3IUdD3d1YHJgTo_nuPJQQiNh4OU
+L1:9b947fe8:sJAxTlmtIkd1J75Bq-TpLaAT7SuYvUWXM3aI2nELUssYP6SjO1QMOEbKARH3s-aiKzxtF4V4q0p7duBNffBYIrSImVy_om8cZ4an_VCTvms3FMCIo0Up_fPVspItWvlSA4AUFp1FJlx_6ebcdnpG5Dshm9vva-vVajTyjcK7ZC0EZpDk3QfClpxnGqh3t48
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:MGDoC6FndSAB5vgfJXhXAuHER2ztEqjhKR85wrCzlcLJGWQey7yzbnVPHbmfSLFHI1TS-en9nC6CLM8kfDurjc7CzhtIuBnH-AlzUmBvs23ILs6YbuJwuyPDrWP89lnxaEPYES1A1LNGzFigo8HLx8Clg8Ves82Jb18B_eVg8F5wtfjU9tbyroB-KPyPQ53jFXxI3p7kqwEMctVaLbdhCGJi-TaD8axbRSomLuWIR59WpwseMCODbt8L0DiHQC1Bsf5IKXShL338PAmIRrM
+L1:9b947fe8:5MSO9jQ3DQaHrQc1__UtuJljHczsKL88C3X9dZOlLI9j3ej1SesD62RZMVWX_k2x0X7kfcUaj69esQEkJbXvgZ13-s0qeREMqQ7txYojQ-qSLtvWwrX20w-C8hVuMxq3PWiUBZQXE4DAkp5zSPmeVo1hVVxLtHDm9YgAmCJ3mjCbXtxSQFe0YKhesulh1Q
+L1:9b947fe8:8yFCmOcyPbSQRr4P5X7Z47LPKhKcoVaxRROwy1PFo5hxi31_o8zfgBZ4AUGVMuIAFeGnDi0a4Gb-ix-VbKJMskH9yZs0uibWdk-7TL7IBBdG_9E-aRmFjkK70JeiG4P7YrzgUg
+L1:9b947fe8:IM6xpGjdwKCMkEVLRNKlqV9He5ZID2_BLrWs_mggNkL6kjVhvRfI_gsUM7PZCCWCiYDSGa5N5Un0ztPbCOKLRWykiyLCP7CW10K6_e_lSX6VbPIvFJjVbnVj1AR4POVsrS25m1oB150uM_-cWUFQ7pMilWRMzH3K-QPx81XnQATVDmdpvD26
+L1:9b947fe8:9vQyruPbQA_ffjPtgWWltnd7VP_lcNz2lEHr12NDDZQt2P2Ckk_T9M4oYGx-nJuGcyVS46GOMhNGRh-QHg

@@ -1,42 +1,42 @@
-## Discovery Session 001
-
-Date: 2026-06-13
-Work unit: ai-model-selection
-
-### Description (as of session)
-
-Pin a model in mint's default AI command and decide the AI model/command config shape per verb (top-level vs per-verb override).
-
-### Seed
-
-- seeds/2026-06-11-ai-model-selection.md (inbox:idea)
-
-### Imports
-
-(none)
-
-### Map State at Start
-
-(n/a — single-topic work)
-
-### Exploration
-
-Originated from an inbox idea: mint's default `ai_command` (`claude -p`) inherits whatever default model the operator's Claude CLI is set to — likely an overpowered, slower, more expensive model than these tasks need. Immediate want is to pin a model in the shipped default, probably via the alias form (`claude -p --model sonnet`) rather than a stale-prone full model ID.
-
-Shaping settled this as a single coherent feature with a real design question to talk through (so the pipeline runs through discussion). The core question: should the two verbs (release notes, commit) use different models at all? Release notes are salience-heavy (Sonnet/Opus); commit messages are frequent and latency-sensitive (Haiku may suffice). That surfaces the config-shape decision — keep a single top-level `ai_command`, add a top-level command with per-verb override, or go straight to per-verb config.
-
-User also raised an "ideal world" framing: rather than configuring a raw command string, pick which AI you're using and set the model as config, with the tool knowing how to invoke each AI — i.e. a driver-based pattern. User explicitly flagged this as likely YAGNI right now (no desire for multiple AIs today), so it stays in the option space for discussion to weigh and probably defer.
-
-Code-health angle noted in the seed: the default command string is duplicated across three sites (`internal/config/config.go`, `internal/ai/transport.go`, `internal/initgen/initgen.go`) plus test pins and both specs — worth considering a single source of truth so model/default changes are one edit. Related constraint: the transport's per-attempt timeout is 60s and timeouts are fatal (not retried), so slower models couple to that deadline.
-
-### Edits
-
-(none)
-
-### Topics Identified
-
-(none)
-
-### Conclusion
-
-Routed to discussion.
+L1:9b947fe8:_P1HQqaCS3iJgkhFvz5xSKbuAtAsWrW0SnibCXHpSxAKW3kDeIOLvQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:IRbEGQxGBFFtrdbM7f42rFI71d1fnuqxmZlTZVxLt0E
+L1:9b947fe8:L6vNnnLMOJyLeZissxkfA6ArJw3mXLQITtVrQ-901raD8ZH9G-Y1D0DJX4sV
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:BICT0744MUAdN-Fwvzzk4vvf91pnngvccdmp_bE9U8MLqbAYlBA1x2FNpDPd3co
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:0Q8E4EneDyb9jwrSMHsMqt29mhjp8CCnGRXLcuz9wmQHeozcTyf3Q8HqbBoBYl-9cZ8iGQQTCOWhOubJP-6dvBop1FsO3KbfBJ1QQ4cOF1uzKJbcdj2bpKBmgucrkKwXcCtuSg1fHztdoZz7QraR7vkCDdwAKGdeRUgvSWCGD6kWcTYmPdtybZG5truFXDBw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:8LxELIeli4oNF4TGdBBSrDxN7lOBkTdH
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ajWbMExDZVwQ05Oqowj1glmicnpvViImqRQH9E12IcP9HmtETSl6oRiIcsaqB9XE4Pp4BiFPinx07DPj0GJ3lJC5uj-F
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:GZm2m9vwACl2PMTqvlBmspS0qAOOAgYheCtc
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:46c5gKMHZwX-xHk8Cs4-qjd2Ug6p_SGhyXtGGrL0H-VGuxhwN3o
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:MRrDU4Zj9O0N6wGsEBO-3gfnxF87jxMCf7gvz0qexUDZyi0lO-9a1Dx7Lg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:YwuVhyRhWePB55PvUMRTbvQ2NpKxJ6KKMpHpgljdbQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:1AYB3JhF4ofWPyrmbiUZaMkevC__pIo4VALHcX0-BgczJa7qPWUJvN09PfeT9qnCSeYqAAJGBbC74wnTImWjzO-Gko46h42gtekjtx8be50L7Jkw23OxK2FDYgl_ewmGqJAAxXaeYoZKf3N4TV6SXj5EKUtlYzo_kgMawgQm2wOe7NVJyoCYHAmRM34LO_RdXEjZ23qnVcGbPTfOZFQqVseoj_UDa0Zoj0ZxsmbZ0mwsgZM4CUN8vtOj26BPgI7YBtouVHJgC-0Qlpy10c3FttokcCd22ERzjd4WtzTh5JNSCMpKJgQdsKqGx2J-n-A1FmedzYDOyJNjPlK9G4bMSAbmMXtvKZhMIlxcORl8MMahx9Vo7mwiu2QgElMD8-I9nL6ZPl-BAw46jl0jtJgAtMxxaUHkucBFAAE48CjHSQ2px45l4PSkv0D6qpzSTFJNxxTwtyJ4Zkp0OhnJnMS1LRu2XONbE6Wkf2OEp7NsjtDLWpKSGyXwGuUv5BN9xeHJKry8vCcV
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:dTZET8dX0jkZhIu_R9sEe_so6u_gbOw0B-sdkYGybqQZiaJ8B_HtZ4cLWu_6fRZbJZ1dPaSurBzWKd6fuJ2yUaU9TAkDURop5rhGp6ecVb1sFMZctKnj5H6e90vfPeKUTtomIcR7D4XPWBGd81LK4RFwGrHlovgImy58I7jZfJAA2UOROsf43QXwPBfqxbC60c9CivvLMnI6tu00asbl8u-eI-_ci3DsCR_9OHQs57-etIvkZr2q3kHHlUoeVpO45jBJFZqvK_skEIQ3nAYKxG193mrZ2yh-9xD-tzhSAwbXPZ7VSRiaYx5BTKt4OFYbMx7EApt9fOBnoce4P6X1VOxFv6GezllnOv603OXTj5W9rkYj1EGjbMvr5zWG_GWGAM6ftcCVUWHCNUWJVQHMP7bEJmetMCfP7z1pxkTTVQ46tJMXjhQvDBXUOwVWNHbielYm5Qk_7C7nhNkMZj5O5cJU-qApaTGfyBM35vcDMS94bUAPvb6rFpM0TcP6rkpY4NouNBgvDV5QQU7myOcdZ1-AKklRHE9PtCGhzcXhsXRbqvahAWMAWlXUdb2X-zn7RVqe3JG2Wf07WpJ6swl1TodccnYWXI1dP-Za2zuusfKP1Yudrz0kxsB6t19BYLJ86BNY1XVt5eYHPp9QYHKnvwOOHOpH4GNKIy7bMH4pVPD9zm8TwlkedgeQSmuQzwAHFUI
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Jkvq-9qt7T-DiDd-_PC25_vKXwoQEHoLu2FEzS7Jx8_Q2QtgSOJyn_Y1nlZ66pNodOhyyb6vHiKED20HSpzNmLxvPYdgDKWDMnm2N8k9UBGYAyDwB4SyQmw--ocbNLscID7lT29r_EWRnVtO9AoPz1RUWc5Wyf98x5ewybNpjo7GvkPHdT1QpuaxG9p02lhNNtpAUOVv86nxOyIE9c5gIiF2JftR8aIGDwtIyzDrrMf-lB4YKyXL3151c1mGEOjULL661cCCdoPEWStqiPoFJRBuLi-T-Dn7OvQ6ArBeDhuTRoLLIqUUI_1gsT0wD4ARImT-upsG9T4uObVbg6iPrX-1e3yhb8TpDJOmJk61AI198ueIPD_M7XAchi6kZYXST0w0Mwq1qYYRBBka3x95HkvZ1aRpOM9DhgI5FHd7TtfErNnTzen025JidyDTeMm86d3s8UR9VDmV2r3ojvko6GqwrSqEaNvSlUZrg-xszIK-bV4tFg4W0JGRLRA6SX0e55QIhxYVPNrTz5C2JmBsR822Dkw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:uSqK2o8iIwtU1_4g10M-q30-u6sktbCQpdX54BMvJv7yjljIDgKwFNVLsVdXWso_-D727Y2_N3l48mFGMnOeTSG5TXtgEFMd1NGXlCHkuFy-H5HCOzvPPfj7RxIOXUarYo0Hyc2B-Gv93CMWdXn7molrcMLEZrpbqiAoARTy0VI-U7IFlEVFVI641Q6mvoIIWiKStoroYI7C1_ZllYVlUAFVkbxUPVpZ1fYFca2XfOzfWcbqnBSXZz3ST47jZ1eD_1nKY1bhPKwBjtGp_QkNFMA9xaVhXcEDXHlkFzOaIhmr1gizUWIqE8eyLP47a56vKWFlTRPt-8tS2Q9NedZb5UufEVytKQj47ybF59l009VRjegcfsEzR37dzibA7s0dY4WiTWG1SBrvXGasYGn-HxYG8TQ1Eccf14jrZJOEByE-BLeuxQ_Q5WSfyuwfyyBEZXYgsMTum1PfqY6VJ1rtBruWN_mK4HwTArlzMxWoZ5fTkZCJUhIyV3kxhFaIoNnrIvAK9hmoj34sGSIK-2qsWhUFuTzeuE933gWbcWHsrlU0HCsNiFxEMNMzp9J2n0g4L5fBCcP2Rl6wTDtfPaSLUlcc7iljvKd1p0k9Ig
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:2zdEq_2AlevA4LeoZogyqxrpC-mlGhHCJA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:A1hBXJ6uIAlsjEYlAlCXZPVbh3gBn-AgcwCRB4d3T5a9FE4w9A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:5pJ--WV6NKDvDP_E_JR53V3Mh9pUFA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:RW1KEA41h4DVsS5HrFY3fOxdDkOutvvzX4fILjBi
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:wfMgQUw_egGcR_h1gR991KL18hOUJYmbaV6kExzbDF--97MkYw

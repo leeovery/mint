@@ -1,5 +1,5 @@
-✨ Added
-- Choose the Claude model for AI features with `stitch config set ai.model sonnet`, or override it per project via `ai.model` in `.stitch/config.json` — leaving it unset keeps the Claude CLI default.
-
-🔧 Changed
-- The commit-msg hook's AI regeneration now uses the configured `ai.model`, read at runtime so existing installed hooks pick up changes without reinstalling.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:szm-4uq3uGJXRkUbHLhq0SK3bQUBR0_TLQ280_U5vOgtEKWlYXBHE9gU5ZUKebrNx9szvE4p9eY0ztY0fRAzdtmheW2COvRDeOPCgg-N7vBUWE9NtL0NccmqhMs5gjktPBhnMcOcRilWdLXqoPwaumzBpd4VCxu_INGgqbA1kINxyfB0suzwI3-fqmWJQdggPWoezgSVaCYWaBil4joUl_SoC55zpetJJMidOLUU0ZCwndX918YyjIGzz5S4xl-3SF1lbRhmGTmADF4Q4AQICFTyksa98-sCSQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:nX2fZOYpdljihvNxaIfRBOlSqulZLe4Fw31tvKbbBINwONoQ0B2USMAfQj6hUmt0jEQuMihn6_r32-XO1lu5Tr2uY6YE8qBXr2t63FwCHjqG0hrOLivWfyz6_A1310IauXkGX3zVpM_0-RutF29kSFJRVI8Y44uRYwP4pal3HhTSxBbfML7S2cHy3iqTMnAVS4Gn3H9H5z1H4Y4pU4kA24ZIqVUKGVaAKNGfXs8

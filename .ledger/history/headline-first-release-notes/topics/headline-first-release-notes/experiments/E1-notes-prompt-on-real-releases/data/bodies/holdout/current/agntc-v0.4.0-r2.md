@@ -1,16 +1,16 @@
-✨ Added
-- Group-first `update` (no key) — entries from the same repo and version intent are checked once and cloned once, so a 10-member collection clones once instead of ten times.
-- Streamed per-group progress — each repo shows an `Updating <repo> <old> -> <new> (N members)` header with a `✓ member → agents` line per member as it finishes.
-
-🔧 Changed
-- Version moves display as semver tags (`v1.2.3 -> v1.3.0`) when both refs are real tags and the ref moved, and as short commit hashes otherwise — in both single-key and update-all output.
-- The trailing update summary collapses to one line per repo for up-to-date counts, newer-tag notices, check failures, and unmatched constraints instead of one line per member.
-- The out-of-constraint footer is now actionable — it shows `current -> newest available` and the exact re-add command (`npx agntc add owner/repo`).
-- The out-of-constraint footer names the version you actually landed on after a same-run bump, so it agrees with the `Updated` line.
-- A repo clone failure during update-all prints one line naming the affected members instead of one failure line per member.
-- Single-entry updates now show the bare repo with a collapsed one-line result instead of a header plus a separate line.
-- Failed members render as red errors consistently across all update layouts.
-
-🐛 Fixed
-- A constrained plugin updated on its own stays grouped with its behind siblings, so the rest of the collection still updates in one clone.
-- A failed update check for a repo no longer repeats per member — it warns once, with exit code 0.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:TKeIw5PsxBnC0-dfN8HYXLoygZt-JZNAgPNNEsO54nkeFfU-unSq8_5cQDlwvxaFc_PRc0BZDLKBXy2gWf01Ngom8x6T1iMaHtiUbWFnhtdSvS6LW-fbTnxtS9ch4AU_lFqsn3Rx5y_p8_W3_KAoBFz1y0IepmsaMjBSzdJkMTDQ5X_3VBci_y_SWEdxIYcEpVfajNPrWAFFiUfdkuj4KGUKCiffXyjI33aDafp_yYOKtWWNNDaM0Ap7MhjMBGk
+L1:9b947fe8:QdXDLwiFo2OL7KfDA_MIk6hGro1m3WdPptpRa7nNYpcq6Vh6EeaQjVKTsWe4TUQmsRG0oLKlQ5kXtT8uwpn6mkN2wYmhQ4EM8dHBToll6J9WEnhL47Em_Y3wW0Fn9Y_zWufh-BgYIIC-gp2bpfInUyoKLfFsogTMQSB5gjYEjrF4oPsVFXGAU6LnvWrUjcrUD3HLQvW2dMMrf22RXtmWbwa93OCLPKkmRi5xlfiAA0y8AfFCGQIH
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:aoYs3pQho-NfYDp1r0nqcgKBHuQ_7vX8Kkh1bpT5L2lvzuHk7tBmJ5ihr_ccvImXn_DfVX4YFc_0ARr0b4y1EHBCxIToZiKi7QuD2a3dQqbU3mKDqKSXFStqb7_g2IYU6vVcmns7qawY12fUUZR6ObejSBIjttJ8i5R2tVuhtkfStGq0ZbFj90Pq43rm4Pdi6uBgAeN2rU4B9Z3v1-S8SYDKRMzTuOqpXwiFma_tWWo5auwSv6MQ2Sy8RW_1zr2n2qixY95Rqcmx_diHvqM
+L1:9b947fe8:i9uObMUEjgorEJapsTJP-d8uWKNtBjyeyGbm6LD7UbKjr-IPS58O4pirSV8y6g9Lui0M63T5tSNCul6zM79tNsv0sa9GNr7IHTE4P-Kxdvnfy2yWx8Y-EaHP1235cGzFTGSxGEshWFg96rsw0U-634ZLv8NXRyhj5PB-OgKwwvISyWaia96MiUG0R_WgnF5I8F9gX-MnV1z6-o8iGsmJQd0T9iVENJoiulwPasEGPAgZ8_TI69DukqslXW7h-CKo
+L1:9b947fe8:hNPgoIu45pFHH1vu2tx1OEvPRBG-HHfrK0w_vWhf7FJZ5T6PbtGRNXXUHCPfPqZHEXXXj40mWz1HztWyvBUHSBRbQ7XhsfjMBdWCUAKFpgcAjJJabmoevMwNuVwvqHHSRx9zuagvQmsFNg_m9TeTyHJ6UFtbur_Tpnhm1Q6eHT7jROTkf2ykDd3DfWF0wFXLv9Z1ihoxNN20WcjKDQfZ-AjpnrWrYA
+L1:9b947fe8:G1xcuACcMzIcba4aTINJXJTTQqBSZOgv3O93icEP-NW2DEyfJFSuyAzoPOO36IpBdrF3o-shQZ_kl3wIm2fbf89qFDAV8qHCBo_ywhj8am_iMeEKGRVBGXnCjVI233pQx3DoAUA640BP_jDa20qxi9P5NI5HavriVW0sg95dGFmfUPDvL7XMruABnCfTHu4sno-s7A
+L1:9b947fe8:awFAhzOf8dmayiKZduph42oJ89kFzOvPl-n0eDNu2eHO7LimvpNs59BoxSA81mQGk3Vcq11h5H-xUqKs5J1fI8_lRkRMhBc7CRAMsFhtNPb4gwwz6zlv6MUq6c4IOfKOTRmnnfXoxuoVquRjTG9SUiO4OgxX6l5AO4yB021ridXXB22pYEyTR-LTbLk
+L1:9b947fe8:duu55Fj0fad3_i-wgTnTW44QewWPdJ6JxFP5BrXF6pFxjEEDzilui5KvQ16wiOEUEtG5tfMi8G0hKUi2fizkXDdXFHC4TZO4zvz6MwG25vqlijFHFUT71faEgUYjsNI7cmgQZ9BwN8YeWAmD1lFLfUzeigSsFi71bwcvlGMSPIKMkGsQQs_Nsg
+L1:9b947fe8:Kb7mBbi3vmKwNmiqjykPLuPNsfJt0i0d1GAaEntf4-DsSmMV1hKKfaEP5sLvAmqk_MF2Aww4HRcrgf_tMAIvRTF0VB1uGHiswKVVSkr3c_Hasd-z3vVPPRNH2R86
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:HcoXYkjsKnlV5vKadpsD8Q8AuzvpMx_tB5eglV4ZgWUSMByE3B9P6ncIBpXBWrEJH4OTvJ6ahRViy-LbfcvJqSaDi7jlCY2MGfyJhca5CRncQFLaMV3uIGracF53auZ0OsY0RjM2Nzy8SASSCPpThYHtYIGsHE5BHJV59qgKaUbI_x6qGpPwQAPSwx7Ta8mK67Dk38XvhLQ-RQM
+L1:9b947fe8:B7LTDpUiuiNF3UuWdEDSUbRziLSQTOtJFPnrJ4gsIy_9MhDvYup48iQEcUDbrehHmulBG14YBN3Ne9Ic9lSDK4xL5cZPmN9ZoGc9K8KbyrlxPukCysm1X2qhYatE7iGjiJr-k6TpncvVVGfUZMO61v6PY3A

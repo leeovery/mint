@@ -1,13 +1,13 @@
-✨ Added
-- Grouped, streamed `update` (no key) — plugins sharing a repo and version intent are checked and cloned once per group, so a 10-member collection clones once instead of ten times.
-- Per-group progress output during update-all — an `Updating <repo> <old> -> <new> (N members)` header with a line per member, then a trailing summary.
-
-🔧 Changed
-- Update messages show semver tags (`v1.2.3 -> v1.3.0`) when both refs are real tags and the ref moved, and short commit hashes otherwise — in both single-key and update-all.
-- The trailing update summary collapses to one line per group for up-to-date counts, newer-tag notices, check failures and unmatched constraints, instead of one line per plugin.
-- The "newer versions outside constraints" footer is now actionable — it shows the current and newest versions and the exact `npx agntc add` command to upgrade.
-- A clone failure in update-all prints one line naming the affected members rather than a line per member.
-- Newer-tag notices for tag-pinned plugins now include the `npx agntc add <repo>@<newest>` upgrade command.
-
-🐛 Fixed
-- The out-of-constraint footer now reports the version you actually landed on after a same-run update, instead of the stale pre-update version.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:1arOW38dKBZMAYcPCJ_Sn_zx-xM4TFBjTsc66n7WLNY1yT2LH1Q9KMavsP3XgTAf3LoSkhci9grEQxhhK20SpQjFB0Amj9_iZNbLrTFGiKNRjnrlVrLScKxsYSOrAyzEXOVfCVLoHuNNi_R8ahOSJjQcMCbEtigJh32o-JyUAI2otRT9NxL-Uc831ZeAYgfAlh8sXropFoxlQn_p6VyAZSGtLZVlKzex0w9HpLm4ApzmgwQ-HJgt5zU-lBJuBPmkKeeJPw4r
+L1:9b947fe8:p2w1xnT8kP9TXZih2VTc3k5QfEH7bailCLFZZ9ITi_7e0XqsiaMxZ-HuvcjN92yGhtKajT9aypM2YVkvVgfuMMh3a1QBUmw_puXrbCNI_Oyk5z5Fud4sE-0ikb3lLRbskWQMEEXMWhjs7fV7GODVG4jMokK0e9Q4k5ZGrRzTjYmVNrCaTXGhq5_LoG_1o-QMZaIK_Kp8E9XHf0r0rQQ29lq5HvH5l78FmQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:51u5Q7m0JzN_83nIStEX56SApUfPl2vgV0Et9pQ7kKva7sLlKmyjxQrJgoneV5qQlWokg4oJ7_Xul36NWICmT_ovsRlrFjC7_qWBKCo_btcAGdwdQzJEQlJ6q9AHNFGKll-G9M7RqFPlJtXC76z_7U6h5E5m6402t6z_Bg-WAZRPw5fJDBkXoNfj81HKUf9qg_YKZMMxjRGzMby9uvUEvTyEZqYsO3uYhXOvaKO7R3f-PxlE4UvKqaxoVD1_AJ3R
+L1:9b947fe8:qknJbYBAAnELfF5Fr96Amz4ctFQFSkFtUe0a2ceK0Y1gKJ9wpUvTLBONlO7KhIVHw14rFf5Jp1f_DRp7b3acb-2r98FHmLM1lQK61W6Yn71WElHthnyzKPEzvVpoDazBJi0MOJIwX8kMtxh5kwfb9SCEt4yru6DPu8FI9dQM_PpMfHj_ffmfn24YC_eq0lFViqr3zJyU9dBSj3xBVU01l6QdPpy-aQN0XyEc6glEYBXNBTprFp9h6GD_FFWl9AhO6Q
+L1:9b947fe8:yLrnYm_JBFyeA2Bq1-I2P9Z2IPFRn9R2JERXRcCgVazpyGA5-38MQxlhMuk9it1NiYpq8pbtSJ-7vdSOqgPgs8BpP6_RuTrRDs7C0qApMr2Q2Z00HQWw2lluY5ZWQDR7Kd40i_g9W18Cyp4fyDqZUX84LPGjAFG4fRQ3NzdBN7Orh3nPd43FLwXxs0P89gC-zvKUF66thZv6RaGwIIixzyO5U6nZsdRc_Wv8Uf5yd6x3uA
+L1:9b947fe8:HaZZCjqcp6WHBzj65PC0CVt3xuGGIlaxepoDLQr_I7H85Rk3C8rnVHdzdWIafdYJa6zxQkvbBs1JmKjeozfvmdonJahprapMdlMj76voYXjKxoeNLw1mINrQlQGoKgkLDZyLxEJa9CdKHVYzKmRIzHPHPnAUirhmojw
+L1:9b947fe8:O7i5Yf7dhM3zRZJ7JOwh3D5Oq2ERxyiqHrC3FfJvAmIaDIdF_F4Js8xhGR5V0TxtByvtzBAHejxLfiv7t2nPaTugWZwpgW9-f6DMR6r-ZxvzZExKgre3d68RhsafLksFdeeeKQk2aXT0JOedRahXug0eBqbsZ8GIrRD-
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:1hDqGq6SSDnJShCjsdLpdRQEsszdvCjuTz_pjceD0QSzoAajIzen4e3bS7WuvFKm_yu8h3JFK9KjZ72ZDBCS4MWF_SiIBQXI8ykFDAHgAZ8V9Y_wUV8pn70nRq8d-yoCW2KpsnfqP6HrkoEWQ01LEVJDH7XEMouhXcMd6XDe-6Hzz1tM_D_YEgeJAfLK-a7y_eO2Plr8BI5gydCG22HN

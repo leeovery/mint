@@ -1,11 +1,11 @@
-🐛 Fixed
-
-- Articles on pages with no recognisable body container now keep their headings and lists — previously only the paragraphs were stored.
-- A newsletter box or similar small block matched ahead of the article no longer strips the article's headings and lists.
-- A renamed item now keeps its shared enrichment file instead of a co-owner taking it over and writing a second copy.
-- Lint no longer reports a renamed item's own enrichment file as misfiled under its co-owner.
-- `enrich fetch` of a URL whose earlier fetch closed dead, skipped or done with nothing stored now fetches it again under its owner instead of refusing it as "already enriches".
-
-🔧 Changed
-
-- `enrich fetch` of a URL still queued or blocked under another item now says it is already owed, rather than claiming it already enriches.
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:SEiSmib7bZIIpX25csQP2_4bpWw01GTfJD9aRY1siuDVr6QglnUBA00NgtdY_girD5HFwvg8Dp6ozIpDexioftpCTMKT2EnW36AAlRGTbFDAIEpLN_29sbz_AN-2M38rG4vyBohrRWx_9KX4ArJHU_qG3g3krOV6-WeAexR4T6TWmf6PrdpK25t_R7WN2WscAF1hg2VOLGPi
+L1:9b947fe8:GorWXXr0M2n-qBAl66M_UnH8QuWalVeOYX1e-VsIElf1xg9GdJjcRV_HZPNNtCzLUY6SuAN-dsGGNr95fSCNPkRhUmX_TYkwSue4jC0dpuhyiOZNeFy9Vdtpnh1p9nd_-4bsLM2nD1-r3e76pUjxCYjF1X4TZSg1gIn_cu41eL-2TYsRGqThEb0
+L1:9b947fe8:1qn0_i3nGLBePsMcnWLPHdPl4M1iDFw0kSFrKVWkYaJAqge62oK-9fQruEB8AI66TY9ITEGEekciGkQdhkjYUT4TiNlscqJrZ2D-ApJV1O1tXN-ww1FsBUUIp9Xt3HoAYTFHA9MYSm-DL8lGoH_8msP8mKPP_sDqBO49NYwl3FszKsxFrg
+L1:9b947fe8:YdF_PnW4bBEOo44Wr4PALeNVQRme-ONMGaAqcFxWqGz266Hfx2c9-iCi5pzAFL5FV_TlmlO3h25MpLM7XSnlB-wLUTFAX-hEReXNuI-jsMLVYyKswNkK-Ok_vJYR884SfQgkMYUyVgoSDxNbHw
+L1:9b947fe8:NfhdGDab2cs2NTUPC2tGYTIAFWZtolUFH5Ziu8wSeLOMREdsaN9IN_-ZpCUvBHf0F0RBciicdisqHt8i_9LvDSNAiEJpyuSMjuCHf8UVsMLvJ7YWDOKIEm2mXl1Gpn5TQrlq-91InUyCABDcCfIME2bBn5a49zqSW02zxS2589jHkMfIdoPNZAR_QyIDseVEC-Ec98uq_ZMR_TsmiJxHBu7ptMjqii_kFymNtm6xg479UAVO9pYb_TtTjWQHI4Ey7g
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:JDRfnU8TRjibhOpvPgq1bH37xuZpI5cVtS9IukADd34rRLEHguhUNPPAwPEdJ_rDMgU9puouRL07C_Ucu-H_6Z1ruk3lu1pHGpAjcfghAtYbyuXHfw52_G7XZP-WWE8-IuX6_7CodAlGYlmh9lhRgXBP_-t56j__KyAdDMIxeqbyanncf-mjlSNRx4tYpa8XzzNyl1YdpsAsl5E

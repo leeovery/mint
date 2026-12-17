@@ -1,13 +1,13 @@
-Update-all now checks and clones each repo once instead of once per plugin, and streams progress as it goes.
-
-✨ Added
-- Streamed `update` progress — each repo shows an `Updating <repo> <old> -> <new> (N members)` header with a per-plugin line beneath it as it finishes.
-- Out-of-constraint notices now give an exact re-add command, such as `npx agntc add owner/repo` for caret users or `npx agntc add owner/repo@<newest>` for exact pins.
-
-🔧 Changed
-- `update` with no argument checks and clones each repo once per version intent, so a 10-plugin collection clones once instead of ten times.
-- The closing `update` summary collapses to one line per repo for up-to-date counts, newer-tag notices, check failures and unmatched constraints.
-- Version moves display as semver tags (`v1.2.3 -> v1.3.0`) when both refs are genuine tags and the ref changed, and as short commit hashes otherwise, in both single-plugin and update-all output.
-- The out-of-constraint footer names the version you landed on this run as the current version, not the pre-update one.
-- A repo whose clone fails shows a single line naming the affected plugins instead of one line per plugin.
-- Failed updates now display as errors rather than warnings in all update-all layouts.
+L1:9b947fe8:Xdq6GQyjhuF4WDBO_sCnyXnKFZ6uhLYYubmxGGEUDIqQZ-p07BHjtwaUSsR2LHqAaAgbhUP_b0WfzGShOW1-ZjXI4Aj5fBytJ1GPTt9XAoMGJLwIjd9j1GGNHu_CBvPZuCzOEaH7MaqC5oJnm7WG1V1tmx1cehK06uvKLg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:_WJniSi_Hlo0qZ16_jYK7U-31zGENZVNLe4sYlxAccYfmy-8ounfzX5ob1KKHBW8YltR3fv827ArXogf3xlxccQS3tZmsm4lB0K4XnCw9ARuGj0ZwlJJee0X57gCVKO7tena7rl4zwReB_ISfOl8k5hYjUQ2eLff7VB2rJ7YJZkWMpgi0FsFfj9_1wWV6T82VtA5DaQY6ZVY2vFD5t_1tjdVWup2ea55Rg
+L1:9b947fe8:_PlpBA4BC9QWk4nwfbsAwe14qZzra0ZHVG2SdMC9BUR8ITH6BWNwFUvZsO0lsgpmKg9Z4Dqc17fM1KKodx8O5ggi6tccKcm1dHtoXh5MDeusi_azHThS-1itn2rz1IQF_EQFvsyudapN_PtR-gWXI1jL5Y6sUkNZPMfWqs50jbjzX4sxBegbhEyMQ2RyIsAGagH1me7JX7SF3kMXlU6kGxEaES35NUCinLulMZerAPc7kTTrinRS
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:qcltSFr4bh4ttuyD6vZnmz_d4ZRf4uBHM3ZprpNt5cQCyszRBOgyusKPgLbt932pxM6_TWUk49-yLpkYeRLbbwIxC8ifOJgs-wsKOfh_tLdai3OiaythptNhnhzltFTBrT87L2brtLyvqFszIyNSTfnHrBZB14qF3RH3MAqfG1i8_z_LTSU9mssT5JjfyvjaA08SystW4ymgIfcF
+L1:9b947fe8:xw6qq03vUKctyWRbiiG_F_8hGohfsMTvOaOo0aNRTuGJq0M2pbcCHT-VU73xfe25n2u8tTGNtoWTHkvPFUnpvl0R-4rUcDPqZqgr5dntNuxPyTH4awWM1z6fzm3R_3y8u3yfIe5p6HgBtknKunR0H5MmV6g8QtNF3FhjeRX7CVy807cgdM3BQaZPyU6rWVUPJPqp0fPAxGsPgIQg5j8Z25c
+L1:9b947fe8:VlIqhvsqkudBiWB2pbl_53IjvyyZm9u2XuxHfFRmvEt5fiTZ2S5anh-NXrdNPTyFAY5Kh9KsB_Az_5UFlvu26vUHn2q0PG3ldvzoi7Jg-a-cq6VVc3qSLzyEuYje7HzEhLvN7hN3OH_gdQaskLXdbCEFrMQpzl2QHUsudObcqluB8i_cd_2lu04aPgm4LuAerdSRNRNK7AHjkvWju3ncCSdtpIRhanvtFVYCfzGS2d4trsA3T7QQpDgAtThjJ5F6py4WKG8QqalYoe4-gz3Cwy7UnQ
+L1:9b947fe8:0W0sRkQ7MSP9XJzNEhXYrpgMx3ZL7QXYjZ2nsJ5SfrHw62sltfpWsRF8c9S2Nyc-1Leht3t7NNoSn64HvTdZn37CyQqZMhWNlN3heLP4NDdjoxeK3QW1g8nRZNNHWJw28nf5H5XFb11fGgVFOY43IjGDjavOcQOO918UdUirB5IU5gcoq7zB
+L1:9b947fe8:Wjs4UE8fOIQRKzjuvTxp8ORSzNNg0LTtLCWBlsBkvqOmBrzlA8wpbfx1xDQwwTlfKlg5LBcdssRUTrMwYhw1ZMERVzMdTFVhGa-bzM7ipyeW8Ki5WCioWn9NNZXvPvFm6aUbp0Hb8HK9uEv2PJZsocg5TTgEYxtgMJQ
+L1:9b947fe8:oHCcJKwJwfx8Pe4ZUoMw1T93XXEXKROoX5F0KGzly1KGoFbA4i2wT3uSzpojgfkZK0o98YO2l0TihSZ54gZ7ONAiO-NG-To2sY9WKhI092YaHeEHCW-vCamga-X6HqXC3nwhA3z2

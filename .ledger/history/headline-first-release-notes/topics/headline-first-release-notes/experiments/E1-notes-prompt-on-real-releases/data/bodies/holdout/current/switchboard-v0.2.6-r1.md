@@ -1,16 +1,16 @@
-✨ Added
-- Per-day digests of the request ledger — the router now digests each finished day in the background, storing session states so later reads resume from them instead of replaying every line.
-- Per-day heads and row files for the Log — past days load their sessions and rows from stored summaries, so the Log's find and scroll-back open faster.
-- Faster scroll-back for a session's turn — turns read only the days and row chunks that can hold their lines.
-
-🔧 Changed
-- The Log reads past days through the active filter, and re-reads days when the filter widens — fewer lines loaded while the Requests table stays consistent.
-- Session pages rest on stored digest states and re-read a session whole only when those can't be used.
-- Session page and turn totals are now priced when the page is built, so costs follow the prices of the day shown.
-- The Log's find drops its day summaries when it closes and ignores reads that land afterwards.
-- The Log's Events only show days that have been read in full, so a card never reports a day held through a filter.
-- COMING UP no longer numbers accounts in the collapsed Runway view.
-
-🐛 Fixed
-- Request lines that the ledger files hold twice are now counted once, consistently across pages, turns, points and the Log.
-- Reading a session's lines back from the end of a day's file no longer scans the whole file.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:jvQId7QRXnwJ4IRukX-n-s-1OpOhoQZekKfz6ZsIxT3lj5fQw414V5k8OREXMSxuKKKwqJn98_7vMLZO4tAm1E1hDDT7xSoeiXMOeUWZ3GgskitoPwH3ojWJt6JippWZDW05huDcnVF4Rqt9KEcAdUZU7FZ_MUrbAsETiyoHTbYrXyBWhi0KrOZjBsE-o1MU2cw6eGmRqyJ7J8hytBUf5VJkMAzXtLYv29j8lXs3F08qulcJHQDsHuO-KIIeOfZqjmkSzbRiD_4n4KWvqqVX
+L1:9b947fe8:2M1CeicOL0S1IW13VTjmt8vAEBiz-lS0yY7t6Ador3MxZ14mL1hQhaOtJbjYMss7p4eYRihoLdbSjhWXY82TdK4RRSX2WBB09qZHYU1GbItWnCdODDLXxiKiBihhKttwPdwocJw-EdT2a3_ro-veDqGcbKJoO9H_wQKOJGNZUlC088ODLW0qiWQmtFO9XNGri47biVIBqWD7J4s6USYOIFSlRgK2isNT2Bg
+L1:9b947fe8:3vldu9srD530g1vmxPMNYNQHwsBzX2JJcRdq9YJL9C8vwBIt5wSVDGmqb4ViP2eP1oRQ1uX9wpotuMpqKjWjIVsAWvPooR4H3Y9DvssorvjbDnJoxMpEpUbfr9_OZ6ceOrQyqUjRkDD8tlQ2LQ2HK243u5X4N_-uFjTyGR9YG4k
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:YvwbfGPdi_FUMqRzUdakQp1abPsG3dnLKHfhSnPKR0hbxbzQ47_XR_R8e4V3Tt-JaEftOTP8oTuwvKwNfH8c25J-nyr0tqhwxrcyufNCs9_qFCDYhcZ7jdZCLcQ8TOQSC45GDbdMjwzBb6ZVhiNIRk9aZBDDjjng_Nj4lmlvWeoEigfKwofWpvQ6ECloYzGHYHLxP2igHiRWivjKh77elsumfzhIqAQOtlEnILE0Zw
+L1:9b947fe8:pPCpShPN3zTXwrLYdBZuD_NMESjWMuWBXIjV8CNy6eF1ZBE5VMgdGZKg38jERFWy3f1oONoB-Mv64HPG_vuXK5b3vFnZKTA8LcZhcM-EkF7-azjQQmmo--XSX7_0LRp1wUr_yY5SfE7M-gKejL6JT2QEsedLUe0
+L1:9b947fe8:j6ePFmZE29i4-LmxvLKkStTff-SP0s0Gcuw2Z2RapChUlkcd0R8zeOKMF0EYSWfh10btPa2yoJykL4dRjNKeSaCJU8wD4N937btqfPgX_M1JZtB13ifSrbYN_TMFu2EYaMMY7rXFBEyW9sfVgY5mxm9b3YeyImqRNDDN2coSiD7aqw
+L1:9b947fe8:KyzUTCfmlbFum8knm0lj7Q-q5WfO-N8jCUN0VjbQUEGnZVBHvbQHqLUPnKxpRjp5NQCIo-DoLKnsgWwhdKFLK-1s8n--b_DvbL3yJBL03Z1S4rDikDfQKvH8paLtjTY4Q9CqrhiajTsc0clR5o1b
+L1:9b947fe8:nju5zYanET7ZFh6v53ImYd2bIffG0xV89WZuJX5nMRcdRQZ-nHuoyYKjub0wYNR4D9fKge80GyxpxJU6KzPaYnlIJud64nX97BiCVDkVTYcosXiCaD4vigDVIkByK1vHq0KSk9uMJOdwNOkVSGD7_BmhQ8Mivc0Mk3Z381d1cT1So-o
+L1:9b947fe8:K5H1lqKZbMJUrInYJOcxO6V_KDmqMaZuMEfylMkooH0n0e0XgPhU-1yc90nms4b88vwcS7EB639YEiayd2-iHVnf_p99oz2a95kX7MiN0QyDHf9M
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:Er9wPc3ZAcETMYP-dJrxlcr53KgLRj6waXf6a4FxUrsQyKqOoFU8GGkSi-JFYLaQA7tvj41WBnC1JiBJKZo7880jErDfRRYzo5MOjGF_d16xqHKTOvG2gQwf--CYZFXlRCQHCbGdGubAyw610z64rtn0snMhFcZA03_bePUcql5J2hc-w2_1et5bPxk
+L1:9b947fe8:xRN9F1zqG9vBE_YHZK4qwpBJXIlJVfOxABySpc8qaaMp9SvKm9JUKdXVjPsNQhbDD-GzzAC6lkJPoZoNyYpY-YcAx8Gf1-BUvCzb2OS1oCg5eQHtfwxpHvyFfPZDdLT_7p8wfHVlzkLafsg8aQ

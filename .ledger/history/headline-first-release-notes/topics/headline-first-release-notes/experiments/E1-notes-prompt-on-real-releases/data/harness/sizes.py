@@ -1,47 +1,47 @@
-"""Post-exclusion diff bytes per sampled release (a setup measurement, not an outcome).
-
-Mirrors mint's notes diff: `git diff --src-prefix=a/ --dst-prefix=b/ --no-color
---no-ext-diff prev..tag -- .` with the built-in CHANGELOG.md and .mint.toml excludes,
-the at-tag shared and [release] diff_exclude globs as plain :(exclude) pathspecs, and
-the plain-mode version_file exclude. Usage: python3 -I sizes.py sample.tsv
-"""
-
-import subprocess
-import sys
-import tomllib
-
-
-def at_tag_config(repo, tag):
-    out = subprocess.run(["git", "-C", repo, "show", f"{tag}:.mint.toml"], capture_output=True, text=True).stdout
-    return tomllib.loads(out) if out else {}
-
-
-def pick(cfg, key, default):
-    rel = cfg.get("release", {})
-    return rel.get(key, cfg.get(key, default))
-
-
-def main(path):
-    total = 0
-    for line in open(path):
-        if line.startswith("#") or not line.strip():
-            continue
-        project, repo, prev, tag = line.rstrip("\n").split("\t")[:4]
-        cfg = at_tag_config(repo, tag)
-        globs = list(cfg.get("diff_exclude", [])) + list(cfg.get("release", {}).get("diff_exclude", []))
-        excludes = [":(exclude)CHANGELOG.md", ":(exclude).mint.toml"] + [":(exclude)" + g for g in globs]
-        version_file, version_pattern = pick(cfg, "version_file", ""), pick(cfg, "version_pattern", "")
-        if version_file and not version_pattern:
-            excludes.append(":(exclude)" + version_file)
-        diff = subprocess.run(
-            ["git", "-C", repo, "diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-color", "--no-ext-diff",
-             f"{prev}..{tag}", "--", ".", *excludes],
-            capture_output=True,
-        ).stdout
-        total += len(diff)
-        print(f"{project}\t{tag}\t{len(diff)}")
-    print(f"total\t-\t{total}")
-
-
-if __name__ == "__main__":
-    main(sys.argv[1])
+L1:9b947fe8:3sGe_up-IMNDmlc_oQsBpjDZjMamRhEVOgmu0435lYmttsntuESjrIthKCxHGyS0ghVZ3g3qMJPN4hFF8gIiT9mnL3keCEpCj58LLLHfbjo3yIF9V4lO_YLBcfL8eAIpColN33Idmg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:W8cYEXdBQC-wOVe96yqRSvymywMTmmxzVElh6JSOQ5pRkYkIKt9mm2RYQ82wGi6tBtwh-XuRjQggA_yrIrS21ov32YFrykS3bM6N4_FDou6xDDLdIxZeNhK_DMqiQLY
+L1:9b947fe8:mCdXynzhntwHgdtg_46WCjCXJC6zF6mJXTAsagLtIpDTZOENw__chJNXpcWyNmOJ07Vuw0jagILLQvOQGAVaFSvP2AHbdvDCrPxwN7fvdqDSXL7SxxFbQqoTfIb7CDsKlwaidDM
+L1:9b947fe8:Ow64NHlbmXb0OIX1Zld6OSFohakPqxX80mHh-g7mPG5NWr_YxPjbbCT1IRQxaG6UJxccus16Ym9NdswkHJnxFeQLAck65_syZWJ_flbLdVkKRZpteSz8aWJDlSy4wb0R6gh2Qo4
+L1:9b947fe8:ZuDuS0d7i1C7d6AhimfPmDqGaZrNVk9Jfwlx5QuD2BsyConGV_QgDTkL-Uivzfw8NRMMo0siFOuNlmxsVCKWC6V34WBN3g-4AsIC5AorAcO5-qZgYeAFlbjC
+L1:9b947fe8:NplvcTcmLO2Rm5I4474qzT0srA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:nNuwvniF6MbDYNCw7hobNvmlFQ2gVvNUxlVHY6NFfcUx
+L1:9b947fe8:qdvv1ZzwPFRa4jUd-RMuhsxELCAdQmb5-sU
+L1:9b947fe8:N8E86UArr8EBVrts0zyu4bR2ufRlmYeyvpaNaRpt
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:I4yHtZ6dq8Qx7biy6HwKMHuCh5Z3cekcLbztV_2gwfBS-mc94s5Ls0OvXaWu
+L1:9b947fe8:wu9tCgBOUo3YOdsBFQp_aTOulsnJuY7l2pR0TgM4LVRVkSKBUpas_pPqq7_qgVaAT8c2cRE9Mz8ceaK6cLkWaBsqOU2K9Jo34R8aQ3J593Sdtlum34-Rbg4_K_I8F6zCa9UicgiBRW4uYO6OrXFUlT_Fl4wTjIr4eY58isPzBfZJ
+L1:9b947fe8:RMMPs9k0RLuPS8qUbpRlilfhyA3t22un04Fb1HS6fDYHxklKsBnbZGNpFVd55eVJYhgn_Xp826baHkuo
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:RfFtgctrWCBoPDm5LEtmMtcmRE509VZDrUl6oB1K9Ihta6lx5yhncgCKnbo
+L1:9b947fe8:wNv7ZmKsRDQY0gVfahzQRHgisLxGZMmKDerEXfV1P9aCWb3ZK-hu0rwTXmp8yi4E
+L1:9b947fe8:IP-CFyFPRY5BmOWqGkEpjkcvp1l2lVKyLJkgf9hqfpHRwaMdmZ6eI8wYy5pDd4YhtsAau9hNAg5--9w7ws4
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:GAW66k7xJ_XJNNv6RxbCA6X1A_JhJkb0nodscVB0Rg
+L1:9b947fe8:DvnUmPfr8KSfaSRL4ExLqTPErpzkYd7UZShXhyg
+L1:9b947fe8:-0kENC70_CZGMx0QoVURBYqx6dv4yM3iGPhYtRlPBMvOSSijjU2iIxsZkA
+L1:9b947fe8:9R49mYgPyc0-cRa6SuQvnHBFm2cjkUwaMePG_2imNkv4H-zdXEfy0ro72W4c_x2qb4MrZo5muZXNFp0uedmqfMc1NoM
+L1:9b947fe8:Iiish5-F7UhSrIZ1XzYnzn_OndPoB5exwpwhkmduDZznCWA2
+L1:9b947fe8:IXK1SVe8r_osvHSNnsaYWpytthdIlmRqCgpSuVpEs7ixm5oWLaMbABeBFbUWeB6iGteS0yhTGii6sdii9NggNuPD-PjJRWMa9pugXJwCglny231o
+L1:9b947fe8:pauRaaZBKty1s7fXvs3yTyMlLlDckoYpIOMs5Ykc4ge6P704z_mbFwjI-6MDs4GacOutlyQk
+L1:9b947fe8:rOJslZ24iZXM1jD7TdsZzxlk-AqJkQw06vTuteGxZVS253fKU7nspnWeTvaA806u6ZHFhnFzTA6nMcyOwM5B8lLfww-ndx7loJIvWMOyQ0MJ9ZWEai7U7evbkU-1gS2HPbDqmRhOGQVRNuL76ON5_TblfUIeae9H
+L1:9b947fe8:WzWbpni1V8Ro-8w1_6f_FATQnRVmV9RjC7yXsM706XUb-JaO-VLCnHp6sPDTb8cuvWUTfRKjwLCjlOqStIYBdhr48KHG2D9iE_vjL2sPM4xVK32Njrv03nQqOOHYbmgRSZqlR2a20X-sE8N1iHZ_vPOIGZMync5iPA
+L1:9b947fe8:Kakt4D7yO4aFOP4jrFFW7vEJ5ET_-bckOSicR7R7i2kkBLkQSdFd1Jy_ymRHrfbOf6-YV9K1wYwGfdXJQ_DpJqoReBFhjJ_QNmzfAGjlJIDTp07F6BK8wfCVTFoaiVu3lVBAdeJyPHcrvd1nIn-QdXI9s1AVwQQ
+L1:9b947fe8:u5TJkoNdc4sDZlQng2aBWPLCD5rXgux-phcac14MoaoBBsKia_ADwpj9fHV5EzQUTDvfLpHCeqpCbE8AAfT3Pw
+L1:9b947fe8:LnIzWJwdr4sJ-9nNlYC_MjcrBGxuG75khaKtoj_7-EIJoYkAs52NK8i0ask9kzcisazk7vigFGQ2htodonGAvw5A8OHhb7eQ
+L1:9b947fe8:5nHQYmgcsUOzfgcqCNHqIPFwq6oqzvoMXG42Pra5nIyWegcNexZXqyyU-hnvDw
+L1:9b947fe8:j5a8JLjYT59tCbMN-wBl7Tnb4K-Wpw9pvPybXqeh1vDwUXIu_Jqgiag8zaHWcn4bCxRvcDWQTDbnMyWKDgbHg2d_hi_R-nueqDayZSBH17wW7MARbQtULZeuS8578WR5IAqYG-5bQbDFjeKfZyvGfGmLyXtAfufRCdH06w
+L1:9b947fe8:uqt9PtizdxetfWXnibkEupuigCI5o2QvTE8pnyFrWD8-ihft9cb9wufvNeJHMPRFQG7IEV8iflNkURAYIuBk6zU6dYSg
+L1:9b947fe8:qcew5nziwWEW9kWMn-mOjirKvEqNUtLgBm8ROiQJYNszfKvn4OVrifoMLgLuG5Eh
+L1:9b947fe8:CSPNxjpDNLoKvThi8vBO-xBk8E8xsab2Jx4I4_y1Qic
+L1:9b947fe8:xAmZLWxCgKIeV-10ELg8oLQcJAbZQBSw5Gj5k_zQQ9WvO5QFKXjFYy1I
+L1:9b947fe8:8J3MNhNSGcYnYrfgh8NHYwo_9r_u9kF4JnKSUI7QWlncBG3JOggyd0nqFtyhc-zmEAPXjtn7wm4U0kknQuNJ
+L1:9b947fe8:bypNXPXdaFPyBYojhOUMg55Csi0TSS6mF01lJaxEZrKh6ZGEkViWyuR84borCC0
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Rp282Q5TcFTJv9o9RzJVVDHBjWdLy-K4ntYhQqi8E63kD8x_1kYBnP_B
+L1:9b947fe8:6UArMyJppXrvsxWWDcuX_RveRtcWF4bvpZ9yOqu_ojBJRy8XxQ

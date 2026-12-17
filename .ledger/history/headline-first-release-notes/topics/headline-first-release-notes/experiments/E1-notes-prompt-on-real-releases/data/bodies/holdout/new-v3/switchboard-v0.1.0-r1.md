@@ -1,26 +1,26 @@
-The dashboard is rebuilt around views, charts and themes, so you can see where each account's usage is heading and where your sessions go.
-
-💥 Breaking
-- Only the primary keeps no default reserve any more — the primary's built-in 10% reserve is gone, so set `reserve = 0.1` on the account if you want the router to keep leaving that share for the Claude apps.
-
-✨ Added
-- Three dashboard views, switched with `tab`: Accounts, Sessions (where each session's requests go, drawn as cords from sessions to accounts) and Runway (when each account has room, over the day or the week).
-- Account cards now show their state in words, the window that will stop them first in big digits, and a chart of it — a burn-down, burn rate or hourglass, cycled with `g` — with `w` choosing the window.
-- Flip a card with `space` or `s` to see its sessions, pick one with `↑↓`, and pin it to another account with a digit or clear its pin with `a`.
-- Themes for the dashboard: built-in `nord`, `tokyo-night`, `tokyo-night-day`, `amber`, `exchange` and `terminal`, a `t` picker with live preview, and your own `.theme` files in the themes directory.
-- The dashboard picks a light or dark theme to match your terminal, and `NO_COLOR` draws it without colour.
-- A heading, COMING UP and RECENT strips, and a `?` help showing every key and what the glyphs mean.
-- Charts draw from the router's history of each window's use, and `usage` printed once now includes them.
-- The router keeps a recent-events list and a live request stream, so the dashboard shows requests going out, answers streaming back with token counts, limits, refusals and session moves as they happen.
-- Any account can keep a `reserve`, not just the primary.
-- `[history] keep = "14d"` sets how long the readings history is kept, from `8d` to `400d`.
-- Cards scroll with `j`/`k`, `PgUp`/`PgDn` or the wheel when they don't fit, and the layout adapts down to a phone-width terminal.
-- The dashboard remembers your view, featured window, chart style and theme between runs.
-
-🔧 Changed
-- Readings history files are compressed to `.jsonl.gz` once their day ended two days ago.
-- Window projections now say a window runs out only if it reaches its limit before it resets, and use the reserve as the floor where one holds an account back.
-
-🐛 Fixed
-- A restart racing a config file caught mid-save no longer refuses the config; it looks again before rejecting it.
-- A router stopping while handing over to a new one no longer leaves launchers hanging on its address.
+L1:9b947fe8:_xwYi3MrV90lMgMinUpobPs-NVYtnqeCH6ASgqF5zyYWUOytCgPxWV1nzfMuGidMgaBOT-lBsUdzoen_vzWgc-gVUg5217O2to3c7V7syHyHrJ9ztnVmOAorhkkRsJV0BHQ82acJT327lEN9O7FUZPuvUasrAnZBQsaAhAYtRymc-wnYCZHnIqc438P4i5522g3NeuS2Mg0K5A
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:Arg6duI3klKQGl8NFrZEOWtpbHB9ClVhwD0fwR4ASL1HJDi95c4PFhAzM5FP_Xrc-SsSyakwfxNuIIbY49LETaNXHVmw5UYHEGQ_phlFea9ptgKT55yMgPseJO_ybxMnXKPvdKi-E7zdZSsF0AIJ7w5HbSiM77sT6My5QiZaSbMJaJCyODgb595T5-a7t4Yb66WJRIM88JfqTkCiQ3Vaaq0erFACyjRyhEO-Z9y932o6UNxN-4zl0YQ1J-hxSI5wZfpOptz7h4KR8OpV5fdGevCaISeAkGZwh_Zu2euENO4F
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:n-uuy8FXGRu8OWUW80vErmdaIzKPBg5zccopTXbNLWbCkTM0d5lt8pYpcR58-IeedO1FM53oBQ8IAxOG7a7Fjegm-xtx_VhCvRAq1ma17iSHpamtfXueYyOffKU4n3H6SBiJPIgB2T_eFKVaqFkL8aUCML3PSNLw1JQ-ts2V6y_s6QP5CPth16QjV-MzJ-iwZz9ASnmlIkwIBV-xGxqxmSmI10YyLH4SnXNXqJVXX8uiWwmvqrcYEFK6w5eVHQtdNR7EKyrSU6-vt1YqIwhg2rdtrlblB7Rzm3kxwlYQNLc
+L1:9b947fe8:hqXMc8mGEIOop_cYGcrxVR42G-OMZ1jNGrTYLsvgvPd3aZyjQnE6Y74PzTmuCxXMqV-NSh7BI5g_PiXlmSGavzH0aMbVA870ISqvO0_VweN9sUpP6z2qAYiVnWrPaaavMSUrcrAbIfJ9tlwRpBkusOazLOVkPNMiWCg76g_UGYjiLs7G3CRbnfi6G0rY3JWDGlCaBA6FBrxhx5fyzBQ0sNCSMAamcOxnYX1kfsTWk40qKlJaOeSdYNdntVhN6WK7K8gZn07Bz3D5QyVuldo8cjPIec_CyLeaatce7AZ-_Q
+L1:9b947fe8:tZxFxluG3hjGU7KRBo5x6KfMB6wtIEP0mKR1AM5HlFJDyF3mc_kSyk7M0PpwIAOklQZAVetCAChi5M0aIkhrGKy-9wEIw85olrxmQuzYYLn3vKq2xUYTJaEusiE1hgdT1ZTYNbosffW0q56qzqMZM-WPtCNzkA42nss_WmZULImAkR-oknXPxHYF9ghJ7baKon4fLVjKU8cbPuoKd-2djAZ3c2w
+L1:9b947fe8:eZ_buZvpEkj_XTLjDibVBjDwVtD73HtX61joczXn8lAiqq6r8lyNJWjEuMBcLGZIVrxp6T1RAX-JXvHqBCeGTbOnxiq0CYm5c8HPurwFkOlYP54dmwlz6hVQPiKxm8NZA4IhsmEULXTJPxt3hd2VGUYnD8dqp-aRDNoR3Yd-Gh6-h7CafX1Uc43e-COVWe4yE2y_MUCkooMu_cUSYKmk8zPfF2XBD0MWGhqLvrGDluebgIL5vL0oCYZ5gw8PaPBbzBAZjOfIBL5V6O_kTz248IR3KG7X4cg
+L1:9b947fe8:9a-qdfLhLK3-eH0OEuGB4Sfj9FYTbN-q8GTU9Hs5J6dr1FUtezN6zNjoMootYn5i9HXg88uxTy4AtWjIU1XV2X7bstIO5BKAY6fXbAGdMEj-BQ0CDZkQkTAEVEMXQDwOGYE2iRAUq3ttBztrDq_2ZHVGk8HBSCWSAs4-
+L1:9b947fe8:YZw9VARjt8dlea5zzGvPjm6F9VcXk1_xdelyl-N3gWcK30Hyr-1c2x_tTuRiBRCVNLGRb6mWOiWlnWgXHMK3rLU65661ZbcnaoR_-dXZBD6ahb0CJa_u8xDc1xmgbHYCxa9aw2IxlgJZekx9BIhqgMovTMg
+L1:9b947fe8:e4uIcAJE_if8WmcFBCDLBXClwgkBj-9bh3Fx-RoSRMkZGU3xnVH196r5HixR1tIL_Td0N2rM3FvsqfSUTHvScErImyza3ihoCh-AKjDA_FODUbzO2Lk-SplFXKZsrI_Mr59NkhyneVUZi7sObuU-b3L7VLjjAefLuQ
+L1:9b947fe8:n07Dx8s3E5UfJ_HcGdOQYRTq7PeOiyZ7TmAjyigQUXTaE_LPCD7XH626UhOCMgmsOf2JcJ0lKgZxNGbWK5fCITL06wj5xEqC1hUmt_rNJHO0N9Dv3KNhGs5dCJevSU44_hCBpE7T3RUP-eIDamMuxNb58AMzRfklu89dkTzYkeCeu1nQDqsLFxZJilg0lnrp80n9za50A4il6UeDMl6AxpGMLgVL7hANacFWrh2wgNSDRz_-AXmM_qX742BgIyfBkKfKBsyMxMMiXMK-YZDe_e9NYAnIT8ihxvE
+L1:9b947fe8:RV7jjwLDQ9HJKtjF0vdMqn-xsSCE1edW-BXlhLJDVi7n9PQiLZAQ6PMRRUxziMkQ8erRWmsiX8eqsQh57zZzcn7UUvyhlcYOOQ
+L1:9b947fe8:ImZ-9lRstWxUZvsHfjL-ucGCD-OTzpd1UezLvzkytrUNmOOuIuGbKylbe43Kv-h8EMBXH6dQ9wwDyj-N9ZqPgRIZD7NpelnZlQRdPZxBeNUDiBY_EU1bUBSijbwSF8qDGHqwTLY7Zq8FzAM
+L1:9b947fe8:7lBKAm8XJeM3MKTPlaZWCnWCB7KFTTk6Loc_MNcwQ6Ag9XmvA3j_2Bx_pHWabMb3z_m8xMfI26UVsx3FOP8EDFEh_SYNNAIltX1L4nP7w_KIESVgCHMJRlzfB1MV10am7vrBPDzxByTE0rrmcknzxGoy81bniEcKdaFGU8Bq655E0EDe22TTvKctULkjcVVTMCI
+L1:9b947fe8:1rGc3oZET40PJ18eC795RT8aWFEHH2wFTy3GJqubNDTCGd5SkLdQDWXyPKu96s1-6dyiBZoZ3_PnmOFz-ex9BmU8H9MUzelPpmdL_y8J9AAEBdaTtgB1g3Y2AwRVZ2WX-ASWSXdEAbAU
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:rjR6uETLwjiToWXdTf1E68zlurk-4cMwn7Htgn06O7nsfXNowEXYOqWojAuZEZ227HDQhSwBlfzl7krQHPFU3NRS43ToIkV0PytylFIzWD6VFinuopWR77diubgCCB8Cq-fyP_fx2d-J
+L1:9b947fe8:3Z0_3JoZls5HhNVNLlIjEmJ-qkvD6WFWKILujcatmbktmBChbYBYASsxEIVP2bpM6N1TdaqtpX_WItPeZkYzQTS0m6Hgy8-t8Npi8cOvfpTJg_utO5Uaf6qbEgy58gPpc9l1YlRL7cXdlqGhudDhMe2Q9atFoGSwDoh3RbgPeyzuwix93SQAvQ8Kwyqiw8F9-7SqU1QbU2GPTN9VupXxWztLnYOa-vfm-JEq3f4Bag
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:pYoLrwdh98F7xGBdiR3zQJLPeVnjxnLlPtNo9REq3S7WJ86QoHzxRDg2DSvRsgFbVRhoWC4pujJqb4gnIkX5Clk-JRA_FCvQBzvpt_Hja6p44FHNfp47YimubFJhRlPOUd32onPePcQ4iPQ-L6nU6ziZaWXxNfBfpnhhXK20XllRdQ
+L1:9b947fe8:GwA0E6S7mbBHxv2VVyIDUD1hYuIQ5-KNRfVOv6FmdgrjL2igTRM-dxbcy4l9m33bJHqfd9B4wrCdxrLex1Pl9Zp8ceRkqkAEB7Ed5pflNtt8xa0QDhLThX039IXxaNgZ1WkmGHxu-I2iUQCk5qZYlHN-gMYtUw

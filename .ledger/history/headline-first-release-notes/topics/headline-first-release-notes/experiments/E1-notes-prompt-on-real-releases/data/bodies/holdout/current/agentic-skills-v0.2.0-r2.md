@@ -1,27 +1,27 @@
-✨ Added
-- New Go plugin with eight skills covering architecture, actions, types, interfaces, errors, concurrency, testing and quality — standard library first, small packages by concern, errors handled once.
-- Drop-in golangci-lint v2 config, source-guard test helpers and a modern-Go idiom table in go-quality, so rules are enforced by gates rather than prose.
-- Laravel multi-tenancy test harness for stancl/tenancy v4 — one kept testing tenant, tenanted tests that never mention the tenant.
-- Laravel packages skill now covers building packages with package-tools, a manager with drivers, a shipped fake and Testbench tests.
-- Laravel routing gains a `ConditionalRouteBinder` for routes that need a different model lookup.
-- Laravel services gain a full Saloon driver walkthrough, and value objects a moneyphp-based money reference.
-- Laravel quality ships a house `pint.json` and `rector.php`.
-- Laravel testing gains model factory and test-setup references.
-- README refreshed with badges, plugin overview and install steps for all three plugins.
-
-🔧 Changed
-- Every Laravel skill rewritten around concise rules, one worked example and "reach for these when" sections, replacing the long tutorial-style guides.
-- Laravel routing now uses one route file per surface, explicit named routes, public-id binding and `->can()` authorization on every route instead of `Route::resource()`.
-- Laravel DTOs now fill from typed request helpers via per-surface transformers, with laravel-data validation disabled so Form Requests are the only validation.
-- Laravel policies answer from permissions and ownership only, leaving state rules to action guards.
-- Laravel testing standardises on `test()` with will/can names, container mocks, scoped fakes and `FastRefreshDatabase`.
-- The release script now delegates to `mint release`.
-- Nuxt README lists the design-tokens and server-data skills, and the design-tokens skill now links to the Nuxt UI docs.
-
-🗑️ Removed
-- Obsolete Laravel reference files (architecture checklist and philosophy, query-object, form-request, state-management and package-extraction guides, among others) folded into the rewritten skills.
-- The tag-driven GitHub release workflow and the committed local Claude settings file, which is now git-ignored.
-
-🐛 Fixed
-- The `Httpable` exception concern's status fallback never applied (`??` on a non-null code), and its reporting rule was inverted for console runs.
-- Migration of the `HasUuid` model concern to Laravel's `HasUuids` so the primary key stays an integer.
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:lQUGkPh9QEt1RZSd0xrFR6C9ag7K5CAJns6DEXGQHYPHIJbEZUH_t9-dhR3L9pw7ZnIbLgU_uOH5pzCxkTqXg3Mow6O0qHxJqBM_z9Zx-bppSvyaukLxA6wFovAJ9C44o99ZdvEh79DueNpES4TyUfxFLYuDT0EqaZCNmIns_mZW2z-ps-ILYP1S9J_n18l4dFI9QETnkB9y0HEc1k6k0tbO9__o_AobwgTJoODM5GhAHVUi6JEH_35zb_BJFfXdOOmHF9U8rb3wM61pKzLIzu1sAOGLXlIWVQ
+L1:9b947fe8:4GP91Tkp9eJNGYsTd0PnG8qi-6F43aV1TEpOLDL-CQmVNxgTI4ZckKgI5ZYnqC_yUKFH_OeINfLckJBqr--Gqiu9jM2WmUAaEVfRz7IyV82ocWl9YB5LQk9X16THMQwJsN3IaEytoDWmmbU4-2qj9PH-4v8_c-URlVxp7rhfiPakcWkdRAkwba1DanEySApmR1kieUY8CUZFCD6riIP2AGPP8n5MfjhOBg
+L1:9b947fe8:qNmkSwvMSxXSxx3PfXKDj76EJk88Ye0m_EOMKiKFpDiW20wLdCliQD9kP9qn6M6gnwci70B6aRvkEzkE1OYKA1o4nS5tEgWm0nAmaGkA7JBGrjpPpL-g7gI1rE0U2YWr5VuMBNVVxVMHcM0QPfqqhImpkBcvoNpDaCC1GCNbgtDH3N1tj8HWOYmVZMCT5xZEAx4MT-I
+L1:9b947fe8:hAFFY8mx7PsKPdj450ew-A4e_PWlGDn-pAcMk6ila_VZtIT_KKuIP2vhhlNzAUejaNTWeFxAuHPfEP03iK2HpS9k1f-Kkio94M56cZnoL04RTLR2NoStVeRIQDVFVVdqi3MrwX4T_-6kun4qyupTDwRRMpnoixiW5atXwuZW2s2yqBYGEu0xGukMzmoKKZ7wrWl5hPk
+L1:9b947fe8:IOiZ9mHmr_7J1gitYidy7tU0Qm5m9LObxPpJEXF5iPC22TwtZqdDfJhLbvN2bm5KRWFGX5llpc4jtzzAD_48rUg4o2moh46rASlrSnfJZJg6C_zyH2QmQHji5rc6QuEaCxZIeaN3cQxKHTga084PjKE
+L1:9b947fe8:AGjURUO7FaSQw51MESH95hOu0qKcp9exWEnXnAacRsriRVTTG_T9QcGVkjZCR-Tf4Ev1aeONPyF9mM8rWrGappJ6h_zlKGDPKOHYMKbeWUv5pKKFGE1Bklkplrtht3C3rQuxfW9xhXZqrP4ZpBIkvSdrzgmHJ96E4NdvR4U
+L1:9b947fe8:7ueduTlSqh0lnWZGibtDj_v746Gc_QJnUrSdONBHjkp48X9vr-uNZnzi4ndN4cRjdMB7PkhKP-c3oN7QHuCwicHWOgWB9LMWV56MjeU
+L1:9b947fe8:CwXXkuASFOYz_nHXfg7ENr6XQBAFy23ERT8a0aLm2NXg11V6FZvoBuopVYV4MBbM89KURn_jn70wRuf1M7ZjtrEfhAfjkSUdVqDP8zqDZak
+L1:9b947fe8:b6ct1X-Ct4AddHnoAK7WpCo9XXz6de403kWkU8y7RNWcKASji6NgYRNpj_ORnkoyz4174zB3dpRJ5Bn-KfKK7vWnju6PQzQodAOvfjqKAKIvlA7sih0xpva5gRpDnub6k9kvJMdcgVg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:ELxZ72nKWEscE9mBNjtcO8HmKmt8kWtbPwdg8mLJZ6nj5GtzZOxRsz6wpQVFfAqlmYk6nI-jWcV1pmxgH7snBXWUQxQ2VbM-unQaSeOjP27tgQZSxKkiRYzpJVX3vS5WgONl2EZT-aM_TJSlPSoSiEot91YQUid048NlrTmKvmKO3RdrrNxXQ8NaIcjtU11bIBUYjktkRjN9u5vcO-RM-tnQpvrkpYA
+L1:9b947fe8:mmzrc11uZxmDq4DYY4ts84RLhzyYINm0xkFJLk7h_HMkPtsAaRmRQx1Kw3Lv6-jU8S3mB-KCe_7ue9rBQ11LLggIWXXNngeRAAVOF4ZB9mfQsATAJRF3NuFwc50GQuBF1USwwK-6uus54aJzm9r1DFIU4x27EcD3KyWiB1xJxfI_a0BVAD58y62qGcsOAGK81VHsofYFEO7wuOcGR13FzfHnW5Lw4EQK2ouPI3HDo1cN3kCBxy5QcA20
+L1:9b947fe8:gD5kU7rDJhld-oxk97gAmCwj1ud6fc_4zNhxiq8cl8T4Q3iivLUCPQEeyzm1c6yuyfsbQavEIcfl86G-RK6BkcuKFEB9Hcr_7QcfH_jGj_Gm_b0AO7sQvkQQo-Z5Tzv0sZN69QUA4pv6Yn4NnphJGor6YleJSeXSEJLalet3JK3VbWX9vJMw1DcyTsABc-d9kFTEgCcem8eR6sCKB1K0WNGDRedpW5JVMpxw33HbJsI
+L1:9b947fe8:Yur8UENdpwb-LcFX2KGtv1Tj1VmLsbETlkmwRavg7sV-lGzV5ujoHAm0hiWOMUohxVc7pBD4_5O09YQBC1te1MbKGnW6_7GaFC7D8NOsFxKP9t4rVcGf7wM5GWr2Fnr67ncNZeFvBK3JDmRKxmzbQLUuWpo
+L1:9b947fe8:uoshwf_pFh-IGlHODxX0QSwhHMhM2c2smpUOYmaGBD3-ruI-KjDFapgXu1D5Dfc5jKT_t-jZglx28jdlGuzkZCxtt08IaPwGYBVq7QGZncUfuqeqh5R90zXpky8ACDaSXwYxeRJa-6deCDXaDblMaphBXn34ypVcyudwFvsPsWEgVl5PYSp_lQ
+L1:9b947fe8:-zLsuwLHqLAK_C9LsospE4XRfBiQFH1OCci5KkFvdq1xf7sdvG6uRJJAnR0ozMs6Rjj0qbwebs-MGlq9Gv2WrPwIvcF9
+L1:9b947fe8:sCn76Jj-kftkR-3HmZlFlYfX_u2OlmhVzoHWoEpvF6WBzWALWbqOR4mj9LyEGZwDuQQGBgEHvpxQMjwprolIn6xNsNepoj6nxoykFC3zOjcsQs79516Fr0-e_uSdGEcyhjt_CuKufFMZ_f8uGb4tqaOSmZF68Dl3gkVEtMWQ5pJWlyC-Tft12w
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:_FRA2YQMxjz70SpOZLbMZ3HDEdsEkQ53rKBMTZAVdA
+L1:9b947fe8:T4WJnfHYbfRP1cAHqiMZBcFtYlqkmkYn3Ct3mwsAK5KUOEoCUE77vUTMNi2tkoxCBefNbBfs7A1BSKC3uUuNzP4aK4Wn4C9K5dtRgbTVxA-7SBh14IzJ7YhA7ti3BjzZtLPlek2kqqhPSATL_9pTZciGKaZMvddJauB3Bd_ufYBFnSTjq7_203sBNJ-9rpKOJYikBBH2HpPN9R3-8UzGhCqwSeV_G3XH2apWnMnG5STeGMup0BsaViELFqdF5iyLb5un59Kk8D2H8zyXKM_cFBhp8pqx3w
+L1:9b947fe8:1HNluSyVsAKyOfp0omCMoJTNbHcWO7vHqw7aNDzBZtB7F_gyEqbklTlH5iEwiuA_1NefDT5LyEChtD6_kmU0wv4vAr6S1OPRkqGZ5benh-aB-UaxFnNZ7m0Op40cm8Fnmz-oer-7DoK3KPt1uRd_8hm5hyfZnwXcNbwVVokVWuI
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:vLLvuiHCN3GW_5D7M9s58PngxnmzE7esvCJPFERgh6tZ3NHTbp3MQlPL1i6cTkcYsARBzV4baIREAD6bWWU1C7B4iHhQ0MP-CD6P6ntKLoSB0ggv1dowNqGY8EsogZzFHp0lRH_gpkmx8XJhs4Io6nwqvIuNoHGjW_FimFLB_MMaNtqNPD63RDCluza6pItZ6Qr5zQd-5iVPtDjQK-Pvt1A5dw
+L1:9b947fe8:lsZifuiJl83sZ2Ob5PNnSdGiby-XsSoULcuLSykWSb6vFYvzdc1wCUMrHTQNYKfLvnetD7kOuce5-M-5VCEkD2VYZl21CTijR4h4Eoe8JnBm75LyVBD_V32iD_YUM7BzvNt-WNbz9eBPRN6H2mneUUnL8YzTsmE

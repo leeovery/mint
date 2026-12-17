@@ -1,29 +1,29 @@
-A redesigned, colourful picker that paints its own light or dark canvas and opens straight onto an honest loading screen on a fresh boot.
-
-💥 Breaking
-- Navigation is now arrows only — vim keys (`j`/`k`/`h`/`l`/`g`/`G`), `PgUp`/`PgDn`/`Home`/`End` and uppercase bindings are gone; use `↑`/`↓` and `Ctrl+↑`/`Ctrl+↓` to page.
-- Key bindings changed: `k` now kills a session, `d` deletes a project, `x` is the only Sessions⟷Projects toggle, and the old `p` (Sessions) and `s` (Projects) page-switch keys are removed.
-- Preview navigation changed — `←`/`→` switch windows, `Tab` cycles panes, and `]`/`[` no longer work.
-- Tags are now case-sensitive and stored exactly as typed, so `Work` and `work` become separate tags.
-
-✨ Added
-- Modern Vivid look for the whole picker, with a new header, section headers, condensed footer and an owned light/dark canvas.
-- Light or dark canvas is auto-detected from your terminal, or pinned with `"appearance": "light"|"dark"` in `prefs.json`; `NO_COLOR` gives a colourless render.
-- Press `?` on any page for a keymap help modal, including over the scrollback preview.
-- Cold-boot loading screen shows real step-by-step progress, including a "Restoring sessions N / M" counter.
-- A fatal startup error now appears in the loading screen with a quit hint, and Portal exits non-zero.
-- Notice bands for the "No tags yet" signpost, the command-pending banner and flash messages.
-- Centred empty states for no sessions, no projects, and no filter matches, each with its own footer.
-- Distinct filter footers for typing a filter and for browsing filtered results.
-- Terminal background is restored on exit, so the canvas doesn't stick in terminals that ignore the reset.
-
-🔧 Changed
-- On a fresh tmux server the TUI now opens immediately while startup runs in the background; the warm path and the CLI are unchanged.
-- Startup warnings on a fresh boot now show as an in-app notice band after the picker appears, instead of printing to stderr.
-- The edit-project modal now saves every change immediately, with navigate and edit modes and chip fields for aliases and tags.
-- Kill, delete and rename confirmations are redesigned, and cancelling now takes `Esc` only (`n` no longer cancels).
-- Scrollback preview has a new cyan "peek mode" frame with `Window x/y · Pane x/y` counters and a hints footer.
-- Session and project lists have new row styling with a full-height selection bar.
-
-🐛 Fixed
-- After a fresh-boot restore, the session list now refreshes so it shows the restored sessions rather than an empty snapshot.
+L1:9b947fe8:UKlrDYbf3Sw8EAz4UpOIuKfrXGcQLggVe0yTwLJvAgX3KmZSANAb5VUjytHR498r0TabBbUEWJ6Y5Nip2vUoxsGp2x3r79iJ2Z3IBZSlMa9SJ9vpMCxWphMTqLEcnI-JSso5rJnyMRGTSq39ygTsrRXmEp9u9phUjfGROD6kAvtyzvxArOJNO66LNSWAdBnJN4iOoWm9CUJa
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:ynD7QNQZ7cY4K0nFZWl5HM-PJ56tEVRHA8kWLUjM6YFQ2ElZOzgCVublE-pEJJgvHDinQVo380VNWaMhJVi0ZtsmDZh2vGmmWahceN6QZbSGSXxrpG5T10LG2D_TzU2MM1AQissdOw45ZBCzM_vS2gCJo5wM96xOrVS2KWF1Nl_VqZqThlmwEn1UWy1s8BOiz2ff_17Tu00mW7y__4A1GrH4gbIo7L_P186k0_VBxpsUW6qkFGgcDMVPpIlpIHCkshbk-7CC
+L1:9b947fe8:l28XxSiTMWyHDwwDpK0LHpLUvy5xaAd6ZUX2B6Q5Bpavc_BtnyrbJUTk7S2rWL9VvoVFH2kLikfA-jbQpInlgsCb1sp48NShORAxhIR4XKja0PbA8wbfndhleDcW_VSwjoYr_Ple_X9_5VaROmNDGiMAMvGXGVk7fyRdBIY_adxGawuBDuD1uzQM889wtJpKz0fprr-NWaA0z7NVcTggZlqaQYrfnITk-uEdJtUaJdLkQOqJTcllntMUvWh0C1anBA1a0vLhJA7y71CZWhEZ
+L1:9b947fe8:JhO0HFmUduS1-slPmZYpyyGyK8XP6XH32KHZpc_ei2yLkp-jh36JO4BDGUaubP4tNejcNUrpvYx-wIJXFWQkr5aSBFnYybiw-xydbCKOFB6TxqMwG5m7_WX5x5MW-q5Uo4ui-pJPnCL6z6nhaUCVSSTp1ES3DKUk7m8oNw
+L1:9b947fe8:ZwTPiWkt2sTiaZI0MVRF63Tnz7JZiH2oc-5cdoWsrO8fbLDU3LMb66hwVzk-7snZ5YlpW-unOH2uOyV9YKq3md9ouxuI8xKLH4l-rmM34GEL4rCDNMwHZ3N1kqHVuHqr5IMKx4KdSuV1fotK6cK-ZlB3ANye
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:OsbecjwchNSik8-ARLHFW7gOF1f600v89opxOLPV2LMRMUE30OG7HjT-GddZnbAsX02yy12IsHtfEhN0whakh9asaoNQX-UzXGe9HFytW20dVuD_61Y466QjIvXxKS0gN0FNSt4X5YWy1AJ1ef3zUPqVHK1R_jorgvm_a6rPsHpolOWLZ4tWkLadjcIUzg
+L1:9b947fe8:DLwJPLlrlagkIE9Qpsx9Dst2eLlFpjQEnnn9mWMeXhECOwjmE1M7ztrDiiJUQR30QjfeQQnHeKepehEP4rI3o3epa15rHOdYNkxQHxe3VBt_9yLSlKDYVBRv3IvnKIhf_i8yB65sny-MZzYKXR4dDMidCgET7Y6fVivlxeZbKUzD1DsF82j7UH31JDu2u_wJHPHLhL60WUw8fuyJGCkm_dR477bbkTolAVZcoH_Jlpc
+L1:9b947fe8:NUNxmIK8cy_UaitB_yc1pxgXy59dXX5RGL7ny1fG1aJW1BsWsrc9sxTuHRIhplSHirxVbvBRUvZH7tzSj7vchoXn2PEJmng36rlmLn032lUUw3p-cil7zqQSwRo3Xl4MbGP9AnxAhQ
+L1:9b947fe8:kV8vtXEEHWjJgRdvDiLFYbETc3CNm2LPooAPvy_5tbGYY1yR6NZNOAsg3BHsdf9MtXdFs4fWS85wDN6uqTvabkKArj6KplTQSbOq6VU7xuiT28USNmnoBHJsVfpOcVVmAgJBTciFFM-ugy3WyNXbUfQXl2HAfgT8SNQljQ
+L1:9b947fe8:NS26GTQKmY74SU3u_OuvDtO9J7W5NbWNYnI_c75ypmGFj74fqmOt_gps6RqQfdxdULInGo1RbXCKgtQFUTxLt9_4-DYhnoiGSo-3kLG2m8RLlJsfVcZFwd5RYD0duggHrSEXFLWuhrukAOZ4Ax--AxTUXddeow
+L1:9b947fe8:wsj8GqcGPvC9rPZiCE9Kn767XtRMIajYZvfRuBsrxxXD9IFn2YPNFE2VkfcntQtNxgXs158b7FOYpLM2jb4ock_NiTVu7MzkIUHkeRpR6Ep4WIoZpMmFXxuZ4bCJvOzkWOh_qWa2ak76dOpqbw
+L1:9b947fe8:FGWTs5c1KvkQyxV9YM1QImahP1xhsgFVSHUwHFLIihEyNO-GCM7RijDlZ9ZkYyYhv0M2YcT6pCIDMyI_LPScptQzMVkgxhIWe1ckr_eMU3c5jTc2qaC_brkkpKrHS9qfCPn0iwANPGL8hhpL2NBLkK_LWqQO
+L1:9b947fe8:hlsD3lXrj9RIhU7b4jFjYQG045OM1BYNA8XQXJwmrW4_SF6psJIrYUouVN2DMRJwF_GvrtfOHjrpPv5IsFWrxBrHdcgfBnDcEh6jXoWQEVxnimr34ztC5rERPzbbZsQN
+L1:9b947fe8:g2GXwDcNbHcifdp4ezHRUDEniuto0dHYgwpVvG53dyrUFXF_c3_tblyQua39ibZVAJ7zHXq1KpVwLhDFcNLtdm7Lor1PzsVcIOX-PHtEkJoCDV4eNXdxKWssk2VUCXRAds0awjgjN7Ye9AHkJtI8m12PVolewj4s7EM
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:xC9znVFJgvHD65aNVmVKndsZktDxw-tDdjIBKFU9ii_aCADpahIAE9m4QcHMqpXgSd3OMloKtm1d5kigvogMBjgUOWbRKyWi606mp-KMLghUtsDhU1xHGMx7GvppWCNuKmuBTeS7qtE--ayjWwouxbsNIjsc_4dkcOCAKNXYU1Hxkib52Twl7TI6MXoe0Th_MCNizFM
+L1:9b947fe8:g4GfoYcpHqeMX9ngKOSPLnr6UalzXt7u5a4xMYIi1AttSnFTQOrXt8EBRCg8q8e3H58pl-sTWRxoOvSR0AbGRwIxSOz7G_LOyvtBaHHK9eHdNYulEAoWaXMw98lK6uCQB7b8IvO7OvIGJhceVksPtCPRmhU5yquSL7bnF6IPAY2ZJ1HT0kYO6MajOHWp
+L1:9b947fe8:7ogcBxbQeQvDmkkjccpbdOXEW2gsXw6QROhPuvD9F7tlDd1Q0HTJ8Lu3o6fYACfbdIOhv47zhfgLdNn8b9NFgtGYYj5_tT2c0TJ4a6zkggoIvk6u59MYkOq8tz_GgaN9WyOo3AE8e43Nk20gDgqHuLapabbxnAqXN8ga5VnszORp0kV7YJTrhmYZFZUNiy0
+L1:9b947fe8:MtWnEv8T8A96vFqnCW_goVLI6WTtqfR9Gpyv2NbteeHrohqfz1pWH-BZVWaqaRp4j-C3gGKsUWIY6R0fD-F0H6j1Z09byA6nQfZjRCRsTV7qqqBytR2EIaRImTEQEKt-a6UpJ3g20ZmJOI4E5GTEhss_gF_7DnsRdZS9xIbVLAK0sr6P
+L1:9b947fe8:YDHitBoWPlE1TVJvM-2a7U2ONDHaGuf-4Ir9J1R7EMMKvAEE3kk1e8yxVr0RMXtUstL3sXXRe95Oq_vNRG4GvxXtoRMCOBTqPNhhIjPkZxJDi3pcN8YQ4y1lP04IZwqLtCsbBSon2ofJAS9cNzmaoq6_Fw7cwzS-esT61lJSXTQ
+L1:9b947fe8:SakEUwaGdCZHUQ71NbGCLGHyr53k1gXy69jpTJ2Cuh7bcMOzbT4BaOWU3i3cfF3s5Ygi7ie57jOZAvjhYYqU5eqp0qdO0H8dRyQt5d2jv_A1jLstVDvBevNfIYTyqndkHAg
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:GJ7iPav8htRvn0A3y-1OZWa-emthy_FOSYv3b8tnJWzbEB1eEdpGN4W9JjWOtP_udHUduNxHiW9_2cw1FmttHudBc2xxz6g7LtgEt3gB2H8XPlD6NPZt_Jyzg3-6qOlPHvFMku-9EZgIQJ2WW2RJyR-SzumMZg9FJsfjEmn3d57ZsHL5RsvERX1BJHRo

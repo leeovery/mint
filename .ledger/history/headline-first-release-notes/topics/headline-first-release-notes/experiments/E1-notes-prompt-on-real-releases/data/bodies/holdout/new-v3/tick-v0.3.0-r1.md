@@ -1,24 +1,24 @@
-💥 Breaking
-- TOON output shapes changed — `show`, `stats`, `dep tree`, `create`, `update` and status commands now print top-level `key: value` fields, `tags`/`refs` as inline lists, notes with an `index` column and descriptions as one quoted value, so scripts parsing the old layout must be updated.
-- Status commands (`start`, `done`, `cancel`, `reopen`) now print a `changed` table in TOON and a `changed` list in JSON instead of arrow lines and the old `transition`/`cascaded` objects.
-- JSON `dep tree` full-graph output renames `roots` to `trees`, and focused output always includes `blocked_by` and `blocks` and no longer carries `message`.
-- JSON `dep add` and `dep remove` output renames the `blocked_by` key to `blocker`.
-
-✨ Added
-- `tick show <id> --field name,...` (alias `--fields`) selects fields, returns a single value bare, and narrows list sections by position such as `notes.2`.
-- `--` ends flag parsing so dash-leading titles and note text can be passed, e.g. `tick create -- "--dry-run support"`.
-- Flag values can be attached with `=`, e.g. `--title=--` or `--from=beads`.
-- `create` and `update` output includes a `changed` section listing tasks whose status moved, such as a done parent reopened or an old parent auto-completed.
-- Notes in `show` output carry their 1-based `index`, matching what `note remove` accepts.
-
-🔧 Changed
-- `dep tree` with no dependencies returns an emptied TOON/JSON document with zero counts instead of a prose message.
-- `list --ready` and `--blocked` now consider in-progress tasks as well as open ones.
-- Imported titles and descriptions from `migrate` are trimmed of edge whitespace.
-- Help output aligns flag descriptions to the widest flag label per command.
-
-🐛 Fixed
-- TOON output is now properly quoted and round-trips awkward text (dashes, commas, quotes, blank lines) intact, and a value TOON can't encode fails with a clear error naming the task instead of printing a broken document.
-- `dep tree` now shows tasks in cycles and dependencies on missing blockers rather than omitting them.
-- Notes now display in stored order even when their timestamps run backwards.
-- Empty task type in TOON lists is now quoted so rows decode correctly.
+L1:9b947fe8:C6Ny-zY-I8ltqUnBHcdgiYWNOphnPRvSwXlevVg
+L1:9b947fe8:NZlZ9IXGJxw_3R2nY0iWioL1dLP6rYKTWNYhT2T43sB2BzMZg65zIGnjYddzC5aqbyCHoDAx3z8BzEaWRTfxOjaDnn29T3t4xUDJrfBf_2eZWEaRzU9SwJBCsb4o6Xt0mVpZbyaE53DqA84caPChzmKeE3g7z6VXkVsGf3iK2CBEgyH_eAlVQNMJ49cHORMLPvThQJsq92b2qpbNF4wKzSvui0WKUzX6miv_fHbfYbmO_z02tGMLZMyujikX4dF39o2Mx3iJFoKFfLY0bkb5slj8ZZQ4KIURdMCDITesHqKrntavGPWsjAIM76EiQcbReOmBSmI4aU4o0-uJ1jufxfKifOZKgNF_7pjaPZHTpH0H4OpOhmqCs2ERZOk0RpPa81HLrCPyItKdDRu0Wdg5vcd_
+L1:9b947fe8:ij7p7Cr2tnVJkRB05fU5oXaDYpWyveaIVE9bivOUCQgoA6D_lBnmlT-JldHjFsS556UtKRBG2RsLCBl8yg7yRn_3YwCNgNnkT79wWn4hpusbMRYLHk0_bPraxkUEL978MAS2Shw1uSi1UAE6CvE0bRQJ39_GKSu3ziEPSDMUjVxBfAXV-EOsXmMcYw_CyBt6vlKnH_PaRcj0BPY940r2Oly8S6LuvCkPH_p52cLJUU7Gorf2MzV-k9er8_RI8-6SbvhGGQhsq2orJ2cu
+L1:9b947fe8:rIs8m7E7b_aaLSiem4oTUqq6MmPBIpJOmf-T_Bacy7cX_hVzbWGX5oejAYqOPVPgHynMFfV_9XKydCjWhL0_U4XXnlu-k3LO9ycg_Emmmac2Mt3dm7huHBfOvPZbgq7cmHEyUAGt5i8PmT-YfOu3UDxmqjj149SiIS2AxALTdiH2DY1PEe45K6Qy7QwxgIWyvJ-9OQwZolqB_kXV5d1rLJ6uLHfbU6J_o3_sW4g
+L1:9b947fe8:VXm-bUV7sQo5-7YzUaC0X-x2SVkHKFG62JrLoYGj7uqqZ4YxdRza3euI6fXVcIFZtwSVYlzE-XUS4mXD9C296JnWn4IHYmya1LOLxmyrAmxTsZgG6UoSYsdMHgl7pjGqulYV
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:Z_IoMwHZVTD7aKkUUFftroZTEPNbspox0w
+L1:9b947fe8:JsubB5E9TDJkOeECY2OKetJ8VztDd-rgmN0aJXp8RopP_KocxB2xGqKLqfKIgWijWFSpE6G0qOI8rLPKyH_hVt0Huh3KPNYdZh_ekNiNXtYfUWHumbKBKT1zF-KHads9Ts-qnCdEM_KDZ0vvVn47b0Tu1hpo1G3XNPHSHTwk1PujjU5OYBSQlgC0BUgrBIQXAvfnqpUNEO3JR3KH1Ls0i1ZbcHyiCOpZrK7z2w
+L1:9b947fe8:yeHwaFxTmU3I2iz1c3Gi-DhfsaU2h8cYF6GkYp_gvLgx_84h1OhXGH8PFPuZkL-nPQNqHPSgZbq8r4wF288q48lrXzy98gfMRX6HH-7wd7taHiLUB3pFQQSPDiZL5KV2KecNkn_fyJcA_WtiUJu2OHy_NxbnYdhT5RMRsiRxNbXPLcfjXHma
+L1:9b947fe8:y8EhnmMxy8QLqF4diRg08jKhKtvhJOQ8xusxcpVSB6-0GGDbKWCsmK8n7H4Ca6SiTMxWtKWXYJZ8Qk4Qaw1IbzPR0kOg_IUR8tJ-jjkesqfHCoAdCRPWLRfMfUo
+L1:9b947fe8:gX-00tJfyktx9ZFLkk52WvugCDmcIPRUFQQe7eTkYS7VePM7yUQmKkUIrqNyBdNqhuHhJSWvz5mUubq0Smop_AJSpLVeHN_bGQqOWxSw4A_DIFE17pTod07ycsZB8pFW9Nd3ysT4J7VGO0twYUbHf43E0uXv5qi4U0CTR2GEHcaYMMSUS7An8y2wK5YfgJvmqoKUsIveTYGTtCAMwx24ZA94OU2YBy7t5wimeQY
+L1:9b947fe8:FEsD8Z4WulhMCUkH4Ta7kQCjIj36mk6HSnyYLPM6_VugrDzgRmj5sQynw4RuxP1VeuunL75UDcp7_WyyuN2fS7HpHyRtTE6MkGXD8r6PN6yEhsszL6GN8xx5DWbdnUt7WQpt0Y7yP-rIAA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:L4Zpa2lZTnuSkXsy5MZ_p_n6sFowzTy1sE-GVQ
+L1:9b947fe8:IQ1fmefHCRFVq5XG3DouwQsIv0FccO2aHotMzAtVGEHmOycY_b0SJBtjLc_61_bh8bjpv10b36TYQxlXerfypL8aNnNzbY0d-3r-8byhLi_KdF0sW8gpOyX7fQ6LMQNbuRmrHM_uWL0KAEoP-0Ht0lB1a5Ottw8apxfxPdqRccpBSUPm
+L1:9b947fe8:somV9JE31GSkq_0_bLK2pTVt68G5hz8oAQxTtgsVoPnCnR6WnTxzH41Lp7nmOD7z48rM4LQOO2IiO_RAMrO1zYLFwJE7EOGHLPZlulDfhu2ln76UXRk0_7y_ivLZSpBGuOSTlTk
+L1:9b947fe8:a651G_ceLSfEA1IQBT9fdyPt5a4VbBOahU1AFtpCTRU1rrgaW9AU4pJFh_8IdogauhBnAPMg9G7rsbIUwOX1ooOH7TX8c-s9HNBpHoak8v7Q3_5RYz48SIy3o8b2ri401Q
+L1:9b947fe8:qkBb06yIa6qSXA6KQeRNfkP8iYf77GMkmlGMAXGguuW8GuguVqS_pd7NMKDx7ob6BPBy6l6TyO2PWVngQknJmNupKWWQfKJ4KAZlWP1bV_FGCcG7yLgNR0fGVEA
+L1:9b947fe8:xNkqat2f7sQmPW_e45cvYw
+L1:9b947fe8:ciB0bh6Q1qe3d8xfuUBf_T-jfCafey_5160
+L1:9b947fe8:v2O5HOPUs_ZmTxCaS-GwSOB46dIiEuOcU6bwALsj0kS-b1SDDUZ-HnMZ2FclxqLkg-kAhcjIj5cln0Akutxp8kq6OvQTBujqJ_bbVVvsQjQRDhybCbeMAOahrVb6M1fZ4q47476PpHFDu6NcFeO3j8pz35EoZGDqdrgPtMGxMmKiEiMHDkjhF-8iAc50xbCCugGLBd-qM8hueTVL1avA-czA6C4m_AVc6eWFwioHbC_CVKBG6_gBCMZNUB5vIpIJCgQSrcLRFoqNPOoTw9T9kalVShZ0OgCQTwxg1Ldib9FAaaqu1Zphh1enDpot
+L1:9b947fe8:OiZbsRqIHtVHAUygtkzPMFtwCJsJ9Q-ALDcSM8FTHtSxIK85MVvb2cxSyiMZqIpCtywA7fke4nsB0xrdfLgisTZCtL6Pt9a3VyE7BqQtJcao3H_phbfTlQnaHiYs974Heev_LrxjFntJFS-tOf-WrfCb10ZdDA
+L1:9b947fe8:lyrnW1sJchgEoNSeBumhRQGHHfZSfTSja9VEKS9n0KXvmqu7bJmYfX1ukzxmdOdge2QZW6iVm_pLQLcHYGxdc8iGY2LQlfTeIdqy8yTzN9c8FrlKVN0Tef16E1m4
+L1:9b947fe8:jpP0OS4Yi0UHuKaTvfPZO86Mnza0LyYOmRMvJykjcD-OJsJvNE17ovPu04enWU-Ju2fu5q2eY0F0lIVVjUJsdSLk6WqOsHr9y6x-RfzJGK33z3rtK3y1
