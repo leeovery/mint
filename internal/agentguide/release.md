@@ -5,7 +5,7 @@
 1. checks the repo is ready, and runs the `preflight` hook;
 2. runs the `pre_tag` hook, such as a build;
 3. has the AI write the release notes from the diff and the commit messages since the last tag, or, for a first release, writes "Initial release." with no AI;
-4. updates the changelog and the version file, where the repo keeps them, and commits;
+4. updates the changelog and the version file, where the repo keeps them, and commits, unless the release branch takes no pushes;
 5. tags, and pushes the branch and the tag together, or the tag alone where the release branch takes no pushes;
 6. publishes the GitHub release, and runs the `post_release` hook.
 
@@ -51,7 +51,7 @@ Never edit the version file or `CHANGELOG.md` for a release: mint writes both. A
 
 ### A release branch that takes no pushes
 
-Where `.mint.toml` sets `push_branch = false` under `[release]`, the release branch takes changes only by pull request. Land your commits there by pull request before a release: mint refuses a branch ahead of its remote. A release then makes no commit and pushes only its tag, and a `pre_tag` hook that leaves changes fails it. Where an attended release asks which paths to keep out of the notes, the answers apply to that release only: mint writes nothing, and prints the lines to set in `.mint.toml`. Pass them on to the person to land by pull request.
+Where `.mint.toml` sets `push_branch = false` under `[release]`, the release branch takes changes only by pull request. Land your commits there by pull request before a release: mint refuses a branch ahead of its remote. A release then makes no commit and pushes only its tag, and a `pre_tag` hook that leaves changes fails it. Where an attended release asks which paths to keep out of the notes, the answers apply to that release only: mint writes nothing, and once the run is over prints each changed `[release]` key whole. Pass them on to the person to land by pull request, each replacing that key in `.mint.toml`, never added beside it: a key set twice stops `.mint.toml` loading.
 
 ### Releasing straight through
 

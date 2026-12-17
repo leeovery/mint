@@ -170,8 +170,8 @@ func TestRailPresenter_ExclusionAnswersRecorded_HangsWhereTheAnswersWent(t *test
 			name:    "nothing written, as the branch takes no pushes",
 			answers: unwrittenAnswers,
 			want: []string{
-				" │                apply to this release only: with push_branch = false the release branch takes no",
-				" │                pushes, so the line to land by pull request follows",
+				" │                kept for this release only: put the line below in .mint.toml by pull request, as",
+				" │                the release branch takes no pushes",
 			},
 		},
 	}
@@ -226,45 +226,53 @@ func hungUnder(screen []string, node, next string) []string {
 var unwrittenAnswers = presenter.ExclusionAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]",
 	Answered: true, Land: []string{`diff_exclude = ["docs/design/"]`}}
 
-// TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_PrintsTheLinesToLand
-// pins the plain lines where the release branch takes no pushes: the answers apply to
-// this release only, the entries matching no file are named, and each line to land is
-// a LAND line naming where it goes.
-func TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_PrintsTheLinesToLand(t *testing.T) {
+// TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_SaysSoThenLandsAtTheEnd
+// pins the plain lines where the release branch takes no pushes: one line at the check
+// saying the answers are kept for this release only and naming the entries matching no
+// file, then, at Close, a LAND lead saying each key is set whole, replacing the one
+// there, and each key line.
+func TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_SaysSoThenLandsAtTheEnd(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
-		name    string
-		answers presenter.ExclusionAnswers
-		want    string
+		name          string
+		answers       presenter.ExclusionAnswers
+		atCheck, land string
 	}{
 		{
 			name:    "answered",
 			answers: unwrittenAnswers,
-			want: "notes: answers apply to this release only: with push_branch = false the release branch takes no pushes, so the line to land by pull request follows\n" +
-				"notes: LAND - diff_exclude = [\"docs/design/\"] under [release] in .mint.toml\n",
+			atCheck: "notes: answers kept for this release only: put the line below in .mint.toml by pull request, as the release branch takes no pushes\n",
+			land: "notes: LAND - set this key whole in .mint.toml's [release] table by pull request, replacing any there:\n" +
+				"notes: LAND - diff_exclude = [\"docs/design/\"]\n",
 		},
 		{
 			name: "answered and dropped, in a releasable",
 			answers: presenter.ExclusionAnswers{Stage: "notes", File: "apps/v1/.mint.toml", Table: "[release]", Answered: true,
 				Dropped: []string{"old/"}, Land: []string{`diff_exclude = ["specs/", "docs/design/"]`, `diff_keep = ["test/fixtures/"]`}},
-			want: "notes: answers apply to this release only, and old/ in apps/v1/.mint.toml's [release] table matches no file; with push_branch = false the release branch takes no pushes, so the lines to land by pull request follow\n" +
-				"notes: LAND - diff_exclude = [\"specs/\", \"docs/design/\"] under [release] in apps/v1/.mint.toml\n" +
-				"notes: LAND - diff_keep = [\"test/fixtures/\"] under [release] in apps/v1/.mint.toml\n",
+			atCheck: "notes: answers kept for this release only, and old/ matches no file: put the lines below in apps/v1/.mint.toml by pull request, as the release branch takes no pushes\n",
+			land: "notes: LAND - set these keys whole in apps/v1/.mint.toml's [release] table by pull request, each replacing any there:\n" +
+				"notes: LAND - diff_exclude = [\"specs/\", \"docs/design/\"]\n" +
+				"notes: LAND - diff_keep = [\"test/fixtures/\"]\n",
 		},
 		{
 			name: "dropped, nothing answered",
 			answers: presenter.ExclusionAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]",
 				Dropped: []string{".github/workflows/", ".goreleaser.yaml"}, Land: []string{`diff_exclude = ["specs/"]`, `diff_keep = []`}},
-			want: "notes: .github/workflows/ and .goreleaser.yaml in .mint.toml's [release] table match no file; with push_branch = false the release branch takes no pushes, so the lines to land by pull request follow\n" +
-				"notes: LAND - diff_exclude = [\"specs/\"] under [release] in .mint.toml\n" +
-				"notes: LAND - diff_keep = [] under [release] in .mint.toml\n",
+			atCheck: "notes: .github/workflows/ and .goreleaser.yaml match no file: put the lines below in .mint.toml by pull request, as the release branch takes no pushes\n",
+			land: "notes: LAND - set these keys whole in .mint.toml's [release] table by pull request, each replacing any there:\n" +
+				"notes: LAND - diff_exclude = [\"specs/\"]\n" +
+				"notes: LAND - diff_keep = []\n",
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			out, errBuf := drive(func(p *presenter.PlainPresenter) { p.ExclusionAnswersRecorded(tt.answers) })
-			if got := out.String(); got != tt.want {
-				t.Errorf("output =\n%s\nwant\n%s", got, tt.want)
+			out, errBuf := drive(func(p *presenter.PlainPresenter) {
+				p.ExclusionAnswersRecorded(tt.answers)
+				p.StageSucceeded(presenter.StageSuccess{Name: "push", Detail: "v1.3.0 pushed"})
+				p.Close()
+			})
+			if want := tt.atCheck + "push: v1.3.0 pushed\n" + tt.land; out.String() != want {
+				t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
 			}
 			if errBuf.Len() != 0 {
 				t.Errorf("err = %q, want nothing", errBuf.String())
@@ -273,9 +281,53 @@ func TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_PrintsTh
 	}
 }
 
+// TestPlainPresenter_TheLinesToLandComeLast pins where plain prints the lines to land:
+// after the run's close, on a run that landed and on one that unwound alike, and once.
+func TestPlainPresenter_TheLinesToLandComeLast(t *testing.T) {
+	t.Parallel()
+	const atCheck = "notes: answers kept for this release only: put the line below in .mint.toml by pull request, as the release branch takes no pushes\n"
+	const land = "notes: LAND - set this key whole in .mint.toml's [release] table by pull request, replacing any there:\n" +
+		"notes: LAND - diff_exclude = [\"docs/design/\"]\n"
+	for _, tt := range []struct {
+		name string
+		end  func(p *presenter.PlainPresenter)
+		want string
+	}{
+		{
+			name: "landed",
+			end: func(p *presenter.PlainPresenter) {
+				p.RunFinished(presenter.RunResult{Outcome: presenter.OutcomeReleased, Project: "pigeon", Version: "1.3.0"})
+			},
+			want: atCheck + "done: pigeon v1.3.0\n" + land,
+		},
+		{
+			name: "unwound",
+			end: func(p *presenter.PlainPresenter) {
+				p.Unwound(presenter.Unwind{Undone: "deleted tag v1.3.0", Repo: "repo clean"})
+				p.RunFinished(presenter.RunResult{Outcome: presenter.OutcomeUnwound, Project: "pigeon", Version: "1.3.0"})
+			},
+			want: atCheck + "unwound: deleted tag v1.3.0; repo clean\n" + land,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			out, _ := drive(func(p *presenter.PlainPresenter) {
+				p.ExclusionAnswersRecorded(unwrittenAnswers)
+				tt.end(p)
+				p.Close()
+				p.Close()
+			})
+			if got := out.String(); got != tt.want {
+				t.Errorf("output =\n%s\nwant\n%s", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestRail_TheLinesToLandStayUnderARunThatFailed pins that answers mint wrote nothing
 // of leave their lines to land under the end station of a run that failed after them,
-// as they do under one that landed.
+// as they do under one that landed: one lead saying each key is set whole, then each
+// key line beneath it.
 func TestRail_TheLinesToLandStayUnderARunThatFailed(t *testing.T) {
 	t.Parallel()
 	r := newRailTerm(t, 100, 24, answers())
@@ -289,9 +341,9 @@ func TestRail_TheLinesToLandStayUnderARunThatFailed(t *testing.T) {
 	screen := r.screen(t)
 	want := []string{
 		" next",
-		"   Land by pull request, under [release] in apps/v1/.mint.toml:",
+		"   Set these keys whole in apps/v1/.mint.toml's [release] table by pull request, each replacing any",
+		"   there:",
 		`     diff_exclude = ["docs/design/"]`,
-		"   Land by pull request, under [release] in apps/v1/.mint.toml:",
 		`     diff_keep = ["test/fixtures/"]`,
 	}
 	if got := screen[len(screen)-len(want):]; !slices.Equal(got, want) {

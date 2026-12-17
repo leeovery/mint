@@ -430,8 +430,9 @@ func (p *RailPresenter) ExclusionAnswersRecorded(a ExclusionAnswers) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.run.hang(a.Key, rail.Hang{Kind: rail.Did, Text: exclusionAnswersText(a)})
-	for _, line := range a.Land {
-		p.run.keep(&p.run.suggested, rail.Move{Lead: "Land by pull request, " + landWhere(a) + ":", Command: line})
+	if len(a.Land) > 0 {
+		lead := landLead(a)
+		p.run.keep(&p.run.suggested, rail.Move{Lead: strings.ToUpper(lead[:1]) + lead[1:], Command: a.Land[0], More: a.Land[1:]})
 	}
 	p.redraw()
 }

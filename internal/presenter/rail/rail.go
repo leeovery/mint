@@ -213,11 +213,13 @@ type Next struct {
 }
 
 // Move is one way forward: a Lead, then its Command, alone on its line in the
-// accent, never cut or wrapped, so it copies clean. A move with no Command is its
+// accent, never cut or wrapped, so it copies clean, and each of More, further
+// commands the Lead leads, the same way beneath it. A move with no Command is its
 // Lead alone.
 type Move struct {
 	Lead    string
 	Command string
+	More    []string
 }
 
 func (Station) live()  {}

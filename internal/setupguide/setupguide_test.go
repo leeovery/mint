@@ -956,10 +956,15 @@ func TestGuide_SaysHowToSetUpABranchThatTakesNoPushes(t *testing.T) {
 	if want := "a release branch that takes changes only by pull request (an org ruleset or branch protection that blocks pushes but lets tags through) -> [release].push_branch = false, with [release].changelog = false and no version_file"; !strings.Contains(step, want) {
 		t.Errorf("procedure step 4 does not say %q; got:\n%s", want, step)
 	}
+	if want := "Its pre_tag hook must leave nothing in the releasable's folder that git would commit, writing its outputs where git ignores: whatever it leaves fails the release"; !strings.Contains(step, want) {
+		t.Errorf("procedure step 4 does not say %q; got:\n%s", want, step)
+	}
 	flat := strings.Join(strings.Fields(guide), " ")
 	for _, want := range []string{
 		"the annotated tag and the branch go up together in one `git push --atomic`, or, where [release].push_branch = false, the tag alone.",
 		"Where [release].push_branch = false, mint writes and commits none of this: the answers apply to that release's notes only",
+		"land by pull request replacing that key, never beside it (a key set twice stops .mint.toml loading).",
+		"Where [release].push_branch = false there is no artifacts commit: whatever pre_tag leaves that git would commit fails the release",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("the guide does not say %q", want)

@@ -6,9 +6,8 @@
  ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
  ●  check         1 flagged                                                                     0.7s
  │                ✓ docs/design/ excluded · design documents
- │                apply to this release only, and old/ in .mint.toml's [release] table matches no
- │                file; with push_branch = false the release branch takes no pushes, so the line to
- │                land by pull request follows
+ │                kept for this release only, and old/ matches no file: put the line below in
+ │                .mint.toml by pull request, as the release branch takes no pushes
  ●  notes         generated · accepted                                                          0.7s
  ●  record        nothing to record
  │
@@ -21,5 +20,5 @@
                   https://github.com/acme/pigeon/releases/tag/v1.3.0
 
  next
-   Land by pull request, under [release] in .mint.toml:
+   Set this key whole in .mint.toml's [release] table by pull request, replacing any there:
      diff_exclude = ["docs/design/"]

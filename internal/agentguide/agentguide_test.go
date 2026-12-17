@@ -212,6 +212,7 @@ func TestRelease_NeedsABranchNotBehindItsRemote(t *testing.T) {
 		"on the release branch, not behind its remote.",
 		"Your commits needn't be pushed: the release pushes them with the tag, unless the release branch takes no pushes.",
 		"Where `.mint.toml` sets `push_branch = false` under `[release]`, the release branch takes changes only by pull request. Land your commits there by pull request before a release: mint refuses a branch ahead of its remote.",
+		"each replacing that key in `.mint.toml`, never added beside it: a key set twice stops `.mint.toml` loading.",
 		`Being behind the remote is the person's to settle: mint says "` + pullAndReview + `"`,
 	} {
 		if !strings.Contains(body, want) {

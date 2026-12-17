@@ -771,7 +771,8 @@ type ExclusionSuggestions struct {
 // (push_branch = false): the answers apply to this release alone, Dropped are entries
 // matching no file still in Table, and Land is each list the answers or the drops
 // change, as a whole key line reading as the edit would have left it, for the person
-// to land under Table in File by pull request.
+// to set in Table of File by pull request, replacing the key there. Both modes show
+// Land once the run is over, landed or not, so it is the last thing on screen.
 type ExclusionAnswers struct {
 	Stage    string
 	Key      string
@@ -818,34 +819,38 @@ func droppedEntries(entries []string) string {
 }
 
 // unwrittenAnswersText is the line for answers and drops mint wrote nothing of, as the
-// release branch takes no pushes.
+// release branch takes no pushes: the lines to land come at the run's end
+// (landLead).
 func unwrittenAnswersText(a ExclusionAnswers) string {
-	const noPushes = "with push_branch = false the release branch takes no pushes, so "
-	land := "the line to land by pull request follows"
+	line := "the line below"
 	if len(a.Land) > 1 {
-		land = "the lines to land by pull request follow"
+		line = "the lines below"
 	}
+	put := "put " + line + " in " + a.File + " by pull request, as the release branch takes no pushes"
 	switch {
 	case len(a.Dropped) == 0:
-		return "apply to this release only: " + noPushes + land
+		return "kept for this release only: " + put
 	case a.Answered:
-		return "apply to this release only, and " + droppedStill(a) + "; " + noPushes + land
+		return "kept for this release only, and " + matchNoFile(a.Dropped) + ": " + put
 	}
-	return droppedStill(a) + "; " + noPushes + land
+	return matchNoFile(a.Dropped) + ": " + put
 }
 
-// droppedStill names a's dropped entries as still in its table though matching no file.
-func droppedStill(a ExclusionAnswers) string {
-	verb := "match"
-	if len(a.Dropped) == 1 {
-		verb = "matches"
+// matchNoFile names entries as matching no file.
+func matchNoFile(entries []string) string {
+	if len(entries) == 1 {
+		return entries[0] + " matches no file"
 	}
-	return droppedEntries(a.Dropped) + " in " + a.File + "'s " + a.Table + " table " + verb + " no file"
+	return droppedEntries(entries) + " match no file"
 }
 
-// landWhere is where a's lines go, by pull request.
-func landWhere(a ExclusionAnswers) string {
-	return "under " + a.Table + " in " + a.File
+// landLead leads a's lines to land: each sets its key whole, replacing the one the
+// table holds, never beside it, as a key set twice fails the file's load.
+func landLead(a ExclusionAnswers) string {
+	if len(a.Land) == 1 {
+		return "set this key whole in " + a.File + "'s " + a.Table + " table by pull request, replacing any there:"
+	}
+	return "set these keys whole in " + a.File + "'s " + a.Table + " table by pull request, each replacing any there:"
 }
 
 func matchingNoFile(entries []string) string {
