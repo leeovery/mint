@@ -7,7 +7,7 @@ package engine
 // load-bearing point-of-no-return (PONR) asymmetry. The units themselves are
 // unchanged — Release CALLS them; it never re-implements their logic.
 //
-// PONR ASYMMETRY (load-bearing): every failure in stages 1–8 BEFORE the atomic
+// PONR ASYMMETRY (load-bearing): every failure in stages 1–8 BEFORE the
 // push succeeds aborts the run (surfaced via the presenter, non-zero exit) with
 // nothing published. A publish failure AFTER a successful push is WARN-ONLY — the
 // tag is already public, so the run does not unwind; it warns and exits 0.
@@ -180,7 +180,7 @@ type ReleaseDeps struct {
 	// constructed ONCE from the raw runner and shared with the Releaser (which wraps the
 	// same Mutator for its tag + push). Read-only probes stay on Runner.
 	Mutator *git.Mutator
-	// Releaser performs the point-of-no-return tag + atomic push through the same Mutator.
+	// Releaser performs the point-of-no-return tag + push through the same Mutator.
 	Releaser *release.Releaser
 	// Editor is the OPTIONAL edit seam consulted ONLY on an `e` choice, at the review
 	// gate or the notes floor. Runs that never reach `e` (every non-interactive and
@@ -420,7 +420,7 @@ type ReleaseOptions struct {
 	// gate bypassed for the DryRun && AutoStash combo so a dirty-tree dry run still
 	// previews); and — at the dry-run boundary after the gate (4-7a) — the
 	// version-file projection, the changelog write, the bookkeeping commit, the
-	// annotated tag, the atomic push, and the provider release are ALL skipped so a dry
+	// annotated tag, the push, and the provider release are ALL skipped so a dry
 	// run NEVER reaches the lock-resilient Mutator and the repo is byte-for-byte
 	// unchanged (this guarantee now holds for the --autostash combo too). The -d/--dry-run
 	// flag is wired in production (cmd/mint) and sets this field. Outside the repo, a
@@ -670,7 +670,15 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// downgrades the run, warned once the plan is drawn.
 	publishes := cfg.Release.Publish && !opts.DryRun
 	preflight := startPreflight(deps, hookRuns(cfg.Release.Hooks.Preflight, opts.DryRun), preflightText(publishes))
-	if err := runPreflight(ctx, deps.Runner, releaseBranch, tag, opts.AnyBranch, opts.DryRun && opts.AutoStash, scope); err != nil {
+	gates := preflightGates{
+		releaseBranch:     releaseBranch,
+		tag:               tag,
+		anyBranch:         opts.AnyBranch,
+		skipCleanTree:     opts.DryRun && opts.AutoStash,
+		branchTakesPushes: cfg.Release.PushBranch,
+		scope:             scope,
+	}
+	if err := runPreflight(ctx, deps.Runner, gates); err != nil {
 		return preflight.fail(err)
 	}
 	var publisher publish.Publisher
@@ -956,7 +964,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	}
 	p.StageSucceeded(recorded)
 
-	// Stage 6 — tag + atomic push.
+	// Stage 6 — tag + push.
 	//
 	// COMMIT-GRAPH INVARIANT (assembled across stages 3, 4 and 5): this run produces UP
 	// TO THREE commits before the tag, in this order — an OPTIONAL pre_tag
@@ -975,14 +983,18 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// CommitBookkeeping each commit only when there is a real change, the answers commit
 	// only once answers were written). The single atomic
 	// push (`git push --atomic origin HEAD {tag}`) sends whatever commits HEAD carries
-	// together with the tag — the one point of no return for the whole graph.
+	// together with the tag — the one point of no return for the whole graph. Where the
+	// release branch takes no pushes (push_branch = false) the push is `git push origin
+	// {tag}`, the tag alone: Load refuses the changelog and a version file beside that
+	// setting, so no bookkeeping commit is made, and pre_tag's leftovers fail the release
+	// rather than being committed (preTagLeftovers).
 	//
-	// A nil error means the atomic push succeeded and PointOfNoReturnCrossed is set:
+	// A nil error means the push succeeded and PointOfNoReturnCrossed is set:
 	// from here the tag is public, so any later failure is warn-only and the run must
 	// NOT unwind.
 	//
 	// LAST PRE-PONR GATE: a SIGINT/SIGTERM cancellation observed in the window between
-	// the bookkeeping commit and the atomic push (Ctrl-C with no subprocess running, so
+	// the bookkeeping commit and the push (Ctrl-C with no subprocess running, so
 	// no command-level error surfaces it) is caught HERE and routed through the SAME
 	// surgical unwind every pre-push failure takes — resetting the tracked commit(s),
 	// deleting nothing (no tag yet), and letting the deferred autostash pop apply on top
@@ -994,12 +1006,13 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		return failAndUnwind(ctx, deps, pushFailure(err, 0), start, made, err)
 	}
 
-	// Stage 6 is BLOCKING: the tag + atomic push round-trips the network. Narrate it
+	// Stage 6 is BLOCKING: the tag + push round-trips the network. Narrate it
 	// with a blocking StageStarted (spinner) and a StageSucceeded carrying the
 	// engine-measured Elapsed once the push crosses the PONR. On failure a timed
 	// StageFailed narrates the stage instead, so no StageSucceeded fires.
-	push := startBlockingStage(p, deps.clock(), stagePush, "pushing branch and tag to origin…")
-	if _, err := deps.Releaser.TagAndPush(ctx, tag, cfg.Release.CommitPrefix, body); err != nil {
+	pushing := pushNarration(branch, tag, cfg.Release.PushBranch)
+	push := startBlockingStage(p, deps.clock(), stagePush, pushing.running)
+	if _, err := deps.Releaser.TagAndPush(ctx, tag, cfg.Release.CommitPrefix, body, cfg.Release.PushBranch); err != nil {
 		// Pre-PONR failure: route through the surgical unwind. A push REJECTION means the
 		// local tag WAS created (TagAndPush wraps it in release.ErrPushRejected), so the
 		// unwind must delete it; a tag-CREATION failure leaves no tag, so only the tracked
@@ -1008,10 +1021,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 		made.TagCreated = errors.Is(err, release.ErrPushRejected)
 		return failAndUnwind(ctx, deps, pushFailure(err, push.elapsed()), start, made, err)
 	}
-	push.succeeded(presenter.StageSuccess{
-		Detail: "branch + " + tag + " pushed atomically",
-		Row:    branch + " + " + tag + " pushed atomically",
-	})
+	push.succeeded(presenter.StageSuccess{Detail: pushing.detail, Row: pushing.row})
 	deps.times.took(stagePush, push.worked, true)
 
 	// Stage 7 — publish. Post-PONR: a publish failure is WARN-ONLY (the tag is
@@ -1820,7 +1830,7 @@ func failAndUnwind(ctx context.Context, deps ReleaseDeps, failure presenter.Stag
 	return Unwind(ctx, deps, start, made, cause)
 }
 
-// pushFailure is the StageFailed payload for the tag and atomic push failing on cause
+// pushFailure is the StageFailed payload for the tag and push failing on cause
 // after running for elapsed: labelled "tag", as plain has always shown it, and keyed
 // to the push stage it fills.
 func pushFailure(cause error, elapsed time.Duration) presenter.StageFailure {
@@ -1861,34 +1871,44 @@ func hookEntry(cause error) string {
 	return ""
 }
 
+// preflightGates is what a release's built-in preflight gates check.
+type preflightGates struct {
+	releaseBranch, tag string
+	// anyBranch is the --any-branch escape hatch: RunLocalGates SKIPS the
+	// on-release-branch gate when it is true (the gate is not evaluated). It affects
+	// ONLY the branch gate — fetch, tag-free, and remote-sync all run unchanged.
+	anyBranch bool
+	// skipCleanTree is the dry-run+autostash bypass: RunLocalGates SKIPS the clean-tree
+	// gate when it is true (no `git status --porcelain` probe). The caller sets it ONLY
+	// for DryRun && AutoStash — a dry run skips the real autostash, so the clean-tree
+	// gate it would have satisfied is bypassed too, letting a dirty-tree dry run finish
+	// its preview. It affects ONLY the clean-tree gate.
+	skipCleanTree bool
+	// branchTakesPushes is [release].push_branch: where it is false the remote sync
+	// refuses a branch ahead of origin too, as the push will carry the tag alone. A dry
+	// run checks it the same way, so it refuses what the real run would.
+	branchTakesPushes bool
+	// scope is what the clean-tree gate covers: the releasable's folder, less the notes
+	// file.
+	scope git.Scope
+}
+
 // runPreflight runs the Stage 2 gate chain in the spec's order: fetch (read-only,
 // refreshes tags + upstream refs), then the cheap local gates, then the network
 // gates. The first failure short-circuits and is returned for the caller to
 // surface and abort on. The conditional gh gate runs after these, still inside
 // preflight, by publishGate (only when a real run publishes).
-//
-// anyBranch is the --any-branch escape hatch: it is passed to RunLocalGates, which
-// SKIPS the on-release-branch gate when it is true (the gate is not evaluated). It
-// affects ONLY the branch gate — fetch, tag-free, and remote-sync all run unchanged.
-//
-// skipCleanTree is the dry-run+autostash bypass: it is passed to RunLocalGates, which
-// SKIPS the clean-tree gate when it is true (no `git status --porcelain` probe). The
-// caller sets it ONLY for DryRun && AutoStash — a dry run skips the real autostash, so
-// the clean-tree gate it would have satisfied is bypassed too, letting a dirty-tree dry
-// run finish its preview. It affects ONLY the clean-tree gate.
-//
-// scope is what the clean-tree gate covers: the releasable's folder, less the notes file.
-func runPreflight(ctx context.Context, r runner.CommandRunner, releaseBranch, tag string, anyBranch, skipCleanTree bool, scope git.Scope) error {
+func runPreflight(ctx context.Context, r runner.CommandRunner, g preflightGates) error {
 	if err := preflight.Fetch(ctx, r); err != nil {
 		return err
 	}
-	if err := preflight.RunLocalGates(ctx, r, releaseBranch, tag, anyBranch, skipCleanTree, scope); err != nil {
+	if err := preflight.RunLocalGates(ctx, r, g.releaseBranch, g.tag, g.anyBranch, g.skipCleanTree, g.scope); err != nil {
 		return err
 	}
-	if err := preflight.CheckRemoteSync(ctx, r, releaseBranch); err != nil {
+	if err := preflight.CheckRemoteSync(ctx, r, g.releaseBranch, g.branchTakesPushes); err != nil {
 		return err
 	}
-	return preflight.CheckTagFreeRemote(ctx, r, tag)
+	return preflight.CheckTagFreeRemote(ctx, r, g.tag)
 }
 
 // dryRunLabel is the Presenter Warning label every dry-run hook-skip notice rides.
@@ -2028,6 +2048,11 @@ func runHook(ctx context.Context, deps ReleaseDeps, point string, value config.H
 // applies ONLY after a hook actually ran: an absent or empty hook skips the
 // artifact-commit probe entirely, so the existing no-hook spine is untouched.
 //
+// Where the release branch takes no pushes (push_branch = false) there is no artifact
+// commit: a hook that leaves anything the commit would have taken fails the stage,
+// naming the files, which stay as the hook left them, and the caller unwinds; nothing
+// is staged or committed (preTagArtifacts).
+//
 // DRY-RUN: when dryRun is active AND the hook is configured, the hook is NOT invoked
 // and — crucially — the artifact-commit step is SKIPPED TOO: because the hook never
 // ran, the tree was not dirtied by mint, so NO porcelain probe and NO
@@ -2076,8 +2101,8 @@ func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, rel
 		return false, &stageError{stage: stage, err: hookErr}
 	}
 	subject := record.PreTagArtifactsSubject(env.VersionTag)
-	committed, err := record.CommitDirtyTree(ctx, deps.Mutator, releasable.Root, subject, scope)
-	if err = warnIndexBehind(deps.Presenter, releasable.Root, stagePreTag, err); err != nil {
+	committed, err := preTagArtifacts(ctx, deps, cfg.Release.PushBranch, releasable.Root, subject, scope)
+	if err != nil {
 		return committed, &stageError{stage: stage, err: err}
 	}
 	success := hookCompletion(cfg.Release.Hooks.PreTag)
@@ -2087,6 +2112,18 @@ func runPreTagHook(ctx context.Context, deps ReleaseDeps, cfg config.Config, rel
 	stage.succeeded(success)
 	deps.times.took(stagePreTag, stage.worked, true)
 	return committed, nil
+}
+
+// preTagArtifacts commits what the pre_tag hook left in scope, the repo at root, as
+// subject, reporting whether a commit landed. Where the release branch takes no pushes
+// (pushBranch false) no commit can reach it, so it commits nothing and fails where the
+// hook left anything the commit would have taken (refusePreTagLeftovers).
+func preTagArtifacts(ctx context.Context, deps ReleaseDeps, pushBranch bool, root, subject string, scope git.Scope) (bool, error) {
+	if !pushBranch {
+		return false, refusePreTagLeftovers(ctx, deps.Runner, root, scope)
+	}
+	committed, err := record.CommitDirtyTree(ctx, deps.Mutator, root, subject, scope)
+	return committed, warnIndexBehind(deps.Presenter, root, stagePreTag, err)
 }
 
 // stageError is a blocking stage's failure, carrying the stage so its ✗ line shows
@@ -2231,7 +2268,7 @@ func preflightDetail(releaseBranch, tag string, anyBranch, ghChecked bool) strin
 	return detail
 }
 
-// pushedBranch is the branch the atomic push sends: HEAD's, which preflight holds to
+// pushedBranch is the branch the atomic push sends where the branch takes pushes: HEAD's, which preflight holds to
 // the release branch unless --any-branch bypassed that gate.
 func pushedBranch(releaseBranch string, head gitrepo.Head, anyBranch bool) string {
 	if anyBranch && head.Branch != "" {
@@ -2628,6 +2665,10 @@ func failureOutput(cause error) string {
 	}
 	if output := hookFailureOutput(cause); output != "" {
 		return output
+	}
+	var leftovers *preTagLeftoversError
+	if errors.As(cause, &leftovers) {
+		return leftovers.output()
 	}
 	var gitErr *record.GitError
 	if errors.As(cause, &gitErr) {

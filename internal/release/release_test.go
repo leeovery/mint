@@ -23,7 +23,7 @@ func TestReleaser_TagAndPush_CreatesAnnotatedTagWithSubjectAndBody(t *testing.T)
 
 	rel := release.NewReleaser(git.NewMutator(r))
 
-	_, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.")
+	_, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.", true)
 	if err != nil {
 		t.Fatalf("TagAndPush returned unexpected error: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestReleaser_TagAndPush_AnnotationEndsInExactlyOneTerminatingNewline(t *tes
 			r.Seed("git", runner.Result{}, nil)
 			rel := release.NewReleaser(git.NewMutator(r))
 
-			if _, err := rel.TagAndPush(t.Context(), "v1.0.0", "🌿", tt.body); err != nil {
+			if _, err := rel.TagAndPush(t.Context(), "v1.0.0", "🌿", tt.body, true); err != nil {
 				t.Fatalf("TagAndPush returned unexpected error: %v", err)
 			}
 
@@ -94,7 +94,7 @@ func TestReleaser_TagAndPush_PushesAtomicHEADAndTag(t *testing.T) {
 
 	rel := release.NewReleaser(git.NewMutator(r))
 
-	if _, err := rel.TagAndPush(t.Context(), "v1.2.3", "🌿", "body"); err != nil {
+	if _, err := rel.TagAndPush(t.Context(), "v1.2.3", "🌿", "body", true); err != nil {
 		t.Fatalf("TagAndPush returned unexpected error: %v", err)
 	}
 
@@ -124,7 +124,7 @@ func TestReleaser_TagAndPush_PushSuccessSignalsPointOfNoReturn(t *testing.T) {
 
 	rel := release.NewReleaser(git.NewMutator(r))
 
-	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.")
+	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.", true)
 	if err != nil {
 		t.Fatalf("TagAndPush returned unexpected error: %v", err)
 	}
@@ -150,7 +150,7 @@ func TestReleaser_TagAndPush_RejectedPush_SurfacesFailureAndDoesNotSignalPONR(t 
 
 	rel := release.NewReleaser(git.NewMutator(r))
 
-	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.")
+	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.", true)
 	if err == nil {
 		t.Fatal("TagAndPush returned nil error on a rejected push, want the failure to surface")
 	}
@@ -173,7 +173,7 @@ func TestReleaser_TagAndPush_TagCreationFails_DistinguishableFromPushRejection(t
 
 	rel := release.NewReleaser(git.NewMutator(r))
 
-	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.")
+	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.", true)
 	if err == nil {
 		t.Fatal("TagAndPush returned nil error when tag creation failed, want the failure to surface")
 	}
@@ -201,7 +201,7 @@ func TestReleaser_TagAndPush_GitMissing_DistinctFromPushRejection(t *testing.T) 
 
 	rel := release.NewReleaser(git.NewMutator(r))
 
-	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.")
+	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.", true)
 	if err == nil {
 		t.Fatal("TagAndPush returned nil error when git is missing, want the failure to surface")
 	}
@@ -231,7 +231,7 @@ func TestReleaser_TagAndPush_PushReportsCommandNotFound_NotTreatedAsRejection(t 
 
 	rel := release.NewReleaser(git.NewMutator(r))
 
-	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.")
+	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.", true)
 	if err == nil {
 		t.Fatal("TagAndPush returned nil error when the push reported git missing, want the failure to surface")
 	}
@@ -266,7 +266,7 @@ func TestReleaser_TagAndPush_ContendedLockOnTag_RecoversThenSucceeds(t *testing.
 
 	rel := release.NewReleaser(m)
 
-	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.")
+	outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.", true)
 	if err != nil {
 		t.Fatalf("TagAndPush returned unexpected error after a contended-then-cleared lock: %v", err)
 	}
@@ -290,4 +290,75 @@ func equalArgs(got, want []string) bool {
 		}
 	}
 	return true
+}
+
+// Where the release branch takes no pushes, the push is the tag alone, `git push
+// origin {tag}`, still the point of no return.
+func TestReleaser_TagAndPush_PushesTheTagAloneWhereTheBranchTakesNoPushes(t *testing.T) {
+	t.Parallel()
+
+	r := runner.NewFakeRunner()
+	r.Seed("git", runner.Result{}, nil)
+	rel := release.NewReleaser(git.NewMutator(r))
+
+	outcome, err := rel.TagAndPush(t.Context(), "v1.2.3", "🌿", "body", false)
+	if err != nil {
+		t.Fatalf("TagAndPush returned unexpected error: %v", err)
+	}
+	if !outcome.PointOfNoReturnCrossed {
+		t.Error("outcome.PointOfNoReturnCrossed = false on the tag's push, want true")
+	}
+	invs := r.Invocations()
+	if len(invs) != 2 {
+		t.Fatalf("invocations = %d, want 2 (tag then push)", len(invs))
+	}
+	if want := []string{"push", "origin", "v1.2.3"}; invs[1].Name != "git" || !equalArgs(invs[1].Args, want) {
+		t.Errorf("push = %s %v, want git %v", invs[1].Name, invs[1].Args, want)
+	}
+}
+
+// The tag's push alone fails as the atomic push does: a rejection wraps
+// ErrPushRejected with git's stderr, a missing git does not, and neither crosses the
+// point of no return.
+func TestReleaser_TagAndPush_TheTagAlonesFailures(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name     string
+		push     runner.ScriptedCall
+		wantErr  string
+		rejected bool
+	}{
+		{
+			name:     "rejected",
+			push:     runner.ScriptedCall{Result: runner.Result{Stderr: "! [remote rejected] v0.0.1 -> v0.0.1\n", ExitCode: 1}, Err: errors.New("exit status 1")},
+			wantErr:  `pushing tag "v0.0.1": push rejected: exit status 1`,
+			rejected: true,
+		},
+		{
+			name:    "git missing",
+			push:    runner.ScriptedCall{Err: fmt.Errorf("running %q: %w", "git", runner.ErrCommandNotFound)},
+			wantErr: `pushing tag "v0.0.1": running "git": command not found`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := runner.NewFakeRunner()
+			r.SeedSequence("git", runner.ScriptedCall{Result: runner.Result{}}, tc.push)
+			rel := release.NewReleaser(git.NewMutator(r))
+
+			outcome, err := rel.TagAndPush(t.Context(), "v0.0.1", "🌿", "Initial release.", false)
+			if err == nil || err.Error() != tc.wantErr {
+				t.Fatalf("TagAndPush = %v, want %q", err, tc.wantErr)
+			}
+			if got := errors.Is(err, release.ErrPushRejected); got != tc.rejected {
+				t.Errorf("errors.Is(err, ErrPushRejected) = %v, want %v", got, tc.rejected)
+			}
+			if outcome.PointOfNoReturnCrossed {
+				t.Error("outcome.PointOfNoReturnCrossed = true on a failed push, want false")
+			}
+		})
+	}
 }

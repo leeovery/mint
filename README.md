@@ -511,6 +511,7 @@ The release-notes diff always leaves out `CHANGELOG.md`, `.mint.toml`, the `rele
 | `release_branch` | auto | branch releases must run on (default: derived from `origin/HEAD`; set it where that isn't set) |
 | `publish` | `true` | create the GitHub release; `false` stops at tag and push |
 | `changelog` | `true` | maintain `CHANGELOG.md` |
+| `push_branch` | `true` | whether mint may push commits to the release branch; `false` makes no commit on it and pushes the tag alone, publishing as usual, and needs `changelog = false` and no `version_file` |
 | `provider` | auto | publishing driver (default: detected from the remote host); an unsupported value skips publishing with a warning |
 | `context` | | project guidance added to the notes prompt: the text itself, or the path of a file inside the folder holding the `.mint.toml`, given relative to it |
 | `prompt` | | path, relative to the folder holding the `.mint.toml` (the repo root, or a [releasable](#releasing-one-folder-of-a-monorepo)'s folder), to a file that replaces the notes prompt; `context` is then ignored |
