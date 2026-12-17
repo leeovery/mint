@@ -14,6 +14,10 @@ go test -race ./...
 golangci-lint run     # must report 0 issues
 ```
 
+## Worktrees
+
+A worktree needs nothing beyond git's checkout: the Go skills are tracked in `.claude/skills`, and the module cache is the machine's. The tests are hermetic (`FakeRunner`, `t.TempDir`, `ptytest`'s own pseudo-terminals), so worktrees can run them side by side. `.ledger/` checks out through Ledger's filter, which opens it with Lee's key on this machine. To drive mint for real, build it (`go build -o <scratch>/mint ./cmd/mint`) and run it in a scratch repo with a bare local origin; `demo/world.sh` builds such a world, with shims for the AI, `gh` and the build.
+
 ## Layout
 
 - `cmd/mint` — thin entry: flag parsing (stdlib `flag`, per verb), seam construction, dispatch, exit-code mapping. No business logic.
