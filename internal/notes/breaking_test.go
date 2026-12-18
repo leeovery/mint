@@ -47,7 +47,7 @@ func TestListsBreaking_ReadsTheHeaderDefaultPromptLists(t *testing.T) {
 	}
 }
 
-func TestIsMaintenanceLine_IsTheStubOnceTrimmed(t *testing.T) {
+func TestIsMaintenanceLine_IsOneLineOnceTrimmed(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -58,8 +58,10 @@ func TestIsMaintenanceLine_IsTheStubOnceTrimmed(t *testing.T) {
 		{name: "the stub", body: notes.StubBody(), want: true},
 		{name: "the stub as the AI writes it, a newline after", body: "\n" + notes.StubBody() + "\n", want: true},
 		{name: "the stub with more after it", body: notes.StubBody() + "\n\n🐛 Fixed\n- A fix.\n"},
-		{name: "a line in its shape, not its words", body: "Maintenance release — no user-facing changes\n"},
+		{name: "a line in its shape, not its words", body: "Maintenance release — no user-facing changes\n", want: true},
+		{name: "a headline and a section", body: "Retries come back.\n🐛 Fixed\n"},
 		{name: "empty", body: ""},
+		{name: "blank lines alone", body: "\n \n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

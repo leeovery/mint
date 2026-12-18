@@ -3,7 +3,7 @@ package notes
 import (
 	"context"
 	"fmt"
-	"slices"
+	pathpkg "path"
 	"strings"
 
 	"mint/internal/git"
@@ -17,9 +17,11 @@ func (a *Assembler) LeftOut(ctx context.Context, lastTag string) ([]string, erro
 // LeftOutOfRange is each path changed over diffRange inside the releasable that the
 // diff_exclude tier leaves out of the notes, the configured globs and the Exclude
 // answers both, named as the exclusion check names paths: relative to the releasable's
-// folder, in git's order. A path the built-in always-excludes or a plain-mode version
-// file leave out is bookkeeping, never listed, whatever glob also matches it. With no
-// globs it reads nothing.
+// folder, in git's order. A path the built-in always-excludes leave out, or the
+// configured version file in either mode, is bookkeeping, never listed, whatever glob also
+// matches it: an embedded-mode version file is source the notes read, but its one change
+// a range can hold that the glob covers is the version write. With no globs it reads
+// nothing.
 //
 // It is for display alone. Its one read is a name-only diff of the releasable's folder,
 // renames read as the paths they leave and add, and each path is matched to the
@@ -34,15 +36,26 @@ func (a *Assembler) LeftOutOfRange(ctx context.Context, diffRange string) ([]str
 		return nil, fmt.Errorf("listing the paths the notes leave out over %s: %w", diffRange, err)
 	}
 	globbed := excludedBy(a.releasable, a.globExcludes())
-	bookkeeping := excludedBy(a.releasable, slices.Concat(builtinExcludePathspecs, a.versionFileExclude()))
+	builtin := excludedBy(a.releasable, builtinExcludePathspecs)
 	var paths []string
 	for _, path := range strings.Split(res.Stdout, "\x00") {
-		if path == "" || !a.releasable.Contains(path) || !globbed(path) || bookkeeping(path) {
+		if path == "" || !a.releasable.Contains(path) || !globbed(path) || builtin(path) || a.isVersionFile(path) {
 			continue
 		}
 		paths = append(paths, releasableRelative(a.releasable, path))
 	}
 	return paths, nil
+}
+
+// isVersionFile reports whether path, a repo path, is the configured version file, named
+// relative to the releasable's folder and matched literally, as its glob characters name
+// only themselves.
+func (a *Assembler) isVersionFile(path string) bool {
+	if a.exclude.VersionFile == "" {
+		return false
+	}
+	rel, _ := a.releasable.Within(path)
+	return rel == pathpkg.Clean(a.exclude.VersionFile)
 }
 
 // folderPathspec is the releasable's folder as the pathspec its reads open with: `.` for a

@@ -279,6 +279,42 @@ func TestRelease_AFailedLeftOutRead_ShowsNoLineAndFailsNothing(t *testing.T) {
 	}
 }
 
+// The AI writes the maintenance line in its own words: any one-line notes it wrote name
+// what the exclusions left out, and notes with sections never do.
+func TestRelease_TheAIsMaintenanceLineInItsOwnWords_NamesWhatTheDiffLeftOut(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		body string
+		want *presenter.LeftOut
+	}{
+		{name: "one line", body: "Maintenance release — no user-facing changes\n", want: &presenter.LeftOut{Paths: []string{".github/workflows/build.yml"}}},
+		{name: "a headline and its sections", body: railNotes},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			writeConfig(t, root, githubExcluded)
+			f := runner.NewFakeRunner()
+			seedReleaseFrom(f, root, "v1.2.3")
+			seedLeftOut(f, priorTag+"..HEAD", ".", ".github/workflows/build.yml", "src/main.go")
+			seedRecordTagPush(f, root)
+			rec := &presentertest.RecordingPresenter{}
+
+			if err := engine.Release(t.Context(), newDeps(rec, f), injectedNotes(engine.ReleaseOptions{Bump: version.BumpMinor}, tt.body)); err != nil {
+				t.Fatalf("Release returned unexpected error: %v", err)
+			}
+
+			if shown := shownNotes(rec); len(shown) != 1 || !reflect.DeepEqual(shown[0].LeftOut, tt.want) {
+				t.Errorf("notes shown = %+v, want the left-out line %+v", shown, tt.want)
+			}
+		})
+	}
+}
+
 // Notes not written from the diff never name what it left out, even where they are the
 // maintenance line: a --notes-file body is the person's own.
 func TestRelease_SuppliedNotes_NeverNameWhatTheDiffLeftOut(t *testing.T) {

@@ -54,18 +54,58 @@ func TestBreakingShortOf_NamesTheVersionUnderTheTagPrefix(t *testing.T) {
 }
 
 // The move after an abort is the run's own command, its version flags replaced by the
-// one that cuts what the breaking change calls for, every other flag kept.
+// one that cuts what the breaking change calls for, every other flag kept, where its
+// notes came from included, but --from-preview, whose preview was of the version
+// replaced.
 func TestBreakingMove_IsTheRunsCommandWithItsVersionFlagReplaced(t *testing.T) {
 	t.Parallel()
 
-	opts := ReleaseOptions{SetVersion: "1.3.0", AnyBranch: true, AutoStash: true, Releasable: "apps/v1"}
 	releasable := gitrepo.Releasable{Root: "/repo", Dir: "apps/v1"}
+	tests := []struct {
+		name    string
+		opts    ReleaseOptions
+		command string
+	}{
+		{
+			name:    "a set version, with the flags that shape it",
+			opts:    ReleaseOptions{SetVersion: "1.3.0", AnyBranch: true, AutoStash: true, Releasable: "apps/v1"},
+			command: "mint release -M --any-branch --autostash --releasable apps/v1",
+		},
+		{
+			name:    "notes from a file, quoted as given",
+			opts:    ReleaseOptions{Bump: version.BumpMinor, NotesFile: "my notes.md", NotesFileSet: true, Releasable: "apps/v1"},
+			command: "mint release -M --releasable apps/v1 --notes-file 'my notes.md'",
+		},
+		{
+			name:    "the commit-subject list",
+			opts:    ReleaseOptions{Bump: version.BumpMinor, NoAI: true},
+			command: "mint release -M --no-ai",
+		},
+		{
+			name:    "a preview's notes",
+			opts:    ReleaseOptions{Bump: version.BumpMinor, FromPreview: true},
+			command: "mint release -M",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := breakingMove(presenter.Breaking{Version: "apps/v1/v2.0.0", Major: true}, tt.opts, releasable)
+			want := presenter.NextMoves{Stage: stageReview, Moves: []presenter.NextMove{{Lead: "Release it as a major:", Command: tt.command, Sentence: "release it as a major with " + tt.command}}}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("move = %+v, want %+v", got, want)
+			}
+		})
+	}
+}
 
-	got := breakingMove(presenter.Breaking{Version: "apps/v1/v2.0.0", Major: true}, opts, releasable)
+// The floor's moves bring notes of their own, so their command still leaves the run's
+// out.
+func TestReleaseRerun_KeepsNoNotesFlag(t *testing.T) {
+	t.Parallel()
 
-	const command = "mint release -M --any-branch --autostash --releasable apps/v1"
-	want := presenter.NextMoves{Stage: stageReview, Moves: []presenter.NextMove{{Lead: "Release it as a major:", Command: command, Sentence: "release it as a major with " + command}}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("move = %+v, want %+v", got, want)
+	opts := ReleaseOptions{Bump: version.BumpMinor, NotesFile: "notes.md", NotesFileSet: true}
+	if got := releaseRerun(opts, gitrepo.Releasable{Root: "/repo"}).command; got != "mint release -m" {
+		t.Errorf("rerun = %q, want the run's command without its notes", got)
 	}
 }

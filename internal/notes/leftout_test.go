@@ -87,8 +87,13 @@ func TestLeftOut_NeverNamesTheBookkeepingTheBuiltInsLeaveOut(t *testing.T) {
 			want:    []string{"docs/guide.md"},
 		},
 		{
-			name:    "an embedded-mode version file, real source the notes read",
+			name:    "an embedded-mode version file, whose change a glob covers is the version write",
 			exclude: notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "VERSION", VersionPattern: `v(\d+\.\d+\.\d+)`},
+			want:    []string{"docs/guide.md"},
+		},
+		{
+			name:    "a version file holding glob characters, matched as its own name",
+			exclude: notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "[V]ERSION"},
 			want:    []string{"docs/guide.md", "VERSION"},
 		},
 	}
@@ -137,5 +142,22 @@ func TestLeftOut_AFailedReadIsAnError(t *testing.T) {
 	got, err := a.LeftOut(t.Context(), "v1.1.2")
 	if !errors.Is(err, failed) || got != nil {
 		t.Errorf("LeftOut = %q, %v, want no paths and the read's error", got, err)
+	}
+}
+
+// A releasable's version file is named from its folder, as its config names it.
+func TestLeftOut_NeverNamesAReleasablesVersionFile(t *testing.T) {
+	t.Parallel()
+
+	f := runner.NewFakeRunner()
+	f.SeedCall("git", leftOutArgs("apps/v1/v1.1.2..apps/v1/v1.2.0", ":(top,literal)apps/v1"), runner.ScriptedCall{Result: runner.Result{Stdout: nulFields("apps/v1/VERSION", "apps/v1/docs/VERSION")}})
+	a := notes.NewAssembler(f, gitrepo.Releasable{Root: releasableRoot, Dir: "apps/v1"}, notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "VERSION", VersionPattern: `(\d+\.\d+\.\d+)`})
+
+	got, err := a.LeftOutOfRange(t.Context(), "apps/v1/v1.1.2..apps/v1/v1.2.0")
+	if err != nil {
+		t.Fatalf("LeftOutOfRange returned unexpected error: %v", err)
+	}
+	if want := []string{"docs/VERSION"}; !slices.Equal(got, want) {
+		t.Errorf("left out = %q, want %q", got, want)
 	}
 }

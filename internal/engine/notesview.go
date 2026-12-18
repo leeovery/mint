@@ -139,15 +139,24 @@ func tagsShortOf(prevTag, tag, prefix string) *presenter.Breaking {
 	return breakingShortOf(prev, next, prefix)
 }
 
-// breakingMove is the release run again, as the run's command with its version flag
+// breakingMove is the release run again, as the run's command with only its version flag
 // replaced by the one that cuts what the breaking change b, shown at the review it
-// aborted, calls for: -M for a major, -m below 1.0.0 for a minor.
+// aborted, calls for: -M for a major, -m below 1.0.0 for a minor. Unlike the floor's
+// moves, which bring notes of their own, it keeps where the run's notes came from:
+// --notes-file, as given, and --no-ai. --from-preview goes, as the preview was of the
+// version the move replaces.
 func breakingMove(b presenter.Breaking, opts ReleaseOptions, releasable gitrepo.Releasable) presenter.NextMoves {
 	step, flag := "minor", " -m"
 	if b.Major {
 		step, flag = "major", " -M"
 	}
 	command := releaseRerunPicking(flag, opts, releasable).command
+	switch {
+	case opts.NotesFileSet:
+		command = notesFileCommand(command, opts.NotesFile)
+	case opts.NoAI:
+		command += " --no-ai"
+	}
 	return presenter.NextMoves{Stage: stageReview, Moves: []presenter.NextMove{{
 		Lead:     "Release it as a " + step + ":",
 		Command:  command,

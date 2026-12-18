@@ -332,6 +332,9 @@ func TestRelease_RealRun_ExcludedHookArtifact_StillReuses(t *testing.T) {
 	f.SeedSequence("git", ScriptedOut(" M dist/bundle.js\n")) // status --porcelain (dirty)
 	f.SeedSequence("git", ScriptedOut(""), ScriptedOut(""))   // add -A + commit (artifact)
 	f.SeedSequence("git", ScriptedOut(excludedDiff))          // AssembleDiff (post-exclusion, unchanged)
+	// The reused notes are one line, which the review reads as the maintenance line, so
+	// it reads what dist/** left out of the range: here, nothing.
+	seedLeftOut(f, priorTag+"..HEAD", ".")
 	seedClaudeAfterCheck(f)
 	seedRecordTagPush(f, root)
 	f.Seed("gh", runner.Result{}, nil)

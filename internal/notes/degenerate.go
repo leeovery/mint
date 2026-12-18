@@ -46,9 +46,14 @@ func StubBody() string {
 	return stubBody
 }
 
-// IsMaintenanceLine reports whether body is the maintenance line once trimmed: the
-// empty diff's StubBody, or the line DefaultPrompt has the AI write where every change
-// it read is one its rules leave out, when the AI wrote it word for word.
+// IsMaintenanceLine reports whether body, written from the diff, is the maintenance
+// line: one non-empty line once trimmed. The empty diff's StubBody is one; so is the line
+// DefaultPrompt has the AI write where every change it read is one its rules leave out,
+// asked for in the shape of StubBody, so its words vary. One line is the test because
+// it is the one body the format allows without sections: every other has a section
+// header and its items. Notes in another format, under a [release].prompt override, that
+// come to one line read as it too, which only points out what the diff left out.
 func IsMaintenanceLine(body string) bool {
-	return strings.TrimSpace(body) == stubBody
+	trimmed := strings.TrimSpace(body)
+	return trimmed != "" && !strings.Contains(trimmed, "\n")
 }
