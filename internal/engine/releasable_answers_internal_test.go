@@ -287,8 +287,9 @@ func TestAnswersCommit_InAReleasable_WhereTheBranchTakesNoPushes_WritesNothing(t
 		releasable: answers.releasable,
 		add:        config.ReleaseGlobs{DiffExclude: []string{"docs/design/"}},
 		drop:       config.ReleaseGlobs{DiffExclude: []string{"gone/"}},
+		loaded:     config.ReleaseGlobs{DiffExclude: []string{"gone/"}, DiffKeep: []string{"src/"}},
 		shown: presenter.UnwrittenAnswers{Stage: "notes", File: file, Table: "[release]", Answered: true,
-			Dropped: []string{"gone/"}, Keys: []string{`diff_exclude = ["docs/design/"]`}},
+			Dropped: []string{"gone/"}},
 	}
 	if !reflect.DeepEqual(*deps.unwritten, held) {
 		t.Errorf("held = %+v, want %+v", *deps.unwritten, held)

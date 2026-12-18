@@ -488,11 +488,13 @@ func Release(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) error {
 	// and still runs when the run panics, which closes nothing.
 	defer deps.run.RunDeferred()
 	err := cutRelease(ctx, deps, opts)
+	// A run that returns no error landed: released, or a dry run at its end. One
+	// interrupted past the push lands too, its work cut short, so it keeps no rest. A
+	// Ctrl-C at the question settle asks is no cut in its work, which ended before it.
+	landed := err == nil && ctx.Err() == nil
 	deps.unwritten.settle(ctx, deps, opts)
 	work := deps.run.Close(declined(err))
-	// A run that returns no error landed: released, or a dry run at its end. One
-	// interrupted past the push lands too, its work cut short, so it keeps no rest.
-	deps.times.save(work, err == nil && ctx.Err() == nil)
+	deps.times.save(work, landed)
 	return err
 }
 
@@ -1510,21 +1512,20 @@ func (a *answersCommit) line(answered bool, dropped config.ReleaseGlobs) present
 }
 
 // holdUnwritten holds in u the edit the answers and dropped would make to the
-// releasable's .mint.toml given release's lists, with each list it changes whole, line
-// telling of them, for the run to settle once it is over.
+// releasable's .mint.toml, release's lists as the run read them, line telling of them,
+// for the run to settle once it is over.
 func (a *answersCommit) holdUnwritten(u *unwrittenAnswers, release config.Release, answers notes.Answers, dropped config.ReleaseGlobs, line presenter.ExclusionAnswers) {
-	add := config.ReleaseGlobs{DiffExclude: answers.Exclude, DiffKeep: answers.Keep}
 	u.hold(unwrittenAnswers{
 		releasable: a.releasable,
-		add:        add,
+		add:        config.ReleaseGlobs{DiffExclude: answers.Exclude, DiffKeep: answers.Keep},
 		drop:       dropped,
+		loaded:     config.ReleaseGlobs{DiffExclude: release.DiffExclude, DiffKeep: release.DiffKeep},
 		shown: presenter.UnwrittenAnswers{
 			Stage:    line.Stage,
 			File:     line.File,
 			Table:    line.Table,
 			Answered: line.Answered,
 			Dropped:  line.Dropped,
-			Keys:     config.EditedReleaseLines(config.ReleaseGlobs{DiffExclude: release.DiffExclude, DiffKeep: release.DiffKeep}, add, dropped),
 		},
 	})
 }

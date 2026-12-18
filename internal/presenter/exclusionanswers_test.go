@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -344,6 +345,24 @@ func TestPlainPresenter_ExclusionAnswersUnwritten_LeavesTheNodeThenPrintsEachLin
 			afterDone: "notes: UNWRITTEN - With old/ and x/ dropped, apps/v1/.mint.toml's [release] reads:\n" + keys,
 		},
 		{
+			name: "the file no longer loads",
+			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
+				u.Unloaded = true
+				return u
+			},
+			atTheEnd:  "answers: left to you\n",
+			afterDone: "notes: UNWRITTEN - .mint.toml no longer loads. As the run read it, with this run's answers, its [release] reads:\n" + keys,
+		},
+		{
+			name: "dropped, the file changed during the run and no longer loading",
+			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
+				u.Answered, u.Dropped, u.Changed, u.Unloaded = false, []string{"old/"}, true, true
+				return u
+			},
+			atTheEnd:  "answers: left to you\n",
+			afterDone: "notes: UNWRITTEN - .mint.toml changed during the run, so mint wrote nothing, and no longer loads. As the run read it, with old/ dropped, its [release] reads:\n" + keys,
+		},
+		{
 			name: "answered and dropped, the file changed during the run",
 			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
 				u.Dropped, u.Changed = []string{"old/"}, true
@@ -473,4 +492,55 @@ func TestRail_TheWriteAnswersQuestionsAnswerDrawsNothingOfItsOwn(t *testing.T) {
 	if want := []string{" ●  answers       written to .mint.toml, uncommitted"}; !slices.Equal(rows, want) {
 		t.Errorf("answers rows = %q, want %q", rows, want)
 	}
+}
+
+// TestRail_TheWriteAnswersQuestionAfterARunStoppedShort_TakesWhatItNeverReachedOff pins
+// the question asked once a run has stopped short: the stages it never reached are off
+// the rail before it is drawn, as the close would take them, the end station alone
+// staying below it.
+func TestRail_TheWriteAnswersQuestionAfterARunStoppedShort_TakesWhatItNeverReachedOff(t *testing.T) {
+	t.Parallel()
+	var screen []string
+	var r *railTerm
+	r = newRailTerm(t, 100, 24, &readNotice{r: strings.NewReader("n\n"), read: func() { screen = r.screen(t) }})
+	r.RunStarted(releaseStarted(false))
+	r.ShowPlan(presenter.Plan{PointOfNoReturn: "push", Stages: []presenter.PlanStage{
+		{Key: "notes", Name: "notes", Detail: "written by the AI"},
+		{Key: "push", Name: "push", Detail: "v1.4.0 → origin"},
+		{Key: "publish", Name: "publish", Detail: "GitHub release"},
+	}})
+	r.StageSucceeded(presenter.StageSuccess{Name: "notes", Key: "notes", Detail: "generated"})
+	r.StageFailed(presenter.StageFailure{Name: "push", Key: "push", Message: "push rejected"})
+	r.Unwound(presenter.Unwind{Undone: "deleted tag v1.4.0", Key: "unwind"})
+	if _, err := r.Prompt(presenter.WriteAnswersGate(leftAnswers)); err != nil {
+		t.Fatalf("Prompt: %v", err)
+	}
+
+	var below []string
+	for i, row := range screen {
+		if strings.HasPrefix(row, " ?  Write this run's answers") {
+			below = screen[i+1:]
+		}
+	}
+	for _, row := range below {
+		if strings.Contains(row, "publish") {
+			t.Errorf("under the question %q, want nothing the run never reached:\n%s", row, strings.Join(screen, "\n"))
+		}
+	}
+	if !slices.ContainsFunc(below, func(row string) bool { return strings.HasPrefix(row, " ◇  v1.4.0") }) {
+		t.Errorf("no end station under the question:\n%s", strings.Join(screen, "\n"))
+	}
+}
+
+// readNotice is r, calling read as it is first read: once the question reading it is
+// drawn.
+type readNotice struct {
+	r    io.Reader
+	once sync.Once
+	read func()
+}
+
+func (n *readNotice) Read(p []byte) (int, error) {
+	n.once.Do(n.read)
+	return n.r.Read(p)
 }

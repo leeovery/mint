@@ -152,10 +152,12 @@ type Gate struct {
 	// other gate's e, the notes floor's, is an answer like the rest. Plain ignores
 	// it.
 	Review bool
-	// Followed marks a gate whose answer the rail draws nothing for, as the events
-	// that follow it draw what came of it: the question about unwritten answers, whose
-	// write may still fail or be refused. Plain ignores it.
-	Followed bool
+	// AfterRun marks a gate asked once the run is over, the question about unwritten
+	// answers: the rail takes the stages the run never reached off the rail before
+	// drawing it, as the run's close would, the end station alone staying below it, and
+	// draws nothing for its answer, as the events that follow it draw what came of it
+	// (its write may still fail or be refused). Plain ignores it.
+	AfterRun bool
 }
 
 // Has reports whether c is a member of the gate's DECLARED choice set. It reads
@@ -328,8 +330,9 @@ func valued(options []GateChoice) []GateChoice {
 
 // WriteAnswersGate asks, once the run is over, whether to write u to its File, mint
 // committing nothing: the answers where the run answered any pause, else the drops.
-// Its answer draws nothing (Followed): what came of it follows, the write's stage
-// done, a warning, or the node left alone (ExclusionAnswersUnwritten).
+// It is asked once the run is over (AfterRun), and its answer draws nothing: what came
+// of it follows, the write's stage done, a warning, or the node left alone
+// (ExclusionAnswersUnwritten).
 func WriteAnswersGate(u UnwrittenAnswers) Gate {
 	question := "Write this run's answers to " + u.File + "?"
 	if !u.Answered {
@@ -345,6 +348,6 @@ func WriteAnswersGate(u UnwrittenAnswers) Gate {
 		},
 		Default:  ChoiceYes,
 		Stage:    u.Node,
-		Followed: true,
+		AfterRun: true,
 	}
 }

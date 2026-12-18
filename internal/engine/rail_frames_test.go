@@ -621,7 +621,7 @@ var railRuns = map[string]railRun{
 		return w.release(t, nil)
 	}},
 	// A release whose branch takes no pushes, a commit ahead of origin: preflight
-	// refuses it, saying to land the commit by pull request.
+	// refuses it, naming the setting.
 	"release-ahead-refused-100": {aborted: true, run: func(t *testing.T) (string, error) {
 		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\n", "y\n", false)
 		w.readGates(false)

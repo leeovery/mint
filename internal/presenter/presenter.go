@@ -857,13 +857,14 @@ func matchingNoFile(entries []string) string {
 // branch takes no pushes (push_branch = false) left unwritten in Table of File once
 // the run was over, Answered reporting whether the run answered any pause. Keys are
 // each list they change, whole, as TOML text reading as the edit would leave it, a
-// list of more than one entry over several lines. Stage is the check's stage, plain's
-// prefix for the lines.
+// list of more than one entry over several lines, from File as it stands once the run
+// is over, or, where Unloaded says File no longer loads, as the run read it. Stage is
+// the check's stage, plain's prefix for the lines.
 //
 // Node is the stage the question about them (WriteAnswersGate) was asked as, drawn
-// left alone, and empty where the run asked nothing: it was interrupted, or ran
-// unattended. Changed says File changed while the run went on, so mint wrote nothing
-// though asked to.
+// left alone, and empty where the run asked nothing, as an interrupted run asks
+// nothing, or where a warning drew that stage. Changed says File changed while the run
+// went on, so mint wrote nothing though asked to.
 type UnwrittenAnswers struct {
 	Stage    string
 	Node     string
@@ -873,6 +874,7 @@ type UnwrittenAnswers struct {
 	Dropped  []string
 	Keys     []string
 	Changed  bool
+	Unloaded bool
 }
 
 // leftToYou is the detail of the node of a question about unwritten answers answered
@@ -880,17 +882,29 @@ type UnwrittenAnswers struct {
 const leftToYou = "left to you"
 
 // lead leads the keys: what they hold, the answers where the run answered any pause,
-// else the drops, and, where File changed during the run, that mint wrote nothing for
-// that.
+// else the drops; where File changed during the run, that mint wrote nothing for that;
+// and where File no longer loads, that they hold it as the run read it.
 func (u UnwrittenAnswers) lead() string {
-	with := "With this run's answers"
+	with := "with this run's answers"
 	if !u.Answered {
-		with = "With " + droppedEntries(u.Dropped) + " dropped"
+		with = "with " + droppedEntries(u.Dropped) + " dropped"
 	}
-	if u.Changed {
-		return u.File + " changed during the run, so mint wrote nothing. " + with + ", its " + u.Table + " reads:"
+	reads := ", its " + u.Table + " reads:"
+	changed := u.File + " changed during the run, so mint wrote nothing"
+	switch {
+	case u.Changed && u.Unloaded:
+		return changed + ", and no longer loads. As the run read it, " + with + reads
+	case u.Unloaded:
+		return u.File + " no longer loads. As the run read it, " + with + reads
+	case u.Changed:
+		return changed + ". " + capitalised(with) + reads
 	}
-	return with + ", " + u.File + "'s " + u.Table + " reads:"
+	return capitalised(with) + ", " + u.File + "'s " + u.Table + " reads:"
+}
+
+// capitalised is s, ASCII-led, opening with a capital.
+func capitalised(s string) string {
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // lines are the keys' lines, each key's text a line apiece.

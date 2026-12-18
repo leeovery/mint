@@ -7,6 +7,8 @@ package engine_test
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -16,6 +18,7 @@ import (
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
+	"mint/internal/timings"
 )
 
 // tagAloneRelease runs an attended prior-tag release whose branch takes no pushes and
@@ -24,6 +27,13 @@ import (
 // it with pushed in turn, the push first; claude answering the check with checkAnswer and
 // the notes with aiBody.
 func tagAloneRelease(t *testing.T, rec *presentertest.RecordingPresenter, config string, tree []string, gitCalls []runner.ScriptedCall, checkAnswer string, pushed ...runner.ScriptedCall) (*runner.FakeRunner, string, error) {
+	t.Helper()
+	return tagAloneReleaseWith(t, t.Context(), nil, rec, config, tree, gitCalls, checkAnswer, pushed...)
+}
+
+// tagAloneReleaseWith is tagAloneRelease under ctx, its deps set further by set, given
+// the repo's root, where it is given.
+func tagAloneReleaseWith(t *testing.T, ctx context.Context, set func(d *engine.ReleaseDeps, root string), rec *presentertest.RecordingPresenter, config string, tree []string, gitCalls []runner.ScriptedCall, checkAnswer string, pushed ...runner.ScriptedCall) (*runner.FakeRunner, string, error) {
 	t.Helper()
 	root := t.TempDir()
 	writeConfig(t, root, config)
@@ -34,7 +44,11 @@ func tagAloneRelease(t *testing.T, rec *presentertest.RecordingPresenter, config
 	f.SeedSequence("git", append([]runner.ScriptedCall{ScriptedOut("")}, pushed...)...) // tag -a, then the push on
 	f.SeedSequence("claude", ScriptedOut(checkAnswer), ScriptedOut(aiBody))
 	f.SeedFallback("gh", runner.Result{}, nil)
-	return f, root, engine.Release(t.Context(), attendedDeps(rec, f), priorTagNormalAIOptions())
+	deps := attendedDeps(rec, f)
+	if set != nil {
+		set(&deps, root)
+	}
+	return f, root, engine.Release(ctx, deps, priorTagNormalAIOptions())
 }
 
 // notesStepsFrom is the git steps f recorded from the first notes diff on, a step
@@ -539,5 +553,122 @@ func TestRelease_BranchTakesNoPushes_ARejectedPushAfterAnswering_RecommitsNoAnsw
 	unwound := rec.Events[indexOfKind(rec, presentertest.KindUnwound)].Unwound
 	if want := (presenter.Unwind{Undone: "deleted tag " + nextTag, Repo: "repo clean", Key: "unwind"}); unwound != want {
 		t.Errorf("unwind = %+v, want %+v", unwound, want)
+	}
+}
+
+// editingAtTheEnd answers the pause exclude and the question at the end with end, after
+// adding CLAUDE.md to the [release] list of the .mint.toml in *root, as the person
+// might while the run waits.
+func editingAtTheEnd(root *string, end presenter.Choice) *presentertest.RecordingPresenter {
+	rec := answeringGates([]presenter.Choice{presenter.ChoiceExclude}, nil)
+	gates := rec.PromptResult
+	rec.PromptResult = func(g presenter.Gate) (presenter.Choice, error) {
+		if g.Stage != "answers" {
+			return gates(g)
+		}
+		edited := tagAloneConfig + "diff_exclude = [\"CLAUDE.md\"]\n"
+		if err := os.WriteFile(filepath.Join(*root, ".mint.toml"), []byte(edited), 0o644); err != nil {
+			return "", err
+		}
+		return end, nil
+	}
+	return rec
+}
+
+// The keys shown once the run is over hold the file as it stands then: an entry the
+// person added to the list while the run went on is in them, on a no and where a yes
+// finds the file changed alike, so the key shown, replacing the one there, drops none
+// of it.
+func TestRelease_BranchTakesNoPushes_TheKeysShownHoldAnEditMadeDuringTheRun(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		end     presenter.Choice
+		pushed  []runner.ScriptedCall
+		changed bool
+	}{
+		{name: "answered no", end: presenter.ChoiceNo, pushed: []runner.ScriptedCall{ScriptedOut("")}},
+		{name: "answered yes, the file changed", end: presenter.ChoiceYes, pushed: []runner.ScriptedCall{ScriptedOut(""), ScriptedOut(" M .mint.toml\x00")}, changed: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var root string
+			rec := editingAtTheEnd(&root, tc.end)
+			_, _, err := tagAloneReleaseWith(t, t.Context(), func(_ *engine.ReleaseDeps, r string) { root = r }, rec, tagAloneConfig, nil, excludeAnswered(), designDocAnswer, tc.pushed...)
+			if err != nil {
+				t.Fatalf("Release returned unexpected error: %v", err)
+			}
+
+			want := presenter.UnwrittenAnswers{Stage: "notes", Node: "answers", File: ".mint.toml", Table: "[release]", Answered: true,
+				Keys: []string{"diff_exclude = [\n  \"CLAUDE.md\",\n  \"docs/design/\",\n]"}, Changed: tc.changed}
+			if got := unwrittenPayloads(rec); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+				t.Errorf("unwritten answers = %+v, want one: %+v", got, want)
+			}
+		})
+	}
+}
+
+// A Ctrl-C at the question at the end of a release that landed keeps the release's
+// rest among its stage times: the question waits past the run's work, which it never
+// cut short.
+func TestRelease_BranchTakesNoPushes_ACtrlCAtTheEndKeepsTheRestsTime(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, "", presenter.ErrInputClosed)
+	gates := rec.PromptResult
+	rec.PromptResult = func(g presenter.Gate) (presenter.Choice, error) {
+		if g.Stage == "answers" {
+			cancel()
+		}
+		return gates(g)
+	}
+	store := &fakeTimings{history: new(timings.History)}
+	_, _, err := tagAloneReleaseWith(t, ctx, func(d *engine.ReleaseDeps, _ string) { d.Timings = store }, rec,
+		tagAloneConfig, nil, excludeAnswered(), designDocAnswer, ScriptedOut(""))
+	if err != nil {
+		t.Fatalf("Release returned %v, want the release that landed to stand", err)
+	}
+
+	if store.saves != 1 {
+		t.Fatalf("saves = %d, want one", store.saves)
+	}
+	if _, ok := store.history.Typical("rest", ""); !ok {
+		t.Error("the history holds no rest, want the landed release's")
+	}
+}
+
+// A release that stops at the notes floor's abort, after answering, asks at its end
+// too, once the run is over and before its close.
+func TestRelease_BranchTakesNoPushes_AnAbortAtTheNotesFloorAsksAtTheEnd(t *testing.T) {
+	t.Parallel()
+
+	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, presenter.ChoiceNo, nil)
+	gates := rec.PromptResult
+	rec.PromptResult = func(g presenter.Gate) (presenter.Choice, error) {
+		if g.Has(presenter.ChoiceCommitSubjects) {
+			return presenter.ChoiceAbort, nil
+		}
+		return gates(g)
+	}
+	_, root, err := tagAloneReleaseWith(t, t.Context(), func(d *engine.ReleaseDeps, _ string) {
+		d.Transport = &answeredTransport{notes: notesFailing}
+	}, rec, tagAloneConfig, nil, excludeAnswered(), designDocAnswer, ScriptedOut(""))
+	if err == nil {
+		t.Fatal("Release returned nil, want the abort at the floor")
+	}
+
+	if got := len(floorGates(rec)); got != 1 {
+		t.Fatalf("floor gates = %d, want the one choice", got)
+	}
+	assertEndsBeforeTheClose(t, rec)
+	if gates := writeGates(rec); len(gates) != 1 {
+		t.Errorf("questions at the end = %d, want one", len(gates))
+	}
+	if got := readConfigFile(t, root); got != tagAloneConfig {
+		t.Errorf(".mint.toml =\n%s\nwant it as it was\n%s", got, tagAloneConfig)
 	}
 }

@@ -856,6 +856,15 @@ func (m *runModel) drop(dryRun bool) {
 	}
 }
 
+// unreached takes the stages the run never reached off the rail, and a point of no
+// return it never reached, as its close will, once the run is over and before it
+// closes: the end station waiting stays.
+func (m *runModel) unreached() {
+	m.parts = slices.DeleteFunc(m.parts, func(pt *part) bool {
+		return pt.kind != endPart && pt.toCome()
+	})
+}
+
 // liveTime is a running stage's time so far, in whole seconds, as it ticks.
 func liveTime(d time.Duration) string {
 	if d < time.Minute {

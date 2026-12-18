@@ -52,6 +52,16 @@ func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 				"]"},
 		},
 		{
+			name: "entries with a backslash, a control character and non-ASCII text, over several lines",
+			file: "[release]\ndiff_keep = [\"docs\\\\api/\"]\n",
+			add:  config.ReleaseGlobs{DiffKeep: []string{"tab\there/", "café/naïve-日本/"}},
+			want: []string{"diff_keep = [\n" +
+				"  \"docs\\\\api/\",\n" +
+				"  \"tab\\u0009here/\",\n" +
+				"  \"café/naïve-日本/\",\n" +
+				"]"},
+		},
+		{
 			name: "a keep answer, the exclude list left alone",
 			file: "[release]\ndiff_exclude = [\"specs/\"]\n",
 			add:  config.ReleaseGlobs{DiffKeep: []string{"test/fixtures/"}},

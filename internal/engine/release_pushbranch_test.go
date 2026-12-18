@@ -388,7 +388,7 @@ func TestRelease_BranchTakesNoPushes_ABranchAheadOfOriginIsRefused(t *testing.T)
 			}
 
 			failure := stageFailure(t, rec)
-			const want = "2 commits ahead of origin/main, which takes no pushes (push_branch = false) — land them by pull request, then re-run"
+			const want = "2 commits ahead of origin/main, which takes no pushes (push_branch = false): land them, then re-run"
 			if failure.Name != "preflight" || failure.Message != want {
 				t.Errorf("failure = %q %q, want preflight %q", failure.Name, failure.Message, want)
 			}
