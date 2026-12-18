@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-18
+
+Where the release branch takes no pushes, the exclusion check's answers can now be written to `.mint.toml` once the run is over.
+
+🔧 Changed
+- With `push_branch = false`, an attended run asks at the end whether to write the exclusion check's answers to `.mint.toml` (nothing is committed) — a no, an interrupt, or a changed or autostashed `.mint.toml` shows each changed key whole instead of writing it.
+- Keys shown for `.mint.toml` now list a key with several entries one entry per line, so they never run past the terminal edge, and plain output marks them `UNWRITTEN` instead of `LAND`.
+- The exclusion check's line under its node now says the answers are not written yet and are asked about at the end, instead of saying they apply to this release only.
+- Release notes for very large releases keep every fact when parts are merged, and no longer claim a change reaches "all" or "every" item when it does not.
+- The ahead-of-origin refusal under `push_branch = false` now names the setting and no longer tells you to land commits by pull request.
+
 ## [0.6.0] - 2026-12-17
 
 ✨ Added
