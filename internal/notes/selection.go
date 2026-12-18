@@ -148,15 +148,21 @@ func (s selection) anchored(exclude string) string {
 }
 
 // matching is glob, a suggestion's, as a positive pathspec for what the same glob
-// leaves out as an exclusion, with the same magic but exclude: for a repo released whole
-// under :(top), so a glob opening with ":" reads as its :(exclude) form reads it and
-// never as git's short magic, and anchored at a releasable's folder as anchored anchors
-// it.
+// leaves out as an exclusion, with the same magic but exclude: anchored at a releasable's
+// folder as anchored anchors it, and for a repo released whole under :(top), so a glob
+// opening with ":" reads as its :(exclude) form reads it and never as git's short magic.
+// As git cleans a default-magic spec but not one under top, the root's glob is cleaned
+// first as anchoredAt cleans a releasable's, a trailing "/" kept, and one naming the top
+// of the repo is :(top) alone, as :(top). matches nothing.
 func (s selection) matching(glob string) string {
-	if s.releasable.IsRoot() {
-		return ":(top)" + glob
+	if !s.releasable.IsRoot() {
+		return anchoredAt(s.releasable, glob, "top")
 	}
-	return anchoredAt(s.releasable, glob, "top")
+	spec, whole := normalisePathspec(glob)
+	if whole {
+		return ":(top)"
+	}
+	return ":(top)" + spec
 }
 
 // anchoredAt is spec, a pathspec relative to releasable's folder, anchored at the folder

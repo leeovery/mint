@@ -49,10 +49,14 @@ type changedBy struct {
 	reads map[string]runner.ScriptedCall
 	// scripted are git's reads ahead of the diff.
 	scripted []runner.ScriptedCall
+	// reports has the check report each suggestion, as an unattended run's does, in
+	// place of pausing on it.
+	reports bool
 }
 
 // run runs the selector, git answering each read the run scripts and every other with
-// nothing, and returns what each pause was shown, the git runner and SelectBody's error.
+// nothing, and returns what each pause or report was shown, the git runner and
+// SelectBody's error.
 func (c changedBy) run(t *testing.T) ([]notes.Matches, *runner.FakeRunner, error) {
 	t.Helper()
 	r := runner.NewFakeRunner()
@@ -68,11 +72,20 @@ func (c changedBy) run(t *testing.T) ([]notes.Matches, *runner.FakeRunner, error
 		return "## notes\n", nil
 	})
 	pauses := &recordedPauses{answers: c.answers, answer: notes.AnswerKeep}
+	var reported []notes.Matches
 	assembler := notes.NewAssembler(r, c.releasable, notes.ExcludeConfig{Globs: c.excludes})
-	check := notes.NewExclusionCheck(tr, nil, nil).WithPauses(pauses).ForReleasable(c.releasable)
+	check := notes.NewExclusionCheck(tr, nil, nil).ForReleasable(c.releasable)
+	if c.reports {
+		check = check.WithReport(func(_ notes.Suggestion, m notes.Matches) { reported = append(reported, m) })
+	} else {
+		check = check.WithPauses(pauses)
+	}
 	sel := notes.NewSelector(notes.NewGenerator(assembler, tr, c.releasable), assembler, c.releasable).WithExclusionCheck(check)
 
 	_, _, err := sel.SelectBody(t.Context(), notes.SelectState{LastTag: "v1.0.0"}, normalCfg())
+	if c.reports {
+		return reported, r, err
+	}
 	return pauses.matches, r, err
 }
 
@@ -155,6 +168,31 @@ func TestSelector_ExclusionCheck_ReadsTheCommitsWithoutWhatTheNotesLeaveOut(t *t
 			answer: ":notes.md: scratch\n",
 			read:   commitsRead(append([]string{":(top):notes.md"}, rootExclusions...)...),
 		},
+		{
+			name:   "a folder from ./",
+			answer: "./docs: documentation\n",
+			read:   commitsRead(append([]string{":(top)docs"}, rootExclusions...)...),
+		},
+		{
+			name:   "a wildcard under a folder from ./",
+			answer: "./docs/**: documentation\n",
+			read:   commitsRead(append([]string{":(top)docs/**"}, rootExclusions...)...),
+		},
+		{
+			name:   "a wildcard from ./",
+			answer: "./*.md: documentation\n",
+			read:   commitsRead(append([]string{":(top)*.md"}, rootExclusions...)...),
+		},
+		{
+			name:   "a ./ segment inside the glob",
+			answer: "docs/./guide.md: documentation\n",
+			read:   commitsRead(append([]string{":(top)docs/guide.md"}, rootExclusions...)...),
+		},
+		{
+			name:   "the top of the repo",
+			answer: ".: everything\n",
+			read:   commitsRead(append([]string{":(top)"}, rootExclusions...)...),
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -180,7 +218,11 @@ func TestSelector_ExclusionCheck_InAReleasable_ReadsTheCommitsThroughItsGlobAnch
 	for _, tc := range []struct {
 		name, glob string
 		excludes   []string
-		read       []string
+		answers    []notes.Answer
+		// answer is the check's, the glob alone where it is empty.
+		answer string
+		// read is the last suggestion's.
+		read []string
 	}{
 		{
 			name: "a folder", glob: "docs/design/",
@@ -194,24 +236,35 @@ func TestSelector_ExclusionCheck_InAReleasable_ReadsTheCommitsThroughItsGlobAnch
 			name: "a loaded exclusion inside the glob", glob: "docs/", excludes: []string{"docs/design/"},
 			read: commitsRead(append(append([]string{":(top,literal)apps/v1/docs/"}, releasableExclusions...), ":(top,exclude,literal)apps/v1/docs/design/")...),
 		},
+		{
+			name: "an earlier answer inside the glob", glob: "docs/",
+			answer:  "docs/design/: design documents\ndocs/: documentation\n",
+			answers: []notes.Answer{notes.AnswerExclude},
+			read:    commitsRead(append(append([]string{":(top,literal)apps/v1/docs/"}, releasableExclusions...), ":(top,exclude,literal)apps/v1/docs/design/")...),
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			releasable := gitrepo.Releasable{Root: releasableRoot, Dir: "apps/v1"}
+			answer := tc.answer
+			if answer == "" {
+				answer = tc.glob + ": documentation\n"
+			}
 			matches, r := changedBy{
 				releasable: releasable,
 				diff: modifiedFileDiff("apps/v1/Sources/export.swift", "+func export() {}\n") +
 					addedFileDiff("apps/v1/docs/guide.md", "+# Guide\n") +
 					addedFileDiff("apps/v1/docs/design/export.md", "+# Export design\n"),
-				answer:   tc.glob + ": documentation\n",
+				answer:   answer,
 				excludes: tc.excludes,
+				answers:  tc.answers,
 				reads:    map[string]runner.ScriptedCall{readOf(tc.read): subjectLines("Sketch the export design")},
 				scripted: []runner.ScriptedCall{{}}, // the rename pass: none
 			}.shown(t)
 
-			want := []notes.Commits{{Subjects: []string{"Sketch the export design"}}}
-			if got := commitsOf(matches); !reflect.DeepEqual(got, want) {
+			want := notes.Commits{Subjects: []string{"Sketch the export design"}}
+			if got := matches[len(matches)-1].Commits; !reflect.DeepEqual(got, want) {
 				t.Errorf("commits shown = %+v, want %+v", got, want)
 			}
 			assertCommitsReadAtRoot(t, r, releasableRoot, tc.read)
@@ -331,5 +384,36 @@ func assertCommitsReadAtRoot(t *testing.T, r *runner.FakeRunner, root string, wa
 	reads := slices.DeleteFunc(r.Invocations(), func(inv runner.Invocation) bool { return !slices.Equal(inv.Args, want) })
 	if len(reads) != 1 || reads[0].Dir != root {
 		t.Errorf("commits reads = %+v, want one of git %q at %s", reads, want, root)
+	}
+}
+
+// On an unattended run a Ctrl-C during a read ends the check as a cancel does: the
+// suggestions before it are reported, none after it is, and no notes call is made.
+func TestSelector_ExclusionCheck_Unattended_ACancelDuringTheCommitsReadEndsTheReports(t *testing.T) {
+	t.Parallel()
+
+	interrupted := runner.ScriptedCall{Err: fmt.Errorf("git log: %w", context.Canceled)}
+	fixturesRead := commitsRead(append([]string{":(top)test/fixtures/"}, rootExclusions...)...)
+	reported, r, err := changedBy{
+		releasable: gitrepo.Releasable{Root: "/repo"},
+		diff:       designDoc + addedFileDiff("test/fixtures/a.json", "+{}\n") + addedFileDiff("tmp/scratch.txt", "+x\n"),
+		answer:     "docs/design/: design documents\ntest/fixtures/: test data\ntmp/: scratch files\n",
+		reads: map[string]runner.ScriptedCall{
+			readOf(designRead):   subjectLines("Sketch the export design"),
+			readOf(fixturesRead): interrupted,
+		},
+		reports: true,
+	}.run(t)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("SelectBody returned %v, want the cancel", err)
+	}
+	want := []notes.Commits{{Subjects: []string{"Sketch the export design"}}}
+	if got := commitsOf(reported); !reflect.DeepEqual(got, want) {
+		t.Errorf("reported = %+v, want only the suggestion before the cancel", got)
+	}
+	tmpRead := commitsRead(append([]string{":(top)tmp/"}, rootExclusions...)...)
+	if slices.ContainsFunc(r.Invocations(), func(inv runner.Invocation) bool { return inv.Name != "git" || slices.Equal(inv.Args, tmpRead) }) {
+		t.Errorf("a call followed the cancel: %v", r.Invocations())
 	}
 }
