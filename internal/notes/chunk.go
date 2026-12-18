@@ -607,14 +607,15 @@ func composeMergePrompt(head preamble, partNotes []string) string {
 // mergeFraming carries no ranking rule and names no headline: both belong to the
 // governing format, and the Change Map above is coverage, never a measure of
 // importance. It reaches a full [release].prompt override's merge too, so it stays
-// format-neutral. Combining keeps every fact the parts gave: told only to combine
-// and drop duplicates, a merge shortened bullets as it combined them and lost
-// facts no other part stated.
+// format-neutral. A combined bullet keeps every fact its parts' bullets gave: told
+// only to combine and drop duplicates, a merge shortened bullets as it combined
+// them and lost facts no other part stated. The rule covers combining alone, so a
+// whole line the governing format leaves out still goes.
 func mergeFraming(parts int) string {
 	return fmt.Sprintf("This release's diff was too large to read in one pass, so it was read in %d parts and release notes were written for each part. "+
 		"Those notes follow, in part order. From them, write one set of release notes for the whole release, in the format above: "+
 		"combine related changes across parts into single bullets and drop duplicates. "+
-		"A bullet that combines changes from several parts says everything each part's bullet said: drop a fact only where another part states it too. "+
+		"A bullet that combines changes from several parts keeps every fact each part's bullet gave, leaving out only a fact another part states too. "+
 		mergeFramingNothingRule,
 		parts)
 }

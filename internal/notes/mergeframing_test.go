@@ -24,7 +24,7 @@ func wantMergeFraming(parts int) string {
 	return fmt.Sprintf("This release's diff was too large to read in one pass, so it was read in %d parts and release notes were written for each part. "+
 		"Those notes follow, in part order. From them, write one set of release notes for the whole release, in the format above: "+
 		"combine related changes across parts into single bullets and drop duplicates. "+
-		"A bullet that combines changes from several parts says everything each part's bullet said: drop a fact only where another part states it too. "+
+		"A bullet that combines changes from several parts keeps every fact each part's bullet gave, leaving out only a fact another part states too. "+
 		mergeFramingNothing, parts)
 }
 
@@ -196,11 +196,12 @@ func TestGenerator_Remerge_FromRoundTrippedInputs_CarriesTheRunsCommitText(t *te
 }
 
 // A merge that combined bullets lost facts no other part stated, so the framing
-// says a combined bullet keeps them, under the default prompt and an override alike.
+// says a combined bullet keeps them, under the default prompt and an override
+// alike. It speaks of combining alone, leaving the format's own leave-out rules be.
 func TestGenerator_OverCap_MergeFramingKeepsEveryFactACombinedBulletsPartsGave(t *testing.T) {
 	t.Parallel()
 
-	const keepsFacts = "A bullet that combines changes from several parts says everything each part's bullet said: drop a fact only where another part states it too."
+	const keepsFacts = "A bullet that combines changes from several parts keeps every fact each part's bullet gave, leaving out only a fact another part states too."
 	for _, tt := range mergeFramingReleases() {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
