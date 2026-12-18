@@ -52,7 +52,7 @@ demo/review.sh release plain     # the tapes named
 | `commit` | `mint commit -Ap`: the message with its keys, then committed and pushed |
 | `regenerate` | `mint release regenerate v1.4.0`: Source asked and answered `t`, Target taken at its default, the review, the close |
 | `plain` | `mint release -m --plain` at a terminal: each question one line, its hint marking the default |
-| `notes-lines` | what mint points out under the notes: in the `DEMO_AI_BREAKING` world, `mint release -m` with the check answered, the review's breaking line, aborted with `n` and the close with its next move to release a major; in the world built afresh with `DEMO_AI_MAINTENANCE`, the review's line naming what the exclusions left out; then, in the breaking world again, `mint release -m -y` and its `!` warning on the notes |
+| `notes-lines` | what mint points out under the notes: in the `DEMO_AI_BREAKING` world, `mint release -m` with the check answered, the review's breaking line, aborted with `n` and the close with its next move to release a major, then `mint release -m -y` and its `!` warning on the notes; in the world built afresh with `DEMO_AI_MAINTENANCE`, the review's line naming what the exclusions left out, then `-y` and its `!` warning |
 
 They make no art: the screenshots are never committed, and each run deletes its tape's old ones
 first. The tapes record in the `release`, `commit` and `regenerate` worlds, with extras the README's

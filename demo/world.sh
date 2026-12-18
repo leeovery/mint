@@ -346,10 +346,14 @@ EOF
 
 # What a tape sources, in the shell vhs opens: the world's home, PATH and git
 # config, the date mint's commits carry, colour as a truecolor terminal
-# reports it, and a bare prompt.
+# reports it, and a bare prompt. Go keeps the user's caches, so a tape that
+# builds the world afresh from inside the last one, with the world's HOME,
+# builds mint as fast and leaves no module cache in the world, whose files Go
+# makes read-only, so the next build's rm -rf of the world would fail.
 profile() {
 	cat >"$world/profile.sh" <<EOF
 export DEMO="$here"
+export GOPATH="$(go env GOPATH)" GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
 export HOME="$home"
 export PATH="$bin:\$PATH"
 export GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL"
