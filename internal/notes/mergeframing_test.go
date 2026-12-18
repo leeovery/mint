@@ -74,7 +74,7 @@ func assertMergeAddsNoFormatRule(t *testing.T, label, prompt string, head callHe
 	if strings.Contains(lower, "rank") {
 		t.Errorf("%s: what mint adds around the instructions asks for a ranking", label)
 	}
-	for _, defaultOnly := range []string{"maintenance", "users meet", "unsure", "in doubt", "check each before you write it"} {
+	for _, defaultOnly := range []string{"maintenance", "users meet", "unsure", "in doubt", "check each before you write it", "that part's diff is not the whole release"} {
 		if strings.Contains(lower, defaultOnly) {
 			t.Errorf("%s: what mint adds around the instructions carries %q, which belongs to the default prompt alone", label, defaultOnly)
 		}
@@ -223,7 +223,7 @@ func TestGenerator_OverCap_MergeCallCarriesTheKeepAndNarrowSentencesFromTheFrami
 			}
 			for _, sentence := range sentences {
 				if strings.Contains(run.instructions, sentence) {
-					t.Errorf("the instructions already carry %q, so the merge prompt cannot show the framing does", sentence)
+					t.Fatalf("the instructions already carry %q, so the merge prompt cannot show the framing does", sentence)
 				}
 				if !strings.Contains(merges[0], sentence) {
 					t.Errorf("the merge prompt does not carry %q", sentence)

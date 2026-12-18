@@ -610,7 +610,7 @@ func composeMergePrompt(head preamble, partNotes []string) string {
 // format-neutral. Told to combine related changes into single bullets, a merge
 // squeezed several parts' bullets into one sentence and lost their facts, so it
 // writes a change several parts describe once without shortening any part's
-// bullet. It keeps only the facts the format above lists, so the format's own
+// bullet. It keeps every fact the format above lists, so the format's own
 // leave-out rules still hold. A part sees only its own slice of the release, so its
 // claim that a change reaches all or every one of something can be false; where
 // another part's notes contradict it, the merge narrows it to the ones it reaches.
