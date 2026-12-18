@@ -6,6 +6,7 @@
  ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
  ●  check         1 flagged, not asked                                                          0.7s
  !  docs/design/  flagged, not asked: design documents · 1 file, 176 B
+ │                changed in Sketch the export design
  ✗  notes         AI call failed                                                                0.7s
  │                │ Not logged in · Please run /login
  │

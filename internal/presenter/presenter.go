@@ -923,12 +923,43 @@ func (u UnwrittenAnswers) lines() []string {
 }
 
 // ExclusionSuggestion is one glob the exclusion check suggests leaving out, the AI's
-// reason for it, what it matches, and the config line that would exclude it.
+// reason for it, what it matches, the subjects of the commits that changed what it
+// matches, oldest first, with how many more there are beyond them, and the config line
+// that would exclude it. The engine caps Commits; both modes show each it is given.
 type ExclusionSuggestion struct {
-	Glob    string
-	Reason  string
-	Matches string
-	Line    string
+	Glob        string
+	Reason      string
+	Matches     string
+	Commits     []string
+	MoreCommits int
+	Line        string
+}
+
+// changedIn leads the commits behind a suggestion, in both modes.
+const changedIn = "changed in"
+
+// Particulars is what plain shows of the suggestion in parentheses after its glob, at
+// its question and its suggestion line alike: the reason, what it matches, and, where
+// it has any, the commits behind it, each subject quoted.
+func (x ExclusionSuggestion) Particulars() string {
+	particulars := x.Reason + "; " + x.Matches
+	if len(x.Commits) == 0 {
+		return particulars
+	}
+	quoted := make([]string, len(x.Commits))
+	for i, subject := range x.Commits {
+		quoted[i] = `"` + subject + `"`
+	}
+	particulars += "; " + changedIn + " " + strings.Join(quoted, ", ")
+	if x.MoreCommits > 0 {
+		particulars += " " + moreCommits(x.MoreCommits)
+	}
+	return particulars
+}
+
+// moreCommits counts the commits behind a suggestion beyond those it names.
+func moreCommits(n int) string {
+	return fmt.Sprintf("and %d more", n)
 }
 
 // savedNotesLead leads the path of a failed chunked run's saved part notes.

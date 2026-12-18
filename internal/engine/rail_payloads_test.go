@@ -198,6 +198,7 @@ func priorTagRelease(t *testing.T, rec *presentertest.RecordingPresenter) (strin
 	t.Helper()
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	seedNormalAINotes(f)
 	seedClaudeAfterCheck(f, ScriptedOut(aiBody))
@@ -822,7 +823,7 @@ func TestRelease_Rail_TheExclusionPauseCarriesItsSuggestionAndTheAnswersTheirGlo
 		t.Fatalf("pauses = %d, want %d", len(pauses), len(want))
 	}
 	for i, pause := range pauses {
-		if pause.Stage != "check" || pause.Suggestion == nil || *pause.Suggestion != want[i] {
+		if pause.Stage != "check" || pause.Suggestion == nil || !reflect.DeepEqual(*pause.Suggestion, want[i]) {
 			t.Errorf("pause %d Stage/Suggestion = %q/%+v, want check/%+v", i, pause.Stage, pause.Suggestion, want[i])
 		}
 	}

@@ -48,6 +48,7 @@ func droppingRelease(t *testing.T, deps func(*presentertest.RecordingPresenter, 
 	root := t.TempDir()
 	writeConfig(t, root, cfg)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	seedTrees(f, tree...)
 	f.SeedSequence("git", gitCalls...)

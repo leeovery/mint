@@ -66,6 +66,7 @@ func recordAnswersFailingIn(t *testing.T, root string, config *string, preTag bo
 		writeConfig(t, root, *config)
 	}
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	if preTag {
 		seedPreTagArtifactCommit(f)

@@ -182,11 +182,7 @@ func (s *notesStage) fellBack(failure error) {
 }
 
 func (s *notesStage) suggested(suggestion notes.Suggestion, m notes.Matches) {
-	s.suggestions = append(s.suggestions, presenter.ExclusionSuggestion{
-		Glob:    suggestion.Glob,
-		Reason:  suggestion.Reason,
-		Matches: describeMatches(m),
-	})
+	s.suggestions = append(s.suggestions, exclusionSuggestion(suggestion, m))
 }
 
 // showSuggestions prints the suggestions an unattended run's check reported, each with the

@@ -408,7 +408,12 @@ func (p *RailPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for _, x := range s.Suggestions {
-		p.run.flag(s.Stage, rail.Node{State: rail.Warning, Name: x.Glob, Detail: flaggedNotAsked + about(x)})
+		p.run.flag(s.Stage, rail.Node{
+			State:  rail.Warning,
+			Name:   x.Glob,
+			Detail: flaggedNotAsked + about(x),
+			Lines:  []rail.Hang{{Kind: rail.Listed, List: changedList(x)}},
+		})
 		p.run.keep(&p.run.suggested, rail.Move{
 			Lead:    fmt.Sprintf("Leave %s out of the notes, under %s in %s:", x.Glob, s.Table, s.File),
 			Command: x.Line,
@@ -421,6 +426,16 @@ func (p *RailPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 // and their size.
 func about(x ExclusionSuggestion) string {
 	return x.Reason + " · " + x.Matches
+}
+
+// changedList is the commits behind a suggestion as the rail lists them under what it
+// is about: each subject it names, then the count of the rest where there are more.
+func changedList(x ExclusionSuggestion) rail.List {
+	items := slices.Clone(x.Commits)
+	if x.MoreCommits > 0 {
+		items = append(items, moreCommits(x.MoreCommits))
+	}
+	return rail.List{Lead: changedIn, Items: items}
 }
 
 // ExclusionAnswersRecorded hangs where the answers went under the exclusion check's

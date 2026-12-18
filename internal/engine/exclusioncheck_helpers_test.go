@@ -97,3 +97,18 @@ func withoutPlainCheckLine(t *testing.T, lines []string) []string {
 	}
 	return append([]string{lines[0]}, lines[2:]...)
 }
+
+// commitsBehindRead opens the read of the commits that changed what a suggestion's glob
+// matches.
+var commitsBehindRead = []string{"log", "--reverse", "--format=%s"}
+
+// seedCommitsBehind scripts git's read of the commits behind each suggestion to list
+// subjects, one a line, whatever its range and pathspec, consuming no sequence entry, so
+// a test's scripted git reads stay in step.
+func seedCommitsBehind(f *runner.FakeRunner, subjects ...string) {
+	var out strings.Builder
+	for _, subject := range subjects {
+		out.WriteString(subject + "\n")
+	}
+	f.SeedCallPrefix("git", commitsBehindRead, ScriptedOut(out.String()))
+}

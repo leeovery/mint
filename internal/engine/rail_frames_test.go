@@ -130,6 +130,7 @@ func newRailWorldReading(t *testing.T, cols, rows int, config string, in io.Read
 		writeConfig(t, root, config)
 	}
 	w := &railWorld{root: root, f: runner.NewFakeRunner(), term: frametest.NewTerminal(cols, rows)}
+	seedCommitsBehind(w.f, "Sketch the export design")
 	w.p = presenter.NewRailPresenter(w.term,
 		presenter.WithRailInput(in),
 		presenter.WithRailGating(yes, true),
@@ -223,8 +224,15 @@ func (w *railWorld) downgraded() {
 	seedRemote(w.f, ScriptedOut("git@gitlab.com:me/pigeon.git"))
 }
 
+// commitsBehind scripts the read of the commits behind the check's suggestion of glob
+// to list subjects, one a line.
+func (w *railWorld) commitsBehind(glob string, subjects ...string) {
+	w.f.SeedCall("git", []string{"log", "--reverse", "--format=%s", "v1.2.3..HEAD", "--", glob}, ScriptedOut(strings.Join(subjects, "\n")+"\n"))
+}
+
 // atReview is a world answering the version y, then keeping in screen the terminal
-// as the review asks, then answering the review with answers.
+// as the next question asks, the review or else the exclusion check's first pause,
+// then answering it, and those after it, with answers.
 func atReview(t *testing.T, answers string, screen *string) *railWorld {
 	t.Helper()
 	var w *railWorld
@@ -826,6 +834,8 @@ var railRuns = map[string]railRun{
 		w.deps.Transport = railAI("docs/design/: design documents\ndocs/: documentation\nsrc/: source code\n", nil)
 		w.readGates(false)
 		w.designNotes()
+		w.commitsBehind("docs/", "Sketch the export design", "Document the webhook retries")
+		w.commitsBehind("src/", "Retry failed webhook deliveries")
 		return w.release(t, func(o *engine.ReleaseOptions) { o.DryRun = true })
 	}},
 	// A publish failing past the point of no return: it warns, and the run still lands.
@@ -851,6 +861,29 @@ var railRuns = map[string]railRun{
 		w.pushed()
 		w.published(ScriptedOut(railURL + "\n"))
 		return w.release(t, nil)
+	}},
+	// The exclusion check's pause as it asks, naming the first three commits behind its
+	// suggestion, oldest first, the longest cut to the row, and counting the one more.
+	"release-paused-commits-100": {run: func(t *testing.T) (string, error) {
+		var screen string
+		w := atReview(t, "e\ny\n", &screen)
+		w.readGates(false)
+		w.commitsBehind("docs/design/",
+			"Sketch the export design",
+			"Settle the export format with the support team after the long thread about retries, backoff and the dead-letter queue",
+			"Add the retry diagram",
+			"Fix a typo in the export design",
+		)
+		w.f.SeedSequence("git", withAnswersCommit(append([]runner.ScriptedCall{
+			ScriptedOut(exportGoDiff + designDocDiff), // diff, the check asking about docs/design/
+			ScriptedOut(exportGoDiff),                 // diff, docs/design/ excluded
+		}, exportOnlyChangeMap...)...)...)
+		w.f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(railNotes))
+		w.recorded()
+		w.pushed()
+		w.published(ScriptedOut(railURL + "\n"))
+		_, err := w.release(t, nil)
+		return screen, err
 	}},
 	// The same pause answered exclude, then the review answered n: the unwind says
 	// once, on its row, that it kept the answers, and the close names their commit.

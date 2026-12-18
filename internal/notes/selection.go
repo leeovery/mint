@@ -120,25 +120,42 @@ func (s selection) excluded() func(path string) bool {
 	}
 }
 
-// anchored is exclude, a root-form exclusion, anchored at the releasable's folder. The spec
-// is cleaned first, a trailing "/" kept, as git cleans a spec at the root but not one
-// under top: apps/v1/./vendor would exclude nothing, where ./vendor at the root and
-// the matcher the selection judges by both read vendor. A spec naming the folder
-// itself, ".", excludes the folder. A spec with no wildcard goes literally, matching
-// itself and, naming a folder, all beneath it, whatever glob characters the releasable's
-// folder holds: escaped, the folder would match only as a pattern, which never takes in
-// a folder's contents. A spec with a wildcard keeps default magic, not glob, so *
-// crosses "/" as at the root, the folder's glob characters escaped to match only
-// themselves.
+// anchored is exclude, a root-form exclusion, anchored at the releasable's folder as
+// anchoredAt anchors a spec.
 func (s selection) anchored(exclude string) string {
-	spec, whole := normalisePathspec(strings.TrimPrefix(exclude, excludeMagic))
+	return anchoredAt(s.releasable, strings.TrimPrefix(exclude, excludeMagic), "top,exclude")
+}
+
+// matching is glob, a suggestion's, as a positive pathspec for what the same glob
+// leaves out as an exclusion: as written for a repo released whole, as the root's
+// exclusions give it to git, and anchored at a releasable's folder as anchored anchors
+// it, with the same magic but exclude.
+func (s selection) matching(glob string) string {
+	if s.releasable.IsRoot() {
+		return glob
+	}
+	return anchoredAt(s.releasable, glob, "top")
+}
+
+// anchoredAt is spec, a pathspec relative to releasable's folder, anchored at the folder
+// under magic, the comma-separated magic words it opens with. The spec is cleaned
+// first, a trailing "/" kept, as git cleans a spec at the root but not one under top:
+// apps/v1/./vendor would match nothing, where ./vendor at the root and the matcher the
+// selection judges by both read vendor. A spec naming the folder itself, ".", names the
+// folder. A spec with no wildcard goes literally, matching itself and, naming a folder,
+// all beneath it, whatever glob characters the releasable's folder holds: escaped, the
+// folder would match only as a pattern, which never takes in a folder's contents. A spec
+// with a wildcard keeps default magic, not glob, so * crosses "/" as at the root, the
+// folder's glob characters escaped to match only themselves.
+func anchoredAt(releasable gitrepo.Releasable, spec, magic string) string {
+	spec, whole := normalisePathspec(spec)
 	switch {
 	case whole:
-		return ":(top,exclude,literal)" + s.releasable.Dir
+		return ":(" + magic + ",literal)" + releasable.Dir
 	case !strings.ContainsAny(spec, globChars):
-		return ":(top,exclude,literal)" + s.releasable.Dir + "/" + spec
+		return ":(" + magic + ",literal)" + releasable.Dir + "/" + spec
 	}
-	return ":(top,exclude)" + escapeGlob(s.releasable.Dir) + "/" + spec
+	return ":(" + magic + ")" + escapeGlob(releasable.Dir) + "/" + spec
 }
 
 // escapeGlob is path with a backslash before each of its glob characters.

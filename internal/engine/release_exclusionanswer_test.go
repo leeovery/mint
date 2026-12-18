@@ -70,6 +70,7 @@ func answeredRelease(t *testing.T, rec *presentertest.RecordingPresenter, config
 	root := t.TempDir()
 	writeConfig(t, root, config)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", gitCalls...)
 	claude := []runner.ScriptedCall{ScriptedOut(checkAnswer)}
@@ -236,6 +237,7 @@ func cachedAnsweredRelease(t *testing.T, rec *presentertest.RecordingPresenter, 
 	cacheBase := t.TempDir()
 	seedCacheEntry(t, cacheBase, root, exportGoDiff+designDocDiff, "1.2.4", cachedReuseBody)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", gitCalls...)
 	f.SeedSequence("claude", append([]runner.ScriptedCall{ScriptedOut("docs/design/: design documents\n")}, scriptedOuts(notesCalls)...)...)

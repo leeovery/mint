@@ -253,7 +253,7 @@ func (p *PlainPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 		where += " in " + s.File
 	}
 	for _, x := range s.Suggestions {
-		p.writef("%s: SUGGEST - exclude %s (%s; %s) with %s under %s\n", s.Stage, x.Glob, x.Reason, x.Matches, x.Line, where)
+		p.writef("%s: SUGGEST - exclude %s (%s) with %s under %s\n", s.Stage, x.Glob, x.Particulars(), x.Line, where)
 	}
 }
 

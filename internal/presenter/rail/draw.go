@@ -220,6 +220,12 @@ func (l Layout) hang(h Hang, rail span) []line {
 		return l.answer(h, s("– ", dim), dim, rail)
 	case Deferred:
 		return l.answer(h, s("↓ ", dim), dim, rail)
+	case Listed:
+		var lines []line
+		for _, c := range h.List.lines(l.width - l.detailCol()) {
+			lines = append(lines, l.hung(rail, l.detailCol(), c))
+		}
+		return lines
 	}
 	return l.hangText(h.Text, dim, false, rail)
 }
@@ -380,10 +386,26 @@ func (q Question) under(l Layout) []line {
 	if q.About != "" {
 		lines = append(lines, l.sub(solid, indent, wrap(q.tailed([]span{s(q.About, dim)}), room, room))...)
 	}
+	lines = append(lines, l.sub(solid, indent, q.List.lines(room))...)
 	if q.asked() {
 		f := newFlow(room, room)
 		q.keys(f)
 		lines = append(lines, l.sub(solid, indent, f.done())...)
+	}
+	return lines
+}
+
+// lines is the list in lines room cells wide, each cut to fit.
+func (li List) lines(room int) [][]span {
+	if len(li.Items) == 0 {
+		return nil
+	}
+	lead := li.Lead + " "
+	under := strings.Repeat(" ", cells(lead))
+	lines := make([][]span, len(li.Items))
+	for i, item := range li.Items {
+		lines[i] = cut([]span{s(lead+item, dim)}, room)
+		lead = under
 	}
 	return lines
 }

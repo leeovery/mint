@@ -2,6 +2,7 @@ package presenter_test
 
 import (
 	"bytes"
+	"reflect"
 	"testing"
 
 	"github.com/muesli/termenv"
@@ -120,11 +121,55 @@ func TestRecordingPresenter_RecordsExclusionSuggestionsWithTheirPayload(t *testi
 		t.Fatalf("payload = %+v, want %+v", got, want)
 	}
 	for i := range want.Suggestions {
-		if got.Suggestions[i] != want.Suggestions[i] {
+		if !reflect.DeepEqual(got.Suggestions[i], want.Suggestions[i]) {
 			t.Errorf("suggestion %d = %+v, want %+v", i, got.Suggestions[i], want.Suggestions[i])
 		}
 	}
 	if s := presentertest.KindExclusionSuggestions.String(); s != "ExclusionSuggestions" {
 		t.Errorf("kind string = %q, want ExclusionSuggestions", s)
+	}
+}
+
+// Plain names the commits behind a suggestion in its parentheses, each subject quoted,
+// and counts those past the ones it names; with none it says nothing of them.
+func TestExclusionSuggestionParticulars_NameTheCommitsBehindIt(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		commits []string
+		more    int
+		want    string
+	}{
+		{name: "none", want: "CI workflow configuration; 1 file, 1.2 kB"},
+		{name: "one", commits: []string{"Label builds with Fabric's own annotations (#9)"},
+			want: `CI workflow configuration; 1 file, 1.2 kB; changed in "Label builds with Fabric's own annotations (#9)"`},
+		{name: "two", commits: []string{"Pin the runner image", "Label builds"},
+			want: `CI workflow configuration; 1 file, 1.2 kB; changed in "Pin the runner image", "Label builds"`},
+		{name: "three and more", commits: []string{"one", "two", "three"}, more: 2,
+			want: `CI workflow configuration; 1 file, 1.2 kB; changed in "one", "two", "three" and 2 more`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			x := presenter.ExclusionSuggestion{Glob: ".github/workflows/build.yml", Reason: "CI workflow configuration", Matches: "1 file, 1.2 kB", Commits: tc.commits, MoreCommits: tc.more}
+			if got := x.Particulars(); got != tc.want {
+				t.Errorf("Particulars() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPlainPresenterExclusionSuggestions_NamesTheCommitsBehindEach(t *testing.T) {
+	t.Parallel()
+
+	s := twoExclusionSuggestions()
+	s.Suggestions[1].Commits, s.Suggestions[1].MoreCommits = []string{"Scratch the export", "Keep scratch notes", "Clear the scratch"}, 1
+	out, _ := drive(func(p *presenter.PlainPresenter) { p.ExclusionSuggestions(s) })
+
+	want := `notes: SUGGEST - exclude docs/design/ (design documents; 2 files, 15 KB; on the keep list: docs/design/api.md) with diff_exclude = ["specs/", "docs/design/"] under [release]` + "\n" +
+		`notes: SUGGEST - exclude tmp/ (scratch files; 1 file, 176 B; changed in "Scratch the export", "Keep scratch notes", "Clear the scratch" and 1 more) with diff_exclude = ["specs/", "tmp/"] under [release]` + "\n"
+	if got := out.String(); got != want {
+		t.Errorf("ExclusionSuggestions out\n got: %q\nwant: %q", got, want)
 	}
 }

@@ -930,6 +930,25 @@ func TestGuide_DiffExcludeScopeSplitsTheLevels(t *testing.T) {
 	}
 }
 
+// The guide has the agent keep a file the project ships, which the exclusion check could
+// take for tooling, in [release].diff_keep, and say so at the confirmation step.
+func TestGuide_DiffExcludeScopeKeepsAShippedFileThatReadsAsTooling(t *testing.T) {
+	t.Parallel()
+
+	flat := strings.Join(strings.Fields(etiquetteBody(t)), " ")
+	const want = "- [release].diff_keep lists paths the exclusion check never offers to leave out. " +
+		"Where the project ships a file that reads as tooling, such as a reusable workflow other repos call (on: workflow_call), " +
+		"a GitHub Action's action.yml, or a skill, prompt or template it exists to share, list it there, " +
+		"and surface it in the confirmation step."
+	if !strings.Contains(flat, want) {
+		t.Errorf("diff_exclude scope does not say %q", want)
+	}
+	shared := strings.Index(flat, "Keep it for what neither release notes nor commit messages should read")
+	if keep := strings.Index(flat, want); keep < shared {
+		t.Errorf("the diff_keep bullet sits at %d, want it after the shared list's bullet at %d", keep, shared)
+	}
+}
+
 func TestGuide_ProcedureStepFourRoutesNoiseByLevel(t *testing.T) {
 	t.Parallel()
 

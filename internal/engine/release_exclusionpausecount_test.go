@@ -28,6 +28,7 @@ func TestRelease_APause_ShowsHowManyFilesTheNotesCarryTheirSizeAndTheKeptOnes(t 
 		fileDiffOfSize(t, "docs/design/a.md", 12_000) +
 		fileDiffOfSize(t, "docs/design/b.md", 3_000)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", withAnswersCommit(
 		ScriptedOut(diff),

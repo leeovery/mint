@@ -87,7 +87,9 @@ func checkPrompt(lines ...string) string {
 	return checkPromptOpening + " Release notes are a public list of what the release holds, for the people who use it. " +
 		"Before they are written, check the release's changed paths for any that do not belong in its notes: " +
 		"files about how the software is made rather than what it does, such as design documents, specs and plans, " +
-		"tests and their fixtures, agent and tooling configuration, transcripts, and generated or vendored files.\n" +
+		"tests and their fixtures, agent and tooling configuration, transcripts, and generated or vendored files. " +
+		"A file the project ships for its users to run, call or use belongs in the notes, even where files like it are usually tooling, " +
+		"such as a reusable workflow, an action or a template a project exists to share.\n" +
 		"\n" +
 		"Each line below is one changed path, with its change and the size of its diff:\n" +
 		"\n" +

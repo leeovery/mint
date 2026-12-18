@@ -76,6 +76,7 @@ type ExclusionCheck struct {
 	report     func(Suggestion, Matches)
 	record     func(context.Context, Answers) error
 	releasable gitrepo.Releasable
+	commits    func(ctx context.Context, glob string) Commits
 }
 
 // Suggestion is a glob the check's answer suggests leaving out of the notes, with the
@@ -93,13 +94,17 @@ const (
 	AnswerExclude
 )
 
-// Matches is what an Exclude answer to a suggestion would take out of the notes.
+// Matches is what an Exclude answer to a suggestion would take out of the notes, and
+// the commits behind it.
 type Matches struct {
 	Paths []string
 	// DiffBytes is the total of Paths' diff sizes.
 	DiffBytes int
 	// Kept is those of Paths the keep list, or a Keep answer earlier in the run, covers.
 	Kept []string
+	// Commits are the commits over the release's range that changed what the glob
+	// matches, none where they were not read or the read failed.
+	Commits Commits
 }
 
 // Answers are a run's answers at its pauses, each list's globs in the order answered.
@@ -133,7 +138,7 @@ func (c *ExclusionCheck) WithPauses(pauses SuggestionPauses) *ExclusionCheck {
 
 // WithReport returns a copy of c that, unless pauses are wired, hands report each
 // suggestion matching a path the list covers, in the answer's order, with what it matches
-// against the keep list alone; c itself is unchanged.
+// against the keep list alone and the commits behind it; c itself is unchanged.
 func (c *ExclusionCheck) WithReport(report func(Suggestion, Matches)) *ExclusionCheck {
 	d := *c
 	d.report = report
@@ -150,6 +155,14 @@ func (c *ExclusionCheck) WithReport(report func(Suggestion, Matches)) *Exclusion
 func (c *ExclusionCheck) WithRecord(record func(context.Context, Answers) error) *ExclusionCheck {
 	d := *c
 	d.record = record
+	return &d
+}
+
+// withCommits returns a copy of c whose pauses and reports are handed, with each
+// suggestion's matches, the commits commits reads for its glob; c itself is unchanged.
+func (c *ExclusionCheck) withCommits(commits func(ctx context.Context, glob string) Commits) *ExclusionCheck {
+	d := *c
+	d.commits = commits
 	return &d
 }
 
@@ -232,7 +245,7 @@ func (c *ExclusionCheck) call(ctx context.Context, prompt string, paths, files [
 	case c.pauses != nil:
 		return c.pause(ctx, suggestions, files)
 	case c.report != nil:
-		c.reportAll(suggestions, files)
+		c.reportAll(ctx, suggestions, files)
 	}
 	return runAnswers{}, nil
 }
@@ -262,11 +275,20 @@ func failureOutput(err error) string {
 	return ""
 }
 
-func (c *ExclusionCheck) reportAll(suggestions []Suggestion, files []checkedPath) {
+func (c *ExclusionCheck) reportAll(ctx context.Context, suggestions []Suggestion, files []checkedPath) {
 	unanswered := runAnswers{keep: c.keep}
 	for _, s := range suggestions {
-		c.report(s, unanswered.matches(s.Glob, files))
+		c.report(s, c.withCommitsOf(ctx, s.Glob, unanswered.matches(s.Glob, files)))
 	}
+}
+
+// withCommitsOf is m, glob's matches, with the commits behind them where a reader is
+// wired.
+func (c *ExclusionCheck) withCommitsOf(ctx context.Context, glob string, m Matches) Matches {
+	if c.commits != nil {
+		m.Commits = c.commits(ctx, glob)
+	}
+	return m
 }
 
 // undecided is those of suggestions the pauses ask about, in order: each matching a
@@ -290,7 +312,7 @@ func (c *ExclusionCheck) undecided(suggestions []Suggestion, files []checkedPath
 func (c *ExclusionCheck) pause(ctx context.Context, suggestions []Suggestion, files []checkedPath) (runAnswers, error) {
 	decided := runAnswers{keep: slices.Clip(c.keep)}
 	for _, s := range suggestions {
-		answer, err := c.pauses.Pause(ctx, s, decided.matches(s.Glob, files))
+		answer, err := c.pauses.Pause(ctx, s, c.withCommitsOf(ctx, s.Glob, decided.matches(s.Glob, files)))
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return runAnswers{}, ctxErr
 		}
@@ -470,7 +492,9 @@ func composeCheckPrompt(list pathList) string {
 	return "A software release's notes are about to be written from its diff. Release notes are a public list of what the release holds, for the people who use it. " +
 		"Before they are written, check the release's changed paths for any that do not belong in its notes: " +
 		"files about how the software is made rather than what it does, such as design documents, specs and plans, " +
-		"tests and their fixtures, agent and tooling configuration, transcripts, and generated or vendored files.\n" +
+		"tests and their fixtures, agent and tooling configuration, transcripts, and generated or vendored files. " +
+		"A file the project ships for its users to run, call or use belongs in the notes, even where files like it are usually tooling, " +
+		"such as a reusable workflow, an action or a template a project exists to share.\n" +
 		"\n" +
 		intro + ":\n" +
 		"\n" +

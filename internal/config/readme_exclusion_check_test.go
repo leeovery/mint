@@ -30,6 +30,7 @@ func TestREADME_ExclusionCheckSectionDescribesThePauses(t *testing.T) {
 	for _, want := range []string{
 		"an attended release then pauses once on each suggestion that matches a changed path nothing already covers, in the order the AI gave them",
 		"Each pause shows the glob and the AI's reason, how many changed files the notes still carry that it matches, the total size of their diffs, and any of them on `[release].diff_keep` or kept earlier in the run, which an Exclude takes out too",
+		"It also names the commits that changed what it would leave out, the first three, oldest first, and how many more there are",
 		"A suggestion that only matches files already excluded, kept, or decided earlier in the run gets no pause",
 		"Press **`e`** to exclude the glob's files from this release's notes, or **`k`** to keep them (Enter also keeps)",
 	} {
@@ -46,7 +47,7 @@ func TestREADME_ExclusionCheckSectionDescribesTheUnattendedSuggestions(t *testin
 	flat := strings.Join(strings.Fields(section), " ")
 	for _, want := range []string{
 		"**Unattended** (`-y`), a release pauses on nothing and excludes nothing",
-		"After the notes, mint prints each suggestion with the AI's reason, how many changed files it matches and the total size of their diffs, any of those files on `[release].diff_keep`, and the `diff_exclude` line that would exclude it, to set under `[release]`",
+		"After the notes, mint prints each suggestion with the AI's reason, how many changed files it matches and the total size of their diffs, any of those files on `[release].diff_keep`, the commits that changed them, and the `diff_exclude` line that would exclude it, to set under `[release]`",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("README exclusion-check section does not say %q", want)

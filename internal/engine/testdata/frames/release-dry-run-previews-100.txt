@@ -7,10 +7,14 @@
  ●  check         3 flagged                                                                     0.7s
  │                ? Exclude docs/design/ from the notes?
  │                  design documents · 1 file, 176 B · skipped (dry run)
+ │                  changed in Sketch the export design
  │                ? Exclude docs/ from the notes?
  │                  documentation · 1 file, 176 B · skipped (dry run)
+ │                  changed in Sketch the export design
+ │                             Document the webhook retries
  │                ? Exclude src/ from the notes?
  │                  source code · 1 file, 179 B · skipped (dry run)
+ │                  changed in Retry failed webhook deliveries
  ●  notes         generated                                                                     0.7s
  │
  │    Webhooks retry on their own now, so a flaky endpoint no longer drops events.

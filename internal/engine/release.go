@@ -1657,11 +1657,11 @@ func (e exclusionPauses) preview(s notes.Suggestion, m notes.Matches) {
 }
 
 func exclusionPauseGate(s notes.Suggestion, m notes.Matches) presenter.Gate {
-	matches := describeMatches(m)
+	suggestion := exclusionSuggestion(s, m)
 	return presenter.Gate{
 		Stage:      stageCheck,
-		Suggestion: &presenter.ExclusionSuggestion{Glob: s.Glob, Reason: s.Reason, Matches: matches},
-		Question:   fmt.Sprintf("Exclude %s from the notes? (%s; %s)", s.Glob, s.Reason, matches),
+		Suggestion: &suggestion,
+		Question:   fmt.Sprintf("Exclude %s from the notes? (%s)", s.Glob, suggestion.Particulars()),
 		Subject:    s.Glob,
 		AcceptEcho: "kept",
 		Choices: []presenter.GateChoice{
@@ -1669,6 +1669,18 @@ func exclusionPauseGate(s notes.Suggestion, m notes.Matches) presenter.Gate {
 			{Key: presenter.ChoiceKeep, Action: "keep"},
 		},
 		Default: presenter.ChoiceKeep,
+	}
+}
+
+// exclusionSuggestion is s as the presenter shows it, with what it matches, m, and the
+// commits behind it.
+func exclusionSuggestion(s notes.Suggestion, m notes.Matches) presenter.ExclusionSuggestion {
+	return presenter.ExclusionSuggestion{
+		Glob:        s.Glob,
+		Reason:      s.Reason,
+		Matches:     describeMatches(m),
+		Commits:     m.Commits.Subjects,
+		MoreCommits: m.Commits.More,
 	}
 }
 
