@@ -31,6 +31,7 @@ import (
 	"fmt"
 	"strings"
 
+	"mint/internal/config"
 	"mint/internal/git"
 	"mint/internal/gitrepo"
 	"mint/internal/notes"
@@ -66,6 +67,9 @@ type BatchRegenerateRequest struct {
 	// TagPrefix is the configured tag prefix, used to derive each version's bare x.y.z
 	// key (for the narration header + notes) from its canonical tag.
 	TagPrefix string
+	// Config is the loaded config, whose exclusions a fresh version's review reads the
+	// paths they left out of its diff with (notesView).
+	Config config.Config
 	// Yes is the -y opt-out: when true the per-version review gate/confirm is SKIPPED
 	// entirely (the engine does not even prompt) so the batch runs fully unattended.
 	Yes bool
@@ -759,7 +763,18 @@ func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRe
 		regens:        regens,
 		chunkNotes:    chunkNotes,
 		node:          res.Tag,
+		shortOf:       tagsShortOf(res.PreviousTag, res.Tag, req.TagPrefix),
+		leftOut:       batchLeftOut(deps, req, res),
 	})
+}
+
+// batchLeftOut reads the paths the exclusions left out of res's fresh diff, nil for
+// another source or the oldest release, which has no diff.
+func batchLeftOut(deps ReleaseDeps, req BatchRegenerateRequest, res version.Resolution) leftOutRead {
+	if req.Source != RegenerateSourceFresh || res.FirstRelease {
+		return nil
+	}
+	return freshLeftOut(deps.Runner, req.Releasable, req.Config, res.DiffRange())
 }
 
 func batchRegenerator(produce func(RegenerateSource, version.Resolution, RegenRun) Regenerator, source RegenerateSource, res version.Resolution, run RegenRun) Regenerator {

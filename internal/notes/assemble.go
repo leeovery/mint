@@ -142,16 +142,26 @@ func (a *Assembler) Exclude(globs ...string) {
 // by the glob tier regardless of mode; the resulting duplicate (in plain mode) is
 // harmless and not de-duplicated.
 func (a *Assembler) excludePathspecs() []string {
-	// The +1 is headroom for the plain-mode version_file entry.
-	pathspecs := make([]string, 0, len(builtinExcludePathspecs)+len(a.exclude.Globs)+1)
-	pathspecs = append(pathspecs, builtinExcludePathspecs...)
-	for _, glob := range a.exclude.Globs {
-		pathspecs = append(pathspecs, ":(exclude)"+glob)
-	}
-	if pathspec, exclude := versionFileExcludePathspec(a.exclude.VersionFile, a.exclude.VersionPattern); exclude {
-		pathspecs = append(pathspecs, pathspec)
+	return slices.Concat(builtinExcludePathspecs, a.globExcludes(), a.versionFileExclude())
+}
+
+// globExcludes is the diff_exclude tier alone, the configured globs and the Exclude
+// answers, as :(exclude) pathspecs in the root's form.
+func (a *Assembler) globExcludes() []string {
+	pathspecs := make([]string, len(a.exclude.Globs))
+	for i, glob := range a.exclude.Globs {
+		pathspecs[i] = excludeMagic + glob
 	}
 	return pathspecs
+}
+
+// versionFileExclude is the strategy-aware version_file tier: its :(exclude) pathspec in
+// plain mode, else none.
+func (a *Assembler) versionFileExclude() []string {
+	if pathspec, exclude := versionFileExcludePathspec(a.exclude.VersionFile, a.exclude.VersionPattern); exclude {
+		return []string{pathspec}
+	}
+	return nil
 }
 
 // forwardRange is the forward path's diff base in git range form: `{lastTag}..HEAD`.

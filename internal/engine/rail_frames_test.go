@@ -965,6 +965,7 @@ func TestRail_Frames(t *testing.T) {
 		}
 		drawn[name] = screen
 	}
+	maps.Copy(drawn, pointedFrames(t))
 	maps.Copy(drawn, regenerateFrames(t))
 	maps.Copy(drawn, regenerateGlimpses(t))
 	maps.Copy(drawn, initFrames(t))

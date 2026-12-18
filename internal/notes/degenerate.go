@@ -45,3 +45,10 @@ func IsDegenerate(diff string) bool {
 func StubBody() string {
 	return stubBody
 }
+
+// IsMaintenanceLine reports whether body is the maintenance line once trimmed: the
+// empty diff's StubBody, or the line DefaultPrompt has the AI write where every change
+// it read is one its rules leave out, when the AI wrote it word for word.
+func IsMaintenanceLine(body string) bool {
+	return strings.TrimSpace(body) == stubBody
+}

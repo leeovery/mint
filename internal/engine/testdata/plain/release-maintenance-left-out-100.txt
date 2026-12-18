@@ -1,0 +1,17 @@
+mint: releasing pigeon v1.3.0
+Release v1.2.3 → v1.3.0 (minor)? [Y/n]
+preflight: tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+notes: running...
+notes: generated (0.7s)
+plan: commit bookkeeping; tag v1.3.0; publish v1.3.0
+--- release notes v1.3.0 ---
+Maintenance release — no notable source changes
+--- end notes ---
+notes: left out of the diff these notes read: .github/workflows/build.yml, .github/workflows/deploy.yml, .github/actions/setup/action.yml and 1 more
+Release with these notes? [Y/n/e]
+record: CHANGELOG.md committed
+push: running...
+push: branch + v1.3.0 pushed atomically (0.7s)
+publish: release published
+done: pigeon v1.3.0 https://github.com/acme/pigeon/releases/tag/v1.3.0
+--- stderr ---

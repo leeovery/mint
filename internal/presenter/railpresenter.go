@@ -544,17 +544,24 @@ func (p *RailPresenter) Unwound(u Unwind) {
 }
 
 // ShowNotes shows the notes for review, hanging off the rail above the question that
-// follows, drawn as their Markdown reads.
-func (p *RailPresenter) ShowNotes(notes Notes) { p.show(notes.Body, true) }
+// follows, drawn as their Markdown reads, with what mint points out about them under
+// them: what the diff left out dim, a breaking change in a warning's colour.
+func (p *RailPresenter) ShowNotes(notes Notes) {
+	body := rail.Body{Text: notes.Body, Markdown: true}
+	for _, r := range notes.remarks() {
+		body.Remarks = append(body.Remarks, rail.Remark{Text: r.text, Warn: r.warns})
+	}
+	p.show(body)
+}
 
 // ShowMessage shows the message for review, as ShowNotes does the notes but as
 // written: a commit message is no Markdown.
-func (p *RailPresenter) ShowMessage(m Message) { p.show(m.Body, false) }
+func (p *RailPresenter) ShowMessage(m Message) { p.show(rail.Body{Text: m.Body}) }
 
-func (p *RailPresenter) show(body string, markdown bool) {
+func (p *RailPresenter) show(body rail.Body) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.run.show(body, markdown)
+	p.run.show(body)
 	p.redraw()
 }
 

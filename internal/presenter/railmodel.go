@@ -88,9 +88,9 @@ type part struct {
 	// launched and not failed, and over, done or not.
 	reached, crossed, ended bool
 	station                 rail.Station
-	// text is a body's, drawn as its Markdown reads where markdown is set.
-	text     string
-	markdown bool
+	// body is a body part's: its text, drawn as its Markdown reads where Markdown is
+	// set, and what is pointed out under it.
+	body     rail.Body
 	question rail.Question
 	// hanging are a hangingPart's lines.
 	hanging []rail.Hang
@@ -105,7 +105,7 @@ func (pt *part) live(now time.Time) rail.Live {
 	case endPart:
 		return pt.station
 	case bodyPart:
-		return rail.Body{Text: pt.text, Markdown: pt.markdown}
+		return pt.body
 	case questionPart, previewPart:
 		return pt.question
 	case hangingPart:
@@ -619,21 +619,20 @@ func (m *runModel) hang(key string, h rail.Hang) {
 	m.touched = pt
 }
 
-// show shows text for review under the run's edge, in place of any body shown, drawn
-// as its Markdown reads where markdown is set.
-func (m *runModel) show(text string, markdown bool) {
+// show shows body for review under the run's edge, in place of any body shown.
+func (m *runModel) show(body rail.Body) {
 	if m.bodyOut {
-		if text != m.lastBody {
-			m.insert(&part{kind: bodyPart, text: text, markdown: markdown, out: true}, m.insertionPoint())
-			m.lastBody = text
+		if body.Text != m.lastBody {
+			m.insert(&part{kind: bodyPart, body: body, out: true}, m.insertionPoint())
+			m.lastBody = body.Text
 		}
 		return
 	}
 	if b := m.partOf(bodyPart); b != nil {
-		b.text, b.markdown = text, markdown
+		b.body = body
 		return
 	}
-	m.insert(&part{kind: bodyPart, text: text, markdown: markdown}, m.insertionPoint())
+	m.insert(&part{kind: bodyPart, body: body}, m.insertionPoint())
 }
 
 // rerun makes the node of the stage keyed key final where it goes on past the
@@ -652,7 +651,7 @@ func (m *runModel) keepBody(body *part, out bool, last string) {
 	switch {
 	case body != nil && !body.out:
 		body.out = true
-		m.bodyOut, m.lastBody = true, body.text
+		m.bodyOut, m.lastBody = true, body.body.Text
 	case out:
 		m.bodyOut, m.lastBody = true, last
 	}
@@ -784,7 +783,7 @@ func (m *runModel) settlePart(pt *part) {
 	// or, kept by a regenerate, after its question's answer, which bodyOut must not
 	// outlive.
 	if pt.kind == bodyPart && !pt.out {
-		m.bodyOut, m.lastBody = true, pt.text
+		m.bodyOut, m.lastBody = true, pt.body.Text
 	}
 	if pt.key != "" {
 		m.gone[pt.key] = true

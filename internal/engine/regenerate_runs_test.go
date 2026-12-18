@@ -275,6 +275,18 @@ var regenRuns = map[string]regenRun{
 		w.changelogWritten(ScriptedOut(""))
 		return w.regenerate(t, w.single(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetBoth)))
 	}},
+	// v1.4.0, a minor, its fresh notes listing a breaking change: the review, typed at
+	// the terminal, says it calls for a major, and the answer y writes the notes as they
+	// are.
+	"regenerate-breaking-review-100": {answers: "y\n", echo: true, run: func(t *testing.T, w *regenWorld) error {
+		w.gh()
+		req := w.single(engine.SourceOf(engine.RegenerateSourceFresh), engine.TargetOf(engine.RegenerateTargetRelease))
+		req.PreviousTag = "v1.3.2"
+		req.ProduceBody = func(context.Context, engine.RegenerateSource, engine.NotesSinks) (string, error) {
+			return breakingNotes, nil
+		}
+		return w.regenerate(t, req)
+	}},
 	// The review answered n: the notes keep what they are, and the abort draws a red
 	// row of its own under them.
 	"regenerate-aborted-100": {answers: "n\n", aborted: true, run: func(t *testing.T, w *regenWorld) error {

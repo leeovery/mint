@@ -134,6 +134,7 @@ func TestRelease_RangeChangingOnlyExcludedPaths_MakesNoCheckCallAndShipsTheMaint
 			f := runner.NewFakeRunner()
 			seedPriorTagReadGates(f, root, "main")
 			f.SeedSequence("git", ScriptedOut("")) // diff priorTag..HEAD: every change excluded
+			seedLeftOut(f, priorTag+"..HEAD", ".", "CHANGELOG.md", ".mint.toml")
 			seedRecordTagPush(f, root)
 			f.Seed("gh", runner.Result{}, nil)
 			rec := &presentertest.RecordingPresenter{}
@@ -154,6 +155,10 @@ func TestRelease_RangeChangingOnlyExcludedPaths_MakesNoCheckCallAndShipsTheMaint
 			const want = "Maintenance release — no notable source changes"
 			if got := tagAnnotationBody(t, f, nextTag); got != terminatedAnnotationBody(want) {
 				t.Errorf("tag annotation body = %q, want the maintenance-release body %q", got, terminatedAnnotationBody(want))
+			}
+			// The bookkeeping the built-in always-excludes leave out is never named.
+			if shown := shownNotes(rec); len(shown) != 1 || shown[0].LeftOut != nil {
+				t.Errorf("notes shown = %+v, want the maintenance line with nothing named as left out", shown)
 			}
 		})
 	}

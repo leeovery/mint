@@ -213,6 +213,13 @@ func notesExcludeConfig(cfg config.Config) notes.ExcludeConfig {
 	}
 }
 
+// freshLeftOut reads the paths cfg's exclusions left out of releasable's fresh diff over
+// diffRange, as RegenerateFreshBody's Assembler reads that diff.
+func freshLeftOut(r runner.CommandRunner, releasable gitrepo.Releasable, cfg config.Config, diffRange string) leftOutRead {
+	assembler := notes.NewAssembler(r, releasable, notesExcludeConfig(cfg))
+	return func(ctx context.Context) ([]string, error) { return assembler.LeftOutOfRange(ctx, diffRange) }
+}
+
 // resolveFreshTransport mirrors the forward aiTransport seam: the injected transport
 // when set (the test fake), else the production ai.Transport over the run's runner — so
 // production passes nil and gets the real transport. This is the EASY-MISS third

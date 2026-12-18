@@ -206,10 +206,19 @@ type Rule struct {
 
 // Body is a body shown for review (release notes, a commit message), four in behind
 // the rail, as it ships but for the wrap, or, Markdown, as its Markdown reads (see
-// markdown).
+// markdown). Its Remarks follow it, after a line of the rail alone, at its indent.
 type Body struct {
 	Text     string
 	Markdown bool
+	Remarks  []Remark
+}
+
+// Remark is a line pointing out something about the body above it, led by an arrow
+// pointing up at it and wrapped clear of the arrow: dim, or, Warn, in the colour of a
+// warning.
+type Remark struct {
+	Text string
+	Warn bool
 }
 
 // Next is what the reader can do once the run is over, after the end station.
