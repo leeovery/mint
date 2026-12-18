@@ -98,6 +98,7 @@ func newAutostashedRelease(t *testing.T, rec *presentertest.RecordingPresenter, 
 	root := t.TempDir()
 	writeConfig(t, root, edit)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedTrees(f, priorTagTree...)
 	seedProvider(f)
 	seedNoReleasables(f, root)

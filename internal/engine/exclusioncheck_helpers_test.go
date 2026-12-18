@@ -97,3 +97,25 @@ func withoutPlainCheckLine(t *testing.T, lines []string) []string {
 	}
 	return append([]string{lines[0]}, lines[2:]...)
 }
+
+// commitsBehindRead opens the read of the commits that changed what a suggestion's glob
+// matches.
+var commitsBehindRead = []string{"log", "--reverse", "--format=%s"}
+
+// commitsBehindArgv is the argv of the read of the commits behind a suggestion of glob
+// in a repo released whole over priorTag..HEAD, the read's exclusions the built-ins and
+// then excludes.
+func commitsBehindArgv(glob string, excludes ...string) []string {
+	return slices.Concat(commitsBehindRead, []string{priorTag + "..HEAD", "--", ":(top)" + glob}, builtinExcludes, excludes)
+}
+
+// seedCommitsBehind scripts git's read of the commits behind each suggestion to list
+// subjects, one a line, whatever its range and pathspec, consuming no sequence entry, so
+// a test's scripted git reads stay in step.
+func seedCommitsBehind(f *runner.FakeRunner, subjects ...string) {
+	var out strings.Builder
+	for _, subject := range subjects {
+		out.WriteString(subject + "\n")
+	}
+	f.SeedCallPrefix("git", commitsBehindRead, ScriptedOut(out.String()))
+}

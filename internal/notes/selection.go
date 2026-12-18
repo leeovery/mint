@@ -64,16 +64,37 @@ func (s selection) read(ctx context.Context, diffRange string) ([]string, error)
 // text all read through them.
 func (s selection) pathspecs(ctx context.Context, diffRange string) ([]string, error) {
 	if s.releasable.IsRoot() {
-		return slices.Concat([]string{"."}, s.excludes), nil
+		return slices.Concat([]string{"."}, s.exclusions()), nil
 	}
 	pathspecs, err := s.paths(ctx, diffRange)
 	if err != nil {
 		return nil, err
 	}
-	for _, exclude := range s.excludes {
-		pathspecs = append(pathspecs, s.anchored(exclude))
+	return slices.Concat(pathspecs, s.exclusions()), nil
+}
+
+// exclusions is the exclusion pathspecs a notes read gives git, then one for each of
+// globs, more globs to leave out, written as the exclusions are: in the root's form for
+// a repo released whole, and anchored at a releasable's folder.
+func (s selection) exclusions(globs ...string) []string {
+	excludes := slices.Clone(s.excludes)
+	for _, glob := range globs {
+		excludes = append(excludes, excludeMagic+glob)
 	}
-	return pathspecs, nil
+	if s.releasable.IsRoot() {
+		return excludes
+	}
+	for i, exclude := range excludes {
+		excludes[i] = s.anchored(exclude)
+	}
+	return excludes
+}
+
+// matchingOnly is the pathspecs for what glob, a suggestion's, matches that a notes read
+// still carries: glob as a positive pathspec, then the read's exclusions and one for each
+// of excluded, globs this run has already left out.
+func (s selection) matchingOnly(glob string, excluded []string) []string {
+	return append([]string{s.matching(glob)}, s.exclusions(excluded...)...)
 }
 
 // paths is what a releasable's reads of diffRange cover before the exclusions, as
@@ -106,39 +127,69 @@ func (s selection) followed(renames []rename) []string {
 	return outside
 }
 
-// excluded is whether the exclusions leave out a repo path inside the releasable: its path
-// relative to the releasable's folder matched against each spec, as git matches the spec
-// anchored at the folder.
+// excluded is whether the selection's exclusions leave out a repo path inside the
+// releasable (excludedBy).
 func (s selection) excluded() func(path string) bool {
-	matchers := make([]func(string) bool, len(s.excludes))
-	for i, exclude := range s.excludes {
+	return excludedBy(s.releasable, s.excludes)
+}
+
+// excludedBy is whether excludes, exclusion pathspecs in the root's form, leave out a
+// repo path inside releasable: its path relative to the releasable's folder matched
+// against each spec, as git matches the spec anchored at the folder.
+func excludedBy(releasable gitrepo.Releasable, excludes []string) func(path string) bool {
+	matchers := make([]func(string) bool, len(excludes))
+	for i, exclude := range excludes {
 		matchers[i] = pathspecMatcher(strings.TrimPrefix(exclude, excludeMagic))
 	}
 	return func(path string) bool {
-		rel, _ := s.releasable.Within(path)
+		rel, _ := releasable.Within(path)
 		return slices.ContainsFunc(matchers, func(matches func(string) bool) bool { return matches(rel) })
 	}
 }
 
-// anchored is exclude, a root-form exclusion, anchored at the releasable's folder. The spec
-// is cleaned first, a trailing "/" kept, as git cleans a spec at the root but not one
-// under top: apps/v1/./vendor would exclude nothing, where ./vendor at the root and
-// the matcher the selection judges by both read vendor. A spec naming the folder
-// itself, ".", excludes the folder. A spec with no wildcard goes literally, matching
-// itself and, naming a folder, all beneath it, whatever glob characters the releasable's
-// folder holds: escaped, the folder would match only as a pattern, which never takes in
-// a folder's contents. A spec with a wildcard keeps default magic, not glob, so *
-// crosses "/" as at the root, the folder's glob characters escaped to match only
-// themselves.
+// anchored is exclude, a root-form exclusion, anchored at the releasable's folder as
+// anchoredAt anchors a spec.
 func (s selection) anchored(exclude string) string {
-	spec, whole := normalisePathspec(strings.TrimPrefix(exclude, excludeMagic))
+	return anchoredAt(s.releasable, strings.TrimPrefix(exclude, excludeMagic), "top,exclude")
+}
+
+// matching is glob, a suggestion's, as a positive pathspec for what the same glob
+// leaves out as an exclusion, with the same magic but exclude: anchored at a releasable's
+// folder as anchored anchors it, and for a repo released whole under :(top), so a glob
+// opening with ":" reads as its :(exclude) form reads it and never as git's short magic.
+// As git cleans a default-magic spec but not one under top, the root's glob is cleaned
+// first as anchoredAt cleans a releasable's, a trailing "/" kept, and one naming the top
+// of the repo is :(top) alone, as :(top). matches nothing.
+func (s selection) matching(glob string) string {
+	if !s.releasable.IsRoot() {
+		return anchoredAt(s.releasable, glob, "top")
+	}
+	spec, whole := normalisePathspec(glob)
+	if whole {
+		return ":(top)"
+	}
+	return ":(top)" + spec
+}
+
+// anchoredAt is spec, a pathspec relative to releasable's folder, anchored at the folder
+// under magic, the comma-separated magic words it opens with. The spec is cleaned
+// first, a trailing "/" kept, as git cleans a spec at the root but not one under top:
+// apps/v1/./vendor would match nothing, where ./vendor at the root and the matcher the
+// selection judges by both read vendor. A spec naming the folder itself, ".", names the
+// folder. A spec with no wildcard goes literally, matching itself and, naming a folder,
+// all beneath it, whatever glob characters the releasable's folder holds: escaped, the
+// folder would match only as a pattern, which never takes in a folder's contents. A spec
+// with a wildcard keeps default magic, not glob, so * crosses "/" as at the root, the
+// folder's glob characters escaped to match only themselves.
+func anchoredAt(releasable gitrepo.Releasable, spec, magic string) string {
+	spec, whole := normalisePathspec(spec)
 	switch {
 	case whole:
-		return ":(top,exclude,literal)" + s.releasable.Dir
+		return ":(" + magic + ",literal)" + releasable.Dir
 	case !strings.ContainsAny(spec, globChars):
-		return ":(top,exclude,literal)" + s.releasable.Dir + "/" + spec
+		return ":(" + magic + ",literal)" + releasable.Dir + "/" + spec
 	}
-	return ":(top,exclude)" + escapeGlob(s.releasable.Dir) + "/" + spec
+	return ":(" + magic + ")" + escapeGlob(releasable.Dir) + "/" + spec
 }
 
 // escapeGlob is path with a backslash before each of its glob characters.

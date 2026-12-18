@@ -1,10 +1,12 @@
 package engine_test
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
 	"mint/internal/runner"
 )
@@ -96,6 +98,7 @@ func TestRelease_ReleaseDiffExclude_OnlyExcludedChangesGiveTheMaintenanceBody(t 
 	f := runner.NewFakeRunner()
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", ScriptedOut("")) // diff priorTag..HEAD: every change is under specs/
+	seedLeftOut(f, priorTag+"..HEAD", ".", "specs/a.md", "specs/b.md", "specs/c.md", "specs/d.md", "specs/e.md")
 	seedRecordTagPush(f, root)
 	f.Seed("gh", runner.Result{}, nil)
 	rec := &presentertest.RecordingPresenter{}
@@ -115,6 +118,13 @@ func TestRelease_ReleaseDiffExclude_OnlyExcludedChangesGiveTheMaintenanceBody(t 
 	const want = "Maintenance release — no notable source changes"
 	if got := tagAnnotationBody(t, f, nextTag); got != terminatedAnnotationBody(want) {
 		t.Errorf("tag annotation body = %q, want the maintenance-release body %q", got, terminatedAnnotationBody(want))
+	}
+	// The maintenance line names the first three paths the list left out, and counts the
+	// rest.
+	shown := shownNotes(rec)
+	want3 := &presenter.LeftOut{Paths: []string{"specs/a.md", "specs/b.md", "specs/c.md"}, More: 2}
+	if len(shown) != 1 || !reflect.DeepEqual(shown[0].LeftOut, want3) {
+		t.Errorf("notes shown = %+v, want the left-out line %+v", shown, want3)
 	}
 }
 

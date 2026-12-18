@@ -655,6 +655,7 @@ func TestRelease_Timings_TheCheckIsASampleWhereItsCallFinished(t *testing.T) {
 
 	designNotes := timedMode{
 		notes: func(f *runner.FakeRunner) {
+			seedCommitsBehind(f)
 			f.SeedSequence("git",
 				ScriptedOut(exportGoDiff+designDocDiff),
 				ScriptedOut("M\tsrc/export.go\nA\tdocs/design/export.md\n"),       // diff --name-status

@@ -238,6 +238,21 @@ func TestEachElementIsDrawnInItsOwnEscapesAtEachLevel(t *testing.T) {
 			want: func(a string) []string { return []string{" " + acc(a, "│") + "    ✨ Added"} },
 		},
 		{
+			name: "what is pointed out under a body: after the rail alone, led by its arrow, dim, or yellow as a warning is",
+			item: rail.Body{Text: "✨ Added", Remarks: []rail.Remark{
+				{Text: "left out of the diff these notes read: ci.yml"},
+				{Text: "these notes list a breaking change, which calls for a major: v2.0.0", Warn: true},
+			}},
+			want: func(a string) []string {
+				return []string{
+					" " + acc(a, "│") + "    ✨ Added",
+					" " + acc(a, "│"),
+					" " + acc(a, "│") + "    " + dm("↑ left out of the diff these notes read: ci.yml"),
+					" " + acc(a, "│") + "    " + ylw("↑ these notes list a breaking change, which calls for a major: v2.0.0"),
+				}
+			},
+		},
+		{
 			name: "next: its heading bold in the accent, each command in the accent",
 			item: rail.Next{Moves: []rail.Move{{Lead: "Skip the AI:", Command: "mint release --no-ai"}}},
 			want: func(a string) []string {

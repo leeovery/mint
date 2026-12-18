@@ -1,0 +1,17 @@
+mint: regenerating pigeon v1.4.0
+plan: source fresh; release v1.4.0
+notes: running...
+notes: generated (0.7s)
+--- release notes v1.4.0 ---
+Webhooks are signed with SHA-256 now.
+
+💥 Breaking
+- Webhook signatures move to SHA-256 — update your verifier to read the new header.
+
+✨ Added
+- Failed webhook deliveries retry with backoff for up to an hour.
+
+--- end notes ---
+notes: these notes list a breaking change, which calls for a major: v2.0.0
+Use these notes? [Y/n/e/r]
+--- stderr ---

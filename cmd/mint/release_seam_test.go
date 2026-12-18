@@ -185,6 +185,8 @@ func TestRelease_YesAtATerminal_RaisesNoExclusionPauseAndRecordsNoAnswers(t *tes
 		gitOut("docs/design/: design documents, not shipped behaviour\n"), // the exclusion check
 		gitOut(releaseSeamNotes), // the notes
 	)
+	run.f.SeedCall("git", []string{"log", "--reverse", "--format=%s", "v1.2.3..HEAD", "--", ":(top)docs/design/",
+		":(exclude)CHANGELOG.md", ":(exclude).mint.toml", ":(exclude)releas[e]"}, gitOut("Sketch the export design\n")) // the commits behind the suggestion
 	run.seedRecordTagPush()
 
 	if code := run.release(t, true, "-y"); code != 0 {
@@ -196,6 +198,9 @@ func TestRelease_YesAtATerminal_RaisesNoExclusionPauseAndRecordsNoAnswers(t *tes
 	if len(suggested) != 1 || len(suggested[0].Suggestions) != 1 ||
 		suggested[0].Suggestions[0].Glob != want.Glob || suggested[0].Suggestions[0].Line != want.Line {
 		t.Fatalf("ExclusionSuggestions = %+v, want one printing %+v", suggested, want)
+	}
+	if got := suggested[0].Suggestions[0].Commits; !slices.Equal(got, []string{"Sketch the export design"}) {
+		t.Errorf("suggestion commits = %q, want the one behind it", got)
 	}
 	for _, g := range recordedGates(run.rec) {
 		if g.Has(presenter.ChoiceKeep) {

@@ -29,9 +29,17 @@ const twoSuggestions = "docs/design/: design documents, not shipped behaviour\nt
 // commit unless checkAnswer is none.
 func pausedRelease(t *testing.T, rec *presentertest.RecordingPresenter, config, checkAnswer string) (*runner.FakeRunner, error) {
 	t.Helper()
+	return pausedReleaseBehind(t, rec, config, checkAnswer)
+}
+
+// pausedReleaseBehind is pausedRelease with git listing subjects, one a line, as the
+// commits behind each suggestion.
+func pausedReleaseBehind(t *testing.T, rec *presentertest.RecordingPresenter, config, checkAnswer string, subjects ...string) (*runner.FakeRunner, error) {
+	t.Helper()
 	root := t.TempDir()
 	writeConfig(t, root, config)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f, subjects...)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", ScriptedOut(exportGoDiff+designDocDiff+fixturesDiff))
 	if checkAnswer != "none" {
@@ -84,6 +92,32 @@ func TestRelease_Attended_PausesOnEachSuggestionShowingItsGlobAndReason(t *testi
 	}
 	if got := pauseQuestions(pauseGates(rec)); !slices.Equal(got, want) {
 		t.Errorf("pauses = %q, want %q", got, want)
+	}
+}
+
+// A pause names the commits behind its suggestion: plain's question in its
+// parentheses, the first three quoted and the rest counted, and the rail's from the
+// subjects and the count the gate carries.
+func TestRelease_APause_NamesTheCommitsBehindItsSuggestion(t *testing.T) {
+	t.Parallel()
+
+	rec := &presentertest.RecordingPresenter{}
+	subjects := []string{"Sketch the export design", "Add the retry diagram", "Fix a typo", "Tidy the headings"}
+	if _, err := pausedReleaseBehind(t, rec, "", "docs/design/: design documents\n", subjects...); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	gates := pauseGates(rec)
+	if len(gates) != 1 {
+		t.Fatalf("pauses = %d, want 1", len(gates))
+	}
+	const want = `Exclude docs/design/ from the notes? (design documents; 1 file, 176 B; changed in "Sketch the export design", "Add the retry diagram", "Fix a typo" and 1 more)`
+	if got := gates[0].Question; got != want {
+		t.Errorf("question = %q, want %q", got, want)
+	}
+	x := gates[0].Suggestion
+	if x == nil || !slices.Equal(x.Commits, subjects[:3]) || x.MoreCommits != 1 {
+		t.Errorf("suggestion = %+v, want the first three subjects and 1 more", x)
 	}
 }
 
@@ -156,6 +190,7 @@ func TestRelease_SuggestionsMatchingNoUncoveredPath_GetNoPauseWhileTheOthersDo(t
 	root := t.TempDir()
 	writeConfig(t, root, config)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", withAnswersCommit(
 		ScriptedOut(keptDiff+exportGoDiff+fixturesDiff),
@@ -185,6 +220,7 @@ func TestRelease_AStarGlobMatchingANestedChange_GetsAPause(t *testing.T) {
 	const guideDiff = "diff --git a/docs/guide/intro.md b/docs/guide/intro.md\n@@ -1 +1 @@\n-old\n+new\n"
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", withAnswersCommit(
 		ScriptedOut(exportGoDiff+guideDiff),
@@ -332,6 +368,7 @@ func TestRelease_Unattended_RaisesNoPause(t *testing.T) {
 
 			root := t.TempDir()
 			f := runner.NewFakeRunner()
+			seedCommitsBehind(f)
 			seedPriorTagReadGates(f, root, "main")
 			seedNormalAINotes(f)
 			f.SeedSequence("claude", ScriptedOut("auth/: auth code\n"), ScriptedOut(aiBody))

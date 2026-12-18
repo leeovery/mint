@@ -497,6 +497,11 @@ one rather than replacing it:
 - The shared top-level diff_exclude keeps paths out of every verb's AI diff.
   Keep it for what neither release notes nor commit messages should read, such
   as lockfiles and tracked build output.
+- [release].diff_keep lists paths the exclusion check never asks about on
+  their own. Where the project ships a file that reads as tooling, such as a
+  reusable workflow other repos call (on: workflow_call), a GitHub Action's
+  action.yml, or a skill, prompt or template it exists to share, list it
+  there, and surface it in the confirmation step.
 - .gitignore'd paths (node_modules, vendor, build output) are already absent
   from the diff — do not list them.
 - The right set is project-specific, so propose patterns and surface them in the

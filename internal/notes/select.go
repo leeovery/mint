@@ -253,14 +253,19 @@ func (s *Selector) SelectBodyWithReuse(ctx context.Context, state SelectState, c
 }
 
 // checkExclusions runs the exclusion check over diff when one is wired and returns the
-// diff its Exclude answers leave. The answered globs join the shared Assembler's
-// excludes, so the Change Map and every later generation, an `r` included, leave them
-// out too.
+// diff its Exclude answers leave. Each suggestion it shows names the commits over
+// lastTag..HEAD, the range the notes read, that changed what its glob matches of what
+// the notes still read. The
+// answered globs join the shared Assembler's excludes, so the Change Map and every
+// later generation, an `r` included, leave them out too.
 func (s *Selector) checkExclusions(ctx context.Context, lastTag, diff string, maxPromptBytes int) (string, error) {
 	if s.check == nil {
 		return diff, nil
 	}
-	excluded, err := s.check.Check(ctx, diff, maxPromptBytes)
+	check := s.check.withCommits(func(ctx context.Context, glob string, excluded []string) (Commits, error) {
+		return s.assembler.commitsChanging(ctx, forwardRange(lastTag), glob, excluded)
+	})
+	excluded, err := check.Check(ctx, diff, maxPromptBytes)
 	if err != nil || len(excluded) == 0 {
 		return diff, err
 	}

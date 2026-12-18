@@ -1,0 +1,29 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.2.3        main @ 4f9c2e1
+ │
+ ●  version       v1.3.0 (minor bump)
+ ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+ ●  check         nothing to leave out                                                          0.7s
+ ●  notes         generated                                                                     0.7s
+ │
+ │    Webhooks are signed with SHA-256 now.
+ │
+ │    💥 Breaking
+ │    • Webhook signatures move to SHA-256 — update your verifier to read the new header.
+ │
+ │    ✨ Added
+ │    • Failed webhook deliveries retry with backoff for up to an hour.
+ │
+ │    ↑ these notes list a breaking change, which calls for a major: v2.0.0
+ │
+ ?  Release with these notes?
+ ┆  Y release   n abort   e edit   r regenerate ›
+ ○  record
+ ┆
+ ┿━━ point of no return ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ┆
+ ○  push
+ ○  publish
+ ┆
+ ◇  v1.3.0                                                                                        0s

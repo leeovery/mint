@@ -1,0 +1,30 @@
+mint: regenerating pigeon v1.0.0
+plan: source fresh; release v1.0.0
+notes: running...
+notes: generated (0.7s)
+publish skipped: WARN - provider could not be resolved; the release surface was not written
+mint: regenerating pigeon v1.1.0
+plan: source fresh; release v1.1.0
+notes: running...
+notes: generated (0.7s)
+publish skipped: WARN - provider could not be resolved; the release surface was not written
+notes: WARN - these notes list a breaking change, which calls for a major: v2.0.0
+mint: regenerating pigeon v1.2.0
+plan: source fresh; release v1.2.0
+notes: running...
+notes: generated (0.7s)
+publish skipped: WARN - provider could not be resolved; the release surface was not written
+notes: WARN - left out of the diff these notes read: .github/workflows/build.yml, .github/dependabot.yml
+mint: regenerating pigeon v1.2.1
+plan: source fresh; release v1.2.1
+notes: running...
+notes: generated (0.7s)
+publish skipped: WARN - provider could not be resolved; the release surface was not written
+done: pigeon 4 regenerated
+--- stderr ---
+publish skipped: WARN - provider could not be resolved; the release surface was not written
+publish skipped: WARN - provider could not be resolved; the release surface was not written
+notes: WARN - these notes list a breaking change, which calls for a major: v2.0.0
+publish skipped: WARN - provider could not be resolved; the release surface was not written
+notes: WARN - left out of the diff these notes read: .github/workflows/build.yml, .github/dependabot.yml
+publish skipped: WARN - provider could not be resolved; the release surface was not written

@@ -34,6 +34,7 @@ func newIgnoredAnswers(t *testing.T, rec *presentertest.RecordingPresenter, conf
 		writeConfig(t, root, *config)
 	}
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	if preTag {
 		seedPreTagArtifactCommit(f)

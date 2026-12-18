@@ -29,6 +29,7 @@ var threeSuggestionGlobs = []string{"docs/design/", "test/fixtures/", "README.md
 
 // seedThreeSuggestionNotes scripts the notes diff the three suggestions are asked about.
 func seedThreeSuggestionNotes(f *runner.FakeRunner) {
+	seedCommitsBehind(f)
 	f.SeedSequence("git", ScriptedOut(exportGoDiff+designDocDiff+fixturesDiff+readmeDiff))
 }
 

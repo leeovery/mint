@@ -87,6 +87,7 @@ func newAnsweredAbortIn(t *testing.T, root string, rec *presentertest.RecordingP
 	t.Helper()
 	writeConfig(t, root, config)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	if strings.Contains(config, "pre_tag") {
 		seedPreTagArtifactCommit(f)

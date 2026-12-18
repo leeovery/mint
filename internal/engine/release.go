@@ -867,7 +867,11 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	}
 
 	p.ShowPlan(buildPlan(tag, cfg.Release))
-	p.ShowNotes(presenter.Notes{Version: versionKey, Body: body})
+	view := releaseNotesView(deps, opts, assembler, state, kind, current, next, cfg.Release.TagPrefix, versionKey)
+	if err := view.show(ctx, p, body); err != nil {
+		// A cancel while it read what the exclusions left out, which it surfaced.
+		return Unwind(ctx, deps, start, made, err)
+	}
 	hintLowerCap(p, stage.lowerCap(), releasable)
 	stage.showSuggestions(releasable, cfg.Release.DiffExclude)
 
@@ -889,8 +893,13 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// why ReleaseReviewGate's wording says "release", not "accept".
 	regens := stage.regens(func(lowerCap int) { hintLowerCap(p, lowerCap, releasable) })
 	regen := regens.review(perRunRegenerator(deps, generator, chunkNotes, regens, current.String(cfg.Release.TagPrefix), cfg), chunkNotes)
-	body, err = chunkNotes.reviewGate(ctx, deps, regen, route.reviewGate(kind), body, versionKey, releaseRerun(opts, releasable))
+	body, err = chunkNotes.reviewGate(ctx, deps, regen, route.reviewGate(kind), body, view, releaseRerun(opts, releasable))
 	if err != nil {
+		// A decline of notes whose breaking change the version falls short of offers the
+		// version the change calls for.
+		if errors.Is(err, errGateAborted) && view.shown != nil {
+			p.NextMoves(breakingMove(*view.shown, opts, releasable))
+		}
 		// Unwind, not surfaceAndUnwind: reviewGate surfaces every failure it returns
 		// that needs a StageFailed, input closed at its question or at r's context line
 		// included; a decline needs none.
@@ -1657,11 +1666,11 @@ func (e exclusionPauses) preview(s notes.Suggestion, m notes.Matches) {
 }
 
 func exclusionPauseGate(s notes.Suggestion, m notes.Matches) presenter.Gate {
-	matches := describeMatches(m)
+	suggestion := exclusionSuggestion(s, m)
 	return presenter.Gate{
 		Stage:      stageCheck,
-		Suggestion: &presenter.ExclusionSuggestion{Glob: s.Glob, Reason: s.Reason, Matches: matches},
-		Question:   fmt.Sprintf("Exclude %s from the notes? (%s; %s)", s.Glob, s.Reason, matches),
+		Suggestion: &suggestion,
+		Question:   fmt.Sprintf("Exclude %s from the notes? (%s)", s.Glob, suggestion.Particulars()),
 		Subject:    s.Glob,
 		AcceptEcho: "kept",
 		Choices: []presenter.GateChoice{
@@ -1669,6 +1678,18 @@ func exclusionPauseGate(s notes.Suggestion, m notes.Matches) presenter.Gate {
 			{Key: presenter.ChoiceKeep, Action: "keep"},
 		},
 		Default: presenter.ChoiceKeep,
+	}
+}
+
+// exclusionSuggestion is s as the presenter shows it, with what it matches, m, and the
+// commits behind it.
+func exclusionSuggestion(s notes.Suggestion, m notes.Matches) presenter.ExclusionSuggestion {
+	return presenter.ExclusionSuggestion{
+		Glob:        s.Glob,
+		Reason:      s.Reason,
+		Matches:     describeMatches(m),
+		Commits:     m.Commits.Subjects,
+		MoreCommits: m.Commits.More,
 	}
 }
 
@@ -2456,7 +2477,7 @@ var errRegeneratorUnavailable = errors.New("regenerate chosen but no regenerator
 //     the user may regenerate again or settle on y/n/e.
 //
 // The gate never unwinds or emits an Unwound; any reset is the caller's.
-func reviewGate(ctx context.Context, deps ReleaseDeps, regen reviewRegen, gate presenter.Gate, body, versionKey string) (string, error) {
+func reviewGate(ctx context.Context, deps ReleaseDeps, regen reviewRegen, gate presenter.Gate, body string, view *notesView) (string, error) {
 	p := deps.Presenter
 	for {
 		choice, err := ReviewDecision(p, gate)
@@ -2501,12 +2522,14 @@ func reviewGate(ctx context.Context, deps ReleaseDeps, regen reviewRegen, gate p
 			// Use the edited text VERBATIM — no re-parse, no re-validation — then
 			// re-render the notes and loop back to re-prompt.
 			body = edited
-			p.ShowNotes(presenter.Notes{Version: versionKey, Body: body})
+			if err := view.show(ctx, p, body); err != nil {
+				return "", err
+			}
 		case presenter.ChoiceRegen:
 			// Regenerate (only reachable on the four-choice gate): regenerate with a
 			// one-time context line, replace the body, re-show, and loop. Any failure
 			// (closed input, nil seam, regenerate error) is surfaced and aborts.
-			regenerated, rerr := regenerateBody(ctx, deps, regen, versionKey)
+			regenerated, rerr := regenerateBody(ctx, deps, regen, view)
 			if rerr != nil {
 				return "", rerr
 			}
@@ -2539,7 +2562,7 @@ func reviewGate(ctx context.Context, deps ReleaseDeps, regen reviewRegen, gate p
 //
 // On success the regenerated body is re-shown (so the user reviews it), regen.shown
 // runs, and the body is returned; the caller replaces the body and loops the gate.
-func regenerateBody(ctx context.Context, deps ReleaseDeps, regen reviewRegen, versionKey string) (string, error) {
+func regenerateBody(ctx context.Context, deps ReleaseDeps, regen reviewRegen, view *notesView) (string, error) {
 	p := deps.Presenter
 	line, err := p.AskLine(regenContextPrompt)
 	if err != nil {
@@ -2564,7 +2587,9 @@ func regenerateBody(ctx context.Context, deps ReleaseDeps, regen reviewRegen, ve
 	}
 
 	// Re-show the regenerated notes so the user reviews them before the gate re-prompts.
-	p.ShowNotes(presenter.Notes{Version: versionKey, Body: regenerated})
+	if err := view.show(ctx, p, regenerated); err != nil {
+		return "", err
+	}
 	if regen.shown != nil {
 		regen.shown()
 	}

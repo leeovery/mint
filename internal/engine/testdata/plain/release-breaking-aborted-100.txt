@@ -1,0 +1,21 @@
+mint: releasing pigeon v1.3.0
+Release v1.2.3 → v1.3.0 (minor)? [Y/n]
+preflight: tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+notes: running...
+notes: checking for files that don't belong in the notes
+notes: generated (0.7s)
+plan: commit bookkeeping; tag v1.3.0; publish v1.3.0
+--- release notes v1.3.0 ---
+Webhooks are signed with SHA-256 now.
+
+💥 Breaking
+- Webhook signatures move to SHA-256 — update your verifier to read the new header.
+
+✨ Added
+- Failed webhook deliveries retry with backoff for up to an hour.
+
+--- end notes ---
+notes: these notes list a breaking change, which calls for a major: v2.0.0
+Release with these notes? [Y/n/e/r]
+review: NEXT - release it as a major with mint release -M
+--- stderr ---

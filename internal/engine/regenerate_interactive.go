@@ -118,6 +118,9 @@ type RegenerateRunRequest struct {
 	// DiffRange is the version's own range, `{PreviousTag}..{Tag}`, the notes floor's
 	// commit subjects are listed over.
 	DiffRange string
+	// PreviousTag is the tag of the version before Tag, "" for the oldest release: the
+	// review reads the version step from it to Tag (notesView).
+	PreviousTag string
 	// Releasable is the releasable the version was released from, required: its Root is
 	// the repo the run reads and writes, a repo released whole being the releasable at
 	// its root. A fresh source refuses the run where its folder didn't exist at Tag, the
@@ -327,6 +330,8 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 		releasableArg: releasableArg(req.ReleasableFlag, releasable),
 		regens:        regens,
 		chunkNotes:    chunkNotes,
+		shortOf:       tagsShortOf(req.PreviousTag, req.Tag, req.Config.Release.TagPrefix),
+		leftOut:       freshLeftOut(deps.Runner, gateSource, releasable, req.Config, req.DiffRange),
 	})
 	if err != nil {
 		return err

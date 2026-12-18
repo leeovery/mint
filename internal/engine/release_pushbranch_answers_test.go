@@ -41,6 +41,7 @@ func tagAloneReleaseWith(t *testing.T, ctx context.Context, set func(d *engine.R
 	root := t.TempDir()
 	writeConfig(t, root, config)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGatesSynced(f, root, "main", "0\t0")
 	seedTrees(f, tree...)
 	f.SeedSequence("git", gitCalls...)
@@ -81,17 +82,27 @@ func assertNothingAddedOrCommitted(t *testing.T, f *runner.FakeRunner) {
 }
 
 // tagAloneNotes is a tag-alone release's git steps from its notes on: the diff the
-// check reads, less loaded, the [release] list's exclusions; where readsTrees, the
+// check reads, less loaded, the [release] list's exclusions; the read of the commits
+// behind each glob the check asked about, in turn, less those and the globs answered
+// Exclude before it; where readsTrees, the
 // reads of HEAD's and the prior tag's files for the entries matching none; where the
 // run answered Exclude, the diff again less excluded too; the commit text and the
 // Change Map's reads; then the tag and its push, the tag alone.
-func tagAloneNotes(loaded []string, readsTrees bool, excluded []string) []string {
+func tagAloneNotes(loaded, asked []string, readsTrees bool, excluded []string) []string {
 	git := func(head string, pathspecs []string) string {
 		return "git " + head + " " + priorTag + "..HEAD -- " + strings.Join(append([]string{"."}, pathspecs...), " ")
 	}
 	const diff = "diff --src-prefix=a/ --dst-prefix=b/ --no-color --no-ext-diff"
 	base := slices.Concat(builtinExcludes, loaded)
 	steps := []string{git(diff, base)}
+	var answered []string
+	for _, glob := range asked {
+		read := "git log --reverse --format=%s " + priorTag + "..HEAD -- :(top)" + glob
+		steps = append(steps, strings.Join(slices.Concat([]string{read}, base, answered), " "))
+		if exclude := ":(exclude)" + glob; slices.Contains(excluded, exclude) {
+			answered = append(answered, exclude)
+		}
+	}
 	if readsTrees {
 		steps = append(steps, "git "+strings.Join(lsTree("HEAD"), " "), "git "+strings.Join(lsTree(priorTag), " "))
 	}
@@ -183,7 +194,7 @@ func TestRelease_BranchTakesNoPushes_AnswersAreAskedAboutAtTheEndAndANoLeavesThe
 			pauses: []presenter.Choice{presenter.ChoiceExclude},
 			answer: designDocAnswer,
 			calls:  excludeAnswered(),
-			steps:  tagAloneNotes(nil, false, []string{":(exclude)docs/design/"}), answered: true,
+			steps:  tagAloneNotes(nil, []string{"docs/design/"}, false, []string{":(exclude)docs/design/"}), answered: true,
 			keys:     []string{`diff_exclude = ["docs/design/"]`},
 			question: "Write this run's answers to .mint.toml? Nothing is committed, as push_branch = false",
 		},
@@ -197,7 +208,7 @@ func TestRelease_BranchTakesNoPushes_AnswersAreAskedAboutAtTheEndAndANoLeavesThe
 				ScriptedOut("M\tsrc/export.go\nA\ttest/fixtures/export.json\n"),
 				ScriptedOut("1\t1\tsrc/export.go\n1\t0\ttest/fixtures/export.json\n"),
 			},
-			steps:    tagAloneNotes([]string{":(exclude)specs/"}, true, nil),
+			steps:    tagAloneNotes([]string{":(exclude)specs/"}, []string{"test/fixtures/"}, true, nil),
 			answered: true,
 			keys:     []string{"diff_keep = [\n  \"docs/api/\",\n  \"test/fixtures/\",\n]"},
 			question: "Write this run's answers to .mint.toml? Nothing is committed, as push_branch = false",
@@ -213,7 +224,7 @@ func TestRelease_BranchTakesNoPushes_AnswersAreAskedAboutAtTheEndAndANoLeavesThe
 				ScriptedOut("M\tsrc/export.go\nA\ttest/fixtures/export.json\n"),
 				ScriptedOut("1\t1\tsrc/export.go\n1\t0\ttest/fixtures/export.json\n"),
 			},
-			steps:    tagAloneNotes([]string{":(exclude)specs/", ":(exclude)old/"}, true, []string{":(exclude)docs/design/"}),
+			steps:    tagAloneNotes([]string{":(exclude)specs/", ":(exclude)old/"}, []string{"docs/design/", "test/fixtures/"}, true, []string{":(exclude)docs/design/"}),
 			answered: true,
 			dropped:  []string{"old/"},
 			keys:     []string{"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n]", `diff_keep = ["test/fixtures/"]`},
@@ -224,7 +235,7 @@ func TestRelease_BranchTakesNoPushes_AnswersAreAskedAboutAtTheEndAndANoLeavesThe
 			lists:    "diff_exclude = [\"specs/\", \".github/workflows/\"]\ndiff_keep = [\".goreleaser.yaml\"]\n",
 			answer:   "none",
 			calls:    notesCallsAskingNothing(),
-			steps:    tagAloneNotes([]string{":(exclude)specs/", ":(exclude).github/workflows/"}, true, nil),
+			steps:    tagAloneNotes([]string{":(exclude)specs/", ":(exclude).github/workflows/"}, nil, true, nil),
 			dropped:  []string{".github/workflows/", ".goreleaser.yaml"},
 			keys:     []string{`diff_exclude = ["specs/"]`, `diff_keep = []`},
 			question: "Drop .github/workflows/ and .goreleaser.yaml from .mint.toml, as they match no file? Nothing is committed, as push_branch = false",
@@ -393,6 +404,7 @@ func TestRelease_BranchTakesNoPushes_AnInterruptedRunAsksNothingAndShowsTheKeys(
 	root := t.TempDir()
 	writeConfig(t, root, tagAloneConfig)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGatesSynced(f, root, "main", "0\t0")
 	f.SeedSequence("git", excludeAnswered()...)
 	f.SeedSequence("git", ScriptedOut(""), ScriptedOut("")) // tag -a, the push
@@ -449,6 +461,7 @@ func TestRelease_BranchTakesNoPushes_ARunThatStopsShortAsksAfterItsUnwind(t *tes
 			root := t.TempDir()
 			writeConfig(t, root, tagAloneConfig)
 			f := runner.NewFakeRunner()
+			seedCommitsBehind(f)
 			seedPriorTagReadGatesSynced(f, root, "main", "0\t0")
 			f.SeedSequence("git", excludeAnswered()...)
 			f.SeedSequence("git", tc.tail...)
@@ -545,7 +558,7 @@ func TestRelease_BranchTakesNoPushes_ARejectedPushAfterAnswering_RecommitsNoAnsw
 		t.Fatal("Release returned nil, want the rejected push to fail it")
 	}
 
-	want := append(tagAloneNotes(nil, false, []string{":(exclude)docs/design/"}), "git tag -d "+nextTag)
+	want := append(tagAloneNotes(nil, []string{"docs/design/"}, false, []string{":(exclude)docs/design/"}), "git tag -d "+nextTag)
 	if got := notesStepsFrom(t, f); !slices.Equal(got, want) {
 		t.Errorf("git steps =\n  %s\nwant\n  %s", strings.Join(got, "\n  "), strings.Join(want, "\n  "))
 	}
@@ -711,6 +724,7 @@ func autostashedTagAlone(t *testing.T, working, head string, read runner.Scripte
 	root := t.TempDir()
 	writeConfig(t, root, working)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGatesSynced(f, root, "main", "0\t0")
 	seedTrees(f, "src/export.go", "wip/notes.md")
 	f.SeedCall("git", configStashRead(root), read)

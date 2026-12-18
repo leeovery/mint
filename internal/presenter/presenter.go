@@ -427,12 +427,77 @@ type PlanStage struct {
 //     real closing delimiter still follows it. Delimiters are POSITIONAL, never
 //     content-matched — the body is never escaped or scanned for them.
 //   - Internal blank lines in a multi-line Body are preserved exactly.
+//
+// LeftOut and Breaking are what mint points out about the body, each a line of its own
+// under it, never inside it: plain prints each as "notes: {text}" after its closing
+// delimiter, the Rail under the body, led by an arrow pointing up at it. The engine
+// supplies their facts and the presenter words them (Text), the one wording both modes
+// share.
 type Notes struct {
 	// Version labels the surrounding delimiters (rendered as "v{Version}").
 	Version string
 	// Body is the release-notes content, written byte-for-byte verbatim in both
 	// modes. The empty string is legal (bare delimiters, no invented content).
 	Body string
+	// LeftOut is the paths the release's exclusions left out of the diff a maintenance
+	// line was written from, nil where there are none to point out.
+	LeftOut *LeftOut
+	// Breaking is the version a breaking change the body lists calls for, where the
+	// release's own version falls short of it, nil where none does.
+	Breaking *Breaking
+}
+
+// LeftOut is the paths of a release that its exclusions left out of the diff its notes
+// read, named as the exclusion check names them: Paths, the first few, and More, how
+// many beyond them.
+type LeftOut struct {
+	Paths []string
+	More  int
+}
+
+// Text is the line saying what the diff left out.
+func (l LeftOut) Text() string {
+	text := "left out of the diff these notes read: " + strings.Join(l.Paths, ", ")
+	if l.More > 0 {
+		text += fmt.Sprintf(" and %d more", l.More)
+	}
+	return text
+}
+
+// Breaking is the version a breaking change in the notes calls for, Version as the
+// version node shows it: a major where Major is set, else, below 1.0.0, a minor.
+type Breaking struct {
+	Version string
+	Major   bool
+}
+
+// Text is the line saying what the breaking change calls for.
+func (b Breaking) Text() string {
+	step := "a minor below 1.0.0"
+	if b.Major {
+		step = "a major"
+	}
+	return "these notes list a breaking change, which calls for " + step + ": " + b.Version
+}
+
+// remark is a line pointing out something about the notes: its text, and whether it
+// warns, as a breaking change on a version that falls short of it does.
+type remark struct {
+	text  string
+	warns bool
+}
+
+// remarks are the lines pointing out something about the notes, in the order they
+// show.
+func (n Notes) remarks() []remark {
+	var remarks []remark
+	if n.LeftOut != nil {
+		remarks = append(remarks, remark{text: n.LeftOut.Text()})
+	}
+	if n.Breaking != nil {
+		remarks = append(remarks, remark{text: n.Breaking.Text(), warns: true})
+	}
+	return remarks
 }
 
 // Message is the ShowMessage payload: an engine-titled content block presented
@@ -923,12 +988,43 @@ func (u UnwrittenAnswers) lines() []string {
 }
 
 // ExclusionSuggestion is one glob the exclusion check suggests leaving out, the AI's
-// reason for it, what it matches, and the config line that would exclude it.
+// reason for it, what it matches, the subjects of the commits that changed what it
+// matches, oldest first, with how many more there are beyond them, and the config line
+// that would exclude it. The engine caps Commits; both modes show each it is given.
 type ExclusionSuggestion struct {
-	Glob    string
-	Reason  string
-	Matches string
-	Line    string
+	Glob        string
+	Reason      string
+	Matches     string
+	Commits     []string
+	MoreCommits int
+	Line        string
+}
+
+// changedIn leads the commits behind a suggestion, in both modes.
+const changedIn = "changed in"
+
+// Particulars is what plain shows of the suggestion in parentheses after its glob, at
+// its question and its suggestion line alike: the reason, what it matches, and, where
+// it has any, the commits behind it, each subject quoted.
+func (x ExclusionSuggestion) Particulars() string {
+	particulars := x.Reason + "; " + x.Matches
+	if len(x.Commits) == 0 {
+		return particulars
+	}
+	quoted := make([]string, len(x.Commits))
+	for i, subject := range x.Commits {
+		quoted[i] = `"` + subject + `"`
+	}
+	particulars += "; " + changedIn + " " + strings.Join(quoted, ", ")
+	if x.MoreCommits > 0 {
+		particulars += " " + moreCommits(x.MoreCommits)
+	}
+	return particulars
+}
+
+// moreCommits counts the commits behind a suggestion beyond those it names.
+func moreCommits(n int) string {
+	return fmt.Sprintf("and %d more", n)
 }
 
 // savedNotesLead leads the path of a failed chunked run's saved part notes.

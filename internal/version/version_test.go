@@ -457,3 +457,37 @@ func TestSemVer_String_FormatsWithPrefix(t *testing.T) {
 		})
 	}
 }
+
+func TestBreakingCallsFor_ReadsTheStepByComparingTheVersions(t *testing.T) {
+	t.Parallel()
+
+	v := func(major, minor, patch int) version.SemVer {
+		return version.SemVer{Major: major, Minor: minor, Patch: patch}
+	}
+	tests := []struct {
+		name       string
+		prev, next version.SemVer
+		calls      version.SemVer
+		short      bool
+	}{
+		{name: "a minor from 1.0.0 calls for the next major", prev: v(1, 1, 2), next: v(1, 2, 0), calls: v(2, 0, 0), short: true},
+		{name: "a patch from 1.0.0 calls for the next major", prev: v(1, 2, 3), next: v(1, 2, 4), calls: v(2, 0, 0), short: true},
+		{name: "a major falls short of nothing", prev: v(1, 9, 0), next: v(2, 0, 0)},
+		{name: "a minor below 1.0.0 falls short of nothing", prev: v(0, 6, 0), next: v(0, 7, 0)},
+		{name: "a patch below 1.0.0 calls for the next minor", prev: v(0, 6, 0), next: v(0, 6, 1), calls: v(0, 7, 0), short: true},
+		{name: "1.0.0 from below it is a major", prev: v(0, 9, 4), next: v(1, 0, 0)},
+		{name: "a set version jumping minors from 1.0.0 calls for the next major", prev: v(1, 2, 3), next: v(1, 5, 0), calls: v(2, 0, 0), short: true},
+		{name: "a set version jumping majors falls short of nothing", prev: v(1, 2, 3), next: v(3, 0, 0)},
+		{name: "a set version jumping patches below 1.0.0 calls for the next minor", prev: v(0, 6, 1), next: v(0, 6, 9), calls: v(0, 7, 0), short: true},
+		{name: "a set version jumping minors below 1.0.0 falls short of nothing", prev: v(0, 6, 1), next: v(0, 9, 0)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			calls, short := version.BreakingCallsFor(tt.prev, tt.next)
+			if calls != tt.calls || short != tt.short {
+				t.Errorf("BreakingCallsFor(%v, %v) = %v, %v, want %v, %v", tt.prev, tt.next, calls, short, tt.calls, tt.short)
+			}
+		})
+	}
+}

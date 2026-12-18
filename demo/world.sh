@@ -33,6 +33,15 @@
 #         demo/world.sh regenerate   pigeon released to v1.4.0, a GitHub
 #                                    release for every tag: regenerate --all
 #         demo/world.sh init         an empty repo at ~/Code/pigeon: init
+#
+# Switches, set in the tape's shell once it has sourced the profile (which
+# unsets them), for the review tapes:
+#   DEMO_AI_CHECK_TESTS=1   the exclusion check flags test/ too
+#   DEMO_AI_FAIL_PART=3     part 3 of the notes fails on a usage limit
+#   DEMO_AI_BREAKING=1      v1.4.0's notes open with a 💥 Breaking section
+#   DEMO_AI_MAINTENANCE=1   every notes call answers with the maintenance line;
+#                           set it for world.sh too, and the world's .mint.toml
+#                           leaves docs/specs/** out of the notes from v1.0.0
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -175,7 +184,12 @@ EOF
 #                       version added; v1.2.0's come back empty, so
 #                       regenerate --all skips it
 #
-# The replies are the files canned() writes. With DEMO_AI_FAIL_PART=3, part 3
+# The replies are the files canned() writes. With DEMO_AI_BREAKING set, v1.4.0's
+# notes, merged or single-pass, are the ones that open with a 💥 Breaking
+# section, for the review's breaking line; with DEMO_AI_MAINTENANCE set, every
+# notes call, a part, the merge or single-pass, answers with the maintenance
+# line, for the review's line naming what the exclusions left out.
+# With DEMO_AI_FAIL_PART=3, part 3
 # fails as a spent usage limit does, and the classify call reads it as OTHER,
 # not SIZE, so the release stops on its notes rather than cutting the part
 # again. Its two attempts and the classify call take about a second, less
@@ -190,6 +204,17 @@ has() { [[ "$prompt" == *"$1"* ]]; }
 reply() {
 	sleep "$1"
 	cat "$canned/$2"
+}
+# Notes: the maintenance line where DEMO_AI_MAINTENANCE asks for it, v1.4.0's
+# breaking notes where DEMO_AI_BREAKING does, else the reply named.
+notes() {
+	if [ -n "${DEMO_AI_MAINTENANCE:-}" ]; then
+		reply "$1" maintenance.md
+	elif [ -n "${DEMO_AI_BREAKING:-}" ] && [ "$2" = v1.4.0.md ]; then
+		reply "$1" v1.4.0-breaking.md
+	else
+		reply "$@"
+	fi
 }
 
 if has "has failed. Classify the failure"; then
@@ -206,7 +231,7 @@ elif has "about to be written from its diff"; then
 		echo none
 	fi
 elif has "so it was read in "; then
-	reply 2.4 v1.4.0.md
+	notes 2.4 v1.4.0.md
 elif has "What follows is part "; then
 	part="$(sed -n 's/.*What follows is part \([0-9]*\) of.*/\1/p' <<<"$prompt" | head -n1)"
 	if [ "$part" = "${DEMO_AI_FAIL_PART:-}" ]; then
@@ -216,22 +241,22 @@ elif has "What follows is part "; then
 	fi
 	i=$(((part - 1) % 4))
 	waits=(2.4 2.9 2.6 3.1)
-	reply "${waits[i]}" "part-$((i + 1)).md"
+	notes "${waits[i]}" "part-$((i + 1)).md"
 elif has "writing the git commit message"; then
 	reply 2.1 commit.txt
 elif has "writing the release notes"; then
 	if has "diff --git a/src/metrics.ts"; then
 		sleep 1.6
 	elif has "diff --git a/src/deliveries/batch.ts"; then
-		reply 1.4 v1.1.0.md
+		notes 1.4 v1.1.0.md
 	elif has "diff --git a/src/dashboard/auth.ts"; then
-		reply 1.0 v1.2.1.md
+		notes 1.0 v1.2.1.md
 	elif has "diff --git a/src/dashboard/filters.ts"; then
-		reply 1.8 v1.3.0.md
+		notes 1.8 v1.3.0.md
 	elif has "diff --git a/src/deliveries/timeout.ts"; then
-		reply 1.2 v1.3.2.md
+		notes 1.2 v1.3.2.md
 	else
-		reply 2.4 v1.4.0.md
+		notes 2.4 v1.4.0.md
 	fi
 else
 	echo "claude (demo): no canned reply for this prompt" >&2
@@ -267,6 +292,19 @@ canned() {
 		"🐛 Fixed" \
 		"- The dashboard no longer shows a delivery twice after a reconnect." \
 		"- Signing secrets with a trailing newline are accepted again."
+	lines "$ai/v1.4.0-breaking.md" \
+		"Webhooks retry on their own now, so a flaky endpoint no longer drops events." \
+		"" \
+		"💥 Breaking" \
+		"- A failed delivery is retried for up to an hour before it's marked dead; set \`PIGEON_RETRY_FOR_MS=0\` to keep it dead on its first failure." \
+		"" \
+		"✨ Added" \
+		"- \`pigeon replay <id>\` resends any delivery from the last 30 days." \
+		"" \
+		"🐛 Fixed" \
+		"- The dashboard no longer shows a delivery twice after a reconnect." \
+		"- Signing secrets with a trailing newline are accepted again."
+	lines "$ai/maintenance.md" "Maintenance release — no notable source changes"
 	lines "$ai/part-1.md" "🐛 Fixed" "- The dashboard no longer shows a delivery twice after a reconnect."
 	lines "$ai/part-2.md" "🐛 Fixed" "- Signing secrets with a trailing newline are accepted again."
 	lines "$ai/part-3.md" "✨ Added" "- \`pigeon replay <id>\` resends any delivery from the last 30 days."
@@ -308,10 +346,14 @@ EOF
 
 # What a tape sources, in the shell vhs opens: the world's home, PATH and git
 # config, the date mint's commits carry, colour as a truecolor terminal
-# reports it, and a bare prompt.
+# reports it, and a bare prompt. Go keeps the user's caches, so a tape that
+# builds the world afresh from inside the last one, with the world's HOME,
+# builds mint as fast and leaves no module cache in the world, whose files Go
+# makes read-only, so the next build's rm -rf of the world would fail.
 profile() {
 	cat >"$world/profile.sh" <<EOF
 export DEMO="$here"
+export GOPATH="$(go env GOPATH)" GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
 export HOME="$home"
 export PATH="$bin:\$PATH"
 export GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL"
@@ -319,7 +361,7 @@ export GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_DATE="$now" GIT_COMMITTER_DATE="$now"
 export TZ=UTC
 export COLORTERM=truecolor
-unset $leaks NO_COLOR FORCE_COLOR DEMO_AI_FAIL_PART DEMO_AI_CHECK_TESTS
+unset $leaks NO_COLOR FORCE_COLOR DEMO_AI_FAIL_PART DEMO_AI_CHECK_TESTS DEMO_AI_BREAKING DEMO_AI_MAINTENANCE
 PS1='\[\e[34m\]❯\[\e[0m\] '
 cd "$repo"
 clear
@@ -402,6 +444,8 @@ spec() {
 	} >"$file"
 }
 
+# With DEMO_AI_MAINTENANCE set, [release] leaves docs/specs/** out of the notes,
+# so the maintenance line's review names the spec files it left out.
 mint_toml() {
 	cat >.mint.toml <<'EOF'
 # .mint.toml — mint configuration. Only keys that differ from mint's compiled
@@ -410,7 +454,7 @@ mint_toml() {
 
 ai_command = "claude -p"
 # Keep each AI call small, so a big release's notes are written in parts.
-max_prompt_bytes = 20800
+max_prompt_bytes = 21400
 
 [release]
 version_file = "package.json"
@@ -420,6 +464,14 @@ version_pattern = '"version": "{version}"'
 pre_tag = "npm ci && npm run build"
 post_release = "./scripts/notify.sh"
 EOF
+	[ -z "${DEMO_AI_MAINTENANCE:-}" ] || exclude_specs
+}
+
+# docs/specs/** left out of the notes, after the [release] table's last key, where
+# mint's config.EditReleaseGlobs places an Exclude answer.
+exclude_specs() {
+	awk '{ print } /^version_pattern/ { print "diff_exclude = [\"docs/specs/**\"]" }' .mint.toml >.mint.toml.new
+	mv .mint.toml.new .mint.toml
 }
 
 # pigeon's first release, v1.0.0: the delivery queue, request signing and the
@@ -981,14 +1033,12 @@ retry_commit() {
 }
 
 # v1.4.0 released as the tour releases it: the pre_tag artifacts, then
-# docs/specs/** answered Exclude at the exclusion check's pause, its line
-# placed where mint's config.AppendReleaseGlobs places it, after the
-# [release] table's last key, then the release.
+# docs/specs/** answered Exclude at the exclusion check's pause, then the
+# release.
 v1_4_0() {
 	local date="2026-10-21T14:30:00Z"
 	artifacts 1.4.0 "$date"
-	awk '{ print } /^version_pattern/ { print "diff_exclude = [\"docs/specs/**\"]" }' .mint.toml >.mint.toml.new
-	mv .mint.toml.new .mint.toml
+	exclude_specs
 	commit "$date" "chore(release): release-notes path answers for v1.4.0"
 	record 1.4.0 "$date" "$world/ai/v1.4.0.md"
 }

@@ -148,6 +148,8 @@ const (
 	// Deferred is something left to the run's end (an exclusion check's answers not
 	// yet written), drawn as Acted is but marked ↓, and all of it dim.
 	Deferred
+	// Listed is its List, dim, at the detail column.
+	Listed
 )
 
 // Hang is text hanging off a node, at the detail column, wrapped to the width with
@@ -158,6 +160,16 @@ type Hang struct {
 	Kind  HangKind
 	Text  string
 	About string
+	List  List
+}
+
+// List is a list, dim: Lead then the first of Items on one line, and each item after it
+// on a line of its own, aligned under the first. Each line is cut to the width rather
+// than wrapped, so an item takes one line whatever its length. An empty List draws
+// nothing.
+type List struct {
+	Lead  string
+	Items []string
 }
 
 // Hanging is lines hanging off a node that settled before they came, as an answer
@@ -169,16 +181,17 @@ type Hanging struct {
 
 // Question is a question node: Text bold, then, on a line of their own, each
 // choice's key bold in the accent with its action. A dry run's preview has no
-// Choices, and a Tail, dim after " · " at the end of its last line, that says so. A
-// question Typing reads a line, typed on its last line, on a cell for the cursor
-// after the input marker. A question Under the node above it is that node's
-// sub-matter, as the exclusion check's are: no node of its own, but lines hanging off
-// the node's rail, Text after a ? in the accent, then, indented, About, dim, and the
-// keys. While it is asked, its Choices or Typing set, a branch joins its ? to the
-// rail.
+// Choices, and a Tail, dim after " · " at the end of its last line, or of its About
+// where it has one, that says so. A question Typing reads a line, typed on its last
+// line, on a cell for the cursor after the input marker. A question Under the node
+// above it is that node's sub-matter, as the exclusion check's are: no node of its own,
+// but lines hanging off the node's rail, Text after a ? in the accent, then, indented,
+// About, dim, its List under it, and the keys. While it is asked, its Choices or Typing
+// set, a branch joins its ? to the rail.
 type Question struct {
 	Text    string
 	About   string
+	List    List
 	Choices []Choice
 	Tail    string
 	Typing  bool
@@ -206,10 +219,19 @@ type Rule struct {
 
 // Body is a body shown for review (release notes, a commit message), four in behind
 // the rail, as it ships but for the wrap, or, Markdown, as its Markdown reads (see
-// markdown).
+// markdown). Its Remarks follow it, after a line of the rail alone, at its indent.
 type Body struct {
 	Text     string
 	Markdown bool
+	Remarks  []Remark
+}
+
+// Remark is a line pointing out something about the body above it, led by an arrow
+// pointing up at it and wrapped clear of the arrow: dim, or, Warn, in the colour of a
+// warning.
+type Remark struct {
+	Text string
+	Warn bool
 }
 
 // Next is what the reader can do once the run is over, after the end station.

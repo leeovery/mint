@@ -68,6 +68,7 @@ func TestRelease_AnswersCommit_SitsBetweenTheArtifactCommitAndTheBookkeepingComm
 	root := t.TempDir()
 	writeConfig(t, root, "[release.hooks]\npre_tag = \"build.sh\"\n")
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git",
 		ScriptedOut(" M dist/bundle.js\n"), // -C root status --porcelain (post-hook: dirty)
@@ -272,6 +273,7 @@ func TestRelease_TheNextRelease_ReadsTheRecordedAnswersFromTheCommittedConfig(t 
 func nextReleaseIn(t *testing.T, root, diff, nameStatus, numstat string) (*runner.FakeRunner, *presentertest.RecordingPresenter) {
 	t.Helper()
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", ScriptedOut(diff), ScriptedOut(nameStatus), ScriptedOut(numstat))
 	f.SeedSequence("claude", ScriptedOut("none"), ScriptedOut(aiBody))

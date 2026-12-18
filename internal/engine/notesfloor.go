@@ -117,7 +117,13 @@ func releasableArg(given string, releasable gitrepo.Releasable) string {
 // opts that shape what it releases and from where. -y and --plain are how the run was
 // attended and printed, which the reader pasting the move decides afresh.
 func releaseRerun(opts ReleaseOptions, releasable gitrepo.Releasable) rerun {
-	command := "mint release" + versionFlags(opts)
+	return releaseRerunPicking(versionFlags(opts), opts, releasable)
+}
+
+// releaseRerunPicking is releaseRerun picking its version with versionFlag, with its
+// leading space, in place of the run's own version flags.
+func releaseRerunPicking(versionFlag string, opts ReleaseOptions, releasable gitrepo.Releasable) rerun {
+	command := "mint release" + versionFlag
 	for _, flag := range []struct {
 		set  bool
 		name string

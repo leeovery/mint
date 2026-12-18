@@ -1,0 +1,24 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.2.3        main @ 4f9c2e1
+ │
+ ●  version       v1.3.0 (minor bump)
+ ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+ ●  check         skipped: no source changes to check
+ ●  notes         the stub for a release with no source changes                                 0.7s
+ │
+ │    Maintenance release — no notable source changes
+ │
+ │    ↑ left out of the diff these notes read: .github/workflows/build.yml,
+ │      .github/workflows/deploy.yml, .github/actions/setup/action.yml and 1 more
+ │
+ ?  Release with these notes?
+ ┆  Y release   n abort   e edit in $EDITOR ›
+ ○  record
+ ┆
+ ┿━━ point of no return ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ┆
+ ○  push
+ ○  publish
+ ┆
+ ◇  v1.3.0                                                                                        0s

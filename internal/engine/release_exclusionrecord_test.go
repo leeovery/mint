@@ -55,6 +55,7 @@ func TestRelease_AKeepAnswerWithNoConfigFile_CreatesItHoldingOnlyTheReleaseTable
 	rec := answeringGates([]presenter.Choice{presenter.ChoiceKeep}, nil)
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", withAnswersCommit(
 		ScriptedOut(exportGoDiff+fixturesDiff),

@@ -17,6 +17,7 @@ import (
 	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
+	"mint/internal/record"
 	"mint/internal/runner"
 )
 
@@ -62,6 +63,7 @@ func newSuggestedRun(t *testing.T, config, check string, notesCalls notes.Transp
 	root := t.TempDir()
 	writeConfig(t, root, config)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git",
 		ScriptedOut(exportGoDiff+
@@ -352,6 +354,7 @@ func TestRelease_Unattended_NotesWrittenAfterHalving_PrintTheLowerCapHintThenThe
 
 	root := t.TempDir()
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedHalvedRelease(root, f)
 	rec := &presentertest.RecordingPresenter{}
 	halving := &sizeOverflowTransport{}
@@ -376,4 +379,25 @@ func TestRelease_Unattended_NotesWrittenAfterHalving_PrintTheLowerCapHintThenThe
 	if shown == -1 || hints[0] != shown+1 || at != hints[0]+1 {
 		t.Errorf("want the notes, the hint, then the suggestions; kinds = %v", rec.Kinds())
 	}
+}
+
+// An unattended run's suggestions name the commits behind each, as its pauses would; a
+// suggestion whose read failed names none, and the run goes on to print every one.
+func TestRelease_Unattended_EachSuggestionNamesTheCommitsBehindItAndAFailedReadNone(t *testing.T) {
+	t.Parallel()
+
+	run := newSuggestedRun(t, "", designSuggestion+"tmp/: scratch files\n", notesBody(aiBody, nil)).shipping()
+	run.f.SeedCall("git", commitsBehindArgv("docs/design/"),
+		ScriptedOut("Sketch the export design\n"+record.AnswersSubject("v1.2.3")+"\nAdd the retry diagram\n"))
+	run.f.SeedCall("git", commitsBehindArgv("tmp/"), gitFailing("fatal: bad revision"))
+
+	if err := run.release(t); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	_, got := onlySuggestions(t, run.rec)
+	design := designSuggested
+	design.Commits = []string{"Sketch the export design", "Add the retry diagram"}
+	assertSuggested(t, got, design,
+		presenter.ExclusionSuggestion{Glob: "tmp/", Reason: "scratch files", Matches: "1 file, 176 B", Line: `diff_exclude = ["tmp/"]`})
 }

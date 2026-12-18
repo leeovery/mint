@@ -253,7 +253,8 @@ func (p *RailPresenter) dismiss(q *part) {
 // question is g as a question part of kind: a dry run's preview, in the place and
 // the shape the question takes when asked, has no keys, but a tail saying it was
 // skipped. A pause sits inside the exclusion check, the check's sub-matter, asking
-// about its glob with what the AI said of it under the question.
+// about its glob with what the AI said of it under the question, and the commits behind
+// it under that.
 func (p *RailPresenter) question(kind partKind, g Gate, typing bool) *part {
 	q := &part{kind: kind, question: rail.Question{Text: g.Question, Typing: typing}}
 	if kind == questionPart {
@@ -263,6 +264,7 @@ func (p *RailPresenter) question(kind partKind, g Gate, typing bool) *part {
 	}
 	if x := g.Suggestion; x != nil {
 		q.question.Under, q.question.Text, q.question.About = true, fmt.Sprintf(pauseQuestion, x.Glob), about(*x)
+		q.question.List = changedList(*x)
 	}
 	return q
 }

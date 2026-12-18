@@ -22,7 +22,9 @@ Screenshot "demo/out/review/plain/01-version.png"
 Sleep 1s
 Type "y"
 Enter
-Wait+Screen /Exclude docs\/specs\/\*\* from the notes.*\[e\/K\]/
+# The question runs past the screen's width and wraps, so its hint is waited
+# on alone: no question before it carries [e/K].
+Wait+Screen /\[e\/K\]/
 Sleep 500ms
 Screenshot "demo/out/review/plain/02-exclude-specs.png"
 Sleep 1s

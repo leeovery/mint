@@ -408,7 +408,12 @@ func (p *RailPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for _, x := range s.Suggestions {
-		p.run.flag(s.Stage, rail.Node{State: rail.Warning, Name: x.Glob, Detail: flaggedNotAsked + about(x)})
+		p.run.flag(s.Stage, rail.Node{
+			State:  rail.Warning,
+			Name:   x.Glob,
+			Detail: flaggedNotAsked + about(x),
+			Lines:  []rail.Hang{{Kind: rail.Listed, List: changedList(x)}},
+		})
 		p.run.keep(&p.run.suggested, rail.Move{
 			Lead:    fmt.Sprintf("Leave %s out of the notes, under %s in %s:", x.Glob, s.Table, s.File),
 			Command: x.Line,
@@ -421,6 +426,16 @@ func (p *RailPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 // and their size.
 func about(x ExclusionSuggestion) string {
 	return x.Reason + " · " + x.Matches
+}
+
+// changedList is the commits behind a suggestion as the rail lists them under what it
+// is about: each subject it names, then the count of the rest where there are more.
+func changedList(x ExclusionSuggestion) rail.List {
+	items := slices.Clone(x.Commits)
+	if x.MoreCommits > 0 {
+		items = append(items, moreCommits(x.MoreCommits))
+	}
+	return rail.List{Lead: changedIn, Items: items}
 }
 
 // ExclusionAnswersRecorded hangs where the answers went under the exclusion check's
@@ -499,13 +514,14 @@ func warnText(w Warning) string {
 
 // warned is the node a warning about the stage keyed key draws as: the stage's own
 // where it is running, ongoing or still to come, which the warning ends; else a node
-// of its own, labelled, under the stage's node where that is done, which it leaves as
-// it was, and at the run's edge where it has settled or there is none, named for that
+// of its own, labelled, under the stage's node where that is done or warned already
+// (a --all version whose release no provider could take), which it leaves as it was,
+// and at the run's edge where it has settled or there is none, named for that
 // node where it settled going on past a step (a --all version).
 func (p *RailPresenter) warned(key, label string) *part {
 	pt := p.run.find(key)
 	switch {
-	case pt != nil && pt.node.State == rail.Done && !pt.ongoing:
+	case pt != nil && (pt.node.State == rail.Done || pt.node.State == rail.Warning) && !pt.ongoing:
 		return p.run.aside(pt, rail.Node{Name: label})
 	case pt == nil && p.run.gone[key]:
 		return p.run.add(rail.Node{Name: firstOf(p.run.wentOn[key], label)})
@@ -544,17 +560,24 @@ func (p *RailPresenter) Unwound(u Unwind) {
 }
 
 // ShowNotes shows the notes for review, hanging off the rail above the question that
-// follows, drawn as their Markdown reads.
-func (p *RailPresenter) ShowNotes(notes Notes) { p.show(notes.Body, true) }
+// follows, drawn as their Markdown reads, with what mint points out about them under
+// them: what the diff left out dim, a breaking change in a warning's colour.
+func (p *RailPresenter) ShowNotes(notes Notes) {
+	body := rail.Body{Text: notes.Body, Markdown: true}
+	for _, r := range notes.remarks() {
+		body.Remarks = append(body.Remarks, rail.Remark{Text: r.text, Warn: r.warns})
+	}
+	p.show(body)
+}
 
 // ShowMessage shows the message for review, as ShowNotes does the notes but as
 // written: a commit message is no Markdown.
-func (p *RailPresenter) ShowMessage(m Message) { p.show(m.Body, false) }
+func (p *RailPresenter) ShowMessage(m Message) { p.show(rail.Body{Text: m.Body}) }
 
-func (p *RailPresenter) show(body string, markdown bool) {
+func (p *RailPresenter) show(body rail.Body) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.run.show(body, markdown)
+	p.run.show(body)
 	p.redraw()
 }
 

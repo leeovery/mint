@@ -1,0 +1,26 @@
+mint: releasing pigeon v1.3.0
+version: v1.3.0 (-y)
+preflight: tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+notes: running...
+notes: checking for files that don't belong in the notes
+notes: generated (0.7s)
+plan: commit bookkeeping; tag v1.3.0; publish v1.3.0
+--- release notes v1.3.0 ---
+Webhooks are signed with SHA-256 now.
+
+💥 Breaking
+- Webhook signatures move to SHA-256 — update your verifier to read the new header.
+
+✨ Added
+- Failed webhook deliveries retry with backoff for up to an hour.
+
+--- end notes ---
+notes: WARN - these notes list a breaking change, which calls for a major: v2.0.0
+notes: accepted (-y)
+record: CHANGELOG.md committed
+push: running...
+push: branch + v1.3.0 pushed atomically (0.7s)
+publish: release published
+done: pigeon v1.3.0 https://github.com/acme/pigeon/releases/tag/v1.3.0
+--- stderr ---
+notes: WARN - these notes list a breaking change, which calls for a major: v2.0.0

@@ -1,0 +1,13 @@
+ mint ─ release regenerate --all                                              ~/Code/pigeon · v0.1.2
+
+ ◇  4 versions    fresh notes → provider releases
+ │
+ !  v1.0.0        provider could not be resolved; the release surface was not written
+ !  v1.1.0        provider could not be resolved; the release surface was not written
+ !  notes         these notes list a breaking change, which calls for a major: v2.0.0
+ !  v1.2.0        provider could not be resolved; the release surface was not written
+ !  notes         left out of the diff these notes read: .github/workflows/build.yml,
+ │                .github/dependabot.yml
+ !  v1.2.1        provider could not be resolved; the release surface was not written
+ │
+ ◆  done          4 of 4 versions regenerated                                                   9.1s

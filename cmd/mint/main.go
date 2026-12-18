@@ -244,6 +244,7 @@ func runRegenerateSingle(ctx context.Context, deps engine.ReleaseDeps, r runner.
 	runReq.Tag = res.Tag
 	runReq.VersionKey = versionKey.String("")
 	runReq.DiffRange = res.DiffRange()
+	runReq.PreviousTag = res.PreviousTag
 	runReq.Releasable = releasable
 	runReq.Project = engine.ProjectName(releasable)
 	runReq.ReleaseBranch = releaseBranch

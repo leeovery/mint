@@ -71,6 +71,24 @@ func paused() rail.Run {
 	return rail.Run{Settled: items[:len(items)-1], Region: append([]rail.Live{check, question, notes}, ahead()...)}
 }
 
+// pausedWithCommits is paused with the commits behind the question's suggestion
+// listed under what it is about, the second too wide for any of the widths and cut.
+func pausedWithCommits() rail.Run {
+	r := paused()
+	for i, live := range r.Region {
+		if q, ok := live.(rail.Question); ok {
+			q.List = rail.List{Lead: "changed in", Items: []string{
+				"Record the export fixtures",
+				"Regenerate every fixture after the webhook payload grew its retry and backoff fields",
+				"Trim the fixtures",
+				"and 2 more",
+			}}
+			r.Region[i] = q
+		}
+	}
+	return r
+}
+
 // answered is the release just past the exclusion check, its answers in the
 // questions' places, one wrapped under its text, and where they went under them.
 func answered() rail.Run {

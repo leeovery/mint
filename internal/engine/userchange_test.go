@@ -124,6 +124,7 @@ func TestRelease_AChangeOfTheUsersToMintToml_StopsTheAnswersBeforeTheirWrite(t *
 	root := t.TempDir()
 	writeConfig(t, root, config)
 	f := runner.NewFakeRunner()
+	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", ScriptedOut(exportGoDiff+designDocDiff), userChanged(" M", ".mint.toml"))
 	f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(aiBody))

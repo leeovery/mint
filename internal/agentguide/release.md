@@ -64,7 +64,7 @@ Where `.mint.toml` sets `push_branch = false` under `[release]`, the release bra
 ### Releasing after a preview
 
 1. Run `./release -m --dry-run --plain`. It runs mint's checks, except gh's sign-in, and has the AI write the notes, then shows the version, the plan and the notes. It changes nothing, runs no hooks and asks nothing, so it needs no `-y`. `--plain` prints the notes exactly as they would ship: they are the lines between `--- release notes v<version> ---` and `--- end notes ---`, not including those two. Without it, a shell with a terminal gets mint's drawn view, which reshapes the notes for display.
-2. Show the person the version and the notes as mint wrote them. Where they want new notes for the same code, preview again: each preview has the AI write the notes afresh.
+2. Show the person the version and the notes as mint wrote them. Where mint prints a line under the notes, such as a breaking change on a minor or patch from 1.0.0, or below 1.0.0 a patch, or paths left out of the diff, show it to the person too. Where they want new notes for the same code, preview again: each preview has the AI write the notes afresh.
 3. On their yes, release with the same bump plus `--from-preview -y`: `./release -m --from-preview -y`. mint ships exactly the notes the preview showed, and calls no AI, so the notes that ship are the notes the person saw. Where there is no preview, or the version, the code, the notes prompt or context, a commit message, or the commits changed since it, or an older mint made a preview of the AI's notes or of the commit subjects that stood in for them, mint refuses before changing anything, says which, and exits 1: preview again, and show the person again. Where it says mint has no cache directory, previewing again can't help, as no preview can be kept: write the notes the person saw to a file outside the repo, and release with the same bump plus `--notes-file <file> -y`, as in step 4.
 4. Where the person changed the notes, write their version of those lines to a file outside the repo, and release with the same bump plus `--notes-file <file> -y`: `./release -m --notes-file <file> -y`. mint ships that file's text as it is, and calls no AI.
 
@@ -72,7 +72,7 @@ Where `.mint.toml` sets `push_branch = false` under `[release]`, the release bra
 
 The AI takes a minute or two on the notes. The hooks can take much longer: builds, tests, signing, uploads. Read `[release.hooks]` in `.mint.toml` to see what runs, and give the release a long timeout, or run it in the background, so it's never cut off.
 
-mint may suggest paths to keep out of the notes. A release with `-y` only prints them: pass them on to the person.
+mint may suggest paths to keep out of the notes. A release with `-y` only prints them: pass them on to the person. A breaking change in the notes of a minor or patch from 1.0.0, or below 1.0.0 a patch, prints as a warning, as do paths left out of the diff of notes that are the maintenance line: pass them on to the person too.
 
 ## When mint refuses
 

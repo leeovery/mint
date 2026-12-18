@@ -52,12 +52,17 @@ demo/review.sh release plain     # the tapes named
 | `commit` | `mint commit -Ap`: the message with its keys, then committed and pushed |
 | `regenerate` | `mint release regenerate v1.4.0`: Source asked and answered `t`, Target taken at its default, the review, the close |
 | `plain` | `mint release -m --plain` at a terminal: each question one line, its hint marking the default |
+| `notes-lines` | what mint points out under the notes: in the `DEMO_AI_BREAKING` world, `mint release -m` with the check answered, the review's breaking line, aborted with `n` and the close with its next move to release a major, then `mint release -m -y` and its `!` warning on the notes; in the world built afresh with `DEMO_AI_MAINTENANCE`, the review's line naming what the exclusions left out, then `-y` and its `!` warning |
 
 They make no art: the screenshots are never committed, and each run deletes its tape's old ones
-first. The tapes record in the `release`, `commit` and `regenerate` worlds, with two extras the
-README's tapes never use: `DEMO_AI_CHECK_TESTS=1` makes the exclusion check flag `test/` as well
-as `docs/specs/**`, for a second question, and `demo-edit`, set as `VISUAL` and `EDITOR`, is an
-editor that adds a few words to the notes' first item, so the review's `e` comes back changed.
+first. The tapes record in the `release`, `commit` and `regenerate` worlds, with extras the README's
+tapes never use: `DEMO_AI_CHECK_TESTS=1` makes the exclusion check flag `test/` as well as
+`docs/specs/**`, for a second question; `DEMO_AI_BREAKING=1` has v1.4.0's notes open with a
+`💥 Breaking` section, so a minor's review points out the major it calls for;
+`DEMO_AI_MAINTENANCE=1` has every notes call answer with the maintenance line and, set for
+`world.sh` too, leaves `docs/specs/**` out of the notes in pigeon's `.mint.toml`, so the review
+names the spec files left out; and `demo-edit`, set as `VISUAL` and `EDITOR`, is an editor that
+adds a few words to the notes' first item, so the review's `e` comes back changed.
 
 ## The world
 
@@ -73,7 +78,7 @@ once, but the paths in its frames then name that directory: record the art at th
 delivery service, lives at `~/Code/pigeon`, released with mint from v1.0.0 to v1.3.2. Its
 `.mint.toml` names the AI command, a `pre_tag` hook (`npm ci && npm run build`, which writes
 `dist/`), a `post_release` hook, `package.json` as the version file, and a `max_prompt_bytes`
-low enough that the notes of v1.4.0 are written in 4 parts (in 5 where `docs/specs/` stays in
+low enough that the notes of v1.4.0 are written in 4 parts (in 7 where `docs/specs/` stays in
 the diff, as in `failed` and `dry-run`). Each variant is a mode of `world.sh`:
 
 - **`release`**: pigeon with the work since v1.3.2 committed and pushed, ready for v1.4.0: the
@@ -102,7 +107,7 @@ reached through a `url.insteadOf` in the world's own gitconfig, which the shell 
 `GIT_CONFIG_GLOBAL`, with `GIT_CONFIG_NOSYSTEM=1`.
 
 **The part count.** v1.4.0's notes come in 4 parts because `max_prompt_bytes` (in `mint_toml`
-in `world.sh`, 20800) leaves only so much room for diff beside mint's notes prompt, its Change
+in `world.sh`, 21400) leaves only so much room for diff beside mint's notes prompt, its Change
 Map and its framing. A change to mint's prompt, or to pigeon's history, shifts the room and so the
 count, without a word. To recalibrate, record `tour` and read its notes row, `generated in N parts,
 merged`: raise `max_prompt_bytes` for fewer parts, lower it for more, a few hundred bytes at a
@@ -117,7 +122,9 @@ The shims on the world's `PATH`:
   check, a part of the notes, the merge, single-pass notes, a commit message, or what a failed
   call's output means. `world.sh` lists the text that tells each apart. `DEMO_AI_FAIL_PART=3`
   makes part 3 fail with a usage-limit message, for `failed`. `DEMO_AI_CHECK_TESTS=1` has the
-  exclusion check flag `test/` too, for the review tapes. Single-pass notes are chosen by the
+  exclusion check flag `test/` too, for the review tapes. `DEMO_AI_BREAKING=1` answers
+  v1.4.0's notes, merged or single-pass, with a `💥 Breaking` section first;
+  `DEMO_AI_MAINTENANCE=1` answers every notes call with the maintenance line. Single-pass notes are chosen by the
   file each version added; v1.2.0's come back empty, so `regenerate --all` skips it.
 - **`gh`**: signed in; `release create`, `edit` and `view` answer as GitHub would, from releases
   kept in the world's `github/`, with `https://github.com/acme/pigeon/releases/tag/<tag>`

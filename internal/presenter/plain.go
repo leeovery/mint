@@ -253,7 +253,7 @@ func (p *PlainPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 		where += " in " + s.File
 	}
 	for _, x := range s.Suggestions {
-		p.writef("%s: SUGGEST - exclude %s (%s; %s) with %s under %s\n", s.Stage, x.Glob, x.Reason, x.Matches, x.Line, where)
+		p.writef("%s: SUGGEST - exclude %s (%s) with %s under %s\n", s.Stage, x.Glob, x.Particulars(), x.Line, where)
 	}
 }
 
@@ -429,10 +429,16 @@ func renderPlainStep(step PlanStep) string {
 // is immediately followed by the closer line — no spurious blank line. A body
 // line that itself reads like a delimiter is written verbatim; the real closing
 // delimiter still follows it (delimiters are positional, never content-matched).
+//
+// What mint points out about the notes follows the closing delimiter, a
+// "notes: {text}" line each, so nothing is ever added inside the block.
 func (p *PlainPresenter) ShowNotes(notes Notes) {
 	p.writef("--- release notes v%s ---\n", notes.Version)
 	writeNotesBody(p.out, notes.Body)
 	p.writef("--- end notes ---\n")
+	for _, r := range notes.remarks() {
+		p.writef("notes: %s\n", r.text)
+	}
 }
 
 // ShowMessage renders an engine-titled content block wrapped in the sliceable
