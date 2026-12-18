@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 
 	"mint/internal/gitrepo"
 	"mint/internal/notes"
@@ -25,11 +26,14 @@ type leftOutRead func(ctx context.Context) ([]string, error)
 // line has the paths the exclusions left out named under it, and a body listing a
 // breaking change the version the change calls for, where the run's version falls short
 // of it. A review answered unasked, under -y, takes the body off the rail as it is
-// answered, so there the breaking change goes out as a warning on the notes node instead,
-// which plain prints in the line's place; a dry run under -y keeps its body on the rail,
-// the line under it.
+// answered, so there each line goes out as a warning on the notes node instead, which
+// plain prints in the line's place; a dry run under -y keeps its body on the rail, the
+// lines under it.
 type notesView struct {
 	version string
+	// key is the node the review asks about, which a cancel of the left-out read fails:
+	// the review's, or a --all version's own.
+	key string
 	// unasked is a review that takes its answer without asking, a real run's under -y.
 	unasked bool
 	// shortOf is what a breaking change calls for, where the run's version falls short
@@ -38,7 +42,8 @@ type notesView struct {
 	// leftOut reads the paths the exclusions left out, nil where the body was not
 	// written from the diff. It is read once, the first time a maintenance line shows,
 	// as the paths are the same for every body: read holds whether it has been, and
-	// paths what it found, none where the read failed, which only loses the line.
+	// paths what it found, none where the read failed, which only loses the line; a
+	// cancel during it ends the run (leftOutOf).
 	leftOut leftOutRead
 	read    bool
 	paths   []string
@@ -46,19 +51,48 @@ type notesView struct {
 	shown *presenter.Breaking
 }
 
-// show shows body for review, and where the review is answered unasked warns of a
-// breaking change it lists that the run's version falls short of.
-func (v *notesView) show(ctx context.Context, p presenter.Presenter, body string) {
-	n := presenter.Notes{Version: v.version, Body: body, LeftOut: v.leftOutOf(ctx, body)}
-	breaking := v.breaking(body)
-	if !v.unasked {
-		n.Breaking = breaking
+// show shows body for review, and where the review is answered unasked warns of what
+// mint points out about it, on the notes node. A cancel while it reads what the
+// exclusions left out fails the review's node, the body unshown, and is returned.
+func (v *notesView) show(ctx context.Context, p presenter.Presenter, body string) error {
+	n := presenter.Notes{Version: v.version, Body: body}
+	if v.unasked {
+		warnings, err := v.warnings(ctx, p, stageNotes, body)
+		if err != nil {
+			return err
+		}
+		p.ShowNotes(n)
+		for _, w := range warnings {
+			p.Warn(w)
+		}
+		return nil
 	}
+	var err error
+	if n.LeftOut, err = v.leftOutOf(ctx, p, body); err != nil {
+		return err
+	}
+	n.Breaking = v.breaking(body)
 	v.shown = n.Breaking
 	p.ShowNotes(n)
-	if v.unasked && breaking != nil {
-		p.Warn(presenter.Warning{Key: stageNotes, Label: stageNotes, Message: breaking.Text()})
+	return nil
+}
+
+// warnings is what mint points out about body as warnings on the node keyed key, labelled
+// as the notes' stage: the left-out line, then the breaking one. A cancel while it reads
+// is surfaced and returned, as show's is.
+func (v *notesView) warnings(ctx context.Context, p presenter.Presenter, key, body string) ([]presenter.Warning, error) {
+	leftOut, err := v.leftOutOf(ctx, p, body)
+	if err != nil {
+		return nil, err
 	}
+	var warnings []presenter.Warning
+	if leftOut != nil {
+		warnings = append(warnings, presenter.Warning{Key: key, Label: stageNotes, Message: leftOut.Text()})
+	}
+	if breaking := v.breaking(body); breaking != nil {
+		warnings = append(warnings, presenter.Warning{Key: key, Label: stageNotes, Message: breaking.Text()})
+	}
+	return warnings, nil
 }
 
 // breaking is what a breaking change body lists calls for, where the run's version falls
@@ -71,22 +105,29 @@ func (v *notesView) breaking(body string) *presenter.Breaking {
 }
 
 // leftOutOf is the paths the exclusions left out where body is a maintenance line written
-// from the diff, at most leftOutShown named and the rest counted, else nil.
-func (v *notesView) leftOutOf(ctx context.Context, body string) *presenter.LeftOut {
+// from the diff, at most leftOutShown named and the rest counted, else nil. A read that
+// fails loses the line alone, but a cancel is the run's: it fails the review's node and is
+// returned, as the commits read behind a suggestion returns it, so the run ends as a
+// cancel.
+func (v *notesView) leftOutOf(ctx context.Context, p presenter.Presenter, body string) (*presenter.LeftOut, error) {
 	if v.leftOut == nil || !notes.IsMaintenanceLine(body) {
-		return nil
+		return nil, nil
 	}
 	if !v.read {
-		v.read = true
-		if paths, err := v.leftOut(ctx); err == nil {
-			v.paths = paths
+		paths, err := v.leftOut(ctx)
+		if errors.Is(err, context.Canceled) {
+			failure := stageFailure(stageReview, err)
+			failure.Key = v.key
+			p.StageFailed(failure)
+			return nil, abort(err)
 		}
+		v.read, v.paths = true, paths
 	}
 	if len(v.paths) == 0 {
-		return nil
+		return nil, nil
 	}
 	shown := min(len(v.paths), leftOutShown)
-	return &presenter.LeftOut{Paths: v.paths[:shown], More: len(v.paths) - shown}
+	return &presenter.LeftOut{Paths: v.paths[:shown], More: len(v.paths) - shown}, nil
 }
 
 // releaseNotesView is the view of a release's notes of kind, shown under versionKey, its
@@ -95,7 +136,7 @@ func (v *notesView) leftOutOf(ctx context.Context, body string) *presenter.LeftO
 // the left-out line where the diff wrote the notes, its paths read over the release's
 // range by assembler, whose exclusions hold the run's Exclude answers.
 func releaseNotesView(deps ReleaseDeps, opts ReleaseOptions, assembler *notes.Assembler, state notes.SelectState, kind notes.Kind, current, next version.SemVer, prefix, versionKey string) *notesView {
-	view := &notesView{version: versionKey, unasked: deps.Yes && !opts.DryRun}
+	view := &notesView{version: versionKey, key: stageReview, unasked: deps.Yes && !opts.DryRun}
 	if !state.FirstRelease {
 		view.shortOf = breakingShortOf(current, next, prefix)
 	}

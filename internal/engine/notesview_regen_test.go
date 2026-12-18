@@ -13,7 +13,8 @@ import (
 	"mint/internal/version"
 )
 
-// regenBreaking is the breaking line a regenerate of v1.4.0, a minor from v1.3.2, shows.
+// regenBreaking is the breaking line a minor from 1.0.0 shows, as a regenerate of v1.4.0,
+// a minor from v1.3.2, does.
 var regenBreaking = &presenter.Breaking{Version: "v2.0.0", Major: true}
 
 // regenerateNotes regenerates v1.4.0 from source to its GitHub release, its notes body,
@@ -159,5 +160,45 @@ func TestRegenerateAll_AFreshMaintenanceLine_NamesWhatTheExclusionsLeftOutOfItsR
 	want := &presenter.LeftOut{Paths: []string{".github/workflows/build.yml"}}
 	if len(shown) != 2 || shown[0].LeftOut != nil || !reflect.DeepEqual(shown[1].LeftOut, want) {
 		t.Errorf("notes shown = %+v, want nothing under v1.0.0's and %+v under v1.1.0's", shown, want)
+	}
+}
+
+// Under -y --all asks nothing, but each version's notes still warn of what the review
+// would have pointed out, on the version's node once it is done, so the warning never
+// ends the node while it goes on to write the release.
+func TestRegenerateAll_UnderYes_EachVersionWarnsOnceItsNodeIsDone(t *testing.T) {
+	t.Parallel()
+
+	rec := &presentertest.RecordingPresenter{}
+	w := newRegenWorld(t, rec, true)
+	w.gh()
+	w.cfg.Release.DiffExclude = []string{".github/"}
+	seedLeftOut(w.f, "v1.1.0..v1.2.0", ".", ".github/workflows/build.yml")
+	if err := w.all(t, 3, engine.RegenerateTargetRelease, pointedNotes); err != nil {
+		t.Fatalf("regenerate --all returned unexpected error: %v", err)
+	}
+
+	if shown := shownNotes(rec); len(shown) != 0 {
+		t.Errorf("notes shown = %+v, want none: -y asks no review", shown)
+	}
+	want := map[string]string{
+		"v1.1.0": regenBreaking.Text(),
+		"v1.2.0": "left out of the diff these notes read: .github/workflows/build.yml",
+	}
+	var warned int
+	for i, ev := range rec.Events {
+		if ev.Kind != presentertest.KindWarn {
+			continue
+		}
+		warned++
+		if ev.Warn.Label != "notes" || ev.Warn.Message != want[ev.Warn.Key] {
+			t.Errorf("warning = %+v, want the notes' on a version's node, saying %q", ev.Warn, want[ev.Warn.Key])
+		}
+		if prev := rec.Events[i-1]; prev.Kind != presentertest.KindStageSucceeded || prev.StageSucceeded.Key != ev.Warn.Key {
+			t.Errorf("before %s's warning = %+v, want its node done", ev.Warn.Key, prev)
+		}
+	}
+	if warned != len(want) {
+		t.Errorf("warnings = %d, want %d", warned, len(want))
 	}
 }

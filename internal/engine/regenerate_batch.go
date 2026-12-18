@@ -538,13 +538,14 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 	batch.hint.written(stage)
 
 	// Per-version gate BY DEFAULT (fresh → notes-review, reuse → simple confirm). -y
-	// opts out: the engine does not even prompt, so the batch runs fully unattended. A
+	// opts out: the engine does not even prompt, so the batch runs fully unattended, what
+	// the review would have pointed out warning once the version's node is done. A
 	// gate DECLINE is a user choice (not a failure), so it propagates and ends the batch.
 	// An `r` prints no hint of its own: its calls and halving fold into the batch's. The
 	// version's node goes on past the gate, its time leaving out the waits on its answers
 	// and the editor: an `r`'s new notes are mint's work and count.
 	regens := stage.regens(batch.hint.regenWritten)
-	reviewed, err := gatePerVersion(ctx, node.awaiting(deps), req, res, body, versionKey, chunkNotes, regens)
+	reviewed, warnings, err := gatePerVersion(ctx, node.awaiting(deps), req, res, body, versionKey, chunkNotes, regens)
 	batch.hint.tried(stage)
 	if err != nil {
 		return RegeneratedVersion{}, nil, err
@@ -552,6 +553,9 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 
 	if err := writeVersionRelease(ctx, deps, publisher, req, res, reviewed, node, batch); err != nil {
 		return RegeneratedVersion{}, nil, err
+	}
+	for _, w := range warnings {
+		p.Warn(w)
 	}
 	return RegeneratedVersion{Resolution: res, Body: reviewed}, nil, nil
 }
@@ -745,12 +749,11 @@ func batchSummary(regenerated int, skipped []skippedVersion) string {
 // produced body flows through unchanged so the batch runs fully unattended. This is the
 // batch's -y contract: unlike the single-version path (which always prompts and lets the
 // presenter skip), the batch suppresses the per-version gate so a large backfill does
-// not emit N auto-accepted prompts.
-func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRequest, res version.Resolution, body, versionKey string, chunkNotes *chunkNotesKeeper, regens *regenStage) (string, error) {
-	if req.Yes {
-		return body, nil
-	}
-	return gateRegenerate(ctx, deps, RegenerateWriteRequest{
+// not emit N auto-accepted prompts. What the review would have pointed out about the
+// body it returns instead, as warnings on the version's node for the caller to give once
+// that node is done, so they never end it while it goes on to write.
+func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRequest, res version.Resolution, body, versionKey string, chunkNotes *chunkNotesKeeper, regens *regenStage) (string, []presenter.Warning, error) {
+	write := RegenerateWriteRequest{
 		Source: req.Source,
 		// Target is inert here today — gateRegenerate keys off Source only — but is
 		// set so the inner request faithfully mirrors the batch's resolved target.
@@ -765,7 +768,13 @@ func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRe
 		node:          res.Tag,
 		shortOf:       tagsShortOf(res.PreviousTag, res.Tag, req.TagPrefix),
 		leftOut:       freshLeftOut(deps.Runner, req.Source, req.Releasable, req.Config, res.DiffRange()),
-	})
+	}
+	if req.Yes {
+		warnings, err := write.view(true).warnings(ctx, deps.Presenter, res.Tag, body)
+		return body, warnings, err
+	}
+	reviewed, err := gateRegenerate(ctx, deps, write)
+	return reviewed, nil, err
 }
 
 func batchRegenerator(produce func(RegenerateSource, version.Resolution, RegenRun) Regenerator, source RegenerateSource, res version.Resolution, run RegenRun) Regenerator {

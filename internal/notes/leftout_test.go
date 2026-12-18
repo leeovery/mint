@@ -71,10 +71,14 @@ func TestLeftOut_ReadsTheReleasablesFolderOnceAndNamesWhatTheExclusionsLeaveOut(
 func TestLeftOut_NeverNamesTheBookkeepingTheBuiltInsLeaveOut(t *testing.T) {
 	t.Parallel()
 
+	embedded := notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "VERSION", VersionPattern: `v(\d+\.\d+\.\d+)`}
 	tests := []struct {
 		name    string
 		exclude notes.ExcludeConfig
-		want    []string
+		// released reads a range up to a release's tag, holding mint's version write, as
+		// regenerate does, where false reads the forward path's, lastTag..HEAD.
+		released bool
+		want     []string
 	}{
 		{
 			name:    "a glob covering the changelog, the config and the release shim",
@@ -82,32 +86,51 @@ func TestLeftOut_NeverNamesTheBookkeepingTheBuiltInsLeaveOut(t *testing.T) {
 			want:    []string{"docs/guide.md", "VERSION"},
 		},
 		{
-			name:    "a plain-mode version file",
+			name:    "a plain-mode version file on the forward path",
 			exclude: notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "VERSION"},
 			want:    []string{"docs/guide.md"},
 		},
 		{
-			name:    "an embedded-mode version file, whose change a glob covers is the version write",
-			exclude: notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "VERSION", VersionPattern: `v(\d+\.\d+\.\d+)`},
-			want:    []string{"docs/guide.md"},
+			name:     "a plain-mode version file over a release's range",
+			exclude:  notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "VERSION"},
+			released: true,
+			want:     []string{"docs/guide.md"},
 		},
 		{
-			name:    "a version file holding glob characters, matched as its own name",
-			exclude: notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "[V]ERSION"},
+			name:    "an embedded-mode version file on the forward path, the person's change and listed",
+			exclude: embedded,
 			want:    []string{"docs/guide.md", "VERSION"},
+		},
+		{
+			name:     "an embedded-mode version file over a release's range, whose change is the version write",
+			exclude:  embedded,
+			released: true,
+			want:     []string{"docs/guide.md"},
+		},
+		{
+			name:     "a version file holding glob characters, matched as its own name",
+			exclude:  notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "[V]ERSION"},
+			released: true,
+			want:     []string{"docs/guide.md", "VERSION"},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
+			changed := runner.ScriptedCall{Result: runner.Result{Stdout: nulFields("CHANGELOG.md", ".mint.toml", "release", "docs/guide.md", "VERSION")}}
 			f := runner.NewFakeRunner()
-			f.SeedCall("git", leftOutArgs("v1.1.2..v1.2.0", "."), runner.ScriptedCall{Result: runner.Result{Stdout: nulFields("CHANGELOG.md", ".mint.toml", "release", "docs/guide.md", "VERSION")}})
+			f.SeedCall("git", leftOutArgs("v1.1.2..HEAD", "."), changed)
+			f.SeedCall("git", leftOutArgs("v1.1.2..v1.2.0", "."), changed)
 			a := notes.NewAssembler(f, gitrepo.Releasable{Root: releasableRoot}, tt.exclude)
 
-			got, err := a.LeftOutOfRange(t.Context(), "v1.1.2..v1.2.0")
+			read := func() ([]string, error) { return a.LeftOut(t.Context(), "v1.1.2") }
+			if tt.released {
+				read = func() ([]string, error) { return a.LeftOutOfRelease(t.Context(), "v1.1.2..v1.2.0") }
+			}
+			got, err := read()
 			if err != nil {
-				t.Fatalf("LeftOutOfRange returned unexpected error: %v", err)
+				t.Fatalf("left-out read returned unexpected error: %v", err)
 			}
 			if !slices.Equal(got, tt.want) {
 				t.Errorf("left out = %q, want %q", got, tt.want)
@@ -153,9 +176,9 @@ func TestLeftOut_NeverNamesAReleasablesVersionFile(t *testing.T) {
 	f.SeedCall("git", leftOutArgs("apps/v1/v1.1.2..apps/v1/v1.2.0", ":(top,literal)apps/v1"), runner.ScriptedCall{Result: runner.Result{Stdout: nulFields("apps/v1/VERSION", "apps/v1/docs/VERSION")}})
 	a := notes.NewAssembler(f, gitrepo.Releasable{Root: releasableRoot, Dir: "apps/v1"}, notes.ExcludeConfig{Globs: []string{"*"}, VersionFile: "VERSION", VersionPattern: `(\d+\.\d+\.\d+)`})
 
-	got, err := a.LeftOutOfRange(t.Context(), "apps/v1/v1.1.2..apps/v1/v1.2.0")
+	got, err := a.LeftOutOfRelease(t.Context(), "apps/v1/v1.1.2..apps/v1/v1.2.0")
 	if err != nil {
-		t.Fatalf("LeftOutOfRange returned unexpected error: %v", err)
+		t.Fatalf("LeftOutOfRelease returned unexpected error: %v", err)
 	}
 	if want := []string{"docs/VERSION"}; !slices.Equal(got, want) {
 		t.Errorf("left out = %q, want %q", got, want)

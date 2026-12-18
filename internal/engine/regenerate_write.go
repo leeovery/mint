@@ -44,6 +44,7 @@ package engine
 // writer emits (YYYY-MM-DD), so the healed header matches existing sections exactly.
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -169,7 +170,7 @@ type RegenerateWriteRequest struct {
 // view is how req's review shows its notes, under its version, with what mint points
 // out about them, the review unasked under -y.
 func (req RegenerateWriteRequest) view(yes bool) *notesView {
-	return &notesView{version: req.VersionKey, unasked: yes, shortOf: req.shortOf, leftOut: req.leftOut}
+	return &notesView{version: req.VersionKey, key: cmp.Or(req.node, stageReview), unasked: yes, shortOf: req.shortOf, leftOut: req.leftOut}
 }
 
 // reviewing is gate asked about the review: a single version's review node, which no
@@ -270,7 +271,9 @@ func gateRegenerate(ctx context.Context, deps ReleaseDeps, req RegenerateWriteRe
 	// prompt over an empty preview. Both the single-version (RegenerateWrite) and batch
 	// (gatePerVersion) fresh/reuse paths route through here, so one render covers both.
 	view := req.view(deps.Yes)
-	view.show(ctx, p, req.Body)
+	if err := view.show(ctx, p, req.Body); err != nil {
+		return "", err
+	}
 	hintLowerCap(p, req.LowerCap, req.Releasable)
 	switch req.Source {
 	case RegenerateSourceFresh:

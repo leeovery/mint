@@ -47,14 +47,12 @@ var pointedRuns = map[string]pointedRun{
 	// its [release] list leaves out: the review names what the list left out under the
 	// notes, the first three paths and a count of the rest.
 	"release-maintenance-left-out-100": {config: githubExcluded, review: "y\n", atReview: true, script: func(w *railWorld) {
-		w.readGates(false)
-		w.f.SeedSequence("git", ScriptedOut("")) // diff v1.2.3..HEAD: every change under .github/
-		seedLeftOut(w.f, priorTag+"..HEAD", ".",
-			".github/workflows/build.yml", ".github/workflows/deploy.yml", "CHANGELOG.md",
-			".github/actions/setup/action.yml", ".github/dependabot.yml")
-		w.recorded()
-		w.pushed()
-		w.published(ScriptedOut(railURL + "\n"))
+		w.workflowsOnly()
+	}},
+	// The same release under -y, which draws no notes on the rail: what the list left out
+	// warns on the notes node, and plain prints it once, as the warning.
+	"release-maintenance-left-out-yes-100": {config: githubExcluded, yes: true, script: func(w *railWorld) {
+		w.workflowsOnly()
 	}},
 	// A minor whose notes list a breaking change: the review says it calls for a major.
 	"release-breaking-review-100": {review: "y\n", atReview: true, script: func(w *railWorld) {
@@ -75,6 +73,20 @@ var pointedRuns = map[string]pointedRun{
 		w.pushed()
 		w.published(ScriptedOut(railURL + "\n"))
 	}},
+}
+
+// workflowsOnly scripts a release whose every change is under .github/: the preflight, the
+// empty diff the [release] list leaves, the read of what it left out, and the release
+// landing.
+func (w *railWorld) workflowsOnly() {
+	w.readGates(false)
+	w.f.SeedSequence("git", ScriptedOut("")) // diff v1.2.3..HEAD: every change under .github/
+	seedLeftOut(w.f, priorTag+"..HEAD", ".",
+		".github/workflows/build.yml", ".github/workflows/deploy.yml", "CHANGELOG.md",
+		".github/actions/setup/action.yml", ".github/dependabot.yml")
+	w.recorded()
+	w.pushed()
+	w.published(ScriptedOut(railURL + "\n"))
 }
 
 // breakingNotes scripts the preflight and the AI notes, listing a breaking change.

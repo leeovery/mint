@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -67,10 +68,17 @@ func answeringGates(pauses, reviews []presenter.Choice) *presentertest.Recording
 // then each of notesCalls in turn.
 func answeredRelease(t *testing.T, rec *presentertest.RecordingPresenter, config string, gitCalls []runner.ScriptedCall, checkAnswer string, notesCalls ...string) (*runner.FakeRunner, string, error) {
 	t.Helper()
+	return answeredReleaseBehind(t, rec, config, nil, gitCalls, checkAnswer, notesCalls...)
+}
+
+// answeredReleaseBehind is answeredRelease with git listing subjects as the commits
+// behind each suggestion.
+func answeredReleaseBehind(t *testing.T, rec *presentertest.RecordingPresenter, config string, subjects []string, gitCalls []runner.ScriptedCall, checkAnswer string, notesCalls ...string) (*runner.FakeRunner, string, error) {
+	t.Helper()
 	root := t.TempDir()
 	writeConfig(t, root, config)
 	f := runner.NewFakeRunner()
-	seedCommitsBehind(f)
+	seedCommitsBehind(f, subjects...)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", gitCalls...)
 	seedLeftOut(f, priorTag+"..HEAD", ".", "docs/design/export.md", "src/export.go")
@@ -131,6 +139,34 @@ func TestRelease_AnExcludeAnswer_LeavesItsFilesOutOfASinglePassRunsDiffAndChange
 		t.Errorf("the notes call does not carry the post-answer diff:\n%s", notesCalls[0].Stdin)
 	}
 	assertNoNotesCallCarries(t, f, "docs/design/")
+}
+
+// The pause an Exclude answers names the commits behind its suggestion, read through the
+// suggestion's glob, and once the AI's notes come back the maintenance line, the review
+// names the paths the answer left out of the diff they read.
+func TestRelease_AnExcludeAnswer_NamesItsCommitsAtThePauseAndItsPathsUnderTheReview(t *testing.T) {
+	t.Parallel()
+
+	rec := answeringGates([]presenter.Choice{presenter.ChoiceExclude}, nil)
+	subjects := []string{"Sketch the export design"}
+	f, _, err := answeredReleaseBehind(t, rec, "", subjects,
+		withAnswersCommit(append([]runner.ScriptedCall{ScriptedOut(exportGoDiff + designDocDiff), ScriptedOut(exportGoDiff)}, exportOnlyChangeMap...)...),
+		"docs/design/: design documents\n", "Maintenance release — no user-facing changes\n")
+	if err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if !invokedWith(f, "git", commitsBehindArgv("docs/design/")...) {
+		t.Errorf("no read of the commits behind docs/design/; got %v", commandLines(f.Invocations()))
+	}
+	gates := pauseGates(rec)
+	if len(gates) != 1 || gates[0].Suggestion == nil || !slices.Equal(gates[0].Suggestion.Commits, subjects) {
+		t.Errorf("pauses = %+v, want the one naming the commits %q", gates, subjects)
+	}
+	want := &presenter.LeftOut{Paths: []string{"docs/design/export.md"}}
+	if shown := shownNotes(rec); len(shown) != 1 || !reflect.DeepEqual(shown[0].LeftOut, want) {
+		t.Errorf("notes shown = %+v, want the left-out line %+v", shown, want)
+	}
 }
 
 func TestRelease_AnExcludeAnswer_LeavesItsFilesOutOfEveryCallOfAChunkedRun(t *testing.T) {
