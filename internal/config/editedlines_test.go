@@ -11,8 +11,8 @@ import (
 // The text EditedReleaseLines hands over is each changed [release] list as
 // EditReleaseGlobs leaves it, whole: a list of one entry or none on one line, a longer
 // one an entry a line, so it never runs past a terminal's edge. Decoded through the
-// strict decoder, each key holds what the edited file's list holds, and a list the edit
-// leaves alone has no text.
+// strict decoder, each key holds what the edited file's list holds, where no answer is
+// in the list already, and a list the edit leaves alone has no text.
 func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -62,12 +62,6 @@ func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 				"]"},
 		},
 		{
-			name: "an answer the list already holds, written by hand",
-			file: "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\"]\n",
-			add:  config.ReleaseGlobs{DiffExclude: []string{"docs/design/", "dist/"}},
-			want: []string{"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n  \"dist/\",\n]"},
-		},
-		{
 			name: "a keep answer, the exclude list left alone",
 			file: "[release]\ndiff_exclude = [\"specs/\"]\n",
 			add:  config.ReleaseGlobs{DiffKeep: []string{"test/fixtures/"}},
@@ -111,6 +105,19 @@ func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// An answer the list already holds, as one the person wrote by hand while a run went
+// on, shows once, the others after it, though the edit would append it again.
+func TestEditedReleaseLines_ShowAnAnswerTheListHoldsOnce(t *testing.T) {
+	t.Parallel()
+
+	have := config.ReleaseGlobs{DiffExclude: []string{"specs/", "docs/design/"}}
+	got := config.EditedReleaseLines(have, config.ReleaseGlobs{DiffExclude: []string{"docs/design/", "dist/"}}, config.ReleaseGlobs{})
+
+	if want := []string{"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n  \"dist/\",\n]"}; !slices.Equal(got, want) {
+		t.Errorf("lines = %q, want %q", got, want)
 	}
 }
 

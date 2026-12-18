@@ -60,35 +60,21 @@ func TestEditReleaseGlobs_AppendsToKeysTheReleaseTableAlreadySets(t *testing.T) 
 	}
 }
 
-// An answer a list already holds, as one the person wrote by hand while a run went on,
-// is never written twice: the others still join the list, and an answer every list
-// holds leaves the file as it was.
-func TestEditReleaseGlobs_LeavesOutAnAnswerTheListAlreadyHolds(t *testing.T) {
+// The writer appends every answer, one the list already holds included, so a commit of
+// the answers always holds a change: the file need not read as the run loaded it (an
+// autostash's work in progress, or an entry a pre_tag hook added). A glob set twice
+// still loads.
+func TestEditReleaseGlobs_AppendsAnAnswerTheListAlreadyHolds(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
-		name, file, want string
-		globs            config.ReleaseGlobs
-	}{
-		{
-			name:  "one of two answers held",
-			file:  "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\"]\n",
-			globs: config.ReleaseGlobs{DiffExclude: []string{"docs/design/", "dist/"}},
-			want:  "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\", \"dist/\"]\n",
-		},
-		{
-			name:  "every answer held",
-			file:  "[release]\ndiff_keep = [\"test/fixtures/\"]\n",
-			globs: config.ReleaseGlobs{DiffKeep: []string{"test/fixtures/"}},
-			want:  "[release]\ndiff_keep = [\"test/fixtures/\"]\n",
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			if _, got := appended(t, written(tc.file), tc.globs); got != tc.want {
-				t.Errorf(".mint.toml =\n%s\nwant\n%s", got, tc.want)
-			}
-		})
+	root, got := appended(t, written("[release]\ndiff_exclude = [\"specs/\", \"docs/design/\"]\n"),
+		config.ReleaseGlobs{DiffExclude: []string{"docs/design/"}})
+
+	if want := "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\", \"docs/design/\"]\n"; got != want {
+		t.Errorf(".mint.toml =\n%s\nwant\n%s", got, want)
+	}
+	if want := []string{"specs/", "docs/design/", "docs/design/"}; !slices.Equal(loaded(t, root).Release.DiffExclude, want) {
+		t.Errorf("[release].diff_exclude = %q, want %q", loaded(t, root).Release.DiffExclude, want)
 	}
 }
 

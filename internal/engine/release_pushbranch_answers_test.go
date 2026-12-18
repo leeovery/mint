@@ -695,28 +695,33 @@ func (r configStashingRunner) Run(ctx context.Context, name string, args ...stri
 	return r.RunWith(ctx, nil, name, args...)
 }
 
-// Where the run's autostash holds a change of the person's to .mint.toml, mint asks
-// nothing and writes nothing at the end, as the pop after the close puts the change
-// back: the keys show as the run read the file, change and all, saying it is stashed.
-func TestRelease_BranchTakesNoPushes_AnAutostashHoldingTheConfigAsksNothingAndWritesNothing(t *testing.T) {
-	t.Parallel()
+// configStashRead is the argv of the read, ahead of the autostash, of whether it takes
+// root's .mint.toml.
+func configStashRead(root string) []string {
+	return []string{"-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", ":(top,literal).mint.toml"}
+}
 
-	const working = tagAloneConfig + "diff_exclude = [\"wip/\"]\n"
+// autostashedTagAlone runs an attended --autostash release whose branch takes no
+// pushes, docs/design/ excluded at the pause and end answering yes, over a work tree
+// whose .mint.toml reads working and, once stashed, head, the read of whether the
+// stash takes it answering read. It returns the recorder, the runner and the root.
+func autostashedTagAlone(t *testing.T, working, head string, read runner.ScriptedCall) (*presentertest.RecordingPresenter, *runner.FakeRunner, string) {
+	t.Helper()
 	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, presenter.ChoiceYes, nil)
 	root := t.TempDir()
 	writeConfig(t, root, working)
 	f := runner.NewFakeRunner()
 	seedPriorTagReadGatesSynced(f, root, "main", "0\t0")
 	seedTrees(f, "src/export.go", "wip/notes.md")
-	f.SeedCall("git", []string{"-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", ":(top,literal).mint.toml"},
-		ScriptedOut(" M .mint.toml\x00"))
+	f.SeedCall("git", configStashRead(root), read)
+	f.SeedCall("git", guardOf(root), ScriptedOut(""))
 	f.SeedCallPrefix("git", []string{"stash", "push"}, stashSaved())
 	f.SeedCall("git", []string{"stash", "pop"}, ScriptedOut(""))
 	f.SeedSequence("git", excludeAnswered()...)
 	f.SeedSequence("git", ScriptedOut(""), ScriptedOut("")) // tag -a, the push
 	f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(aiBody))
 	f.SeedFallback("gh", runner.Result{}, nil)
-	stashing := configStashingRunner{FakeRunner: f, t: t, root: root, head: tagAloneConfig}
+	stashing := configStashingRunner{FakeRunner: f, t: t, root: root, head: head}
 	deps := attendedDeps(rec, f)
 	deps.Runner, deps.Mutator = stashing, git.NewMutator(stashing)
 	deps.Releaser = release.NewReleaser(deps.Mutator)
@@ -726,17 +731,101 @@ func TestRelease_BranchTakesNoPushes_AnAutostashHoldingTheConfigAsksNothingAndWr
 	if err := engine.Release(t.Context(), deps, opts); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)
 	}
+	return rec, f, root
+}
 
-	if gates := writeGates(rec); len(gates) != 0 {
-		t.Errorf("questions at the end = %+v, want none", gates)
+// guardOf is the argv of the read of whether the user changed root's .mint.toml.
+func guardOf(root string) []string {
+	return strings.Fields(strings.TrimPrefix(answersGuard(root), "git "))
+}
+
+// Where the run's autostash holds a change of the person's to .mint.toml, or the read
+// of whether it does fails, mint asks nothing and writes nothing at the end, as the pop
+// after the close puts the change back: the keys show as the run read the file, change
+// and all, saying it is stashed.
+func TestRelease_BranchTakesNoPushes_AnAutostashHoldingTheConfigAsksNothingAndWritesNothing(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		read runner.ScriptedCall
+	}{
+		{name: "the read naming the file", read: ScriptedOut(" M .mint.toml\x00")},
+		{name: "the read failing", read: ScriptedNonZero()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec, f, root := autostashedTagAlone(t, tagAloneConfig+"diff_exclude = [\"wip/\"]\n", tagAloneConfig, tc.read)
+
+			if gates := writeGates(rec); len(gates) != 0 {
+				t.Errorf("questions at the end = %+v, want none", gates)
+			}
+			if got := readConfigFile(t, root); got != tagAloneConfig {
+				t.Errorf(".mint.toml =\n%s\nwant it as the stash left it\n%s", got, tagAloneConfig)
+			}
+			assertNothingAddedOrCommitted(t, f)
+			want := presenter.UnwrittenAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]", Answered: true,
+				Keys: []string{"diff_exclude = [\n  \"wip/\",\n  \"docs/design/\",\n]"}, Stashed: true}
+			if got := unwrittenPayloads(rec); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+				t.Errorf("unwritten answers = %+v, want one: %+v", got, want)
+			}
+		})
 	}
-	if got := readConfigFile(t, root); got != tagAloneConfig {
-		t.Errorf(".mint.toml =\n%s\nwant it as the stash left it\n%s", got, tagAloneConfig)
+}
+
+// Where the autostash takes other work but not .mint.toml, the read finding it
+// unchanged, the end asks as ever and a yes writes the answers.
+func TestRelease_BranchTakesNoPushes_AnAutostashNotHoldingTheConfigStillAsks(t *testing.T) {
+	t.Parallel()
+
+	rec, f, root := autostashedTagAlone(t, tagAloneConfig, tagAloneConfig, ScriptedOut(""))
+
+	if gates := writeGates(rec); len(gates) != 1 {
+		t.Errorf("questions at the end = %+v, want one", gates)
 	}
-	assertNothingAddedOrCommitted(t, f)
-	want := presenter.UnwrittenAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]", Answered: true,
-		Keys: []string{"diff_exclude = [\n  \"wip/\",\n  \"docs/design/\",\n]"}, Stashed: true}
-	if got := unwrittenPayloads(rec); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
-		t.Errorf("unwritten answers = %+v, want one: %+v", got, want)
+	if got, want := readConfigFile(t, root), tagAloneConfig+"diff_exclude = [\"docs/design/\"]\n"; got != want {
+		t.Errorf(".mint.toml =\n%s\nwant the answers written\n%s", got, want)
 	}
+	if n := countCmd(f, "git", configStashRead(root)...); n != 1 {
+		t.Errorf("the read of whether the stash takes .mint.toml ran %d times, want once", n)
+	}
+	if got := unwrittenPayloads(rec); len(got) != 0 {
+		t.Errorf("unwritten answers = %+v, want none, the answers written", got)
+	}
+}
+
+// A dry run stashes nothing, so with --autostash on a branch that takes no pushes it
+// never reads whether the stash would take .mint.toml.
+func TestRelease_BranchTakesNoPushes_ADryRunNeverReadsWhetherTheStashTakesTheConfig(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writeConfig(t, root, tagAloneConfig)
+	f := runner.NewFakeRunner()
+	seedNoReleasables(f, root)
+	f.SeedCall("git", configStashRead(root), ScriptedOut(" M .mint.toml\x00")) // answered, were it read
+	f.SeedSequence("git",
+		ScriptedOut(root),          // rev-parse --show-toplevel
+		ScriptedOut("origin/main"), // symbolic-ref --short origin/HEAD
+		ScriptedOut(""),            // tag --list (no tags)
+		ScriptedHead(),             // rev-parse HEAD --abbrev-ref HEAD (the start station)
+		ScriptedOut(""),            // fetch --tags
+		ScriptedOut("main"),        // rev-parse --abbrev-ref HEAD (on branch)
+		ScriptedNonZero(),          // rev-parse -q --verify refs/tags/v0.0.1 (absent)
+		ScriptedOut("0\t0"),        // rev-list left-right count (in sync)
+		ScriptedOut(""),            // ls-remote --tags (tag free remote)
+		ScriptedOut(startingSHA),   // rev-parse HEAD (capture the clean start)
+	)
+	rec := &presentertest.RecordingPresenter{}
+	opts := dryRunAutostashOptions()
+
+	if err := engine.Release(t.Context(), attendedDeps(rec, f), opts); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if n := countCmd(f, "git", configStashRead(root)...); n != 0 {
+		t.Errorf("the read of whether the stash takes .mint.toml ran %d times, want none", n)
+	}
+	assertRunFinished(t, rec)
 }

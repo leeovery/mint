@@ -31,8 +31,8 @@ const (
 // EditReleaseGlobs edits the [release] lists of the .mint.toml in dir, the folder of
 // the releasable a release runs on (the repo root for a repo released whole), mint's one
 // write to the file: it drops from each list every entry drop names for it
-// (dropReleaseGlobs), then appends add's globs after any entries the lists hold, each
-// glob a list already holds left out (notListed), adding the key, the [release] table, or the file holding only that table, as needed. A
+// (dropReleaseGlobs), then appends add's globs after any entries the lists hold, adding
+// the key, the [release] table, or the file holding only that table, as needed. A
 // [release] table written inline or with dotted keys takes them in that form. Every
 // other byte of the file is left as written, and a file the edit leaves as it was is
 // not written. A file that does not parse as TOML is an error and is left untouched.
@@ -75,8 +75,9 @@ func readForAppend(path string) ([]byte, fs.FileMode, error) {
 
 // EditedReleaseLines is the TOML text of each [release] list EditReleaseGlobs would
 // change, given have, the lists as loaded: the list's entries less every one drop
-// names for it, then add's globs it doesn't hold already, as the edit leaves them, each
-// key whole (listText). A list add and drop leave alone has no text.
+// names for it, then add's globs it doesn't hold already (notListed), each key whole
+// (listText): as the edit leaves them, but for an answer the list holds, which the edit
+// appends again. A list add and drop leave alone has no text.
 func EditedReleaseLines(have, add, drop ReleaseGlobs) []string {
 	var lines []string
 	for _, l := range []struct {
@@ -96,7 +97,9 @@ func EditedReleaseLines(have, add, drop ReleaseGlobs) []string {
 }
 
 // notListed is globs less every one entries holds already, so an answer the list
-// holds, as one written by hand while a run went on, is never set twice.
+// holds, as one written by hand while a run went on, is never shown twice. Only the key
+// shown leaves it out: EditReleaseGlobs appends every answer, as a commit of them must
+// hold a change.
 func notListed(globs, entries []string) []string {
 	return slices.DeleteFunc(slices.Clone(globs), func(g string) bool { return slices.Contains(entries, g) })
 }
@@ -184,17 +187,6 @@ type entry struct {
 	isString   bool
 }
 
-// values are the list's string entries.
-func (l list) values() []string {
-	var values []string
-	for _, e := range l.entries {
-		if e.isString {
-			values = append(values, e.value)
-		}
-	}
-	return values
-}
-
 // edit inserts text at offset.
 type edit struct {
 	offset int
@@ -213,23 +205,18 @@ func appendReleaseGlobs(src []byte, globs ReleaseGlobs) ([]byte, error) {
 		key   string
 		globs []string
 	}{{diffExcludeKey, globs.DiffExclude}, {diffKeepKey, globs.DiffKeep}} {
-		spot, listed := layout.lists[l.key]
-		add := l.globs
-		if listed {
-			add = notListed(add, spot.values())
-		}
-		if len(add) == 0 {
+		if len(l.globs) == 0 {
 			continue
 		}
-		if listed {
-			listEdits, err := appendToList(src, spot, add, eol)
+		if spot, ok := layout.lists[l.key]; ok {
+			listEdits, err := appendToList(src, spot, l.globs, eol)
 			if err != nil {
 				return nil, err
 			}
 			edits = append(edits, listEdits...)
 			continue
 		}
-		missing = append(missing, ListLine(l.key, add))
+		missing = append(missing, ListLine(l.key, l.globs))
 	}
 	if len(missing) > 0 {
 		edits = append(edits, addKeys(src, layout, missing, eol))
