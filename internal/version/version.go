@@ -192,3 +192,21 @@ func (v SemVer) GreaterThan(other SemVer) bool {
 		return v.Patch > other.Patch
 	}
 }
+
+// BreakingCallsFor is the version a breaking change released after prev calls for,
+// where the step from prev to next falls short of it, read by comparing the two, never
+// from how next was chosen: from 1.0.0 a breaking change calls for a major, so a minor
+// or a patch falls short of the next major; below 1.0.0 it calls for a minor, so a patch
+// falls short of the next minor. A step that already makes a major, or below 1.0.0 a
+// minor, falls short of nothing, and returns false.
+func BreakingCallsFor(prev, next SemVer) (SemVer, bool) {
+	switch {
+	case next.Major != prev.Major:
+		return SemVer{}, false
+	case next.Major > 0:
+		return SemVer{Major: prev.Major + 1}, true
+	case next.Minor != prev.Minor:
+		return SemVer{}, false
+	}
+	return SemVer{Minor: prev.Minor + 1}, true
+}

@@ -86,8 +86,8 @@ func (k *chunkNotesKeeper) reportKept(p presenter.Presenter, cause error, again 
 
 // reviewGate runs the review gate with regen as its `r`, then reports what an abort
 // kept, a saved file named with again.
-func (k *chunkNotesKeeper) reviewGate(ctx context.Context, deps ReleaseDeps, regen reviewRegen, gate presenter.Gate, body, versionKey string, again rerun) (string, error) {
-	body, err := reviewGate(ctx, deps, regen, gate, body, versionKey)
+func (k *chunkNotesKeeper) reviewGate(ctx context.Context, deps ReleaseDeps, regen reviewRegen, gate presenter.Gate, body string, view *notesView, again rerun) (string, error) {
+	body, err := reviewGate(ctx, deps, regen, gate, body, view)
 	if err != nil {
 		k.reportKept(deps.Presenter, err, again)
 	}

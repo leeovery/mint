@@ -54,6 +54,7 @@ func runRegenerateAll(ctx context.Context, deps engine.ReleaseDeps, r runner.Com
 			Versions:  versions,
 			Project:   engine.ProjectName(releasable),
 			TagPrefix: cfg.Release.TagPrefix,
+			Config:    cfg,
 			Yes:       req.Yes,
 			Target:    target,
 			// The resolved release branch backs the batch preflight on-branch /

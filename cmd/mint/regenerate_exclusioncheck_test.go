@@ -117,6 +117,11 @@ func TestRegenerate_FreshAll_MakesNoCheckCallForAnyVersion(t *testing.T) {
 			// v1.2.0 is the oldest release, whose fixed body needs no diff.
 			first := regenFreshVersionGit(f, "src/export.go")
 			second := regenFreshVersionGit(f, "src/import.go")
+			// Each version's one-line notes read as the maintenance line at its review,
+			// which reads what the lists left out of its range: nothing.
+			for _, diffRange := range []string{"v1.2.0..v1.3.0", "v1.3.0..v1.4.0"} {
+				f.SeedCall("git", []string{"diff", "--name-only", "--no-renames", "--no-color", "-z", diffRange, "--", "."}, gitOut(""))
+			}
 			f.Seed("gh", runner.Result{}, nil)
 			f.Seed("claude", runner.Result{Stdout: regenNotes}, nil)
 			rec := &presentertest.RecordingPresenter{}

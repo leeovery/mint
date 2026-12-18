@@ -443,6 +443,21 @@ func TestTheHeadersRightSideGivesWay(t *testing.T) {
 }
 
 // draw is it alone, drawn at width with no colour.
+// A line pointed out under a body wraps at the body's indent, clear of its arrow.
+func TestARemarkWrapsClearOfItsArrow(t *testing.T) {
+	t.Parallel()
+	got := draw(t, 60, rail.Body{Text: "notes", Remarks: []rail.Remark{{Text: "these notes list a breaking change, which calls for a major: v2.0.0", Warn: true}}})
+	want := []string{
+		" │    notes",
+		" │",
+		" │    ↑ these notes list a breaking change, which calls for ",
+		" │      a major: v2.0.0",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("drawn\n%q\nwant\n%q", got, want)
+	}
+}
+
 func draw(t *testing.T, width int, it rail.Item) []string {
 	t.Helper()
 	return drawIn(width, rail.NoColour, it)

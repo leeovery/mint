@@ -158,6 +158,18 @@ type RegenerateWriteRequest struct {
 	// a --all version's own; "" for a single version's review node, which the answer
 	// settles.
 	node string
+	// shortOf is what a breaking change calls for where the step from the version before
+	// to this one falls short of it, nil where it falls short of nothing; leftOut reads
+	// the paths the exclusions left out of a fresh diff, nil for any other source. The
+	// review shows both under the notes (notesView).
+	shortOf *presenter.Breaking
+	leftOut leftOutRead
+}
+
+// view is how req's review shows its notes, under its version, with what mint points
+// out about them, the review unasked under -y.
+func (req RegenerateWriteRequest) view(yes bool) *notesView {
+	return &notesView{version: req.VersionKey, unasked: yes, shortOf: req.shortOf, leftOut: req.leftOut}
 }
 
 // reviewing is gate asked about the review: a single version's review node, which no
@@ -257,7 +269,8 @@ func gateRegenerate(ctx context.Context, deps ReleaseDeps, req RegenerateWriteRe
 	// render is the caller's, so without this the fresh gate (and the reuse confirm) would
 	// prompt over an empty preview. Both the single-version (RegenerateWrite) and batch
 	// (gatePerVersion) fresh/reuse paths route through here, so one render covers both.
-	p.ShowNotes(presenter.Notes{Version: req.VersionKey, Body: req.Body})
+	view := req.view(deps.Yes)
+	view.show(ctx, p, req.Body)
 	hintLowerCap(p, req.LowerCap, req.Releasable)
 	switch req.Source {
 	case RegenerateSourceFresh:
@@ -266,9 +279,9 @@ func gateRegenerate(ctx context.Context, deps ReleaseDeps, req RegenerateWriteRe
 		// The `r` choice consults the per-run regenerator (req.Regenerator), bound to this
 		// version's chunk notes or fresh AI range — a wired deps.Regenerator OVERRIDES it
 		// (the test seam), mirroring the forward path's perRunRegenerator precedence.
-		return reviewFresh(ctx, deps, req)
+		return reviewFresh(ctx, deps, req, view)
 	case regenerateSourceSupplied, regenerateSourceFloor:
-		return reviewGate(ctx, deps, reviewRegen{}, req.reviewing(presenter.NotesReviewGateNoRegen()), req.Body, req.VersionKey)
+		return reviewGate(ctx, deps, reviewRegen{}, req.reviewing(presenter.NotesReviewGateNoRegen()), req.Body, view)
 	default:
 		// Deterministic source (tag annotation or provider release): the simple
 		// two-choice confirm — there are no freshly-generated notes to edit/regenerate.
@@ -278,13 +291,13 @@ func gateRegenerate(ctx context.Context, deps ReleaseDeps, req RegenerateWriteRe
 
 // reviewFresh runs the fresh notes-review gate. An `r` that fails saves the version's
 // chunk notes, named with the version's regenerate that puts them on it.
-func reviewFresh(ctx context.Context, deps ReleaseDeps, req RegenerateWriteRequest) (string, error) {
+func reviewFresh(ctx context.Context, deps ReleaseDeps, req RegenerateWriteRequest, view *notesView) (string, error) {
 	regenerator := regenerateRegenerator(deps, req.Regenerator)
 	if req.regens == nil || req.chunkNotes == nil {
-		return reviewGate(ctx, deps, reviewRegen{regenerator: regenerator}, req.reviewing(presenter.NotesReviewGate()), req.Body, req.VersionKey)
+		return reviewGate(ctx, deps, reviewRegen{regenerator: regenerator}, req.reviewing(presenter.NotesReviewGate()), req.Body, view)
 	}
 	regen := req.regens.review(regenerator, req.chunkNotes)
-	return req.chunkNotes.reviewGate(ctx, deps, regen, req.reviewing(presenter.NotesReviewGate()), req.Body, req.VersionKey, regenerateRerun(req.VersionKey, req.Target, req.releasableArg))
+	return req.chunkNotes.reviewGate(ctx, deps, regen, req.reviewing(presenter.NotesReviewGate()), req.Body, view, regenerateRerun(req.VersionKey, req.Target, req.releasableArg))
 }
 
 // regenerateRegenerator selects the Regenerator the fresh regenerate gate's `r` choice

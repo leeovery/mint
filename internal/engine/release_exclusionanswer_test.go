@@ -73,6 +73,7 @@ func answeredRelease(t *testing.T, rec *presentertest.RecordingPresenter, config
 	seedCommitsBehind(f)
 	seedPriorTagReadGates(f, root, "main")
 	f.SeedSequence("git", gitCalls...)
+	seedLeftOut(f, priorTag+"..HEAD", ".", "docs/design/export.md", "src/export.go")
 	claude := []runner.ScriptedCall{ScriptedOut(checkAnswer)}
 	for _, body := range notesCalls {
 		claude = append(claude, ScriptedOut(body))
@@ -226,6 +227,12 @@ func TestRelease_ExcludeAnswersLeavingNoPath_GiveTheMaintenanceBodyWithNoNotesCa
 	const want = "Maintenance release — no notable source changes"
 	if got := tagAnnotationBody(t, f, nextTag); got != terminatedAnnotationBody(want) {
 		t.Errorf("tag annotation body = %q, want the maintenance-release body %q", got, terminatedAnnotationBody(want))
+	}
+	// The answer is one of the release's exclusions: what it left out is named under
+	// the maintenance line, and what no exclusion covers is not.
+	shown := shownNotes(rec)
+	if len(shown) != 1 || shown[0].LeftOut == nil || !slices.Equal(shown[0].LeftOut.Paths, []string{"docs/design/export.md"}) || shown[0].LeftOut.More != 0 {
+		t.Errorf("notes shown = %+v, want the maintenance line with docs/design/export.md named as left out", shown)
 	}
 }
 

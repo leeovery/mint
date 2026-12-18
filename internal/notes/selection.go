@@ -127,16 +127,22 @@ func (s selection) followed(renames []rename) []string {
 	return outside
 }
 
-// excluded is whether the exclusions leave out a repo path inside the releasable: its path
-// relative to the releasable's folder matched against each spec, as git matches the spec
-// anchored at the folder.
+// excluded is whether the selection's exclusions leave out a repo path inside the
+// releasable (excludedBy).
 func (s selection) excluded() func(path string) bool {
-	matchers := make([]func(string) bool, len(s.excludes))
-	for i, exclude := range s.excludes {
+	return excludedBy(s.releasable, s.excludes)
+}
+
+// excludedBy is whether excludes, exclusion pathspecs in the root's form, leave out a
+// repo path inside releasable: its path relative to the releasable's folder matched
+// against each spec, as git matches the spec anchored at the folder.
+func excludedBy(releasable gitrepo.Releasable, excludes []string) func(path string) bool {
+	matchers := make([]func(string) bool, len(excludes))
+	for i, exclude := range excludes {
 		matchers[i] = pathspecMatcher(strings.TrimPrefix(exclude, excludeMagic))
 	}
 	return func(path string) bool {
-		rel, _ := s.releasable.Within(path)
+		rel, _ := releasable.Within(path)
 		return slices.ContainsFunc(matchers, func(matches func(string) bool) bool { return matches(rel) })
 	}
 }

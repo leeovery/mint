@@ -451,6 +451,32 @@ func (b Body) draw(l Layout) []line {
 			lines = append(lines, l.hung(solid, bodyCol, c))
 		}
 	}
+	if len(b.Remarks) > 0 {
+		lines = append(lines, l.hung(solid, bodyCol, nil))
+	}
+	for _, r := range b.Remarks {
+		lines = append(lines, r.draw(l)...)
+	}
+	return lines
+}
+
+// remarkMark leads a remark, pointing up at the body it is about.
+const remarkMark = "↑ "
+
+// draw is the remark at the body's indent, its mark first and its lines after the
+// first under its text, clear of the mark.
+func (r Remark) draw(l Layout) []line {
+	st := dim
+	if r.Warn {
+		st = yellow
+	}
+	room := l.width - bodyCol - cells(remarkMark)
+	lead := s(remarkMark, st)
+	var lines []line
+	for _, c := range wrap([]span{s(r.Text, st)}, room, room) {
+		lines = append(lines, l.hung(solid, bodyCol, append([]span{lead}, c...)))
+		lead = s(strings.Repeat(" ", cells(remarkMark)), plain)
+	}
 	return lines
 }
 
