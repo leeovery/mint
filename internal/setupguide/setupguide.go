@@ -353,11 +353,12 @@ core:
   only prints the suggestions. Keep the entries mint recorded: they are the
   user's answers. In that same commit mint itself drops a [release] entry once it
   matches no file at HEAD or at the last tag; the shared and [commit] lists it
-  never touches. Where [release].push_branch = false, mint writes and commits
-  none of this: the answers apply to that release's notes only, and once the
-  run is over mint prints each changed [release] key whole, for the user to
-  land by pull request replacing that key, never beside it (a key set twice
-  stops .mint.toml loading).
+  never touches. Where [release].push_branch = false, mint commits none of
+  this: the answers apply to that release's notes, and once the run is over an
+  attended release asks whether to write them, a yes writing them to
+  .mint.toml uncommitted and a no showing each changed [release] key whole,
+  which replaces that key, never added beside it (a key set twice stops
+  .mint.toml loading).
   The changelog and version file are then updated and committed, before the
   tag.
 - tag + push is the POINT OF NO RETURN (PONR): the annotated tag and the branch

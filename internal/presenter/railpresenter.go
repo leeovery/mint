@@ -424,16 +424,35 @@ func about(x ExclusionSuggestion) string {
 }
 
 // ExclusionAnswersRecorded hangs where the answers went under the exclusion check's
-// node, below the answers, and keeps each line to land, where mint wrote none, for
-// next, so it is on screen once the run is over, landed or not.
+// node, below the answers, or, where they are not written yet, a line saying so and
+// that they are asked about at the end, marked as left to the run's end.
 func (p *RailPresenter) ExclusionAnswersRecorded(a ExclusionAnswers) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.run.hang(a.Key, rail.Hang{Kind: rail.Did, Text: exclusionAnswersText(a)})
-	if len(a.Land) > 0 {
-		lead := landLead(a)
-		p.run.keep(&p.run.suggested, rail.Move{Lead: strings.ToUpper(lead[:1]) + lead[1:], Command: a.Land[0], More: a.Land[1:]})
+	h := rail.Hang{Kind: rail.Did, Text: exclusionAnswersText(a)}
+	if a.Unwritten {
+		h = rail.Hang{Kind: rail.Deferred, Text: strings.Join(unwrittenAnswersParts(a), " · ")}
 	}
+	p.run.hang(a.Key, h)
+	p.redraw()
+}
+
+// ExclusionAnswersUnwritten draws the node of the question asked about the answers
+// left alone, where one was asked, and keeps their keys for next, each line of each
+// key a command of its own, never wrapped.
+func (p *RailPresenter) ExclusionAnswersUnwritten(u UnwrittenAnswers) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if u.Node != "" {
+		pt := p.run.stage(u.Node, u.Node)
+		pt.node.State, pt.node.Detail = rail.LeftAlone, leftToYou
+	}
+	lines := u.lines()
+	move := rail.Move{Lead: u.lead()}
+	if len(lines) > 0 {
+		move.Command, move.More = lines[0], lines[1:]
+	}
+	p.run.keep(&p.run.suggested, move)
 	p.redraw()
 }
 

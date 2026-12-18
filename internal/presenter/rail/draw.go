@@ -218,6 +218,8 @@ func (l Layout) hang(h Hang, rail span) []line {
 		return l.answer(h, s("✓ ", accent), plain, rail)
 	case Kept:
 		return l.answer(h, s("– ", dim), dim, rail)
+	case Deferred:
+		return l.answer(h, s("↓ ", dim), dim, rail)
 	}
 	return l.hangText(h.Text, dim, false, rail)
 }

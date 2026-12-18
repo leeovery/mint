@@ -1,10 +1,12 @@
 package engine_test
 
 // This file pins the exclusion check's answers where the release branch takes no
-// pushes ([release] push_branch = false): they shape this release's notes, and mint
-// writes and commits nothing, handing over the lines to land by pull request instead.
+// pushes ([release] push_branch = false): they shape this release's notes, mint writes
+// and commits nothing as the check records them, and once the run is over an attended
+// run asks whether to write them, a yes writing them uncommitted.
 
 import (
+	"context"
 	"reflect"
 	"slices"
 	"strings"
@@ -89,10 +91,60 @@ func tagAloneNotes(loaded []string, readsTrees bool, excluded []string) []string
 	)
 }
 
+// answeringAtEnd answers the pauses and the reviews as answeringGates does, and the
+// question about the unwritten answers at the run's end with end, or with endErr where
+// it is set.
+func answeringAtEnd(pauses, reviews []presenter.Choice, end presenter.Choice, endErr error) *presentertest.RecordingPresenter {
+	rec := answeringGates(pauses, reviews)
+	gates := rec.PromptResult
+	rec.PromptResult = func(g presenter.Gate) (presenter.Choice, error) {
+		if g.Stage == "answers" {
+			return end, endErr
+		}
+		return gates(g)
+	}
+	return rec
+}
+
+// writeGates are the questions rec was asked about unwritten answers.
+func writeGates(rec *presentertest.RecordingPresenter) []presenter.Gate {
+	var gates []presenter.Gate
+	for _, e := range rec.Events {
+		if e.Kind == presentertest.KindPrompt && e.Prompt.Stage == "answers" {
+			gates = append(gates, e.Prompt)
+		}
+	}
+	return gates
+}
+
+// unwrittenPayloads are the unwritten answers rec showed once the run was over.
+func unwrittenPayloads(rec *presentertest.RecordingPresenter) []presenter.UnwrittenAnswers {
+	var left []presenter.UnwrittenAnswers
+	for _, e := range rec.Events {
+		if e.Kind == presentertest.KindExclusionAnswersUnwritten {
+			left = append(left, e.UnwrittenAnswers)
+		}
+	}
+	return left
+}
+
+// answersGuard is the step that reads whether the user changed root's .mint.toml.
+func answersGuard(root string) string {
+	return "git -C " + root + " --no-optional-locks status --porcelain -z --no-renames -- :(top,literal).mint.toml"
+}
+
+// excludeAnswered are the notes calls of a check answered exclude about the design
+// document, its notes read without it.
+func excludeAnswered() []runner.ScriptedCall {
+	return append([]runner.ScriptedCall{ScriptedOut(exportGoDiff + designDocDiff), ScriptedOut(exportGoDiff)}, exportOnlyChangeMap...)
+}
+
 // An attended release whose branch takes no pushes, answering the check or finding
-// entries that match no file, writes nothing to .mint.toml and stages and commits
-// nothing: the narration hands over each changed [release] list as it would read.
-func TestRelease_BranchTakesNoPushes_AnswersWriteAndCommitNothingAndHandOverTheLines(t *testing.T) {
+// entries that match no file, writes nothing to .mint.toml as the check records them,
+// and stages and commits nothing: the check's line says they are not written yet, and
+// once the run is over it asks whether to write them, here answered no, which leaves
+// each changed [release] list, whole, to the person.
+func TestRelease_BranchTakesNoPushes_AnswersAreAskedAboutAtTheEndAndANoLeavesThemUnwritten(t *testing.T) {
 	t.Parallel()
 
 	const base = "[release]\npush_branch = false\nchangelog = false\n"
@@ -106,15 +158,17 @@ func TestRelease_BranchTakesNoPushes_AnswersWriteAndCommitNothingAndHandOverTheL
 		steps    []string
 		answered bool
 		dropped  []string
-		land     []string
+		keys     []string
+		question string
 	}{
 		{
 			name:   "an exclude answer",
 			pauses: []presenter.Choice{presenter.ChoiceExclude},
 			answer: designDocAnswer,
-			calls:  append([]runner.ScriptedCall{ScriptedOut(exportGoDiff + designDocDiff), ScriptedOut(exportGoDiff)}, exportOnlyChangeMap...),
+			calls:  excludeAnswered(),
 			steps:  tagAloneNotes(nil, false, []string{":(exclude)docs/design/"}), answered: true,
-			land: []string{`diff_exclude = ["docs/design/"]`},
+			keys:     []string{`diff_exclude = ["docs/design/"]`},
+			question: "Write this run's answers to .mint.toml? Nothing is committed, as push_branch = false",
 		},
 		{
 			name:   "a keep answer, beside lists that match files",
@@ -128,7 +182,8 @@ func TestRelease_BranchTakesNoPushes_AnswersWriteAndCommitNothingAndHandOverTheL
 			},
 			steps:    tagAloneNotes([]string{":(exclude)specs/"}, true, nil),
 			answered: true,
-			land:     []string{`diff_keep = ["docs/api/", "test/fixtures/"]`},
+			keys:     []string{"diff_keep = [\n  \"docs/api/\",\n  \"test/fixtures/\",\n]"},
+			question: "Write this run's answers to .mint.toml? Nothing is committed, as push_branch = false",
 		},
 		{
 			name:   "exclude and keep answers, with an entry matching no file",
@@ -144,23 +199,25 @@ func TestRelease_BranchTakesNoPushes_AnswersWriteAndCommitNothingAndHandOverTheL
 			steps:    tagAloneNotes([]string{":(exclude)specs/", ":(exclude)old/"}, true, []string{":(exclude)docs/design/"}),
 			answered: true,
 			dropped:  []string{"old/"},
-			land:     []string{`diff_exclude = ["specs/", "docs/design/"]`, `diff_keep = ["test/fixtures/"]`},
+			keys:     []string{"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n]", `diff_keep = ["test/fixtures/"]`},
+			question: "Write this run's answers to .mint.toml? Nothing is committed, as push_branch = false",
 		},
 		{
-			name:    "entries matching no file, nothing asked",
-			lists:   "diff_exclude = [\"specs/\", \".github/workflows/\"]\ndiff_keep = [\".goreleaser.yaml\"]\n",
-			answer:  "none",
-			calls:   notesCallsAskingNothing(),
-			steps:   tagAloneNotes([]string{":(exclude)specs/", ":(exclude).github/workflows/"}, true, nil),
-			dropped: []string{".github/workflows/", ".goreleaser.yaml"},
-			land:    []string{`diff_exclude = ["specs/"]`, `diff_keep = []`},
+			name:     "entries matching no file, nothing asked",
+			lists:    "diff_exclude = [\"specs/\", \".github/workflows/\"]\ndiff_keep = [\".goreleaser.yaml\"]\n",
+			answer:   "none",
+			calls:    notesCallsAskingNothing(),
+			steps:    tagAloneNotes([]string{":(exclude)specs/", ":(exclude).github/workflows/"}, true, nil),
+			dropped:  []string{".github/workflows/", ".goreleaser.yaml"},
+			keys:     []string{`diff_exclude = ["specs/"]`, `diff_keep = []`},
+			question: "Drop .github/workflows/ and .goreleaser.yaml from .mint.toml, as they match no file? Nothing is committed, as push_branch = false",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			config := base + tc.lists
-			rec := answeringGates(tc.pauses, nil)
+			rec := answeringAtEnd(tc.pauses, nil, presenter.ChoiceNo, nil)
 			f, root, err := tagAloneRelease(t, rec, config, tree, tc.calls, tc.answer, ScriptedOut(""))
 			if err != nil {
 				t.Fatalf("Release returned unexpected error: %v", err)
@@ -174,11 +231,262 @@ func TestRelease_BranchTakesNoPushes_AnswersWriteAndCommitNothingAndHandOverTheL
 				t.Errorf(".mint.toml =\n%s\nwant it as it was\n%s", got, config)
 			}
 			want := presenter.ExclusionAnswers{Stage: "notes", Key: "check", File: ".mint.toml", Table: "[release]",
-				Answered: tc.answered, Dropped: tc.dropped, Land: tc.land}
+				Answered: tc.answered, Dropped: tc.dropped, Unwritten: true}
 			if got := answersPayload(t, rec); !reflect.DeepEqual(got, want) {
 				t.Errorf("answers payload = %+v, want %+v", got, want)
 			}
+			if gates := writeGates(rec); len(gates) != 1 || gates[0].Question != tc.question || gates[0].Default != presenter.ChoiceYes {
+				t.Errorf("questions at the end = %+v, want one, %q, Enter writing", gates, tc.question)
+			}
+			left := presenter.UnwrittenAnswers{Stage: "notes", Node: "answers", File: ".mint.toml", Table: "[release]",
+				Answered: tc.answered, Dropped: tc.dropped, Keys: tc.keys}
+			if got := unwrittenPayloads(rec); len(got) != 1 || !reflect.DeepEqual(got[0], left) {
+				t.Errorf("unwritten answers = %+v, want one: %+v", got, left)
+			}
+			assertEndsBeforeTheClose(t, rec)
 		})
+	}
+}
+
+// assertEndsBeforeTheClose fails unless the question about the unwritten answers came
+// after every stage of the run and right before its close.
+func assertEndsBeforeTheClose(t *testing.T, rec *presentertest.RecordingPresenter) {
+	t.Helper()
+	asked := slices.IndexFunc(rec.Events, func(e presentertest.Event) bool {
+		return e.Kind == presentertest.KindPrompt && e.Prompt.Stage == "answers"
+	})
+	closed := indexOfKind(rec, presentertest.KindRunFinished)
+	if asked < 0 || closed < asked || closed != len(rec.Events)-1 {
+		t.Fatalf("asked at %d, closed at %d of %v, want the question before the close, which ends the run", asked, closed, rec.Kinds())
+	}
+	for _, e := range rec.Events[asked+1 : closed] {
+		if e.Kind != presentertest.KindExclusionAnswersUnwritten && e.Kind != presentertest.KindStageSucceeded && e.Kind != presentertest.KindWarn {
+			t.Errorf("after the question came %v, want only what came of it", e.Kind)
+		}
+	}
+}
+
+// A yes at the end writes the answers to .mint.toml as a release whose branch takes
+// pushes would, the [release] entries matching no file dropped, once the guard finds
+// the file unchanged, and stages and commits nothing.
+func TestRelease_BranchTakesNoPushes_AYesAtTheEndWritesTheAnswersUncommitted(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, lists, answer string
+		pauses              []presenter.Choice
+		calls               []runner.ScriptedCall
+		tree                []string
+		written             string
+	}{
+		{
+			name:    "an exclude answer",
+			pauses:  []presenter.Choice{presenter.ChoiceExclude},
+			answer:  designDocAnswer,
+			calls:   excludeAnswered(),
+			written: tagAloneConfig + "diff_exclude = [\"docs/design/\"]\n",
+		},
+		{
+			name:   "exclude and keep answers, with an entry matching no file",
+			lists:  "diff_exclude = [\"specs/\", \"old/\"]  # kept\n",
+			pauses: []presenter.Choice{presenter.ChoiceExclude, presenter.ChoiceKeep},
+			answer: designAndFixturesAnswer,
+			calls: []runner.ScriptedCall{
+				ScriptedOut(exportGoDiff + designDocDiff + fixturesDiff),
+				ScriptedOut(exportGoDiff + fixturesDiff),
+				ScriptedOut("M\tsrc/export.go\nA\ttest/fixtures/export.json\n"),
+				ScriptedOut("1\t1\tsrc/export.go\n1\t0\ttest/fixtures/export.json\n"),
+			},
+			tree:    []string{"src/export.go", "specs/a.md"},
+			written: tagAloneConfig + "diff_exclude = [\"specs/\", \"docs/design/\"]  # kept\ndiff_keep = [\"test/fixtures/\"]\n",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := answeringAtEnd(tc.pauses, nil, presenter.ChoiceYes, nil)
+			f, root, err := tagAloneRelease(t, rec, tagAloneConfig+tc.lists, tc.tree, tc.calls, tc.answer, ScriptedOut(""), ScriptedOut(""))
+			if err != nil {
+				t.Fatalf("Release returned unexpected error: %v", err)
+			}
+
+			if got := readConfigFile(t, root); got != tc.written {
+				t.Errorf(".mint.toml =\n%s\nwant\n%s", got, tc.written)
+			}
+			steps := notesStepsFrom(t, f)
+			if got := steps[len(steps)-2:]; !slices.Equal(got, []string{"git push origin " + nextTag, answersGuard(root)}) {
+				t.Errorf("git steps end\n  %s\nwant the push, then the guard alone", strings.Join(got, "\n  "))
+			}
+			assertNothingAddedOrCommitted(t, f)
+			done := rec.Events[len(rec.Events)-2]
+			if want := (presenter.StageSuccess{Name: "answers", Key: "answers", Detail: "written to .mint.toml, uncommitted"}); done.Kind != presentertest.KindStageSucceeded || done.StageSucceeded != want {
+				t.Errorf("before the close came %v %+v, want %+v", done.Kind, done.StageSucceeded, want)
+			}
+			if got := unwrittenPayloads(rec); len(got) != 0 {
+				t.Errorf("unwritten answers = %+v, want none", got)
+			}
+			assertEndsBeforeTheClose(t, rec)
+		})
+	}
+}
+
+// A yes at the end over a .mint.toml the user changed while the run went on writes
+// nothing over the change: each changed key shows, saying the file changed.
+func TestRelease_BranchTakesNoPushes_AYesOverAChangedFileWritesNothing(t *testing.T) {
+	t.Parallel()
+
+	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, presenter.ChoiceYes, nil)
+	f, root, err := tagAloneRelease(t, rec, tagAloneConfig, nil, excludeAnswered(), designDocAnswer,
+		ScriptedOut(""), ScriptedOut(" M .mint.toml\x00"))
+	if err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if got := readConfigFile(t, root); got != tagAloneConfig {
+		t.Errorf(".mint.toml =\n%s\nwant it as it was\n%s", got, tagAloneConfig)
+	}
+	assertNothingAddedOrCommitted(t, f)
+	want := presenter.UnwrittenAnswers{Stage: "notes", Node: "answers", File: ".mint.toml", Table: "[release]",
+		Answered: true, Keys: []string{`diff_exclude = ["docs/design/"]`}, Changed: true}
+	if got := unwrittenPayloads(rec); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+		t.Errorf("unwritten answers = %+v, want one: %+v", got, want)
+	}
+	assertEndsBeforeTheClose(t, rec)
+}
+
+// interruptingAtThePush is rec whose run is interrupted as its push lands, through
+// cancel.
+type interruptingAtThePush struct {
+	*presentertest.RecordingPresenter
+	cancel func()
+}
+
+func (p interruptingAtThePush) StageSucceeded(s presenter.StageSuccess) {
+	p.RecordingPresenter.StageSucceeded(s)
+	if s.Key == "push" {
+		p.cancel()
+	}
+}
+
+// A run interrupted after answering asks nothing at its end: each changed key shows,
+// no node standing for a question.
+func TestRelease_BranchTakesNoPushes_AnInterruptedRunAsksNothingAndShowsTheKeys(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writeConfig(t, root, tagAloneConfig)
+	f := runner.NewFakeRunner()
+	seedPriorTagReadGatesSynced(f, root, "main", "0\t0")
+	f.SeedSequence("git", excludeAnswered()...)
+	f.SeedSequence("git", ScriptedOut(""), ScriptedOut("")) // tag -a, the push
+	f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(aiBody))
+	f.SeedFallback("gh", runner.Result{}, nil)
+	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, presenter.ChoiceYes, nil)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	deps := attendedDeps(rec, f)
+	deps.Presenter = interruptingAtThePush{RecordingPresenter: rec, cancel: cancel}
+
+	_ = engine.Release(ctx, deps, priorTagNormalAIOptions())
+
+	if gates := writeGates(rec); len(gates) != 0 {
+		t.Errorf("questions at the end = %+v, want none", gates)
+	}
+	if got := readConfigFile(t, root); got != tagAloneConfig {
+		t.Errorf(".mint.toml =\n%s\nwant it as it was\n%s", got, tagAloneConfig)
+	}
+	want := presenter.UnwrittenAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]",
+		Answered: true, Keys: []string{`diff_exclude = ["docs/design/"]`}}
+	if got := unwrittenPayloads(rec); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+		t.Errorf("unwritten answers = %+v, want one: %+v", got, want)
+	}
+}
+
+// A run that stops short after answering, its push rejected or its review declined,
+// asks at its end too, once its unwind is done, and a yes writes the answers; the run
+// still fails or declines as it did.
+func TestRelease_BranchTakesNoPushes_ARunThatStopsShortAsksAfterItsUnwind(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		reviews []presenter.Choice
+		tail    []runner.ScriptedCall
+		outcome presenter.Outcome
+	}{
+		{
+			name:    "its push rejected",
+			tail:    []runner.ScriptedCall{ScriptedOut(""), gitRejected(pushRejectedStderr), ScriptedOut(""), ScriptedOut("")}, // tag -a, the push, tag -d, the guard
+			outcome: presenter.OutcomeUnwound,
+		},
+		{
+			name:    "its review declined",
+			reviews: []presenter.Choice{presenter.ChoiceNo},
+			tail:    []runner.ScriptedCall{ScriptedOut("")}, // the guard
+			outcome: presenter.OutcomeDeclined,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			writeConfig(t, root, tagAloneConfig)
+			f := runner.NewFakeRunner()
+			seedPriorTagReadGatesSynced(f, root, "main", "0\t0")
+			f.SeedSequence("git", excludeAnswered()...)
+			f.SeedSequence("git", tc.tail...)
+			f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(aiBody))
+			f.SeedFallback("gh", runner.Result{}, nil)
+			rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, tc.reviews, presenter.ChoiceYes, nil)
+
+			err := engine.Release(t.Context(), attendedDeps(rec, f), priorTagNormalAIOptions())
+
+			if err == nil {
+				t.Fatal("Release returned nil, want the run stopped short")
+			}
+			assertEndsBeforeTheClose(t, rec)
+			asked := slices.IndexFunc(rec.Events, func(e presentertest.Event) bool {
+				return e.Kind == presentertest.KindPrompt && e.Prompt.Stage == "answers"
+			})
+			if unwound := indexOfKind(rec, presentertest.KindUnwound); unwound > asked {
+				t.Errorf("the unwind came at %d, after the question at %d", unwound, asked)
+			}
+			if got := rec.Events[len(rec.Events)-1].RunFinished.Outcome; got != tc.outcome {
+				t.Errorf("outcome = %v, want %v", got, tc.outcome)
+			}
+			if got, want := readConfigFile(t, root), tagAloneConfig+"diff_exclude = [\"docs/design/\"]\n"; got != want {
+				t.Errorf(".mint.toml =\n%s\nwant\n%s", got, want)
+			}
+			assertNothingAddedOrCommitted(t, f)
+		})
+	}
+}
+
+// Input closed at the question at the end is a no: nothing is written, each changed
+// key shows, and the release that landed still lands, nothing failed.
+func TestRelease_BranchTakesNoPushes_InputClosedAtTheEndIsANo(t *testing.T) {
+	t.Parallel()
+
+	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, "", presenter.ErrInputClosed)
+	f, root, err := tagAloneRelease(t, rec, tagAloneConfig, nil, excludeAnswered(), designDocAnswer, ScriptedOut(""))
+	if err != nil {
+		t.Fatalf("Release returned %v, want the release that landed to stand", err)
+	}
+
+	if got := readConfigFile(t, root); got != tagAloneConfig {
+		t.Errorf(".mint.toml =\n%s\nwant it as it was\n%s", got, tagAloneConfig)
+	}
+	if got := notesStepsFrom(t, f); got[len(got)-1] != "git push origin "+nextTag {
+		t.Errorf("git steps end %q, want the push, no guard", got[len(got)-1])
+	}
+	if got := indexOfKind(rec, presentertest.KindStageFailed); got >= 0 {
+		t.Errorf("a stage failed: %+v", rec.Events[got].StageFailed)
+	}
+	if got := unwrittenPayloads(rec); len(got) != 1 || got[0].Node != "answers" {
+		t.Errorf("unwritten answers = %+v, want one, its node left alone", got)
+	}
+	if got := rec.Events[len(rec.Events)-1].RunFinished.Outcome; got != presenter.OutcomeReleased {
+		t.Errorf("outcome = %v, want released", got)
 	}
 }
 
@@ -187,7 +495,7 @@ func TestRelease_BranchTakesNoPushes_AnswersWriteAndCommitNothingAndHandOverTheL
 func TestRelease_BranchTakesNoPushes_AnExcludeAnswerStillShapesThisReleasesNotes(t *testing.T) {
 	t.Parallel()
 
-	rec := answeringGates([]presenter.Choice{presenter.ChoiceExclude}, nil)
+	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, presenter.ChoiceNo, nil)
 	f, _, err := tagAloneRelease(t, rec, tagAloneConfig, nil,
 		append([]runner.ScriptedCall{ScriptedOut(exportGoDiff + designDocDiff), ScriptedOut(exportGoDiff)}, exportOnlyChangeMap...),
 		designDocAnswer, ScriptedOut(""))
@@ -207,11 +515,12 @@ func TestRelease_BranchTakesNoPushes_AnExcludeAnswerStillShapesThisReleasesNotes
 }
 
 // A push rejected after the check was answered unwinds with nothing of the answers to
-// keep: the tag deleted, no commit reset or made, and .mint.toml as it was.
+// keep: the tag deleted, no commit reset or made, and .mint.toml as it was, the
+// question at the end answered no.
 func TestRelease_BranchTakesNoPushes_ARejectedPushAfterAnswering_RecommitsNoAnswers(t *testing.T) {
 	t.Parallel()
 
-	rec := answeringGates([]presenter.Choice{presenter.ChoiceExclude}, nil)
+	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, presenter.ChoiceNo, nil)
 	f, root, err := tagAloneRelease(t, rec, tagAloneConfig, nil,
 		append([]runner.ScriptedCall{ScriptedOut(exportGoDiff + designDocDiff), ScriptedOut(exportGoDiff)}, exportOnlyChangeMap...),
 		designDocAnswer, gitRejected(pushRejectedStderr), ScriptedOut(""))

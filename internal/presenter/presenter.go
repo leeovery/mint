@@ -110,9 +110,15 @@ type Presenter interface {
 	ExclusionSuggestions(s ExclusionSuggestions)
 	// ExclusionAnswersRecorded renders one line saying the exclusion check's answers
 	// were written to a table of the config file, and whether they were committed, or,
-	// where mint wrote nothing, that they apply to this release only, with the lines to
-	// land, to out only.
+	// where the release branch takes no pushes, that they are not written yet and are
+	// asked about at the end, to out only.
 	ExclusionAnswersRecorded(a ExclusionAnswers)
+	// ExclusionAnswersUnwritten renders, once the run is over, the exclusion check's
+	// answers a release whose branch takes no pushes left unwritten: the node of the
+	// question asked about them left alone, where one was asked, and each [release]
+	// key they change, whole, under next, plain printing its lines at Close, to out
+	// only. Like Warn it sets no failure state.
+	ExclusionAnswersUnwritten(u UnwrittenAnswers)
 	// PreviewGate renders the question gate would ask, without its choices, for a dry
 	// run that shows where a real run would stop to ask. It reads no input and sets no
 	// failure state. A Quiet gate's preview only fills in the run's structure.
@@ -767,21 +773,19 @@ type ExclusionSuggestions struct {
 // line tells of answers whatever it says. Key names the check's plan stage, which
 // plain doesn't read.
 //
-// Land, where set, says nothing was written, as the release branch takes no pushes
-// (push_branch = false): the answers apply to this release alone, Dropped are entries
-// matching no file still in Table, and Land is each list the answers or the drops
-// change, as a whole key line reading as the edit would have left it, for the person
-// to set in Table of File by pull request, replacing the key there. Both modes show
-// Land once the run is over, landed or not, so it is the last thing on screen.
+// Unwritten, where set, says nothing was written yet, as the release branch takes no
+// pushes (push_branch = false): the answers apply to this release, Dropped are
+// entries matching no file still in Table, and the run asks about writing them once
+// it is over (ExclusionAnswersUnwritten).
 type ExclusionAnswers struct {
-	Stage    string
-	Key      string
-	File     string
-	Table    string
-	Ignored  bool
-	Answered bool
-	Dropped  []string
-	Land     []string
+	Stage     string
+	Key       string
+	File      string
+	Table     string
+	Ignored   bool
+	Answered  bool
+	Dropped   []string
+	Unwritten bool
 }
 
 // droppedOnly reports whether the edit took entries out and recorded no answers.
@@ -790,9 +794,6 @@ func (a ExclusionAnswers) droppedOnly() bool {
 }
 
 func exclusionAnswersText(a ExclusionAnswers) string {
-	if len(a.Land) > 0 {
-		return unwrittenAnswersText(a)
-	}
 	table := a.File + "'s " + a.Table + " table"
 	var did string
 	switch {
@@ -818,22 +819,22 @@ func droppedEntries(entries []string) string {
 	return strings.Join(entries[:last], ", ") + " and " + entries[last]
 }
 
-// unwrittenAnswersText is the line for answers and drops mint wrote nothing of, as the
-// release branch takes no pushes: the lines to land come at the run's end
-// (landLead).
-func unwrittenAnswersText(a ExclusionAnswers) string {
-	line := "the line below"
-	if len(a.Land) > 1 {
-		line = "the lines below"
+// pushBranchOff names the setting that keeps mint from writing to the release branch.
+const pushBranchOff = "push_branch = false"
+
+// unwrittenAnswersParts are the parts of the line saying answers and drops are not
+// written yet, as the release branch takes no pushes, and are asked about at the end,
+// each mode joining them its own way.
+func unwrittenAnswersParts(a ExclusionAnswers) []string {
+	const asked = "asked at the end"
+	if a.droppedOnly() {
+		return []string{matchNoFile(a.Dropped), "not dropped from " + a.File + " yet, as " + pushBranchOff, asked}
 	}
-	put := "put " + line + " in " + a.File + " by pull request, as the release branch takes no pushes"
-	switch {
-	case len(a.Dropped) == 0:
-		return "kept for this release only: " + put
-	case a.Answered:
-		return "kept for this release only, and " + matchNoFile(a.Dropped) + ": " + put
+	parts := []string{"not written to " + a.File + " yet, as " + pushBranchOff}
+	if len(a.Dropped) > 0 {
+		parts = append(parts, matchNoFile(a.Dropped))
 	}
-	return matchNoFile(a.Dropped) + ": " + put
+	return append(parts, asked)
 }
 
 // matchNoFile names entries as matching no file.
@@ -844,20 +845,61 @@ func matchNoFile(entries []string) string {
 	return droppedEntries(entries) + " match no file"
 }
 
-// landLead leads a's lines to land: each sets its key whole, replacing the one the
-// table holds, never beside it, as a key set twice fails the file's load.
-func landLead(a ExclusionAnswers) string {
-	if len(a.Land) == 1 {
-		return "set this key whole in " + a.File + "'s " + a.Table + " table by pull request, replacing any there:"
-	}
-	return "set these keys whole in " + a.File + "'s " + a.Table + " table by pull request, each replacing any there:"
-}
-
 func matchingNoFile(entries []string) string {
 	if len(entries) == 1 {
 		return "it matches no file"
 	}
 	return "they match no file"
+}
+
+// UnwrittenAnswers carries the ExclusionAnswersUnwritten payload: the exclusion check's
+// answers, and Dropped, the [release] entries matching no file, that a release whose
+// branch takes no pushes (push_branch = false) left unwritten in Table of File once
+// the run was over, Answered reporting whether the run answered any pause. Keys are
+// each list they change, whole, as TOML text reading as the edit would leave it, a
+// list of more than one entry over several lines. Stage is the check's stage, plain's
+// prefix for the lines.
+//
+// Node is the stage the question about them (WriteAnswersGate) was asked as, drawn
+// left alone, and empty where the run asked nothing: it was interrupted, or ran
+// unattended. Changed says File changed while the run went on, so mint wrote nothing
+// though asked to.
+type UnwrittenAnswers struct {
+	Stage    string
+	Node     string
+	File     string
+	Table    string
+	Answered bool
+	Dropped  []string
+	Keys     []string
+	Changed  bool
+}
+
+// leftToYou is the detail of the node of a question about unwritten answers answered
+// no.
+const leftToYou = "left to you"
+
+// lead leads the keys: what they hold, the answers where the run answered any pause,
+// else the drops, and, where File changed during the run, that mint wrote nothing for
+// that.
+func (u UnwrittenAnswers) lead() string {
+	with := "With this run's answers"
+	if !u.Answered {
+		with = "With " + droppedEntries(u.Dropped) + " dropped"
+	}
+	if u.Changed {
+		return u.File + " changed during the run, so mint wrote nothing. " + with + ", its " + u.Table + " reads:"
+	}
+	return with + ", " + u.File + "'s " + u.Table + " reads:"
+}
+
+// lines are the keys' lines, each key's text a line apiece.
+func (u UnwrittenAnswers) lines() []string {
+	var lines []string
+	for _, key := range u.Keys {
+		lines = append(lines, strings.Split(key, "\n")...)
+	}
+	return lines
 }
 
 // ExclusionSuggestion is one glob the exclusion check suggests leaving out, the AI's

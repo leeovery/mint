@@ -290,6 +290,7 @@ func TestAnAnswerUnderANodeWrapsUnderItsTextClearOfItsMark(t *testing.T) {
 	n := rail.Node{Name: "check", Lines: []rail.Hang{
 		{Kind: rail.Acted, Text: "docs/specs/archive/** excluded", About: "design documents and the plans written before them"},
 		{Kind: rail.Kept, Text: "fixtures/ kept", About: "test fixtures the suite reads at start-up, large and generated"},
+		{Kind: rail.Deferred, Text: "not written to apps/v1/.mint.toml yet, as push_branch = false · asked at the end"},
 	}}
 	got := draw(t, 70, n)
 	want := []string{
@@ -298,6 +299,8 @@ func TestAnAnswerUnderANodeWrapsUnderItsTextClearOfItsMark(t *testing.T) {
 		" │                  and the plans written before them",
 		" │                – fixtures/ kept · test fixtures the suite reads at ",
 		" │                  start-up, large and generated",
+		" │                ↓ not written to apps/v1/.mint.toml yet, as ",
+		" │                  push_branch = false · asked at the end",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("the answers draw\n%q\nwant\n%q", got, want)

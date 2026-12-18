@@ -347,19 +347,51 @@ func (w *railWorld) designNotes(calls ...runner.ScriptedCall) {
 
 // answeredTagAlone scripts a release whose branch takes no pushes, in sync with origin,
 // its check asking about the design document, answered exclude, through its notes
-// without it, the tag pushed alone and the release published.
-func (w *railWorld) answeredTagAlone() {
+// without it, the tag pushed alone and the release published, git answering each of
+// after in turn once the push is done.
+func (w *railWorld) answeredTagAlone(after ...runner.ScriptedCall) {
+	w.answeredTagAloneNotes()
+	w.f.SeedSequence("git", append([]runner.ScriptedCall{
+		ScriptedOut(""), // tag -a v1.3.0 -F -
+		ScriptedOut(""), // push origin v1.3.0
+	}, after...)...)
+	w.published(ScriptedOut(railURL + "\n"))
+}
+
+// answeredTagAloneRejected is answeredTagAlone with the push rejected and the tag
+// deleted by the unwind.
+func (w *railWorld) answeredTagAloneRejected() {
+	w.answeredTagAloneNotes()
+	w.f.SeedSequence("git",
+		ScriptedOut(""),                 // tag -a v1.3.0 -F -
+		gitRejected(pushRejectedStderr), // push origin v1.3.0
+		ScriptedOut(""),                 // unwind: tag -d v1.3.0
+	)
+}
+
+// answeredTagAloneNotes scripts answeredTagAlone up to its notes.
+func (w *railWorld) answeredTagAloneNotes() {
 	w.readGatesSynced(false, "0\t0")
 	w.f.SeedSequence("git", append([]runner.ScriptedCall{
 		ScriptedOut(exportGoDiff + designDocDiff), // diff, the check asking about docs/design/
 		ScriptedOut(exportGoDiff),                 // diff, docs/design/ excluded
 	}, exportOnlyChangeMap...)...)
 	w.f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(railNotes))
-	w.f.SeedSequence("git",
-		ScriptedOut(""), // tag -a v1.3.0 -F -
-		ScriptedOut(""), // push origin v1.3.0
-	)
-	w.published(ScriptedOut(railURL + "\n"))
+}
+
+// tagAloneLists is a branch that takes no pushes, its [release] list holding three
+// entries, each matching a file.
+const tagAloneLists = "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"bun.lockb\", \"CLAUDE.md\", \"release-context.md\"]\n"
+
+// atTheEnd is a world under config answering the version, the check's pause and the
+// review with before, then keeping in screen the terminal as the question at the run's
+// end asks, then answering it with answer.
+func atTheEnd(t *testing.T, config, before, answer string, screen *string) *railWorld {
+	t.Helper()
+	var w *railWorld
+	in := io.MultiReader(strings.NewReader(before), &askedInput{r: strings.NewReader(answer), asked: func() { *screen = w.term.ANSI() }})
+	w = newRailWorldReading(t, railCols, railRows, config, in, false)
+	return w
 }
 
 // railRun is one golden run: the run it draws, and whether it ends in an abort.
@@ -620,19 +652,55 @@ var railRuns = map[string]railRun{
 		return w.release(t, nil)
 	}},
 	// A release whose branch takes no pushes, its check's pause answered exclude: the
-	// answers apply to this release alone, nothing is written or committed, and the
-	// line to land by pull request waits under the end station.
+	// answers apply to this release, nothing is written or committed as the check
+	// records them, and the question at the end is answered no: its node left to the
+	// person, and the [release] list, whole, an entry a line, under the end station.
 	"release-answers-tag-alone-100": {run: func(t *testing.T) (string, error) {
-		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\n", "y\ne\ny\n", false)
+		w := newRailWorld(t, tagAloneLists, "y\ne\ny\nn\n", false)
+		seedTrees(w.f, "src/export.go", "bun.lockb", "CLAUDE.md", "release-context.md")
 		w.answeredTagAlone()
 		return w.release(t, nil)
 	}},
 	// The same, its [release] list holding an entry that matches no file: the entry is
-	// named as matching no file, and the line to land leaves it out.
+	// named as matching no file, and the list under the end station leaves it out.
 	"release-answers-dropped-tag-alone-100": {run: func(t *testing.T) (string, error) {
-		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"old/\"]\n", "y\ne\ny\n", false)
+		w := newRailWorld(t, "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"old/\"]\n", "y\ne\ny\nn\n", false)
 		seedTrees(w.f, "src/export.go", "docs/design/export.md")
 		w.answeredTagAlone()
+		return w.release(t, nil)
+	}},
+	// The same, the release published: the question about the answers asked on the
+	// rail, before the end station.
+	"release-answers-asked-tag-alone-100": {run: func(t *testing.T) (string, error) {
+		var screen string
+		w := atTheEnd(t, tagAloneLists, "y\ne\ny\n", "y\n", &screen)
+		seedTrees(w.f, "src/export.go", "bun.lockb", "CLAUDE.md", "release-context.md")
+		w.answeredTagAlone(ScriptedOut("")) // the read of whether the user changed .mint.toml
+		_, err := w.release(t, nil)
+		return screen, err
+	}},
+	// The same, answered yes: the answers written to .mint.toml, uncommitted.
+	"release-answers-written-tag-alone-100": {run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, tagAloneLists, "y\ne\ny\ny\n", false)
+		seedTrees(w.f, "src/export.go", "bun.lockb", "CLAUDE.md", "release-context.md")
+		w.answeredTagAlone(ScriptedOut("")) // the read of whether the user changed .mint.toml
+		return w.release(t, nil)
+	}},
+	// The same, its push rejected: the question asked once the unwind is done.
+	"release-answers-unwound-asked-tag-alone-100": {aborted: true, run: func(t *testing.T) (string, error) {
+		var screen string
+		w := atTheEnd(t, tagAloneLists, "y\ne\ny\n", "n\n", &screen)
+		seedTrees(w.f, "src/export.go", "bun.lockb", "CLAUDE.md", "release-context.md")
+		w.answeredTagAloneRejected()
+		_, err := w.release(t, nil)
+		return screen, err
+	}},
+	// The same, answered no: the node left to the person under the unwind, the list
+	// under the end station.
+	"release-answers-unwound-tag-alone-100": {aborted: true, run: func(t *testing.T) (string, error) {
+		w := newRailWorld(t, tagAloneLists, "y\ne\ny\nn\n", false)
+		seedTrees(w.f, "src/export.go", "bun.lockb", "CLAUDE.md", "release-context.md")
+		w.answeredTagAloneRejected()
 		return w.release(t, nil)
 	}},
 	// The version answered and preflight fetching: preflight runs on the rail while

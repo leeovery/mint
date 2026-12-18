@@ -263,7 +263,8 @@ type runModel struct {
 	endName   string
 	stationed bool
 	// moves are the ways forward from a failure, and suggested the exclusion
-	// check's suggestions and its answers' lines to land, next's items in that order.
+	// check's suggestions and the keys of its answers left unwritten, next's items in
+	// that order.
 	moves, suggested []rail.Move
 	// next is next's items once the run has closed, kept to settle when the drawing
 	// ends or another run starts, so what arrives after the close (the autostash's

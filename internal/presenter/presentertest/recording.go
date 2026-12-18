@@ -47,6 +47,7 @@ const (
 	KindPreviewGate
 	KindExclusionAnswersRecorded
 	KindStageStopping
+	KindExclusionAnswersUnwritten
 )
 
 // String renders the kind for readable test failure output.
@@ -104,6 +105,8 @@ func (k EventKind) String() string {
 		return "ExclusionAnswersRecorded"
 	case KindStageStopping:
 		return "StageStopping"
+	case KindExclusionAnswersUnwritten:
+		return "ExclusionAnswersUnwritten"
 	default:
 		return "Unknown"
 	}
@@ -129,6 +132,7 @@ type Event struct {
 	NextMoves            presenter.NextMoves
 	ExclusionSuggestions presenter.ExclusionSuggestions
 	ExclusionAnswers     presenter.ExclusionAnswers
+	UnwrittenAnswers     presenter.UnwrittenAnswers
 	Warn                 presenter.Warning
 	Unwound              presenter.Unwind
 	ShowPlan             presenter.Plan
@@ -212,6 +216,12 @@ func (r *RecordingPresenter) StageStopping(s presenter.StageStop) {
 // ExclusionAnswersRecorded records the exclusion check's answers being recorded.
 func (r *RecordingPresenter) ExclusionAnswersRecorded(a presenter.ExclusionAnswers) {
 	r.Events = append(r.Events, Event{Kind: KindExclusionAnswersRecorded, ExclusionAnswers: a})
+}
+
+// ExclusionAnswersUnwritten records the answers a release left unwritten, once it is
+// over.
+func (r *RecordingPresenter) ExclusionAnswersUnwritten(u presenter.UnwrittenAnswers) {
+	r.Events = append(r.Events, Event{Kind: KindExclusionAnswersUnwritten, UnwrittenAnswers: u})
 }
 
 // NotesChecking records the exclusion check's call starting.

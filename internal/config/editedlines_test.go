@@ -8,9 +8,11 @@ import (
 	"mint/internal/config"
 )
 
-// The lines EditedReleaseLines hands over are each changed [release] list as
-// EditReleaseGlobs leaves it: loaded back, the edited file's lists hold what the lines
-// say, and a list the edit leaves alone has no line.
+// The text EditedReleaseLines hands over is each changed [release] list as
+// EditReleaseGlobs leaves it, whole: a list of one entry or none on one line, a longer
+// one an entry a line, so it never runs past a terminal's edge. Decoded through the
+// strict decoder, each key holds what the edited file's list holds, and a list the edit
+// leaves alone has no text.
 func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -30,7 +32,24 @@ func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 			file: "[release]\ndiff_exclude = [\"specs/\", \"old/\"]\ndiff_keep = [\"docs/api/\"]\n",
 			add:  config.ReleaseGlobs{DiffExclude: []string{"docs/design/"}, DiffKeep: []string{"test/fixtures/"}},
 			drop: config.ReleaseGlobs{DiffExclude: []string{"old/"}},
-			want: []string{`diff_exclude = ["specs/", "docs/design/"]`, `diff_keep = ["docs/api/", "test/fixtures/"]`},
+			want: []string{
+				"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n]",
+				"diff_keep = [\n  \"docs/api/\",\n  \"test/fixtures/\",\n]",
+			},
+		},
+		{
+			name: "seven entries, one an answer",
+			file: "[release]\ndiff_exclude = [\"bun.lockb\", \"CLAUDE.md\", \"release-context.md\", \".claude/\", \"docs/\", \"specs/\"]\n",
+			add:  config.ReleaseGlobs{DiffExclude: []string{`a"b/`}},
+			want: []string{"diff_exclude = [\n" +
+				"  \"bun.lockb\",\n" +
+				"  \"CLAUDE.md\",\n" +
+				"  \"release-context.md\",\n" +
+				"  \".claude/\",\n" +
+				"  \"docs/\",\n" +
+				"  \"specs/\",\n" +
+				"  \"a\\\"b/\",\n" +
+				"]"},
 		},
 		{
 			name: "a keep answer, the exclude list left alone",

@@ -179,6 +179,16 @@ func TestEachElementIsDrawnInItsOwnEscapesAtEachLevel(t *testing.T) {
 			},
 		},
 		{
+			name: "a line left to the run's end: its ↓ and all of it dim",
+			item: rail.Node{Name: "check", Lines: []rail.Hang{{Kind: rail.Deferred, Text: "not written to .mint.toml yet · asked at the end"}}},
+			want: func(a string) []string {
+				return []string{
+					" " + acc(a, "●") + "  " + bld("check"),
+					" " + acc(a, "│") + pad(16) + dm("↓ not written to .mint.toml yet · asked at the end"),
+				}
+			},
+		},
+		{
 			name: "lines hanging off a node settled before them: the rail solid, each line as the node hangs it",
 			item: rail.Hanging{Lines: []rail.Hang{{Kind: rail.Kept, Text: "docs/ kept", About: "design documents"}, {Kind: rail.Did, Text: "written to .mint.toml"}}},
 			want: func(a string) []string {

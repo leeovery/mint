@@ -96,8 +96,9 @@ const (
 	Warning
 	// Unwind is the unwind, naming what it undid.
 	Unwind
-	// LeftAlone is a file init left as it was: the whole row dim, as one to come is,
-	// but the run is past it.
+	// LeftAlone is something the run left as it was (a file init left alone, answers
+	// left to the person): the whole row dim, as one to come is, but the run is past
+	// it.
 	LeftAlone
 )
 
@@ -144,11 +145,15 @@ const (
 	// Kept is an answer that changes nothing (an exclusion check's keep), drawn as
 	// Acted is but marked –, and all of it dim.
 	Kept
+	// Deferred is something left to the run's end (an exclusion check's answers not
+	// yet written), drawn as Acted is but marked ↓, and all of it dim.
+	Deferred
 )
 
 // Hang is text hanging off a node, at the detail column, wrapped to the width with
 // the rail on every line. A newline in Text starts a line. An answer, Acted or Kept,
-// has what it is About dim after " · ", and wraps under its Text, clear of its mark.
+// or a line Deferred, has what it is About dim after " · ", and wraps under its Text,
+// clear of its mark.
 type Hang struct {
 	Kind  HangKind
 	Text  string

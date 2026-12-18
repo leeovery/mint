@@ -86,6 +86,9 @@ func TestREADME_ExclusionCheckSectionDescribesTheFailedCheck(t *testing.T) {
 	}
 }
 
+// The README's exclusion-check section says the answers are recorded and committed
+// with the release, and, where the branch takes no pushes, asked about once the run is
+// over instead.
 func TestREADME_ExclusionCheckSectionSaysTheAnswersAreRecordedAndCommittedWithTheRelease(t *testing.T) {
 	t.Parallel()
 
@@ -95,6 +98,7 @@ func TestREADME_ExclusionCheckSectionSaysTheAnswersAreRecordedAndCommittedWithTh
 		"Once the last pause is answered, mint records the answers in `.mint.toml`'s `[release]` table, an Exclude joining `diff_exclude` and a Keep joining `diff_keep`",
 		"It commits `.mint.toml` alone as `chore(release): release-notes path answers for {tag}`, whatever `commit_prefix` says",
 		"The commit goes out with the release's push",
+		"mint commits nothing: the answers apply to this release's notes, and once the run is over mint asks whether to write them to `.mint.toml`, uncommitted, showing each changed key whole where it doesn't write them.",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("README exclusion-check section does not say %q", want)

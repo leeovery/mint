@@ -1,6 +1,8 @@
 package presenter_test
 
 import (
+	"bytes"
+	"io"
 	"reflect"
 	"slices"
 	"strings"
@@ -167,11 +169,26 @@ func TestRailPresenter_ExclusionAnswersRecorded_HangsWhereTheAnswersWent(t *test
 			},
 		},
 		{
-			name:    "nothing written, as the branch takes no pushes",
+			name:    "not written yet, as the branch takes no pushes",
 			answers: unwrittenAnswers,
+			want:    []string{" │                ↓ not written to .mint.toml yet, as push_branch = false · asked at the end"},
+		},
+		{
+			name: "not written yet, an entry matching no file",
+			answers: presenter.ExclusionAnswers{Stage: "notes", File: "apps/v1/.mint.toml", Table: "[release]", Answered: true,
+				Dropped: []string{"old/"}, Unwritten: true},
 			want: []string{
-				" │                kept for this release only: put the line below in .mint.toml by pull request, as",
-				" │                the release branch takes no pushes",
+				" │                ↓ not written to apps/v1/.mint.toml yet, as push_branch = false · old/ matches no",
+				" │                  file · asked at the end",
+			},
+		},
+		{
+			name: "not dropped yet, nothing answered",
+			answers: presenter.ExclusionAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]",
+				Dropped: []string{"old/", "x/"}, Unwritten: true},
+			want: []string{
+				" │                ↓ old/ and x/ match no file · not dropped from .mint.toml yet, as push_branch =",
+				" │                  false · asked at the end",
 			},
 		},
 	}
@@ -221,102 +238,174 @@ func hungUnder(screen []string, node, next string) []string {
 	return rows
 }
 
-// unwrittenAnswers are answers mint wrote nothing of, as the release branch takes no
-// pushes, with the one line to land.
+// unwrittenAnswers are answers not written yet, as the release branch takes no
+// pushes.
 var unwrittenAnswers = presenter.ExclusionAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]",
-	Answered: true, Land: []string{`diff_exclude = ["docs/design/"]`}}
+	Answered: true, Unwritten: true}
 
-// TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_SaysSoThenLandsAtTheEnd
-// pins the plain lines where the release branch takes no pushes: one line at the check
-// saying the answers are kept for this release only and naming the entries matching no
-// file, then, at Close, a LAND lead saying each key is set whole, replacing the one
-// there, and each key line.
-func TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingWasWritten_SaysSoThenLandsAtTheEnd(t *testing.T) {
+// TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingIsWrittenYet_SaysSoAndThatTheyAreAskedAtTheEnd
+// pins plain's line at the check where the release branch takes no pushes: the answers
+// not written yet, naming the setting, any entries matching no file, and that they are
+// asked about at the end.
+func TestPlainPresenter_ExclusionAnswersRecorded_WhereNothingIsWrittenYet_SaysSoAndThatTheyAreAskedAtTheEnd(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
-		name          string
-		answers       presenter.ExclusionAnswers
-		atCheck, land string
+		name    string
+		answers presenter.ExclusionAnswers
+		want    string
 	}{
 		{
 			name:    "answered",
 			answers: unwrittenAnswers,
-			atCheck: "notes: answers kept for this release only: put the line below in .mint.toml by pull request, as the release branch takes no pushes\n",
-			land: "notes: LAND - set this key whole in .mint.toml's [release] table by pull request, replacing any there:\n" +
-				"notes: LAND - diff_exclude = [\"docs/design/\"]\n",
+			want:    "notes: answers not written to .mint.toml yet, as push_branch = false; asked at the end\n",
 		},
 		{
 			name: "answered and dropped, in a releasable",
 			answers: presenter.ExclusionAnswers{Stage: "notes", File: "apps/v1/.mint.toml", Table: "[release]", Answered: true,
-				Dropped: []string{"old/"}, Land: []string{`diff_exclude = ["specs/", "docs/design/"]`, `diff_keep = ["test/fixtures/"]`}},
-			atCheck: "notes: answers kept for this release only, and old/ matches no file: put the lines below in apps/v1/.mint.toml by pull request, as the release branch takes no pushes\n",
-			land: "notes: LAND - set these keys whole in apps/v1/.mint.toml's [release] table by pull request, each replacing any there:\n" +
-				"notes: LAND - diff_exclude = [\"specs/\", \"docs/design/\"]\n" +
-				"notes: LAND - diff_keep = [\"test/fixtures/\"]\n",
+				Dropped: []string{"old/"}, Unwritten: true},
+			want: "notes: answers not written to apps/v1/.mint.toml yet, as push_branch = false; old/ matches no file; asked at the end\n",
 		},
 		{
 			name: "dropped, nothing answered",
 			answers: presenter.ExclusionAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]",
-				Dropped: []string{".github/workflows/", ".goreleaser.yaml"}, Land: []string{`diff_exclude = ["specs/"]`, `diff_keep = []`}},
-			atCheck: "notes: .github/workflows/ and .goreleaser.yaml match no file: put the lines below in .mint.toml by pull request, as the release branch takes no pushes\n",
-			land: "notes: LAND - set these keys whole in .mint.toml's [release] table by pull request, each replacing any there:\n" +
-				"notes: LAND - diff_exclude = [\"specs/\"]\n" +
-				"notes: LAND - diff_keep = []\n",
+				Dropped: []string{".github/workflows/", ".goreleaser.yaml"}, Unwritten: true},
+			want: "notes: .github/workflows/ and .goreleaser.yaml match no file; not dropped from .mint.toml yet, as push_branch = false; asked at the end\n",
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			out, errBuf := drive(func(p *presenter.PlainPresenter) {
 				p.ExclusionAnswersRecorded(tt.answers)
-				p.StageSucceeded(presenter.StageSuccess{Name: "push", Detail: "v1.3.0 pushed"})
 				p.Close()
 			})
-			if want := tt.atCheck + "push: v1.3.0 pushed\n" + tt.land; out.String() != want {
+			if got := out.String(); got != tt.want {
+				t.Errorf("output =\n%s\nwant\n%s", got, tt.want)
+			}
+			if errBuf.Len() != 0 {
+				t.Errorf("err = %q, want nothing", errBuf.String())
+			}
+			assertBytePureASCIIStreams(t, "plain unwritten answers narration", out, errBuf)
+		})
+	}
+}
+
+// leftAnswers are answers a run left unwritten, asked about at its end, one key of
+// several entries, then one of one.
+var leftAnswers = presenter.UnwrittenAnswers{Stage: "notes", Node: "answers", File: ".mint.toml", Table: "[release]", Answered: true,
+	Keys: []string{"diff_exclude = [\n  \"bun.lockb\",\n  \"CLAUDE.md\",\n]", `diff_keep = ["test/fixtures/"]`}}
+
+// TestPlainPresenter_ExclusionAnswersUnwritten_LeavesTheNodeThenPrintsEachLineAtTheEnd
+// pins plain's lines for answers left unwritten: where a question was asked, its node
+// left to the person, then, at Close, an UNWRITTEN lead saying what the keys hold,
+// and each line of each key behind its own prefix.
+func TestPlainPresenter_ExclusionAnswersUnwritten_LeavesTheNodeThenPrintsEachLineAtTheEnd(t *testing.T) {
+	t.Parallel()
+	keys := "notes: UNWRITTEN - diff_exclude = [\n" +
+		"notes: UNWRITTEN -   \"bun.lockb\",\n" +
+		"notes: UNWRITTEN -   \"CLAUDE.md\",\n" +
+		"notes: UNWRITTEN - ]\n" +
+		"notes: UNWRITTEN - diff_keep = [\"test/fixtures/\"]\n"
+	for _, tt := range []struct {
+		name      string
+		left      func(presenter.UnwrittenAnswers) presenter.UnwrittenAnswers
+		atTheEnd  string
+		afterDone string
+	}{
+		{
+			name:      "answered no",
+			left:      func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers { return u },
+			atTheEnd:  "answers: left to you\n",
+			afterDone: "notes: UNWRITTEN - With this run's answers, .mint.toml's [release] reads:\n" + keys,
+		},
+		{
+			name: "asked nothing",
+			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
+				u.Node = ""
+				return u
+			},
+			afterDone: "notes: UNWRITTEN - With this run's answers, .mint.toml's [release] reads:\n" + keys,
+		},
+		{
+			name: "the file changed during the run",
+			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
+				u.Changed = true
+				return u
+			},
+			atTheEnd:  "answers: left to you\n",
+			afterDone: "notes: UNWRITTEN - .mint.toml changed during the run, so mint wrote nothing. With this run's answers, its [release] reads:\n" + keys,
+		},
+		{
+			name: "dropped, nothing answered, in a releasable",
+			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
+				u.File, u.Answered, u.Dropped = "apps/v1/.mint.toml", false, []string{"old/", "x/"}
+				return u
+			},
+			atTheEnd:  "answers: left to you\n",
+			afterDone: "notes: UNWRITTEN - With old/ and x/ dropped, apps/v1/.mint.toml's [release] reads:\n" + keys,
+		},
+		{
+			name: "answered and dropped, the file changed during the run",
+			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
+				u.Dropped, u.Changed = []string{"old/"}, true
+				return u
+			},
+			atTheEnd:  "answers: left to you\n",
+			afterDone: "notes: UNWRITTEN - .mint.toml changed during the run, so mint wrote nothing. With this run's answers, its [release] reads:\n" + keys,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			out, errBuf := drive(func(p *presenter.PlainPresenter) {
+				p.ExclusionAnswersUnwritten(tt.left(leftAnswers))
+				p.RunFinished(presenter.RunResult{Outcome: presenter.OutcomeReleased, Project: "pigeon", Version: "1.3.0"})
+				p.Close()
+				p.Close()
+			})
+			if want := tt.atTheEnd + "done: pigeon v1.3.0\n" + tt.afterDone; out.String() != want {
 				t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
 			}
 			if errBuf.Len() != 0 {
 				t.Errorf("err = %q, want nothing", errBuf.String())
 			}
+			assertBytePureASCIIStreams(t, "plain unwritten answers keys", out, errBuf)
 		})
 	}
 }
 
-// TestPlainPresenter_TheLinesToLandComeLast pins where plain prints the lines to land:
-// after the run's close, on a run that landed and on one that unwound alike, and once.
-func TestPlainPresenter_TheLinesToLandComeLast(t *testing.T) {
+// TestPlainPresenter_WriteAnswersGate_AsksInPlainsGateForm pins the question about
+// unwritten answers as plain asks it: the answers', or, where nothing was answered,
+// the drops', naming the setting, then its key hint, Y the default.
+func TestPlainPresenter_WriteAnswersGate_AsksInPlainsGateForm(t *testing.T) {
 	t.Parallel()
-	const atCheck = "notes: answers kept for this release only: put the line below in .mint.toml by pull request, as the release branch takes no pushes\n"
-	const land = "notes: LAND - set this key whole in .mint.toml's [release] table by pull request, replacing any there:\n" +
-		"notes: LAND - diff_exclude = [\"docs/design/\"]\n"
 	for _, tt := range []struct {
 		name string
-		end  func(p *presenter.PlainPresenter)
+		left presenter.UnwrittenAnswers
 		want string
 	}{
 		{
-			name: "landed",
-			end: func(p *presenter.PlainPresenter) {
-				p.RunFinished(presenter.RunResult{Outcome: presenter.OutcomeReleased, Project: "pigeon", Version: "1.3.0"})
-			},
-			want: atCheck + "done: pigeon v1.3.0\n" + land,
+			name: "answered, an entry dropped too",
+			left: presenter.UnwrittenAnswers{Node: "answers", File: ".mint.toml", Answered: true, Dropped: []string{"old/"}},
+			want: "Write this run's answers to .mint.toml? Nothing is committed, as push_branch = false [Y/n]\n",
 		},
 		{
-			name: "unwound",
-			end: func(p *presenter.PlainPresenter) {
-				p.Unwound(presenter.Unwind{Undone: "deleted tag v1.3.0", Repo: "repo clean"})
-				p.RunFinished(presenter.RunResult{Outcome: presenter.OutcomeUnwound, Project: "pigeon", Version: "1.3.0"})
-			},
-			want: atCheck + "unwound: deleted tag v1.3.0; repo clean\n" + land,
+			name: "one entry dropped, nothing answered",
+			left: presenter.UnwrittenAnswers{Node: "answers", File: "apps/v1/.mint.toml", Dropped: []string{"old/"}},
+			want: "Drop old/ from apps/v1/.mint.toml, as it matches no file? Nothing is committed, as push_branch = false [Y/n]\n",
+		},
+		{
+			name: "two entries dropped, nothing answered",
+			left: presenter.UnwrittenAnswers{Node: "answers", File: ".mint.toml", Dropped: []string{"old/", "x/"}},
+			want: "Drop old/ and x/ from .mint.toml, as they match no file? Nothing is committed, as push_branch = false [Y/n]\n",
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			out, _ := drive(func(p *presenter.PlainPresenter) {
-				p.ExclusionAnswersRecorded(unwrittenAnswers)
-				tt.end(p)
-				p.Close()
-				p.Close()
-			})
+			out := new(bytes.Buffer)
+			p := presenter.NewPlainPresenterWithInput(out, io.Discard, strings.NewReader("\n"))
+			choice, err := p.Prompt(presenter.WriteAnswersGate(tt.left))
+			if err != nil || choice != presenter.ChoiceYes {
+				t.Fatalf("Enter answered %q, %v, want y", choice, err)
+			}
 			if got := out.String(); got != tt.want {
 				t.Errorf("output =\n%s\nwant\n%s", got, tt.want)
 			}
@@ -324,29 +413,64 @@ func TestPlainPresenter_TheLinesToLandComeLast(t *testing.T) {
 	}
 }
 
-// TestRail_TheLinesToLandStayUnderARunThatFailed pins that answers mint wrote nothing
-// of leave their lines to land under the end station of a run that failed after them,
-// as they do under one that landed: one lead saying each key is set whole, then each
-// key line beneath it.
-func TestRail_TheLinesToLandStayUnderARunThatFailed(t *testing.T) {
+// TestRail_TheUnwrittenAnswersKeysStayUnderARunThatFailed pins that answers left
+// unwritten draw the node of the question asked about them left alone, and their keys
+// under the end station of a run that failed, as under one that landed: a lead saying
+// what the keys hold, then each line of each key a command of its own.
+func TestRail_TheUnwrittenAnswersKeysStayUnderARunThatFailed(t *testing.T) {
 	t.Parallel()
 	r := newRailTerm(t, 100, 24, answers())
 	commitRun(r)
-	r.ExclusionAnswersRecorded(presenter.ExclusionAnswers{Key: "check", File: "apps/v1/.mint.toml", Table: "[release]", Answered: true,
-		Land: []string{`diff_exclude = ["docs/design/"]`, `diff_keep = ["test/fixtures/"]`}})
 	r.StageFailed(presenter.StageFailure{Name: "tag", Key: "push", Message: "push rejected"})
+	left := leftAnswers
+	left.File = "apps/v1/.mint.toml"
+	r.ExclusionAnswersUnwritten(left)
 	r.RunFinished(presenter.RunResult{Outcome: presenter.OutcomeUnwound, End: presenter.Station{Name: "main", Detail: "back where it started · nothing pushed"}, Elapsed: secs(4.9)})
 	r.Close()
 
 	screen := r.screen(t)
+	if !slices.Contains(screen, " ○  answers       left to you") {
+		t.Errorf("no answers node left alone in\n%s", strings.Join(screen, "\n"))
+	}
 	want := []string{
 		" next",
-		"   Set these keys whole in apps/v1/.mint.toml's [release] table by pull request, each replacing any",
-		"   there:",
-		`     diff_exclude = ["docs/design/"]`,
+		"   With this run's answers, apps/v1/.mint.toml's [release] reads:",
+		"     diff_exclude = [",
+		`       "bun.lockb",`,
+		`       "CLAUDE.md",`,
+		"     ]",
 		`     diff_keep = ["test/fixtures/"]`,
 	}
 	if got := screen[len(screen)-len(want):]; !slices.Equal(got, want) {
 		t.Errorf("next ends\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestRail_TheWriteAnswersQuestionsAnswerDrawsNothingOfItsOwn pins the question about
+// unwritten answers on the rail: its answer leaves no row of its own, and what came
+// of it, the write's stage done, is the one answers node.
+func TestRail_TheWriteAnswersQuestionsAnswerDrawsNothingOfItsOwn(t *testing.T) {
+	t.Parallel()
+	r := newRailTerm(t, 100, 24, strings.NewReader("y\n"))
+	commitRun(r)
+	choice, err := r.Prompt(presenter.WriteAnswersGate(leftAnswers))
+	if err != nil || choice != presenter.ChoiceYes {
+		t.Fatalf("y answered %q, %v, want y", choice, err)
+	}
+	for _, row := range r.screen(t) {
+		if strings.Contains(row, "answers") {
+			t.Fatalf("the answer drew %q, want nothing of its own", row)
+		}
+	}
+	r.StageSucceeded(presenter.StageSuccess{Name: "answers", Key: "answers", Detail: "written to .mint.toml, uncommitted"})
+
+	var rows []string
+	for _, row := range r.screen(t) {
+		if strings.Contains(row, "answers") {
+			rows = append(rows, row)
+		}
+	}
+	if want := []string{" ●  answers       written to .mint.toml, uncommitted"}; !slices.Equal(rows, want) {
+		t.Errorf("answers rows = %q, want %q", rows, want)
 	}
 }

@@ -248,8 +248,8 @@ func TestAnswersCommit_InAReleasable_TheUnwindRevertsAndRecommitsTheReleasablesC
 
 // Where the release branch takes no pushes, a releasable's answers read its files for
 // the entries matching none and nothing more: no guard, write, ignore check or commit,
-// the releasable's file as it was, nothing for an unwind to keep, and the lines to land
-// naming the releasable's file.
+// the releasable's file as it was, nothing for an unwind to keep, and the edit held for
+// the run's end, naming the releasable's file.
 func TestAnswersCommit_InAReleasable_WhereTheBranchTakesNoPushes_WritesNothing(t *testing.T) {
 	t.Parallel()
 
@@ -257,7 +257,7 @@ func TestAnswersCommit_InAReleasable_WhereTheBranchTakesNoPushes_WritesNothing(t
 	releasableConfig := "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"gone/\"]\ndiff_keep = [\"src/\"]\n"
 	root, f := releasableAnswersRepo(t, dir, releasableConfig)
 	rec := &presentertest.RecordingPresenter{}
-	deps := ReleaseDeps{Presenter: rec, Runner: f, Mutator: git.NewMutator(f)}
+	deps := ReleaseDeps{Presenter: rec, Runner: f, Mutator: git.NewMutator(f), unwritten: &unwrittenAnswers{}}
 	answers := &answersCommit{releasable: gitrepo.Releasable{Root: root, Dir: dir}, tag: releasableAnswersTag}
 	release := config.Release{PushBranch: false, DiffExclude: []string{"gone/"}, DiffKeep: []string{"src/"}}
 
@@ -279,8 +279,18 @@ func TestAnswersCommit_InAReleasable_WhereTheBranchTakesNoPushes_WritesNothing(t
 		}
 	}
 	want := presenter.ExclusionAnswers{Stage: "notes", Key: stageCheck, File: file, Table: "[release]", Answered: true,
-		Dropped: []string{"gone/"}, Land: []string{`diff_exclude = ["docs/design/"]`}}
+		Dropped: []string{"gone/"}, Unwritten: true}
 	if len(lines) != 1 || !reflect.DeepEqual(lines[0], want) {
 		t.Errorf("answers narrations = %+v, want one: %+v", lines, want)
+	}
+	held := unwrittenAnswers{
+		releasable: answers.releasable,
+		add:        config.ReleaseGlobs{DiffExclude: []string{"docs/design/"}},
+		drop:       config.ReleaseGlobs{DiffExclude: []string{"gone/"}},
+		shown: presenter.UnwrittenAnswers{Stage: "notes", File: file, Table: "[release]", Answered: true,
+			Dropped: []string{"gone/"}, Keys: []string{`diff_exclude = ["docs/design/"]`}},
+	}
+	if !reflect.DeepEqual(*deps.unwritten, held) {
+		t.Errorf("held = %+v, want %+v", *deps.unwritten, held)
 	}
 }

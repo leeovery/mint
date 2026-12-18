@@ -246,6 +246,9 @@ type ReleaseDeps struct {
 	run *runclose.Run
 	// times are a release's stage times, nil outside one or where Timings is nil.
 	times *stageTimes
+	// unwritten are the exclusion check's answers a release whose branch takes no
+	// pushes left unwritten, settled once its run is over; nil outside a release.
+	unwritten *unwrittenAnswers
 }
 
 // clock is what the run and its stages are timed by: Clock, or the wall clock.
@@ -467,6 +470,10 @@ type ReleaseOptions struct {
 // so a dirty-tree dry run completes its byte-identical preview without reaching the
 // Mutator.
 //
+// Where the release branch takes no pushes, the exclusion check's answers are not
+// written as the check records them: once the run is over, whatever its ending, and
+// before its close, an attended run asks whether to write them (unwrittenAnswers).
+//
 // Every run that opened with RunStarted closes with one RunFinished, emitted here
 // from whatever ending the run reached: released, with or without a warning, or a
 // dry run, or, stopped short, unwound, declined or failed, its end saying what the
@@ -476,10 +483,12 @@ type ReleaseOptions struct {
 func Release(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) error {
 	deps = deps.beginRun()
 	deps.times = newStageTimes(deps.Timings)
+	deps.unwritten = &unwrittenAnswers{}
 	// Deferred, so the work the run deferred (the autostash pop) runs after the close
 	// and still runs when the run panics, which closes nothing.
 	defer deps.run.RunDeferred()
 	err := cutRelease(ctx, deps, opts)
+	deps.unwritten.settle(ctx, deps, opts)
 	work := deps.run.Close(declined(err))
 	// A run that returns no error landed: released, or a dry run at its end. One
 	// interrupted past the push lands too, its work cut short, so it keeps no rest.
@@ -987,8 +996,9 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// release branch takes no pushes (push_branch = false) the push is `git push origin
 	// {tag}`, the tag alone: Load refuses the changelog and a version file beside that
 	// setting, so no bookkeeping commit is made, pre_tag's leftovers fail the release
-	// rather than being committed (preTagLeftovers), and the exclusion answers are
-	// handed over as lines to land rather than committed (answersCommit.record).
+	// rather than being committed (preTagLeftovers), and the exclusion answers are left
+	// unwritten until the run is over, then written uncommitted on a yes
+	// (answersCommit.record, unwrittenAnswers).
 	//
 	// A nil error means the push succeeded and PointOfNoReturnCrossed is set:
 	// from here the tag is public, so any later failure is warn-only and the run must
@@ -1396,8 +1406,8 @@ func (a *answersCommit) file() string {
 // answers and drops those entries in one edit, commits it, and narrates it. Where the
 // release branch takes no pushes (push_branch = false) no commit can reach it, so it
 // writes and commits nothing, leaving the unwind nothing to keep: the answers shape this
-// release's notes alone, and the narration hands over the lines the edit would have
-// written, for the person to land by pull request.
+// release's notes, the narration says they are not written yet, and the run holds the
+// edit (unwrittenAnswers) to ask about once it is over.
 func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag string) func(context.Context, notes.Answers) error {
 	return func(ctx context.Context, answers notes.Answers) error {
 		dropped, output, err := unmatchedEntries(ctx, deps.Runner, a.releasable, lastTag, release)
@@ -1410,11 +1420,8 @@ func (a *answersCommit) record(deps ReleaseDeps, release config.Release, lastTag
 		}
 		line := a.line(answered, dropped)
 		if !release.PushBranch {
-			line.Land = config.EditedReleaseLines(
-				config.ReleaseGlobs{DiffExclude: release.DiffExclude, DiffKeep: release.DiffKeep},
-				config.ReleaseGlobs{DiffExclude: answers.Exclude, DiffKeep: answers.Keep},
-				dropped,
-			)
+			a.holdUnwritten(deps.unwritten, release, answers, dropped, line)
+			line.Unwritten = true
 			narrateAnswers(deps.Presenter, line)
 			return nil
 		}
@@ -1500,6 +1507,26 @@ func (a *answersCommit) line(answered bool, dropped config.ReleaseGlobs) present
 		Answered: answered,
 		Dropped:  eachOnce(slices.Concat(dropped.DiffExclude, dropped.DiffKeep)),
 	}
+}
+
+// holdUnwritten holds in u the edit the answers and dropped would make to the
+// releasable's .mint.toml given release's lists, with each list it changes whole, line
+// telling of them, for the run to settle once it is over.
+func (a *answersCommit) holdUnwritten(u *unwrittenAnswers, release config.Release, answers notes.Answers, dropped config.ReleaseGlobs, line presenter.ExclusionAnswers) {
+	add := config.ReleaseGlobs{DiffExclude: answers.Exclude, DiffKeep: answers.Keep}
+	u.hold(unwrittenAnswers{
+		releasable: a.releasable,
+		add:        add,
+		drop:       dropped,
+		shown: presenter.UnwrittenAnswers{
+			Stage:    line.Stage,
+			File:     line.File,
+			Table:    line.Table,
+			Answered: line.Answered,
+			Dropped:  line.Dropped,
+			Keys:     config.EditedReleaseLines(config.ReleaseGlobs{DiffExclude: release.DiffExclude, DiffKeep: release.DiffKeep}, add, dropped),
+		},
+	})
 }
 
 // narrateAnswers says where the answers went, as line tells.

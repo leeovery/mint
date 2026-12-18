@@ -51,7 +51,7 @@ Never edit the version file or `CHANGELOG.md` for a release: mint writes both. A
 
 ### A release branch that takes no pushes
 
-Where `.mint.toml` sets `push_branch = false` under `[release]`, the release branch takes changes only by pull request. Land your commits there by pull request before a release: mint refuses a branch ahead of its remote. A release then makes no commit and pushes only its tag, and a `pre_tag` hook that leaves changes fails it. Where an attended release asks which paths to keep out of the notes, the answers apply to that release only: mint writes nothing, and once the run is over prints each changed `[release]` key whole. Pass them on to the person to land by pull request, each replacing that key in `.mint.toml`, never added beside it: a key set twice stops `.mint.toml` loading.
+Where `.mint.toml` sets `push_branch = false` under `[release]`, the release branch takes changes only by pull request. Land your commits there by pull request before a release: mint refuses a branch ahead of its remote. A release then makes no commit and pushes only its tag, and a `pre_tag` hook that leaves changes fails it. Where an attended release asks which paths to keep out of the notes, the answers apply to that release's notes, and once the run is over mint asks whether to write them to `.mint.toml`. A yes writes them and commits nothing, leaving `.mint.toml` changed in the tree. A no leaves the file as it was, and mint shows each changed `[release]` key whole. Each key shown replaces that key in `.mint.toml`, never added beside it: a key set twice stops `.mint.toml` loading.
 
 ### Releasing straight through
 

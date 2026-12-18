@@ -28,6 +28,12 @@ func TestEachStateDrawsItsOwnMarkWithNoColour(t *testing.T) {
 		{name: "a stage failed", item: rail.Node{State: rail.Failed, Name: "notes", Detail: "the AI call failed"}, want: []string{" ✗  notes         the AI call failed"}},
 		{name: "a warning", item: rail.Node{State: rail.Warning, Name: "publish", Detail: "gh failed"}, want: []string{" !  publish       gh failed"}},
 		{name: "the unwind", item: rail.Node{State: rail.Unwind, Name: "unwind", Detail: "reset 1 commit"}, want: []string{" ↩  unwind        reset 1 commit"}},
+		{name: "a stage left alone", item: rail.Node{State: rail.LeftAlone, Name: "answers", Detail: "left to you"}, want: []string{" ○  answers       left to you"}},
+		{
+			name: "a line left to the run's end, under a node",
+			item: rail.Node{Name: "check", Lines: []rail.Hang{{Kind: rail.Deferred, Text: "asked at the end"}}},
+			want: []string{" ●  check", " │                ↓ asked at the end"},
+		},
 		{name: "the end station waiting", item: rail.Station{Kind: rail.Pending, Name: "v1.4.0"}, want: []string{" ◇  v1.4.0"}},
 		{
 			name: "the end station landed",

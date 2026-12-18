@@ -264,8 +264,9 @@ func (p *RailPresenter) question(kind partKind, g Gate, typing bool) *part {
 	return q
 }
 
-// answer settles c as g's answer to the question q, nil where -y took it: the
-// exclusion pause's as a line under the check's node, marked as acted on or kept; one
+// answer settles c as g's answer to the question q, nil where -y took it: a Followed
+// gate's as nothing, the events after it drawing what came of it; the exclusion
+// pause's as a line under the check's node, marked as acted on or kept; one
 // that aborts the run as a failed row (abort); any other's as the tail of the node it
 // asked about, what hung above it gone, or, that node settled above or a body
 // of the question settled, on a row of its own under the last body; a gate asked
@@ -280,6 +281,9 @@ func (p *RailPresenter) question(kind partKind, g Gate, typing bool) *part {
 // its own under it.
 func (p *RailPresenter) answer(g Gate, c Choice, auto bool, q *part) {
 	p.run.looping = false
+	if g.Followed {
+		return
+	}
 	if x := g.Suggestion; x != nil {
 		kind := rail.Kept
 		if c == ChoiceExclude {
