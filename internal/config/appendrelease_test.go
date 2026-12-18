@@ -60,6 +60,38 @@ func TestEditReleaseGlobs_AppendsToKeysTheReleaseTableAlreadySets(t *testing.T) 
 	}
 }
 
+// An answer a list already holds, as one the person wrote by hand while a run went on,
+// is never written twice: the others still join the list, and an answer every list
+// holds leaves the file as it was.
+func TestEditReleaseGlobs_LeavesOutAnAnswerTheListAlreadyHolds(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, file, want string
+		globs            config.ReleaseGlobs
+	}{
+		{
+			name:  "one of two answers held",
+			file:  "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\"]\n",
+			globs: config.ReleaseGlobs{DiffExclude: []string{"docs/design/", "dist/"}},
+			want:  "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\", \"dist/\"]\n",
+		},
+		{
+			name:  "every answer held",
+			file:  "[release]\ndiff_keep = [\"test/fixtures/\"]\n",
+			globs: config.ReleaseGlobs{DiffKeep: []string{"test/fixtures/"}},
+			want:  "[release]\ndiff_keep = [\"test/fixtures/\"]\n",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if _, got := appended(t, written(tc.file), tc.globs); got != tc.want {
+				t.Errorf(".mint.toml =\n%s\nwant\n%s", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestEditReleaseGlobs_AddsAMissingKeyToTheExistingReleaseTable(t *testing.T) {
 	t.Parallel()
 

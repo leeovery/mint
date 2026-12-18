@@ -23,13 +23,13 @@ import (
 
 // heldInReleasable is the answers a release of the releasable apps/v1 under root left
 // unwritten: docs/design/ excluded, gone/ matching no file, its list read as
-// heldReleasableConfig holds it.
+// heldReleasableConfig holds it, vendor/ in it neither dropped nor answered.
 func heldInReleasable(root string) *unwrittenAnswers {
 	return &unwrittenAnswers{
 		releasable: gitrepo.Releasable{Root: root, Dir: "apps/v1"},
 		add:        config.ReleaseGlobs{DiffExclude: []string{"docs/design/"}},
 		drop:       config.ReleaseGlobs{DiffExclude: []string{"gone/"}},
-		loaded:     config.ReleaseGlobs{DiffExclude: []string{"gone/"}},
+		loaded:     config.ReleaseGlobs{DiffExclude: []string{"gone/", "vendor/"}},
 		shown: presenter.UnwrittenAnswers{Stage: "notes", File: "apps/v1/.mint.toml", Table: "[release]", Answered: true,
 			Dropped: []string{"gone/"}},
 	}
@@ -42,7 +42,10 @@ func shownWith(u *unwrittenAnswers, unloaded bool, keys ...string) presenter.Unw
 	return shown
 }
 
-const heldReleasableConfig = "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"gone/\"]\n"
+const heldReleasableConfig = "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"gone/\", \"vendor/\"]\n"
+
+// heldKeys is the key heldInReleasable's answers leave the list as the run read it.
+var heldKeys = "diff_exclude = [\n  \"vendor/\",\n  \"docs/design/\",\n]"
 
 // guardOf is the read of whether the user changed file in the repo at root.
 func guardOf(root, file string) []string {
@@ -64,7 +67,7 @@ func TestUnwrittenAnswers_AYesInAReleasable_WritesTheReleasablesFile(t *testing.
 
 	heldInReleasable(root).settle(t.Context(), deps, ReleaseOptions{})
 
-	if got, want := readTestFile(t, file), "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"docs/design/\"]\n"; got != want {
+	if got, want := readTestFile(t, file), "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"vendor/\", \"docs/design/\"]\n"; got != want {
 		t.Errorf("the releasable's .mint.toml =\n%s\nwant\n%s", got, want)
 	}
 	assertGitCalls(t, f, []gitCall{{args: guardOf(root, "apps/v1/.mint.toml")}})
@@ -106,7 +109,7 @@ func TestUnwrittenAnswers_GuardsARunThatCantAskWhichNoRunReachesToday(t *testing
 
 			held.settle(t.Context(), deps, ReleaseOptions{DryRun: tc.dryRun})
 
-			want := shownWith(held, false, `diff_exclude = ["docs/design/"]`)
+			want := shownWith(held, false, heldKeys)
 			if len(rec.Events) != 1 || rec.Events[0].Kind != presentertest.KindExclusionAnswersUnwritten || !reflect.DeepEqual(rec.Events[0].UnwrittenAnswers, want) {
 				t.Errorf("events = %+v, want the keys shown alone: %+v", rec.Events, want)
 			}
@@ -172,7 +175,7 @@ func TestUnwrittenAnswers_AYesWhoseWriteFails_WarnsAndShowsTheKeys(t *testing.T)
 			if w.Key != "answers" || w.Label != "answers" || w.Message != "could not write the answers to apps/v1/.mint.toml" || !strings.HasPrefix(w.Output, tc.output) {
 				t.Errorf("warning = %+v, want on answers, its output opening %q", w, tc.output)
 			}
-			want := shownWith(held, tc.unloaded, `diff_exclude = ["docs/design/"]`)
+			want := shownWith(held, tc.unloaded, heldKeys)
 			if got := rec.Events[2].UnwrittenAnswers; !reflect.DeepEqual(got, want) {
 				t.Errorf("keys shown = %+v, want %+v, no node", got, want)
 			}
@@ -202,43 +205,68 @@ func TestUnwrittenAnswers_TheWaitOnTheQuestionIsLeftOutOfTheRunsTime(t *testing.
 	}
 }
 
-// A cancel during the guard after a yes is no failed write: the keys show as an
-// interrupted run's do, with no warning and no node, and nothing is written.
+// cancellingRunner is a FakeRunner that cancels the run once a command it runs ends,
+// as a Ctrl-C arriving just after it would.
+type cancellingRunner struct {
+	*runner.FakeRunner
+	cancel context.CancelFunc
+}
+
+func (r cancellingRunner) Run(ctx context.Context, name string, args ...string) (runner.Result, error) {
+	defer r.cancel()
+	return r.FakeRunner.Run(ctx, name, args...)
+}
+
+// A cancel after a yes is no failed write, whether it ends the guard or comes once the
+// guard has passed, before the write: the keys show as an interrupted run's do, with no
+// warning and no node, and nothing is written.
 func TestUnwrittenAnswers_ACancelAfterAYes_ShowsTheKeysAsAnInterruptedRunDoes(t *testing.T) {
 	t.Parallel()
 
-	root := t.TempDir()
-	file := filepath.Join(root, "apps", "v1", config.FileName)
-	writeTestFile(t, file, heldReleasableConfig)
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	f := runner.NewFakeRunner()
-	f.SeedCall("git", guardOf(root, "apps/v1/.mint.toml"), runner.ScriptedCall{Err: context.Canceled})
-	rec := &presentertest.RecordingPresenter{PromptResult: func(presenter.Gate) (presenter.Choice, error) {
-		cancel()
-		return presenter.ChoiceYes, nil
-	}}
-	deps := ReleaseDeps{Presenter: rec, Runner: f, Mutator: git.NewMutator(f), StdinInteractive: true}
-	held := heldInReleasable(root)
+	for _, tc := range []struct {
+		name  string
+		guard runner.ScriptedCall
+	}{
+		{name: "the cancel ending the guard", guard: runner.ScriptedCall{Err: context.Canceled}},
+		{name: "the cancel after the guard passed", guard: gitOut("")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	held.settle(ctx, deps, ReleaseOptions{})
+			root := t.TempDir()
+			file := filepath.Join(root, "apps", "v1", config.FileName)
+			writeTestFile(t, file, heldReleasableConfig)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			f := runner.NewFakeRunner()
+			f.SeedCall("git", guardOf(root, "apps/v1/.mint.toml"), tc.guard)
+			cancelling := cancellingRunner{FakeRunner: f, cancel: cancel}
+			rec := &presentertest.RecordingPresenter{NextChoices: []presenter.Choice{presenter.ChoiceYes}}
+			deps := ReleaseDeps{Presenter: rec, Runner: cancelling, Mutator: git.NewMutator(cancelling), StdinInteractive: true}
+			held := heldInReleasable(root)
 
-	if got := readTestFile(t, file); got != heldReleasableConfig {
-		t.Errorf("the releasable's .mint.toml =\n%s\nwant it as it was", got)
-	}
-	want := shownWith(held, false, `diff_exclude = ["docs/design/"]`)
-	if kinds := rec.Kinds(); len(kinds) != 2 || kinds[1] != presentertest.KindExclusionAnswersUnwritten || !reflect.DeepEqual(rec.Events[1].UnwrittenAnswers, want) {
-		t.Errorf("events = %+v, want the question, then the keys %+v alone", rec.Events, want)
+			held.settle(ctx, deps, ReleaseOptions{})
+
+			if got := readTestFile(t, file); got != heldReleasableConfig {
+				t.Errorf("the releasable's .mint.toml =\n%s\nwant it as it was", got)
+			}
+			want := shownWith(held, false, heldKeys)
+			if kinds := rec.Kinds(); len(kinds) != 2 || kinds[1] != presentertest.KindExclusionAnswersUnwritten || !reflect.DeepEqual(rec.Events[1].UnwrittenAnswers, want) {
+				t.Errorf("events = %+v, want the question, then the keys %+v alone", rec.Events, want)
+			}
+		})
 	}
 }
 
-// The keys shown hold the file as it stands once the run is over: an entry the person
-// added while the run went on is in them, beside the answers, and a held dead entry
-// they took out themselves is not dropped twice. A file that no longer loads leaves
-// them as the run read it, saying so.
+// The keys shown hold the file as it stands once the run is over, not as the run read
+// it: an entry the person added while the run went on is in them, beside the answers;
+// entries they took out are gone, a held dead entry among them, not dropped twice; and
+// an answer they wrote by hand shows once. A file that no longer loads leaves them as
+// the run read it, saying so.
 func TestUnwrittenAnswers_TheKeysHoldTheFileAsItStandsNow(t *testing.T) {
 	t.Parallel()
 
+	const head = "[release]\npush_branch = false\nchangelog = false\n"
 	for _, tc := range []struct {
 		name, now string
 		unloaded  bool
@@ -246,19 +274,24 @@ func TestUnwrittenAnswers_TheKeysHoldTheFileAsItStandsNow(t *testing.T) {
 	}{
 		{
 			name: "an entry added during the run",
-			now:  "[release]\npush_branch = false\nchangelog = false\ndiff_exclude = [\"gone/\", \"CLAUDE.md\"]\n",
-			keys: []string{"diff_exclude = [\n  \"CLAUDE.md\",\n  \"docs/design/\",\n]"},
+			now:  head + "diff_exclude = [\"gone/\", \"vendor/\", \"CLAUDE.md\"]\n",
+			keys: []string{"diff_exclude = [\n  \"vendor/\",\n  \"CLAUDE.md\",\n  \"docs/design/\",\n]"},
 		},
 		{
-			name: "the dead entry taken out, a keep added",
-			now:  "[release]\npush_branch = false\nchangelog = false\ndiff_keep = [\"src/\"]\n",
-			keys: []string{`diff_exclude = ["docs/design/"]`},
+			name: "the dead entry and vendor/ taken out, specs/ added",
+			now:  head + "diff_exclude = [\"specs/\"]\n",
+			keys: []string{"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n]"},
+		},
+		{
+			name: "the answer written by hand during the run",
+			now:  head + "diff_exclude = [\"gone/\", \"vendor/\", \"docs/design/\"]\n",
+			keys: []string{heldKeys},
 		},
 		{
 			name:     "the file no longer loading",
 			now:      "[release]\npush_branch = flase\n",
 			unloaded: true,
-			keys:     []string{`diff_exclude = ["docs/design/"]`},
+			keys:     []string{heldKeys},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

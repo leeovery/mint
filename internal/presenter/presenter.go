@@ -858,13 +858,15 @@ func matchingNoFile(entries []string) string {
 // the run was over, Answered reporting whether the run answered any pause. Keys are
 // each list they change, whole, as TOML text reading as the edit would leave it, a
 // list of more than one entry over several lines, from File as it stands once the run
-// is over, or, where Unloaded says File no longer loads, as the run read it. Stage is
-// the check's stage, plain's prefix for the lines.
+// is over, or as the run read it where Unloaded says File no longer loads or Stashed
+// says the run's autostash holds a change of the person's to it, so mint wrote nothing
+// and asked nothing. Stage is the check's stage, plain's prefix for the lines.
 //
 // Node is the stage the question about them (WriteAnswersGate) was asked as, drawn
-// left alone, and empty where the run asked nothing, as an interrupted run asks
-// nothing, or where a warning drew that stage. Changed says File changed while the run
-// went on, so mint wrote nothing though asked to.
+// left alone, and empty where no node stands for it: the run asked nothing, as an
+// interrupted one or one whose autostash holds File asks nothing, a cancel after a yes
+// ended the write, or a warning drew that stage. Changed says File changed while the
+// run went on, so mint wrote nothing though asked to.
 type UnwrittenAnswers struct {
 	Stage    string
 	Node     string
@@ -875,6 +877,7 @@ type UnwrittenAnswers struct {
 	Keys     []string
 	Changed  bool
 	Unloaded bool
+	Stashed  bool
 }
 
 // leftToYou is the detail of the node of a question about unwritten answers answered
@@ -882,8 +885,9 @@ type UnwrittenAnswers struct {
 const leftToYou = "left to you"
 
 // lead leads the keys: what they hold, the answers where the run answered any pause,
-// else the drops; where File changed during the run, that mint wrote nothing for that;
-// and where File no longer loads, that they hold it as the run read it.
+// else the drops; where the autostash holds changes to File, or File changed during the
+// run, that mint wrote nothing for that; and where File no longer loads, that they hold
+// it as the run read it.
 func (u UnwrittenAnswers) lead() string {
 	with := "with this run's answers"
 	if !u.Answered {
@@ -892,6 +896,8 @@ func (u UnwrittenAnswers) lead() string {
 	reads := ", its " + u.Table + " reads:"
 	changed := u.File + " changed during the run, so mint wrote nothing"
 	switch {
+	case u.Stashed:
+		return u.File + " holds changes of yours, stashed for this run, so mint wrote nothing. " + capitalised(with) + reads
 	case u.Changed && u.Unloaded:
 		return changed + ", and no longer loads. As the run read it, " + with + reads
 	case u.Unloaded:

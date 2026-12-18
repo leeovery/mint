@@ -7,6 +7,7 @@ package engine_test
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -15,8 +16,10 @@ import (
 	"testing"
 
 	"mint/internal/engine"
+	"mint/internal/git"
 	"mint/internal/presenter"
 	"mint/internal/presenter/presentertest"
+	"mint/internal/release"
 	"mint/internal/runner"
 	"mint/internal/timings"
 )
@@ -670,5 +673,70 @@ func TestRelease_BranchTakesNoPushes_AnAbortAtTheNotesFloorAsksAtTheEnd(t *testi
 	}
 	if got := readConfigFile(t, root); got != tagAloneConfig {
 		t.Errorf(".mint.toml =\n%s\nwant it as it was\n%s", got, tagAloneConfig)
+	}
+}
+
+// configStashingRunner is f, but where the run pushes its autostash, root's .mint.toml goes
+// back to head, as the stash takes the person's change to it.
+type configStashingRunner struct {
+	*runner.FakeRunner
+	t          *testing.T
+	root, head string
+}
+
+func (r configStashingRunner) RunWith(ctx context.Context, stdin io.Reader, name string, args ...string) (runner.Result, error) {
+	if name == "git" && len(args) > 1 && args[0] == "stash" && args[1] == "push" {
+		writeConfig(r.t, r.root, r.head)
+	}
+	return r.FakeRunner.RunWith(ctx, stdin, name, args...)
+}
+
+func (r configStashingRunner) Run(ctx context.Context, name string, args ...string) (runner.Result, error) {
+	return r.RunWith(ctx, nil, name, args...)
+}
+
+// Where the run's autostash holds a change of the person's to .mint.toml, mint asks
+// nothing and writes nothing at the end, as the pop after the close puts the change
+// back: the keys show as the run read the file, change and all, saying it is stashed.
+func TestRelease_BranchTakesNoPushes_AnAutostashHoldingTheConfigAsksNothingAndWritesNothing(t *testing.T) {
+	t.Parallel()
+
+	const working = tagAloneConfig + "diff_exclude = [\"wip/\"]\n"
+	rec := answeringAtEnd([]presenter.Choice{presenter.ChoiceExclude}, nil, presenter.ChoiceYes, nil)
+	root := t.TempDir()
+	writeConfig(t, root, working)
+	f := runner.NewFakeRunner()
+	seedPriorTagReadGatesSynced(f, root, "main", "0\t0")
+	seedTrees(f, "src/export.go", "wip/notes.md")
+	f.SeedCall("git", []string{"-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", ":(top,literal).mint.toml"},
+		ScriptedOut(" M .mint.toml\x00"))
+	f.SeedCallPrefix("git", []string{"stash", "push"}, stashSaved())
+	f.SeedCall("git", []string{"stash", "pop"}, ScriptedOut(""))
+	f.SeedSequence("git", excludeAnswered()...)
+	f.SeedSequence("git", ScriptedOut(""), ScriptedOut("")) // tag -a, the push
+	f.SeedSequence("claude", ScriptedOut(designDocAnswer), ScriptedOut(aiBody))
+	f.SeedFallback("gh", runner.Result{}, nil)
+	stashing := configStashingRunner{FakeRunner: f, t: t, root: root, head: tagAloneConfig}
+	deps := attendedDeps(rec, f)
+	deps.Runner, deps.Mutator = stashing, git.NewMutator(stashing)
+	deps.Releaser = release.NewReleaser(deps.Mutator)
+	opts := priorTagNormalAIOptions()
+	opts.AutoStash = true
+
+	if err := engine.Release(t.Context(), deps, opts); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if gates := writeGates(rec); len(gates) != 0 {
+		t.Errorf("questions at the end = %+v, want none", gates)
+	}
+	if got := readConfigFile(t, root); got != tagAloneConfig {
+		t.Errorf(".mint.toml =\n%s\nwant it as the stash left it\n%s", got, tagAloneConfig)
+	}
+	assertNothingAddedOrCommitted(t, f)
+	want := presenter.UnwrittenAnswers{Stage: "notes", File: ".mint.toml", Table: "[release]", Answered: true,
+		Keys: []string{"diff_exclude = [\n  \"wip/\",\n  \"docs/design/\",\n]"}, Stashed: true}
+	if got := unwrittenPayloads(rec); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+		t.Errorf("unwritten answers = %+v, want one: %+v", got, want)
 	}
 }

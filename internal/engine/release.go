@@ -647,8 +647,16 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// stash that would have cleaned the tree is skipped, the clean-tree gate is bypassed
 	// for this same DryRun && AutoStash combo (passed into runPreflight below) so a
 	// dirty-tree dry run still completes its preview rather than aborting at the gate.
+	//
+	// Where the branch takes no pushes, the exclusion answers may be written once the
+	// run is over, ahead of the pop: whether the stash takes the releasable's .mint.toml
+	// is read before it is pushed, so no write ever goes under a change of the person's
+	// the stash holds (unwrittenAnswers).
+	configStashed := false
 	if opts.AutoStash && !opts.DryRun {
+		takes := !cfg.Release.PushBranch && stashTakes(ctx, deps.Runner, root, releasable.RepoPath(config.FileName))
 		if autostashPush(ctx, deps, scope) {
+			configStashed = takes
 			deps.run.Defer(func() { autostashPop(ctx, deps) })
 		}
 	}
@@ -804,7 +812,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	// while the notes run (the cached notes') is a wait it leaves out.
 	stage := startNotesStage(p, deps.clock())
 	chunkNotes := newChunkNotesKeeper(deps.ChunkNotes, releasable, tag)
-	answers := &answersCommit{releasable: releasable, tag: tag, keepOut: keepOut}
+	answers := &answersCommit{releasable: releasable, tag: tag, keepOut: keepOut, configStashed: configStashed}
 	// One Assembler (the single git seam) serves every read of the notes: the
 	// selector's, the generator's, the commit text and the floor's commit subjects share
 	// its rename pass.
@@ -1392,6 +1400,9 @@ type answersCommit struct {
 	leftInPlace bool
 	position    int
 	edit        *fileEdit
+	// configStashed is the run's autostash holding a change of the person's to the
+	// releasable's .mint.toml, which the run's load read.
+	configStashed bool
 }
 
 // releaseTable is the .mint.toml table the answers are written to.
@@ -1520,6 +1531,7 @@ func (a *answersCommit) holdUnwritten(u *unwrittenAnswers, release config.Releas
 		add:        config.ReleaseGlobs{DiffExclude: answers.Exclude, DiffKeep: answers.Keep},
 		drop:       dropped,
 		loaded:     config.ReleaseGlobs{DiffExclude: release.DiffExclude, DiffKeep: release.DiffKeep},
+		stashed:    a.configStashed,
 		shown: presenter.UnwrittenAnswers{
 			Stage:    line.Stage,
 			File:     line.File,

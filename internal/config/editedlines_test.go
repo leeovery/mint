@@ -62,6 +62,12 @@ func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 				"]"},
 		},
 		{
+			name: "an answer the list already holds, written by hand",
+			file: "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\"]\n",
+			add:  config.ReleaseGlobs{DiffExclude: []string{"docs/design/", "dist/"}},
+			want: []string{"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n  \"dist/\",\n]"},
+		},
+		{
 			name: "a keep answer, the exclude list left alone",
 			file: "[release]\ndiff_exclude = [\"specs/\"]\n",
 			add:  config.ReleaseGlobs{DiffKeep: []string{"test/fixtures/"}},

@@ -327,6 +327,22 @@ func TestPlainPresenter_ExclusionAnswersUnwritten_LeavesTheNodeThenPrintsEachLin
 			afterDone: "notes: UNWRITTEN - With this run's answers, .mint.toml's [release] reads:\n" + keys,
 		},
 		{
+			name: "the autostash holding the file, asked nothing",
+			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
+				u.Node, u.Stashed = "", true
+				return u
+			},
+			afterDone: "notes: UNWRITTEN - .mint.toml holds changes of yours, stashed for this run, so mint wrote nothing. With this run's answers, its [release] reads:\n" + keys,
+		},
+		{
+			name: "the autostash holding the file, dropped, nothing answered",
+			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
+				u.Node, u.Stashed, u.Answered, u.Dropped = "", true, false, []string{"old/"}
+				return u
+			},
+			afterDone: "notes: UNWRITTEN - .mint.toml holds changes of yours, stashed for this run, so mint wrote nothing. With old/ dropped, its [release] reads:\n" + keys,
+		},
+		{
 			name: "the file changed during the run",
 			left: func(u presenter.UnwrittenAnswers) presenter.UnwrittenAnswers {
 				u.Changed = true

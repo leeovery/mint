@@ -36,6 +36,7 @@ import (
 
 	"mint/internal/git"
 	"mint/internal/presenter"
+	"mint/internal/runner"
 )
 
 // noChangesToStash is git's stdout marker for `git stash push` when the tree is clean
@@ -62,6 +63,17 @@ func autostashPush(ctx context.Context, deps ReleaseDeps, scope git.Scope) bool 
 		return false
 	}
 	return !strings.Contains(res.Stdout, noChangesToStash)
+}
+
+// stashTakes reports whether an autostash would take path, a file in the repo at root
+// inside the stash's scope: it holds a change against HEAD, staged, unstaged or
+// untracked, every untracked file counted, as `stash push --include-untracked` takes
+// it whatever status.showUntrackedFiles says. A read that fails reports true, so mint
+// never writes a file it can't tell the stash holds.
+func stashTakes(ctx context.Context, r runner.CommandRunner, root, path string) bool {
+	res, err := r.Run(ctx, "git", "-C", root, "--no-optional-locks", "status", "--porcelain", "-z", "--no-renames",
+		"--untracked-files=all", "--", git.LiteralPathspec(path))
+	return err != nil || len(porcelainEntries(res.Stdout)) > 0
 }
 
 // autostashPop restores the WIP with `git stash pop` through the lock-resilient

@@ -17,13 +17,14 @@ const stageAnswers = "answers"
 // matching no file, that a release whose branch takes no pushes (push_branch = false)
 // left unwritten in its releasable's .mint.toml: they shaped that release's notes
 // alone. add and drop are the edit EditReleaseGlobs would make, loaded the [release]
-// lists as the run read them, and shown them as the run shows them, but for their keys,
-// which are read from the file as it stands when they are shown (keys). A zero value
-// holds none.
+// lists as the run read them, stashed the run's autostash holding a change of the
+// person's to the file, and shown them as the run shows them, but for their keys, which
+// are built when they are shown (keys). A zero value holds none.
 type unwrittenAnswers struct {
 	releasable gitrepo.Releasable
 	add, drop  config.ReleaseGlobs
 	loaded     config.ReleaseGlobs
+	stashed    bool
 	shown      presenter.UnwrittenAnswers
 }
 
@@ -44,13 +45,21 @@ func (u *unwrittenAnswers) held() bool {
 // failed or declined, and before its close. An attended run asks whether to write
 // them, Enter writing: a yes writes them (write), and a no, input closed at the
 // question included, leaves them to the person, their keys shown under next. An
-// interrupted run is asked nothing and shows the keys. Whatever comes of it, the run's
-// outcome stands: the release has already ended.
+// interrupted run is asked nothing and shows the keys, and so is one whose autostash
+// holds a change of the person's to the file: writing it would go under that change,
+// which the pop after the close puts back. Whatever comes of it, the run's outcome
+// stands: the release has already ended.
 func (u *unwrittenAnswers) settle(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) {
 	if !u.held() {
 		return
 	}
 	p := deps.Presenter
+	if u.stashed {
+		shown := u.shown
+		shown.Stashed = true
+		u.show(p, shown)
+		return
+	}
 	// No unattended run reaches here today, as the check records answers only where it
 	// asks at a terminal; this guards the question from ever being put to one.
 	if ctx.Err() != nil || !deps.asksAtTerminal(opts) {
@@ -104,7 +113,7 @@ func (u *unwrittenAnswers) write(ctx context.Context, deps ReleaseDeps, asked pr
 	p.StageSucceeded(presenter.StageSuccess{Name: stageAnswers, Key: stageAnswers, Detail: "written to " + asked.File + ", uncommitted"})
 }
 
-// show shows shown, its keys as the edit would leave the file as it stands now.
+// show shows shown, its keys as keys builds them.
 func (u *unwrittenAnswers) show(p presenter.Presenter, shown presenter.UnwrittenAnswers) {
 	shown.Keys, shown.Unloaded = u.keys()
 	p.ExclusionAnswersUnwritten(shown)
@@ -112,10 +121,15 @@ func (u *unwrittenAnswers) show(p presenter.Presenter, shown presenter.Unwritten
 
 // keys is each [release] list the edit changes, whole, as it would leave the
 // releasable's .mint.toml as it stands now, so an edit the person made while the run
-// went on is in it, the held dead entries dropped where they are still there. Where
-// the file no longer loads, they are as the run read it, and unloaded says so.
+// went on is in it, the held dead entries dropped where they are still there and the
+// answers it holds already left out. Where the autostash holds a change to the file,
+// which the run's load read and the file lacks until the pop, they are as the run read
+// it; where the file no longer loads, too, and unloaded says so.
 func (u *unwrittenAnswers) keys() (keys []string, unloaded bool) {
 	have := u.loaded
+	if u.stashed {
+		return config.EditedReleaseLines(have, u.add, u.drop), false
+	}
 	cfg, err := config.LoadReleasable(u.releasable.Root, u.releasable.Dir)
 	if err == nil {
 		have = config.ReleaseGlobs{DiffExclude: cfg.Release.DiffExclude, DiffKeep: cfg.Release.DiffKeep}
