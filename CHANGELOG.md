@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-18
+
+✨ Added
+- The notes review now points out what the notes may have missed — the paths your exclusions left out when the notes are the maintenance line, and a breaking change listed on a version too small for it, with the version it calls for.
+- Aborting a review that lists a breaking change on too small a version offers the release command for the version it calls for as the next move.
+- Exclusion suggestions name the first three commits that changed the files they would leave out, oldest first, and how many more there are.
+- With `-y`, what the review would have pointed out prints as warnings instead, including for each version of `regenerate --all`.
+
+🔧 Changed
+- The exclusion check no longer treats files a project ships for its users, such as a reusable workflow, an action or a template, as tooling to leave out of the notes.
+- The setup guide now recommends listing shipped files that read as tooling under `[release].diff_keep`.
+
 ## [0.7.0] - 2026-12-18
 
 Where the release branch takes no pushes, the exclusion check's answers can now be written to `.mint.toml` once the run is over.
