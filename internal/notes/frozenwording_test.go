@@ -68,6 +68,7 @@ var formatRules = []struct{ name, want string }{
 	{"truth: docs describe behaviour", "Documentation, READMEs, comments, examples and tests DESCRIBE behaviour; editing them does not change it."},
 	{"truth: test-only change is no fix", "A change to tests alone is not a fix."},
 	{"truth: work built in this release", "Never present work built in this release as a change to, or fix of, the previous release."},
+	{"truth: all or every only where the diff reaches each", "Say a change reaches all or every one of something, such as all modules or every command, only where the diff makes the change in each one: check each before you write it, and where any one is in the diff without the change, name the ones it reaches. When you write the notes for one part of a release, that part's diff is not the whole release: name them."},
 	{"truth: nothing the previous release had is new", "Never present as new anything the previous release already had, wherever the diff shows it: in unchanged context lines, in removed lines, or in code the diff only moves or renames."},
 	{"ordering: by what changes mean to the user", "Within each section, order the changes by what they mean to the user, most important first."},
 	{"ordering: weight in users' terms", "Weight is how much of the product a change touches, how often users meet it, and how much it changes their experience."},
@@ -207,7 +208,7 @@ func TestGenerator_OverCap_AICommandStdinCarriesTheFrozenFramingsAndReminder(t *
 			if want := wantMergePrompt(run.head(), partNotes); merges[0] != want {
 				t.Errorf("merge stdin:\n got: %q\nwant: %q", merges[0], want)
 			}
-			assertMergeAddsNoHeadlineOrRanking(t, "merge call", merges[0], run.head(), partNotes)
+			assertMergeAddsNoFormatRule(t, "merge call", merges[0], run.head(), partNotes)
 		})
 	}
 }
