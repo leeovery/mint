@@ -14,7 +14,7 @@ Source "demo/look.tape"
 Set Height 2284
 
 Hide
-Type `demo/world.sh release && source "${DEMO_WORLD:-/tmp/mint-demo}/profile.sh" && printf '%s\n' 'ai_command = "claude -p"' 'max_prompt_bytes = 20800' '' '[release]' 'push_branch = false' 'changelog = false' 'diff_exclude = ["scripts/", "old/"]' '' '[release.hooks]' 'post_release = "./scripts/notify.sh"' >.mint.toml && git commit -qam "chore: the release branch takes no pushes" && git push -q origin main && clear`
+Type `demo/world.sh release && source "${DEMO_WORLD:-/tmp/mint-demo}/profile.sh" && printf '%s\n' 'ai_command = "claude -p"' 'max_prompt_bytes = 21400' '' '[release]' 'push_branch = false' 'changelog = false' 'diff_exclude = ["scripts/", "old/"]' '' '[release.hooks]' 'post_release = "./scripts/notify.sh"' >.mint.toml && git commit -qam "chore: the release branch takes no pushes" && git push -q origin main && clear`
 Enter
 Wait
 Show
@@ -47,7 +47,7 @@ Sleep 1s
 # The world built afresh, from inside the last one's repo, where profile.sh left
 # the shell, so world.sh is named by the demo folder it exports.
 Hide
-Type `"$DEMO/world.sh" release && source "${DEMO_WORLD:-/tmp/mint-demo}/profile.sh" && printf '%s\n' 'ai_command = "claude -p"' 'max_prompt_bytes = 20800' '' '[release]' 'push_branch = false' 'changelog = false' 'diff_exclude = ["scripts/", "old/"]' '' '[release.hooks]' 'post_release = "./scripts/notify.sh"' >.mint.toml && git commit -qam "chore: the release branch takes no pushes" && git push -q origin main && clear`
+Type `"$DEMO/world.sh" release && source "${DEMO_WORLD:-/tmp/mint-demo}/profile.sh" && printf '%s\n' 'ai_command = "claude -p"' 'max_prompt_bytes = 21400' '' '[release]' 'push_branch = false' 'changelog = false' 'diff_exclude = ["scripts/", "old/"]' '' '[release.hooks]' 'post_release = "./scripts/notify.sh"' >.mint.toml && git commit -qam "chore: the release branch takes no pushes" && git push -q origin main && clear`
 Enter
 Wait
 Show
