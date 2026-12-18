@@ -288,15 +288,16 @@ func TestRelease_RegenOnHalvedSinglePassNotes_MakesOneMergeCallOverTheThreeParts
 
 // assertMergeFraming fails unless mergePrompt carries the merge framing over n
 // parts, spelled out because the exact wording is the contract: one set of notes in
-// the format above, every fact a combined bullet's parts gave kept, the parts'
-// nothing-to-list lines left out, with no ranking rule, no headline and no
+// the format above, a change several parts describe written once with every fact
+// the format lists kept, a part's contradicted all-or-every claim narrowed, the
+// parts' nothing-to-list lines left out, with no ranking rule, no headline and no
 // nothing-to-list body of mint's own.
 func assertMergeFraming(t *testing.T, mergePrompt string, n int) {
 	t.Helper()
 	framing := fmt.Sprintf("This release's diff was too large to read in one pass, so it was read in %d parts and release notes were written for each part. "+
 		"Those notes follow, in part order. From them, write one set of release notes for the whole release, in the format above: "+
-		"combine related changes across parts into single bullets and drop duplicates. "+
-		"A bullet that combines changes from several parts keeps every fact each part's bullet gave, leaving out only a fact another part states too. "+
+		"where parts describe the same change, write it once, keeping every fact each part gives that the format above lists, and never shorten a part's bullet to fold it into another. "+
+		"Where a part says a change reaches all or every one of something and another part's notes show one it does not reach, name the ones it reaches. "+
 		"Leave out every line in which a part said it holds nothing for the notes. "+
 		"Only where every part returned such a line, write what the format above gives a release with nothing to list; never do so while any part listed a change.", n)
 	if !strings.Contains(mergePrompt, "\n\n"+framing+"\n\n") {

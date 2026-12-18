@@ -208,8 +208,10 @@ Be true to the release:
   the bullet. A new test that asserts a behaviour is evidence the behaviour
   already existed, not that it changed.
 - Say a change reaches all or every one of something, such as all modules or
-  every command, only where the diff makes the change in each one; otherwise
-  name the ones it reaches.
+  every command, only where the diff makes the change in each one: check each
+  before you write it, and where any one is in the diff without the change,
+  name the ones it reaches. When you write the notes for one part of a
+  release, that part's diff is not the whole release: name them.
 - When you write the notes for one part of a release, list only the changes that
   part's diff makes. The Change Map shows where the rest of the release landed,
   and the other parts cover it: a test in that part's diff is no evidence of a

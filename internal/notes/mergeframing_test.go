@@ -17,14 +17,14 @@ import (
 )
 
 // wantMergeFraming is spelled out, not read from the package: the exact wording is
-// the contract. It keeps every fact a combined bullet's parts gave, names no ranking
-// rule, no headline and no maintenance line, and gives no nothing-to-list body of
-// its own; the governing format decides all of them.
+// the contract. It names no ranking rule, no headline and no maintenance line, and
+// gives no nothing-to-list body of its own; the governing format decides all of
+// them.
 func wantMergeFraming(parts int) string {
 	return fmt.Sprintf("This release's diff was too large to read in one pass, so it was read in %d parts and release notes were written for each part. "+
 		"Those notes follow, in part order. From them, write one set of release notes for the whole release, in the format above: "+
-		"combine related changes across parts into single bullets and drop duplicates. "+
-		"A bullet that combines changes from several parts keeps every fact each part's bullet gave, leaving out only a fact another part states too. "+
+		"where parts describe the same change, write it once, keeping every fact each part gives that the format above lists, and never shorten a part's bullet to fold it into another. "+
+		"Where a part says a change reaches all or every one of something and another part's notes show one it does not reach, name the ones it reaches. "+
 		mergeFramingNothing, parts)
 }
 
@@ -53,11 +53,11 @@ func partNotesOf(t *testing.T, ct *chunkTransport) []string {
 	return out
 }
 
-// assertMergeAddsNoHeadlineOrRanking fails if what mint adds around the
-// instructions, the commit messages and the part notes, the commit text's framing
-// included, names a headline, asks for a ranking, or carries the default prompt's
-// maintenance line, users-meet test or doubt rule.
-func assertMergeAddsNoHeadlineOrRanking(t *testing.T, label, prompt string, head callHead, partNotes []string) {
+// assertMergeAddsNoFormatRule fails if what mint adds around the instructions, the
+// commit messages and the part notes, the commit text's framing included, names a
+// headline, asks for a ranking, or carries the default prompt's maintenance line,
+// users-meet test, doubt rule or all-or-every check.
+func assertMergeAddsNoFormatRule(t *testing.T, label, prompt string, head callHead, partNotes []string) {
 	t.Helper()
 	added, ok := strings.CutPrefix(prompt, head.instructions+"\n\n")
 	if !ok {
@@ -74,7 +74,7 @@ func assertMergeAddsNoHeadlineOrRanking(t *testing.T, label, prompt string, head
 	if strings.Contains(lower, "rank") {
 		t.Errorf("%s: what mint adds around the instructions asks for a ranking", label)
 	}
-	for _, defaultOnly := range []string{"maintenance", "users meet", "unsure", "in doubt"} {
+	for _, defaultOnly := range []string{"maintenance", "users meet", "unsure", "in doubt", "check each before you write it"} {
 		if strings.Contains(lower, defaultOnly) {
 			t.Errorf("%s: what mint adds around the instructions carries %q, which belongs to the default prompt alone", label, defaultOnly)
 		}
@@ -87,7 +87,7 @@ func mergeFramingReleases() []framedRelease {
 	return framedReleases()
 }
 
-func TestGenerator_OverCap_MergeFramingLeavesRankingAndTheHeadlineToTheGoverningFormat(t *testing.T) {
+func TestGenerator_OverCap_MergeFramingLeavesTheFormatsRulesToTheGoverningFormat(t *testing.T) {
 	t.Parallel()
 
 	for _, tt := range mergeFramingReleases() {
@@ -113,7 +113,7 @@ func TestGenerator_OverCap_MergeFramingLeavesRankingAndTheHeadlineToTheGoverning
 			if want := wantMergePrompt(run.head(), partNotes); merges[0] != want {
 				t.Errorf("merge prompt:\n got: %q\nwant: %q", merges[0], want)
 			}
-			assertMergeAddsNoHeadlineOrRanking(t, "merge call", merges[0], run.head(), partNotes)
+			assertMergeAddsNoFormatRule(t, "merge call", merges[0], run.head(), partNotes)
 		})
 	}
 }
@@ -156,7 +156,7 @@ func TestGenerator_Remerge_CarriesTheNudgeAndTheSameMergeFraming(t *testing.T) {
 			if want := wantMergePrompt(nudged, partNotes); remerge != want {
 				t.Errorf("re-merge prompt:\n got: %q\nwant: %q", remerge, want)
 			}
-			assertMergeAddsNoHeadlineOrRanking(t, "re-merge call", remerge, nudged, partNotes)
+			assertMergeAddsNoFormatRule(t, "re-merge call", remerge, nudged, partNotes)
 		})
 	}
 }
@@ -195,13 +195,16 @@ func TestGenerator_Remerge_FromRoundTrippedInputs_CarriesTheRunsCommitText(t *te
 	}
 }
 
-// A merge that combined bullets lost facts no other part stated, so the framing
-// says a combined bullet keeps them, under the default prompt and an override
-// alike. It speaks of combining alone, leaving the format's own leave-out rules be.
-func TestGenerator_OverCap_MergeFramingKeepsEveryFactACombinedBulletsPartsGave(t *testing.T) {
+// The framing's keep and narrow sentences reach the merge call under the default
+// prompt and an override alike, and the instructions carry neither, so they come
+// from the framing.
+func TestGenerator_OverCap_MergeCallCarriesTheKeepAndNarrowSentencesFromTheFraming(t *testing.T) {
 	t.Parallel()
 
-	const keepsFacts = "A bullet that combines changes from several parts keeps every fact each part's bullet gave, leaving out only a fact another part states too."
+	sentences := []string{
+		"where parts describe the same change, write it once, keeping every fact each part gives that the format above lists, and never shorten a part's bullet to fold it into another.",
+		"Where a part says a change reaches all or every one of something and another part's notes show one it does not reach, name the ones it reaches.",
+	}
 	for _, tt := range mergeFramingReleases() {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -218,11 +221,13 @@ func TestGenerator_OverCap_MergeFramingKeepsEveryFactACombinedBulletsPartsGave(t
 			if len(merges) != 1 {
 				t.Fatalf("merge calls = %d, want exactly one", len(merges))
 			}
-			if strings.Contains(run.instructions, keepsFacts) {
-				t.Fatalf("the instructions already carry %q, so the merge prompt cannot show the framing does", keepsFacts)
-			}
-			if !strings.Contains(merges[0], keepsFacts) {
-				t.Errorf("the merge prompt does not say a combined bullet keeps every part's facts %q", keepsFacts)
+			for _, sentence := range sentences {
+				if strings.Contains(run.instructions, sentence) {
+					t.Errorf("the instructions already carry %q, so the merge prompt cannot show the framing does", sentence)
+				}
+				if !strings.Contains(merges[0], sentence) {
+					t.Errorf("the merge prompt does not carry %q", sentence)
+				}
 			}
 		})
 	}

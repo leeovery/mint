@@ -230,7 +230,7 @@ func TestDefaultPrompt_ClaimsAChangeReachesAllOnlyWhereTheDiffMakesItInEach(t *t
 	t.Parallel()
 
 	assertPromptSays(t,
-		"Say a change reaches all or every one of something, such as all modules or every command, only where the diff makes the change in each one; otherwise name the ones it reaches.",
+		"Say a change reaches all or every one of something, such as all modules or every command, only where the diff makes the change in each one: check each before you write it, and where any one is in the diff without the change, name the ones it reaches. When you write the notes for one part of a release, that part's diff is not the whole release: name them.",
 	)
 }
 

@@ -607,15 +607,18 @@ func composeMergePrompt(head preamble, partNotes []string) string {
 // mergeFraming carries no ranking rule and names no headline: both belong to the
 // governing format, and the Change Map above is coverage, never a measure of
 // importance. It reaches a full [release].prompt override's merge too, so it stays
-// format-neutral. A combined bullet keeps every fact its parts' bullets gave: told
-// only to combine and drop duplicates, a merge shortened bullets as it combined
-// them and lost facts no other part stated. The rule covers combining alone, so a
-// whole line the governing format leaves out still goes.
+// format-neutral. Told to combine related changes into single bullets, a merge
+// squeezed several parts' bullets into one sentence and lost their facts, so it
+// writes a change several parts describe once without shortening any part's
+// bullet. It keeps only the facts the format above lists, so the format's own
+// leave-out rules still hold. A part sees only its own slice of the release, so its
+// claim that a change reaches all or every one of something can be false; where
+// another part's notes contradict it, the merge narrows it to the ones it reaches.
 func mergeFraming(parts int) string {
 	return fmt.Sprintf("This release's diff was too large to read in one pass, so it was read in %d parts and release notes were written for each part. "+
 		"Those notes follow, in part order. From them, write one set of release notes for the whole release, in the format above: "+
-		"combine related changes across parts into single bullets and drop duplicates. "+
-		"A bullet that combines changes from several parts keeps every fact each part's bullet gave, leaving out only a fact another part states too. "+
+		"where parts describe the same change, write it once, keeping every fact each part gives that the format above lists, and never shorten a part's bullet to fold it into another. "+
+		"Where a part says a change reaches all or every one of something and another part's notes show one it does not reach, name the ones it reaches. "+
 		mergeFramingNothingRule,
 		parts)
 }
