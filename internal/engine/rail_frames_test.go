@@ -227,7 +227,7 @@ func (w *railWorld) downgraded() {
 // commitsBehind scripts the read of the commits behind the check's suggestion of glob
 // to list subjects, one a line.
 func (w *railWorld) commitsBehind(glob string, subjects ...string) {
-	w.f.SeedCall("git", []string{"log", "--reverse", "--format=%s", "v1.2.3..HEAD", "--", glob}, ScriptedOut(strings.Join(subjects, "\n")+"\n"))
+	w.f.SeedCall("git", commitsBehindArgv(glob), ScriptedOut(strings.Join(subjects, "\n")+"\n"))
 }
 
 // atReview is a world answering the version y, then keeping in screen the terminal

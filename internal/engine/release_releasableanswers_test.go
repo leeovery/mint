@@ -52,7 +52,7 @@ func TestRelease_InAReleasable_AFailedAnswersCommitPutsBackTheReleasablesConfigA
 		{"git rev-parse HEAD", ScriptedOut(startingSHA)},
 		{"git diff -M --name-status -z apps/v1/v0.3.3..HEAD", ScriptedOut("")},
 		{"git diff --src-prefix=a/ --dst-prefix=b/ --no-color --no-ext-diff -M apps/v1/v0.3.3..HEAD -- :(top,literal)apps/v1 :(top,exclude,literal)apps/v1/CHANGELOG.md :(top,exclude,literal)apps/v1/.mint.toml :(top,exclude)apps/v1/releas[e]", ScriptedOut(releasableNotesDiff())},
-		{"git log --reverse --format=%s apps/v1/v0.3.3..HEAD -- :(top,literal)apps/v1/docs/design/", ScriptedOut("")},
+		{"git log --reverse --format=%s apps/v1/v0.3.3..HEAD -- :(top,literal)apps/v1/docs/design/ :(top,exclude,literal)apps/v1/CHANGELOG.md :(top,exclude,literal)apps/v1/.mint.toml :(top,exclude)apps/v1/releas[e]", ScriptedOut("")},
 		{userChangesRead(root, "apps/v1/.mint.toml"), unchangedFiles},
 		{r.git("check-ignore -q -- apps/v1/.mint.toml"), configNotIgnored},
 		{r.git("add apps/v1/.mint.toml"), ScriptedOut("")},

@@ -64,16 +64,37 @@ func (s selection) read(ctx context.Context, diffRange string) ([]string, error)
 // text all read through them.
 func (s selection) pathspecs(ctx context.Context, diffRange string) ([]string, error) {
 	if s.releasable.IsRoot() {
-		return slices.Concat([]string{"."}, s.excludes), nil
+		return slices.Concat([]string{"."}, s.exclusions()), nil
 	}
 	pathspecs, err := s.paths(ctx, diffRange)
 	if err != nil {
 		return nil, err
 	}
-	for _, exclude := range s.excludes {
-		pathspecs = append(pathspecs, s.anchored(exclude))
+	return slices.Concat(pathspecs, s.exclusions()), nil
+}
+
+// exclusions is the exclusion pathspecs a notes read gives git, then one for each of
+// globs, more globs to leave out, written as the exclusions are: in the root's form for
+// a repo released whole, and anchored at a releasable's folder.
+func (s selection) exclusions(globs ...string) []string {
+	excludes := slices.Clone(s.excludes)
+	for _, glob := range globs {
+		excludes = append(excludes, excludeMagic+glob)
 	}
-	return pathspecs, nil
+	if s.releasable.IsRoot() {
+		return excludes
+	}
+	for i, exclude := range excludes {
+		excludes[i] = s.anchored(exclude)
+	}
+	return excludes
+}
+
+// matchingOnly is the pathspecs for what glob, a suggestion's, matches that a notes read
+// still carries: glob as a positive pathspec, then the read's exclusions and one for each
+// of excluded, globs this run has already left out.
+func (s selection) matchingOnly(glob string, excluded []string) []string {
+	return append([]string{s.matching(glob)}, s.exclusions(excluded...)...)
 }
 
 // paths is what a releasable's reads of diffRange cover before the exclusions, as
@@ -127,12 +148,13 @@ func (s selection) anchored(exclude string) string {
 }
 
 // matching is glob, a suggestion's, as a positive pathspec for what the same glob
-// leaves out as an exclusion: as written for a repo released whole, as the root's
-// exclusions give it to git, and anchored at a releasable's folder as anchored anchors
-// it, with the same magic but exclude.
+// leaves out as an exclusion, with the same magic but exclude: for a repo released whole
+// under :(top), so a glob opening with ":" reads as its :(exclude) form reads it and
+// never as git's short magic, and anchored at a releasable's folder as anchored anchors
+// it.
 func (s selection) matching(glob string) string {
 	if s.releasable.IsRoot() {
-		return glob
+		return ":(top)" + glob
 	}
 	return anchoredAt(s.releasable, glob, "top")
 }

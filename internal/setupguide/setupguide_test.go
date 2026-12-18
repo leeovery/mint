@@ -936,7 +936,7 @@ func TestGuide_DiffExcludeScopeKeepsAShippedFileThatReadsAsTooling(t *testing.T)
 	t.Parallel()
 
 	flat := strings.Join(strings.Fields(etiquetteBody(t)), " ")
-	const want = "- [release].diff_keep lists paths the exclusion check never offers to leave out. " +
+	const want = "- [release].diff_keep lists paths the exclusion check never asks about on their own. " +
 		"Where the project ships a file that reads as tooling, such as a reusable workflow other repos call (on: workflow_call), " +
 		"a GitHub Action's action.yml, or a skill, prompt or template it exists to share, list it there, " +
 		"and surface it in the confirmation step."

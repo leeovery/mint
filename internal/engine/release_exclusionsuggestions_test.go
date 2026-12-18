@@ -387,9 +387,9 @@ func TestRelease_Unattended_EachSuggestionNamesTheCommitsBehindItAndAFailedReadN
 	t.Parallel()
 
 	run := newSuggestedRun(t, "", designSuggestion+"tmp/: scratch files\n", notesBody(aiBody, nil)).shipping()
-	run.f.SeedCall("git", []string{"log", "--reverse", "--format=%s", "v1.2.3..HEAD", "--", "docs/design/"},
+	run.f.SeedCall("git", commitsBehindArgv("docs/design/"),
 		ScriptedOut("Sketch the export design\n"+record.AnswersSubject("v1.2.3")+"\nAdd the retry diagram\n"))
-	run.f.SeedCall("git", []string{"log", "--reverse", "--format=%s", "v1.2.3..HEAD", "--", "tmp/"}, gitFailing("fatal: bad revision"))
+	run.f.SeedCall("git", commitsBehindArgv("tmp/"), gitFailing("fatal: bad revision"))
 
 	if err := run.release(t); err != nil {
 		t.Fatalf("Release returned unexpected error: %v", err)

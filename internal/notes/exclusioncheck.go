@@ -76,7 +76,7 @@ type ExclusionCheck struct {
 	report     func(Suggestion, Matches)
 	record     func(context.Context, Answers) error
 	releasable gitrepo.Releasable
-	commits    func(ctx context.Context, glob string) Commits
+	commits    func(ctx context.Context, glob string, excluded []string) (Commits, error)
 }
 
 // Suggestion is a glob the check's answer suggests leaving out of the notes, with the
@@ -159,8 +159,10 @@ func (c *ExclusionCheck) WithRecord(record func(context.Context, Answers) error)
 }
 
 // withCommits returns a copy of c whose pauses and reports are handed, with each
-// suggestion's matches, the commits commits reads for its glob; c itself is unchanged.
-func (c *ExclusionCheck) withCommits(commits func(ctx context.Context, glob string) Commits) *ExclusionCheck {
+// suggestion's matches, the commits commits reads for its glob, given the globs the run
+// has answered Exclude so far; c itself is unchanged. An error commits returns ends the
+// check before the suggestion is shown, as only a cancel should.
+func (c *ExclusionCheck) withCommits(commits func(ctx context.Context, glob string, excluded []string) (Commits, error)) *ExclusionCheck {
 	d := *c
 	d.commits = commits
 	return &d
@@ -245,7 +247,7 @@ func (c *ExclusionCheck) call(ctx context.Context, prompt string, paths, files [
 	case c.pauses != nil:
 		return c.pause(ctx, suggestions, files)
 	case c.report != nil:
-		c.reportAll(ctx, suggestions, files)
+		return runAnswers{}, c.reportAll(ctx, suggestions, files)
 	}
 	return runAnswers{}, nil
 }
@@ -275,20 +277,28 @@ func failureOutput(err error) string {
 	return ""
 }
 
-func (c *ExclusionCheck) reportAll(ctx context.Context, suggestions []Suggestion, files []checkedPath) {
+func (c *ExclusionCheck) reportAll(ctx context.Context, suggestions []Suggestion, files []checkedPath) error {
 	unanswered := runAnswers{keep: c.keep}
 	for _, s := range suggestions {
-		c.report(s, c.withCommitsOf(ctx, s.Glob, unanswered.matches(s.Glob, files)))
+		m, err := c.shown(ctx, s.Glob, files, unanswered)
+		if err != nil {
+			return err
+		}
+		c.report(s, m)
 	}
+	return nil
 }
 
-// withCommitsOf is m, glob's matches, with the commits behind them where a reader is
-// wired.
-func (c *ExclusionCheck) withCommitsOf(ctx context.Context, glob string, m Matches) Matches {
-	if c.commits != nil {
-		m.Commits = c.commits(ctx, glob)
+// shown is what a pause or report shows of glob given the run's answers, decided:
+// what it matches of files and, where a reader is wired, the commits behind them.
+func (c *ExclusionCheck) shown(ctx context.Context, glob string, files []checkedPath, decided runAnswers) (Matches, error) {
+	m := decided.matches(glob, files)
+	if c.commits == nil {
+		return m, nil
 	}
-	return m
+	var err error
+	m.Commits, err = c.commits(ctx, glob, decided.excluded)
+	return m, err
 }
 
 // undecided is those of suggestions the pauses ask about, in order: each matching a
@@ -312,7 +322,11 @@ func (c *ExclusionCheck) undecided(suggestions []Suggestion, files []checkedPath
 func (c *ExclusionCheck) pause(ctx context.Context, suggestions []Suggestion, files []checkedPath) (runAnswers, error) {
 	decided := runAnswers{keep: slices.Clip(c.keep)}
 	for _, s := range suggestions {
-		answer, err := c.pauses.Pause(ctx, s, c.withCommitsOf(ctx, s.Glob, decided.matches(s.Glob, files)))
+		m, err := c.shown(ctx, s.Glob, files, decided)
+		if err != nil {
+			return runAnswers{}, err
+		}
+		answer, err := c.pauses.Pause(ctx, s, m)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return runAnswers{}, ctxErr
 		}

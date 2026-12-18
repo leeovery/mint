@@ -2,6 +2,8 @@ package notes
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"strings"
 )
 
@@ -18,15 +20,22 @@ type Commits struct {
 }
 
 // commitsChanging is the commits over revRange that changed what glob, a suggestion's,
-// matches: read through the glob as a positive pathspec built as its exclusion is
-// (selection.matching), never a literal per matched path, as a folder glob can match
-// more paths than an argv holds, at the repo root. Mint's own commits are left out, as
-// the commit text leaves them out. It is shown beside the suggestion and nothing else
-// reads it, so a failed read is no commits, never an error.
-func (a *Assembler) commitsChanging(ctx context.Context, revRange, glob string) Commits {
-	res, err := a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", "log", "--reverse", "--format=%s", revRange, "--", a.selection().matching(glob))
-	if err != nil {
-		return Commits{}
+// matches of the paths the notes read: read through the glob as a positive pathspec built
+// as its exclusion is, then the notes' own exclusions and excluded, the globs this run
+// has answered Exclude so far (selection.matchingOnly), so the commits named are those of
+// the files counted beside them. Never a literal per matched path, as a folder glob can
+// match more paths than an argv holds; at the repo root. Mint's own commits are left out,
+// as the commit text leaves them out. It is shown beside the suggestion and nothing else
+// reads it, so a failed read is no commits, but a cancel is returned, so the pause it
+// was read for is never drawn.
+func (a *Assembler) commitsChanging(ctx context.Context, revRange, glob string, excluded []string) (Commits, error) {
+	args := slices.Concat([]string{"log", "--reverse", "--format=%s", revRange, "--"}, a.selection().matchingOnly(glob, excluded))
+	res, err := a.runner.RunInDir(ctx, a.releasable.Root, nil, "git", args...)
+	switch {
+	case errors.Is(err, context.Canceled):
+		return Commits{}, err
+	case err != nil:
+		return Commits{}, nil
 	}
 	var subjects []string
 	for _, subject := range strings.Split(res.Stdout, "\n") {
@@ -34,7 +43,7 @@ func (a *Assembler) commitsChanging(ctx context.Context, revRange, glob string) 
 			subjects = append(subjects, subject)
 		}
 	}
-	return capCommits(subjects)
+	return capCommits(subjects), nil
 }
 
 // capCommits is subjects, oldest first, as a suggestion names them: the first

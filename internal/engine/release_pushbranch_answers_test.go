@@ -83,7 +83,8 @@ func assertNothingAddedOrCommitted(t *testing.T, f *runner.FakeRunner) {
 
 // tagAloneNotes is a tag-alone release's git steps from its notes on: the diff the
 // check reads, less loaded, the [release] list's exclusions; the read of the commits
-// behind each glob the check asked about, in turn; where readsTrees, the
+// behind each glob the check asked about, in turn, less those and the globs answered
+// Exclude before it; where readsTrees, the
 // reads of HEAD's and the prior tag's files for the entries matching none; where the
 // run answered Exclude, the diff again less excluded too; the commit text and the
 // Change Map's reads; then the tag and its push, the tag alone.
@@ -94,8 +95,13 @@ func tagAloneNotes(loaded, asked []string, readsTrees bool, excluded []string) [
 	const diff = "diff --src-prefix=a/ --dst-prefix=b/ --no-color --no-ext-diff"
 	base := slices.Concat(builtinExcludes, loaded)
 	steps := []string{git(diff, base)}
+	var answered []string
 	for _, glob := range asked {
-		steps = append(steps, "git log --reverse --format=%s "+priorTag+"..HEAD -- "+glob)
+		read := "git log --reverse --format=%s " + priorTag + "..HEAD -- :(top)" + glob
+		steps = append(steps, strings.Join(slices.Concat([]string{read}, base, answered), " "))
+		if exclude := ":(exclude)" + glob; slices.Contains(excluded, exclude) {
+			answered = append(answered, exclude)
+		}
 	}
 	if readsTrees {
 		steps = append(steps, "git "+strings.Join(lsTree("HEAD"), " "), "git "+strings.Join(lsTree(priorTag), " "))
