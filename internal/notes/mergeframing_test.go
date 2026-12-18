@@ -17,13 +17,14 @@ import (
 )
 
 // wantMergeFraming is spelled out, not read from the package: the exact wording is
-// the contract. It names no ranking rule, no headline and no maintenance line, and
-// gives no nothing-to-list body of its own; the governing format decides all of
-// them.
+// the contract. It keeps every fact a combined bullet's parts gave, names no ranking
+// rule, no headline and no maintenance line, and gives no nothing-to-list body of
+// its own; the governing format decides all of them.
 func wantMergeFraming(parts int) string {
 	return fmt.Sprintf("This release's diff was too large to read in one pass, so it was read in %d parts and release notes were written for each part. "+
 		"Those notes follow, in part order. From them, write one set of release notes for the whole release, in the format above: "+
 		"combine related changes across parts into single bullets and drop duplicates. "+
+		"A bullet that combines changes from several parts says everything each part's bullet said: drop a fact only where another part states it too. "+
 		mergeFramingNothing, parts)
 }
 
@@ -191,6 +192,38 @@ func TestGenerator_Remerge_FromRoundTrippedInputs_CarriesTheRunsCommitText(t *te
 
 	if want := wantMergePrompt(run.head(), partNotesOf(t, ct)); ct.prompts[len(ct.prompts)-1] != want {
 		t.Errorf("re-merge prompt:\n got: %q\nwant: %q", ct.prompts[len(ct.prompts)-1], want)
+	}
+}
+
+// A merge that combined bullets lost facts no other part stated, so the framing
+// says a combined bullet keeps them, under the default prompt and an override alike.
+func TestGenerator_OverCap_MergeFramingKeepsEveryFactACombinedBulletsPartsGave(t *testing.T) {
+	t.Parallel()
+
+	const keepsFacts = "A bullet that combines changes from several parts says everything each part's bullet said: drop a fact only where another part states it too."
+	for _, tt := range mergeFramingReleases() {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			ct := &chunkTransport{mergeBody: "merged notes"}
+			run := newFramedRun(t, ct, chunksAndPieces(), tt.release(t, root), root, tt.messages...)
+
+			if _, err := run.gen.Generate(t.Context(), "v1.0.0", run.cfg); err != nil {
+				t.Fatalf("Generate returned unexpected error: %v", err)
+			}
+
+			merges := ct.mergePrompts()
+			if len(merges) != 1 {
+				t.Fatalf("merge calls = %d, want exactly one", len(merges))
+			}
+			if strings.Contains(run.instructions, keepsFacts) {
+				t.Fatalf("the instructions already carry %q, so the merge prompt cannot show the framing does", keepsFacts)
+			}
+			if !strings.Contains(merges[0], keepsFacts) {
+				t.Errorf("the merge prompt does not say a combined bullet keeps every part's facts %q", keepsFacts)
+			}
+		})
 	}
 }
 

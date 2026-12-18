@@ -226,6 +226,14 @@ func TestDefaultPrompt_JudgesMainWorkAcrossEveryPartsNotes(t *testing.T) {
 	)
 }
 
+func TestDefaultPrompt_ClaimsAChangeReachesAllOnlyWhereTheDiffMakesItInEach(t *testing.T) {
+	t.Parallel()
+
+	assertPromptSays(t,
+		"Say a change reaches all or every one of something, such as all modules or every command, only where the diff makes the change in each one; otherwise name the ones it reaches.",
+	)
+}
+
 func TestDefaultPrompt_ListsOnlyWhatOnePartsDiffMakes(t *testing.T) {
 	t.Parallel()
 
