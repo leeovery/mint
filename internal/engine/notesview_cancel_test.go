@@ -94,7 +94,7 @@ func TestRelease_ACtrlCDuringTheLeftOutRead_EndsTheRunAsACancel(t *testing.T) {
 			}
 			assertAbortNonZero(t, err)
 			failures := failedStages(rec)
-			if len(failures) != 1 || failures[0].Key != "review" || !failures[0].Interrupted {
+			if len(failures) != 1 || failures[0].Key != "review" || failures[0].Name != "review" || !failures[0].Interrupted {
 				t.Errorf("failures = %+v, want the review's node failed as interrupted", failures)
 			}
 			if shown := shownNotes(rec); len(shown) != tt.shown {
@@ -110,8 +110,9 @@ func TestRelease_ACtrlCDuringTheLeftOutRead_EndsTheRunAsACancel(t *testing.T) {
 	}
 }
 
-// A Ctrl-C during the left-out read of a --all version under -y fails that version's
-// node as interrupted and ends the batch, writing no release for it.
+// A Ctrl-C during the left-out read of a --all version under -y, which asks no review,
+// fails that version's node as interrupted, timed and labelled as the batch fails a
+// version, and ends the batch, writing no release for it.
 func TestRegenerateAll_UnderYes_ACtrlCDuringTheLeftOutRead_EndsTheBatch(t *testing.T) {
 	t.Parallel()
 
@@ -151,8 +152,8 @@ func TestRegenerateAll_UnderYes_ACtrlCDuringTheLeftOutRead_EndsTheBatch(t *testi
 		t.Fatalf("regenerate --all returned %v, want it to end as a cancel", err)
 	}
 	failures := failedStages(rec)
-	if len(failures) != 1 || failures[0].Key != "v1.1.0" || !failures[0].Interrupted {
-		t.Errorf("failures = %+v, want v1.1.0's node failed as interrupted", failures)
+	if len(failures) != 1 || failures[0].Key != "v1.1.0" || failures[0].Name != "notes" || !failures[0].Interrupted || failures[0].Elapsed <= 0 {
+		t.Errorf("failures = %+v, want v1.1.0's node failed as interrupted, timed and labelled notes, as the batch fails a version", failures)
 	}
 	for _, inv := range w.f.Invocations() {
 		if inv.Name == "gh" && (slices.Contains(inv.Args, "v1.1.0") || slices.Contains(inv.Args, "v1.2.0")) {

@@ -352,6 +352,15 @@ var regenRuns = map[string]regenRun{
 		seedLeftOut(w.f, "v1.2.0..v1.2.1", ".")
 		return w.all(t, 4, engine.RegenerateTargetRelease, pointedNotes)
 	}},
+	// The same with no provider to write releases to: each version's node ends on the
+	// skipped write's warning, and the notes' warnings still draw under it, labelled.
+	"regenerate-all-downgraded-pointed-yes-100": {yes: true, run: func(t *testing.T, w *regenWorld) error {
+		w.publisher = nil
+		w.cfg.Release.DiffExclude = []string{".github/"}
+		seedLeftOut(w.f, "v1.1.0..v1.2.0", ".", ".github/workflows/build.yml", ".github/dependabot.yml")
+		seedLeftOut(w.f, "v1.2.0..v1.2.1", ".")
+		return w.all(t, 4, engine.RegenerateTargetRelease, pointedNotes)
+	}},
 	// --all under -y whose third GitHub release can't be written.
 	"regenerate-all-failed-100": {yes: true, aborted: true, run: func(t *testing.T, w *regenWorld) error {
 		w.f.SeedSequence("gh",

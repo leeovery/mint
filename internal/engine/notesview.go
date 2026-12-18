@@ -31,9 +31,10 @@ type leftOutRead func(ctx context.Context) ([]string, error)
 // lines under it.
 type notesView struct {
 	version string
-	// key is the node the review asks about, which a cancel of the left-out read fails:
-	// the review's, or a --all version's own.
-	key string
+	// cancelled fails the node the notes are shown for on a cancel of the left-out read,
+	// returning the error the run ends with: a --all version's, through failVersion; nil
+	// for the review's, which the cancel fails as it would its question.
+	cancelled func(cause error) error
 	// unasked is a review that takes its answer without asking, a real run's under -y.
 	unasked bool
 	// shortOf is what a breaking change calls for, where the run's version falls short
@@ -106,8 +107,8 @@ func (v *notesView) breaking(body string) *presenter.Breaking {
 
 // leftOutOf is the paths the exclusions left out where body is a maintenance line written
 // from the diff, at most leftOutShown named and the rest counted, else nil. A read that
-// fails loses the line alone, but a cancel is the run's: it fails the review's node and is
-// returned, as the commits read behind a suggestion returns it, so the run ends as a
+// fails loses the line alone, but a cancel is the run's: it fails the node the notes are
+// shown for (cancelled) and is returned, as the commits read behind a suggestion returns it, so the run ends as a
 // cancel.
 func (v *notesView) leftOutOf(ctx context.Context, p presenter.Presenter, body string) (*presenter.LeftOut, error) {
 	if v.leftOut == nil || !notes.IsMaintenanceLine(body) {
@@ -116,10 +117,10 @@ func (v *notesView) leftOutOf(ctx context.Context, p presenter.Presenter, body s
 	if !v.read {
 		paths, err := v.leftOut(ctx)
 		if errors.Is(err, context.Canceled) {
-			failure := stageFailure(stageReview, err)
-			failure.Key = v.key
-			p.StageFailed(failure)
-			return nil, abort(err)
+			if v.cancelled != nil {
+				return nil, v.cancelled(err)
+			}
+			return nil, surface(p, stageReview, err)
 		}
 		v.read, v.paths = true, paths
 	}
@@ -136,7 +137,7 @@ func (v *notesView) leftOutOf(ctx context.Context, p presenter.Presenter, body s
 // the left-out line where the diff wrote the notes, its paths read over the release's
 // range by assembler, whose exclusions hold the run's Exclude answers.
 func releaseNotesView(deps ReleaseDeps, opts ReleaseOptions, assembler *notes.Assembler, state notes.SelectState, kind notes.Kind, current, next version.SemVer, prefix, versionKey string) *notesView {
-	view := &notesView{version: versionKey, key: stageReview, unasked: deps.Yes && !opts.DryRun}
+	view := &notesView{version: versionKey, unasked: deps.Yes && !opts.DryRun}
 	if !state.FirstRelease {
 		view.shortOf = breakingShortOf(current, next, prefix)
 	}

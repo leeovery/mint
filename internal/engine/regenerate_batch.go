@@ -545,7 +545,7 @@ func processOneVersion(ctx context.Context, deps ReleaseDeps, publisher publish.
 	// version's node goes on past the gate, its time leaving out the waits on its answers
 	// and the editor: an `r`'s new notes are mint's work and count.
 	regens := stage.regens(batch.hint.regenWritten)
-	reviewed, warnings, err := gatePerVersion(ctx, node.awaiting(deps), req, res, body, versionKey, chunkNotes, regens)
+	reviewed, warnings, err := gatePerVersion(ctx, node.awaiting(deps), req, res, body, versionKey, node, chunkNotes, regens)
 	batch.hint.tried(stage)
 	if err != nil {
 		return RegeneratedVersion{}, nil, err
@@ -752,7 +752,7 @@ func batchSummary(regenerated int, skipped []skippedVersion) string {
 // not emit N auto-accepted prompts. What the review would have pointed out about the
 // body it returns instead, as warnings on the version's node for the caller to give once
 // that node is done, so they never end it while it goes on to write.
-func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRequest, res version.Resolution, body, versionKey string, chunkNotes *chunkNotesKeeper, regens *regenStage) (string, []presenter.Warning, error) {
+func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRequest, res version.Resolution, body, versionKey string, node *blockingStage, chunkNotes *chunkNotesKeeper, regens *regenStage) (string, []presenter.Warning, error) {
 	write := RegenerateWriteRequest{
 		Source: req.Source,
 		// Target is inert here today — gateRegenerate keys off Source only — but is
@@ -768,6 +768,9 @@ func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRe
 		node:          res.Tag,
 		shortOf:       tagsShortOf(res.PreviousTag, res.Tag, req.TagPrefix),
 		leftOut:       freshLeftOut(deps.Runner, req.Source, req.Releasable, req.Config, res.DiffRange()),
+		cancelled: func(cause error) error {
+			return failVersion(deps.Presenter, node, stageNotes, cause)
+		},
 	}
 	if req.Yes {
 		warnings, err := write.view(true).warnings(ctx, deps.Presenter, res.Tag, body)

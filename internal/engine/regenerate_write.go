@@ -44,7 +44,6 @@ package engine
 // writer emits (YYYY-MM-DD), so the healed header matches existing sections exactly.
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -165,12 +164,15 @@ type RegenerateWriteRequest struct {
 	// review shows both under the notes (notesView).
 	shortOf *presenter.Breaking
 	leftOut leftOutRead
+	// cancelled fails a --all version's node on a cancel of the left-out read (notesView);
+	// nil for a single version's, which fails its review's.
+	cancelled func(cause error) error
 }
 
 // view is how req's review shows its notes, under its version, with what mint points
 // out about them, the review unasked under -y.
 func (req RegenerateWriteRequest) view(yes bool) *notesView {
-	return &notesView{version: req.VersionKey, key: cmp.Or(req.node, stageReview), unasked: yes, shortOf: req.shortOf, leftOut: req.leftOut}
+	return &notesView{version: req.VersionKey, unasked: yes, shortOf: req.shortOf, leftOut: req.leftOut, cancelled: req.cancelled}
 }
 
 // reviewing is gate asked about the review: a single version's review node, which no
