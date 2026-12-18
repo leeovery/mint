@@ -741,3 +741,35 @@ func TestRail_TheNotesDrawAsTheirMarkdownReads_ACommitMessageAsWritten(t *testin
 		})
 	}
 }
+
+// What the notes point out hangs under them on the rail, after its own blank line:
+// what the diff left out dim, a breaking change in the yellow of a warning.
+func TestRail_ShowNotesPointsOutUnderTheBody(t *testing.T) {
+	t.Parallel()
+	r := newRailTermIn(t, termenv.ANSI, 100, 30, strings.NewReader(""))
+	r.RunStarted(releaseStarted(false))
+	r.ShowPlan(releasePlan())
+	r.ShowNotes(presenter.Notes{
+		Version:  "1.2.0",
+		Body:     "Maintenance release — no notable source changes",
+		LeftOut:  &presenter.LeftOut{Paths: []string{".github/workflows/build.yml"}},
+		Breaking: &presenter.Breaking{Version: "v2.0.0", Major: true},
+	})
+	text := r.screen(t)
+	grid := r.term.Grid()
+	rows := map[string]int{}
+	for i, line := range text {
+		rows[strings.TrimRight(line, " ")] = i
+	}
+	leftOut, ok := rows[" │    ↑ left out of the diff these notes read: .github/workflows/build.yml"]
+	breaking, ok2 := rows[" │    ↑ these notes list a breaking change, which calls for a major: v2.0.0"]
+	if !ok || !ok2 || breaking != leftOut+1 || strings.TrimSpace(text[leftOut-1]) != "│" {
+		t.Fatalf("drawn\n%s\nwant the left-out line then the breaking line under the body, after the rail alone", strings.Join(text, "\n"))
+	}
+	if arrow := grid[leftOut][6]; arrow.Glyph != "↑" || !arrow.Faint {
+		t.Errorf("the left-out line's arrow is %v, want it dim", arrow)
+	}
+	if arrow := grid[breaking][6]; arrow.Glyph != "↑" || arrow.FG != "ansi:3" {
+		t.Errorf("the breaking line's arrow is %v, want it in a warning's yellow", arrow)
+	}
+}

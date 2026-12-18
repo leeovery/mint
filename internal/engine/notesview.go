@@ -24,11 +24,14 @@ type leftOutRead func(ctx context.Context) ([]string, error)
 // Each body shown is read afresh, an edited or regenerated one included: a maintenance
 // line has the paths the exclusions left out named under it, and a body listing a
 // breaking change the version the change calls for, where the run's version falls short
-// of it. Under -y the rail draws no body, so there the breaking change goes out as a
-// warning on the notes node instead, which plain prints in the line's place.
+// of it. A review answered unasked, under -y, takes the body off the rail as it is
+// answered, so there the breaking change goes out as a warning on the notes node instead,
+// which plain prints in the line's place; a dry run under -y keeps its body on the rail,
+// the line under it.
 type notesView struct {
 	version string
-	yes     bool
+	// unasked is a review that takes its answer without asking, a real run's under -y.
+	unasked bool
 	// shortOf is what a breaking change calls for, where the run's version falls short
 	// of it; nil where it falls short of nothing.
 	shortOf *presenter.Breaking
@@ -43,17 +46,17 @@ type notesView struct {
 	shown *presenter.Breaking
 }
 
-// show shows body for review, and under -y warns of a breaking change it lists that the
-// run's version falls short of.
+// show shows body for review, and where the review is answered unasked warns of a
+// breaking change it lists that the run's version falls short of.
 func (v *notesView) show(ctx context.Context, p presenter.Presenter, body string) {
 	n := presenter.Notes{Version: v.version, Body: body, LeftOut: v.leftOutOf(ctx, body)}
 	breaking := v.breaking(body)
-	if !v.yes {
+	if !v.unasked {
 		n.Breaking = breaking
 	}
 	v.shown = n.Breaking
 	p.ShowNotes(n)
-	if v.yes && breaking != nil {
+	if v.unasked && breaking != nil {
 		p.Warn(presenter.Warning{Key: stageNotes, Label: stageNotes, Message: breaking.Text()})
 	}
 }
@@ -86,13 +89,13 @@ func (v *notesView) leftOutOf(ctx context.Context, body string) *presenter.LeftO
 	return &presenter.LeftOut{Paths: v.paths[:shown], More: len(v.paths) - shown}
 }
 
-// releaseNotesView is the view of a release's notes of kind, shown under versionKey: the
-// breaking line where the step from current, the last tag's version, to next falls short,
-// a first release having no step; the left-out line where the diff wrote the notes, its
-// paths read over the release's range by assembler, whose exclusions hold the run's
-// Exclude answers.
-func releaseNotesView(deps ReleaseDeps, assembler *notes.Assembler, state notes.SelectState, kind notes.Kind, current, next version.SemVer, prefix, versionKey string) *notesView {
-	view := &notesView{version: versionKey, yes: deps.Yes}
+// releaseNotesView is the view of a release's notes of kind, shown under versionKey, its
+// review unasked under -y but for a dry run's: the breaking line where the step from
+// current, the last tag's version, to next falls short, a first release having no step;
+// the left-out line where the diff wrote the notes, its paths read over the release's
+// range by assembler, whose exclusions hold the run's Exclude answers.
+func releaseNotesView(deps ReleaseDeps, opts ReleaseOptions, assembler *notes.Assembler, state notes.SelectState, kind notes.Kind, current, next version.SemVer, prefix, versionKey string) *notesView {
+	view := &notesView{version: versionKey, unasked: deps.Yes && !opts.DryRun}
 	if !state.FirstRelease {
 		view.shortOf = breakingShortOf(current, next, prefix)
 	}

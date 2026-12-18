@@ -214,8 +214,12 @@ func notesExcludeConfig(cfg config.Config) notes.ExcludeConfig {
 }
 
 // freshLeftOut reads the paths cfg's exclusions left out of releasable's fresh diff over
-// diffRange, as RegenerateFreshBody's Assembler reads that diff.
-func freshLeftOut(r runner.CommandRunner, releasable gitrepo.Releasable, cfg config.Config, diffRange string) leftOutRead {
+// diffRange, as RegenerateFreshBody's Assembler reads that diff: nil for a body from any
+// other source, which no diff wrote, and for an oldest release, which has no range.
+func freshLeftOut(r runner.CommandRunner, source RegenerateSource, releasable gitrepo.Releasable, cfg config.Config, diffRange string) leftOutRead {
+	if source != RegenerateSourceFresh || diffRange == "" {
+		return nil
+	}
 	assembler := notes.NewAssembler(r, releasable, notesExcludeConfig(cfg))
 	return func(ctx context.Context) ([]string, error) { return assembler.LeftOutOfRange(ctx, diffRange) }
 }

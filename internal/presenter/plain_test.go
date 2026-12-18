@@ -1049,6 +1049,72 @@ func TestPlainPresenterShowNotesMultiLineBlankLinesPreserved(t *testing.T) {
 	}
 }
 
+// What mint points out about the notes follows the block, a "notes:" line each, the
+// block itself byte for byte as it is without them.
+func TestPlainPresenterShowNotesPointsOutUnderTheBlockNeverInsideIt(t *testing.T) {
+	out, _ := drive(func(p *presenter.PlainPresenter) {
+		p.ShowNotes(presenter.Notes{
+			Version:  "1.2.0",
+			Body:     notesBody,
+			LeftOut:  &presenter.LeftOut{Paths: []string{".github/workflows/build.yml", "docs/a.md", "docs/b.md"}, More: 2},
+			Breaking: &presenter.Breaking{Version: "v2.0.0", Major: true},
+		})
+	})
+
+	want := "--- release notes v1.2.0 ---\n" +
+		notesBody + "\n" +
+		"--- end notes ---\n" +
+		"notes: left out of the diff these notes read: .github/workflows/build.yml, docs/a.md, docs/b.md and 2 more\n" +
+		"notes: these notes list a breaking change, which calls for a major: v2.0.0\n"
+	if got := out.String(); got != want {
+		t.Errorf("ShowNotes\n got: %q\nwant: %q", got, want)
+	}
+}
+
+func TestNotesLines_WordTheirFacts(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{
+			name: "a path left out alone",
+			got:  presenter.LeftOut{Paths: []string{".github/workflows/build.yml"}}.Text(),
+			want: "left out of the diff these notes read: .github/workflows/build.yml",
+		},
+		{
+			name: "three paths left out, and none beyond them",
+			got:  presenter.LeftOut{Paths: []string{"a", "b", "c"}}.Text(),
+			want: "left out of the diff these notes read: a, b, c",
+		},
+		{
+			name: "three paths left out, and more beyond them",
+			got:  presenter.LeftOut{Paths: []string{"a", "b", "c"}, More: 4}.Text(),
+			want: "left out of the diff these notes read: a, b, c and 4 more",
+		},
+		{
+			name: "a breaking change from 1.0.0",
+			got:  presenter.Breaking{Version: "apps/v1/v2.0.0", Major: true}.Text(),
+			want: "these notes list a breaking change, which calls for a major: apps/v1/v2.0.0",
+		},
+		{
+			name: "a breaking change below 1.0.0",
+			got:  presenter.Breaking{Version: "v0.7.0"}.Text(),
+			want: "these notes list a breaking change, which calls for a minor below 1.0.0: v0.7.0",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if tt.got != tt.want {
+				t.Errorf("line = %q, want %q", tt.got, tt.want)
+			}
+		})
+	}
+}
+
 // TestPlainPresenterImportsNoUILibrary is the dependency guard: it parses the
 // plain presenter's own source and asserts none of its imports name a UI or
 // animation library. Parsing the source (rather than go list -deps) keeps the

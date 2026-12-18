@@ -764,17 +764,8 @@ func gatePerVersion(ctx context.Context, deps ReleaseDeps, req BatchRegenerateRe
 		chunkNotes:    chunkNotes,
 		node:          res.Tag,
 		shortOf:       tagsShortOf(res.PreviousTag, res.Tag, req.TagPrefix),
-		leftOut:       batchLeftOut(deps, req, res),
+		leftOut:       freshLeftOut(deps.Runner, req.Source, req.Releasable, req.Config, res.DiffRange()),
 	})
-}
-
-// batchLeftOut reads the paths the exclusions left out of res's fresh diff, nil for
-// another source or the oldest release, which has no diff.
-func batchLeftOut(deps ReleaseDeps, req BatchRegenerateRequest, res version.Resolution) leftOutRead {
-	if req.Source != RegenerateSourceFresh || res.FirstRelease {
-		return nil
-	}
-	return freshLeftOut(deps.Runner, req.Releasable, req.Config, res.DiffRange())
 }
 
 func batchRegenerator(produce func(RegenerateSource, version.Resolution, RegenRun) Regenerator, source RegenerateSource, res version.Resolution, run RegenRun) Regenerator {

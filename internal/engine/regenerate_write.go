@@ -167,9 +167,9 @@ type RegenerateWriteRequest struct {
 }
 
 // view is how req's review shows its notes, under its version, with what mint points
-// out about them.
+// out about them, the review unasked under -y.
 func (req RegenerateWriteRequest) view(yes bool) *notesView {
-	return &notesView{version: req.VersionKey, yes: yes, shortOf: req.shortOf, leftOut: req.leftOut}
+	return &notesView{version: req.VersionKey, unasked: yes, shortOf: req.shortOf, leftOut: req.leftOut}
 }
 
 // reviewing is gate asked about the review: a single version's review node, which no

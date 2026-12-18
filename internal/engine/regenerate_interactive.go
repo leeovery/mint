@@ -317,10 +317,6 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 	}
 
 	regens := stage.regens(func(lowerCap int) { hintLowerCap(p, lowerCap, releasable) })
-	var leftOut leftOutRead
-	if gateSource == RegenerateSourceFresh && req.DiffRange != "" {
-		leftOut = freshLeftOut(deps.Runner, releasable, req.Config, req.DiffRange)
-	}
 	err = RegenerateWrite(ctx, deps, publisher, RegenerateWriteRequest{
 		Source:        gateSource,
 		Target:        target,
@@ -335,7 +331,7 @@ func regenerateRun(ctx context.Context, deps ReleaseDeps, resolve PublisherResol
 		regens:        regens,
 		chunkNotes:    chunkNotes,
 		shortOf:       tagsShortOf(req.PreviousTag, req.Tag, req.Config.Release.TagPrefix),
-		leftOut:       leftOut,
+		leftOut:       freshLeftOut(deps.Runner, gateSource, releasable, req.Config, req.DiffRange),
 	})
 	if err != nil {
 		return err

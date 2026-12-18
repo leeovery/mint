@@ -867,7 +867,7 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 	}
 
 	p.ShowPlan(buildPlan(tag, cfg.Release))
-	view := releaseNotesView(deps, assembler, state, kind, current, next, cfg.Release.TagPrefix, versionKey)
+	view := releaseNotesView(deps, opts, assembler, state, kind, current, next, cfg.Release.TagPrefix, versionKey)
 	view.show(ctx, p, body)
 	hintLowerCap(p, stage.lowerCap(), releasable)
 	stage.showSuggestions(releasable, cfg.Release.DiffExclude)
