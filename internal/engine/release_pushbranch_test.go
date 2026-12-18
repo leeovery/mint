@@ -31,15 +31,26 @@ func (r releasableRelease) leftoversRead(status string) gitStep {
 }
 
 // tagAloneGates are the releasable's gates where the branch is in sync with origin, as
-// one that takes no pushes must be.
+// one that takes no pushes must be, the autostash read first for whether it takes the
+// releasable's .mint.toml.
 func (r releasableRelease) tagAloneGates() []gitStep {
-	gates := r.gates()
-	for i, step := range gates {
-		if step.line == "git rev-list --left-right --count @{u}...HEAD" {
-			gates[i].call = ScriptedOut("0\t0")
+	var gates []gitStep
+	for _, step := range r.gates() {
+		switch {
+		case step.line == "git rev-list --left-right --count @{u}...HEAD":
+			step.call = ScriptedOut("0\t0")
+		case strings.HasPrefix(step.line, "git stash push"):
+			gates = append(gates, r.configStashRead(ScriptedOut("")))
 		}
+		gates = append(gates, step)
 	}
 	return gates
+}
+
+// configStashRead is the read, ahead of the autostash, of whether it takes the
+// releasable's .mint.toml, answering with call.
+func (r releasableRelease) configStashRead(call runner.ScriptedCall) gitStep {
+	return gitStep{r.git("--no-optional-locks status --porcelain -z --no-renames --untracked-files=all -- :(top,literal)apps/v1/.mint.toml"), call}
 }
 
 // tagAloneSteps are a tag-alone release of the releasable up to and including its pre_tag
@@ -388,7 +399,7 @@ func TestRelease_BranchTakesNoPushes_ABranchAheadOfOriginIsRefused(t *testing.T)
 			}
 
 			failure := stageFailure(t, rec)
-			const want = "2 commits ahead of origin/main, which takes no pushes (push_branch = false) — land them by pull request, then re-run"
+			const want = "2 commits ahead of origin/main, which takes no pushes (push_branch = false): land them, then re-run"
 			if failure.Name != "preflight" || failure.Message != want {
 				t.Errorf("failure = %q %q, want preflight %q", failure.Name, failure.Message, want)
 			}

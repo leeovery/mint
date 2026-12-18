@@ -263,7 +263,8 @@ type runModel struct {
 	endName   string
 	stationed bool
 	// moves are the ways forward from a failure, and suggested the exclusion
-	// check's suggestions and its answers' lines to land, next's items in that order.
+	// check's suggestions and the keys of its answers left unwritten, next's items in
+	// that order.
 	moves, suggested []rail.Move
 	// next is next's items once the run has closed, kept to settle when the drawing
 	// ends or another run starts, so what arrives after the close (the autostash's
@@ -853,6 +854,15 @@ func (m *runModel) drop(dryRun bool) {
 	for _, pt := range m.parts {
 		pt.hidden = false
 	}
+}
+
+// unreached takes the stages the run never reached off the rail, and a point of no
+// return it never reached, as its close will, once the run is over and before it
+// closes: the end station waiting stays.
+func (m *runModel) unreached() {
+	m.parts = slices.DeleteFunc(m.parts, func(pt *part) bool {
+		return pt.kind != endPart && pt.toCome()
+	})
 }
 
 // liveTime is a running stage's time so far, in whole seconds, as it ticks.

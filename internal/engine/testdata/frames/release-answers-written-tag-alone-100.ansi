@@ -1,0 +1,20 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.2.3        main @ 4f9c2e1
+ │
+ ●  version       v1.3.0 (minor bump)
+ ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+ ●  check         1 flagged                                                                     0.7s
+ │                ✓ docs/design/ excluded · design documents
+ │                ↓ not written to .mint.toml yet, as push_branch = false · asked at the end
+ ●  notes         generated · accepted                                                          0.7s
+ ●  record        nothing to record
+ │
+ ┿━━ point of no return ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ │
+ ●  push          v1.3.0 pushed                                                                 0.7s
+ ●  publish       release published
+ ●  answers       written to .mint.toml, uncommitted
+ │
+ ◆  v1.3.0        released                                                                      9.8s
+                  https://github.com/acme/pigeon/releases/tag/v1.3.0

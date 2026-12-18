@@ -190,7 +190,7 @@ func Fetch(ctx context.Context, r runner.CommandRunner) error {
 // and so does purely ahead, those being the commits released, where
 // branchTakesPushes says the push may carry them; where the branch takes no pushes
 // (push_branch = false) the release pushes its tag alone and nothing would ever land
-// them, so ahead fails too, saying to land them by pull request. Behind wins where
+// them, so ahead fails too, naming the setting. Behind wins where
 // both hold, as pulling comes first. A branch with no tracking remote yields
 // ErrNoUpstream (a distinguishable condition, not a gate abort); a missing git binary
 // surfaces as ErrCommandNotFound, and a cancel as context.Canceled, each wrapped.
@@ -226,7 +226,7 @@ func CheckRemoteSync(ctx context.Context, r runner.CommandRunner, releaseBranch 
 	}
 	if ahead > 0 && !branchTakesPushes {
 		return newGateError(
-			"%s ahead of origin/%s, which takes no pushes (push_branch = false) — land %s by pull request, then re-run",
+			"%s ahead of origin/%s, which takes no pushes (push_branch = false): land %s, then re-run",
 			commits(ahead), releaseBranch, themOrIt(ahead),
 		)
 	}

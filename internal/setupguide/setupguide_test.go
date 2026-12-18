@@ -962,8 +962,7 @@ func TestGuide_SaysHowToSetUpABranchThatTakesNoPushes(t *testing.T) {
 	flat := strings.Join(strings.Fields(guide), " ")
 	for _, want := range []string{
 		"the annotated tag and the branch go up together in one `git push --atomic`, or, where [release].push_branch = false, the tag alone.",
-		"Where [release].push_branch = false, mint writes and commits none of this: the answers apply to that release's notes only",
-		"land by pull request replacing that key, never beside it (a key set twice stops .mint.toml loading).",
+		"Where [release].push_branch = false, mint commits none of this: the answers apply to that release's notes, and once the run is over an attended release asks whether to write them, a yes writing them to .mint.toml uncommitted and a no showing each changed [release] key whole, which replaces that key, never added beside it (a key set twice stops .mint.toml loading).",
 		"Where [release].push_branch = false there is no artifacts commit: whatever pre_tag leaves that git would commit fails the release",
 	} {
 		if !strings.Contains(flat, want) {

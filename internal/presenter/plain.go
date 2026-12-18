@@ -61,8 +61,8 @@ type PlainPresenter struct {
 	// presenter instance is constructed per run via NewPlainPresenter, so this
 	// per-run state is sound; tests construct a fresh presenter per scenario.
 	terminalFailure bool
-	// land is the answers whose lines to land Close prints, mint having written none.
-	land []ExclusionAnswers
+	// unwritten is the answers left unwritten whose keys Close prints.
+	unwritten []UnwrittenAnswers
 }
 
 // Compile-time proof the plain presenter satisfies the seam it renders.
@@ -258,30 +258,41 @@ func (p *PlainPresenter) ExclusionSuggestions(s ExclusionSuggestions) {
 }
 
 // ExclusionAnswersRecorded prints, as its own line, where the answers were recorded
-// and which entries the edit dropped. Lines to land, where mint wrote none, wait for
-// Close, so they come last whatever the run's end.
+// and which entries the edit dropped, or, where they are not written yet, that, and
+// that they are asked about at the end.
 func (p *PlainPresenter) ExclusionAnswersRecorded(a ExclusionAnswers) {
-	if a.droppedOnly() {
-		p.writef("%s: %s\n", a.Stage, exclusionAnswersText(a))
-	} else {
-		p.writef("%s: answers %s\n", a.Stage, exclusionAnswersText(a))
+	text := exclusionAnswersText(a)
+	if a.Unwritten {
+		text = strings.Join(unwrittenAnswersParts(a), "; ")
 	}
-	if len(a.Land) > 0 {
-		p.land = append(p.land, a)
+	if a.droppedOnly() {
+		p.writef("%s: %s\n", a.Stage, text)
+	} else {
+		p.writef("%s: answers %s\n", a.Stage, text)
 	}
 }
 
-// Close ends the run's output with the lines to land it kept, each as its own
-// "{stage}: LAND - …" line after their lead, on a run that landed and on one that
-// failed alike.
+// ExclusionAnswersUnwritten prints the node of the question asked about the answers
+// left alone, where one was asked, and keeps their keys for Close, so they come last
+// whatever the run's end.
+func (p *PlainPresenter) ExclusionAnswersUnwritten(u UnwrittenAnswers) {
+	if u.Node != "" {
+		p.writef("%s: %s\n", u.Node, leftToYou)
+	}
+	p.unwritten = append(p.unwritten, u)
+}
+
+// Close ends the run's output with the unwritten answers' keys it kept, each line its
+// own "{stage}: UNWRITTEN - …" line after their lead, on a run that landed and on one
+// that failed alike.
 func (p *PlainPresenter) Close() {
-	for _, a := range p.land {
-		p.writef("%s: LAND - %s\n", a.Stage, landLead(a))
-		for _, line := range a.Land {
-			p.writef("%s: LAND - %s\n", a.Stage, line)
+	for _, u := range p.unwritten {
+		p.writef("%s: UNWRITTEN - %s\n", u.Stage, u.lead())
+		for _, line := range u.lines() {
+			p.writef("%s: UNWRITTEN - %s\n", u.Stage, line)
 		}
 	}
-	p.land = nil
+	p.unwritten = nil
 }
 
 // PreviewGate prints the gate's question as Prompt would, the key hint replaced by

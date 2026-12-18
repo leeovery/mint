@@ -60,6 +60,24 @@ func TestEditReleaseGlobs_AppendsToKeysTheReleaseTableAlreadySets(t *testing.T) 
 	}
 }
 
+// The writer appends every answer, one the list already holds included, so a commit of
+// the answers always holds a change: the file need not read as the run loaded it (an
+// autostash's work in progress, or an entry a pre_tag hook added). A glob set twice
+// still loads.
+func TestEditReleaseGlobs_AppendsAnAnswerTheListAlreadyHolds(t *testing.T) {
+	t.Parallel()
+
+	root, got := appended(t, written("[release]\ndiff_exclude = [\"specs/\", \"docs/design/\"]\n"),
+		config.ReleaseGlobs{DiffExclude: []string{"docs/design/"}})
+
+	if want := "[release]\ndiff_exclude = [\"specs/\", \"docs/design/\", \"docs/design/\"]\n"; got != want {
+		t.Errorf(".mint.toml =\n%s\nwant\n%s", got, want)
+	}
+	if want := []string{"specs/", "docs/design/", "docs/design/"}; !slices.Equal(loaded(t, root).Release.DiffExclude, want) {
+		t.Errorf("[release].diff_exclude = %q, want %q", loaded(t, root).Release.DiffExclude, want)
+	}
+}
+
 func TestEditReleaseGlobs_AddsAMissingKeyToTheExistingReleaseTable(t *testing.T) {
 	t.Parallel()
 

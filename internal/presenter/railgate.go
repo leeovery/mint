@@ -128,10 +128,13 @@ func (p *RailPresenter) PreviewGate(g Gate) {
 }
 
 // ask puts g's question on the rail and draws it, reading a typed line where typing
-// is set.
+// is set; one asked once the run is over, under what the run reached.
 func (p *RailPresenter) ask(g Gate, typing bool) *part {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if g.AfterRun {
+		p.run.unreached()
+	}
 	return p.open(p.question(questionPart, g, typing), g.Stage)
 }
 
@@ -264,8 +267,9 @@ func (p *RailPresenter) question(kind partKind, g Gate, typing bool) *part {
 	return q
 }
 
-// answer settles c as g's answer to the question q, nil where -y took it: the
-// exclusion pause's as a line under the check's node, marked as acted on or kept; one
+// answer settles c as g's answer to the question q, nil where -y took it: an AfterRun
+// gate's as nothing, the events after it drawing what came of it; the exclusion
+// pause's as a line under the check's node, marked as acted on or kept; one
 // that aborts the run as a failed row (abort); any other's as the tail of the node it
 // asked about, what hung above it gone, or, that node settled above or a body
 // of the question settled, on a row of its own under the last body; a gate asked
@@ -280,6 +284,9 @@ func (p *RailPresenter) question(kind partKind, g Gate, typing bool) *part {
 // its own under it.
 func (p *RailPresenter) answer(g Gate, c Choice, auto bool, q *part) {
 	p.run.looping = false
+	if g.AfterRun {
+		return
+	}
 	if x := g.Suggestion; x != nil {
 		kind := rail.Kept
 		if c == ChoiceExclude {

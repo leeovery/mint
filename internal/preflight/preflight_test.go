@@ -959,7 +959,7 @@ func TestCheckRemoteSync_ABranchThatTakesNoPushes(t *testing.T) {
 	t.Parallel()
 
 	const (
-		ahead  = "2 commits ahead of origin/main, which takes no pushes (push_branch = false) — land them by pull request, then re-run"
+		ahead  = "2 commits ahead of origin/main, which takes no pushes (push_branch = false): land them, then re-run"
 		behind = "1 commit behind origin/main — pull and review, then re-run"
 	)
 	cases := []struct {
@@ -969,7 +969,7 @@ func TestCheckRemoteSync_ABranchThatTakesNoPushes(t *testing.T) {
 		want              string
 	}{
 		{"ahead, no pushes", "0\t2\n", false, ahead},
-		{"one ahead, no pushes", "0\t1\n", false, "1 commit ahead of origin/main, which takes no pushes (push_branch = false) — land it by pull request, then re-run"},
+		{"one ahead, no pushes", "0\t1\n", false, "1 commit ahead of origin/main, which takes no pushes (push_branch = false): land it, then re-run"},
 		{"two behind, no pushes", "2\t0\n", false, "2 commits behind origin/main — pull and review, then re-run"},
 		{"ahead, pushes", "0\t2\n", true, ""},
 		{"in sync, no pushes", "0\t0\n", false, ""},

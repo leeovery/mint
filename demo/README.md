@@ -48,6 +48,7 @@ demo/review.sh release plain     # the tapes named
 |---|---|
 | `release` | the version asked; the exclusion check's two questions, answered `e` then `k`; the notes running once both are answered; the review with its keys, edited with `e` and back; aborted with `n`, the unwind and the close |
 | `dry-run` | `mint release -m --dry-run`: the check's questions and the review's, where a real run asks them, skipped |
+| `no-push` | `mint release -m` where `.mint.toml` sets `push_branch = false`, `changelog = false` and a `[release]` list with an entry matching no file: the check answered `e`, its ↓ line saying the answers aren't written yet; the question about them once the release is out; answered `n`, the `answers` node left to you and the key under next; then, in the world built afresh, answered `y`, the answers written to `.mint.toml`, uncommitted |
 | `commit` | `mint commit -Ap`: the message with its keys, then committed and pushed |
 | `regenerate` | `mint release regenerate v1.4.0`: Source asked and answered `t`, Target taken at its default, the review, the close |
 | `plain` | `mint release -m --plain` at a terminal: each question one line, its hint marking the default |

@@ -8,9 +8,11 @@ import (
 	"mint/internal/config"
 )
 
-// The lines EditedReleaseLines hands over are each changed [release] list as
-// EditReleaseGlobs leaves it: loaded back, the edited file's lists hold what the lines
-// say, and a list the edit leaves alone has no line.
+// The text EditedReleaseLines hands over is each changed [release] list as
+// EditReleaseGlobs leaves it, whole: a list of one entry or none on one line, a longer
+// one an entry a line, so it never runs past a terminal's edge. Decoded through the
+// strict decoder, each key holds what the edited file's list holds, where no answer is
+// in the list already, and a list the edit leaves alone has no text.
 func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -30,7 +32,34 @@ func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 			file: "[release]\ndiff_exclude = [\"specs/\", \"old/\"]\ndiff_keep = [\"docs/api/\"]\n",
 			add:  config.ReleaseGlobs{DiffExclude: []string{"docs/design/"}, DiffKeep: []string{"test/fixtures/"}},
 			drop: config.ReleaseGlobs{DiffExclude: []string{"old/"}},
-			want: []string{`diff_exclude = ["specs/", "docs/design/"]`, `diff_keep = ["docs/api/", "test/fixtures/"]`},
+			want: []string{
+				"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n]",
+				"diff_keep = [\n  \"docs/api/\",\n  \"test/fixtures/\",\n]",
+			},
+		},
+		{
+			name: "seven entries, one an answer",
+			file: "[release]\ndiff_exclude = [\"bun.lockb\", \"CLAUDE.md\", \"release-context.md\", \".claude/\", \"docs/\", \"specs/\"]\n",
+			add:  config.ReleaseGlobs{DiffExclude: []string{`a"b/`}},
+			want: []string{"diff_exclude = [\n" +
+				"  \"bun.lockb\",\n" +
+				"  \"CLAUDE.md\",\n" +
+				"  \"release-context.md\",\n" +
+				"  \".claude/\",\n" +
+				"  \"docs/\",\n" +
+				"  \"specs/\",\n" +
+				"  \"a\\\"b/\",\n" +
+				"]"},
+		},
+		{
+			name: "entries with a backslash, a control character and non-ASCII text, over several lines",
+			file: "[release]\ndiff_keep = [\"docs\\\\api/\"]\n",
+			add:  config.ReleaseGlobs{DiffKeep: []string{"tab\there/", "café/naïve-日本/"}},
+			want: []string{"diff_keep = [\n" +
+				"  \"docs\\\\api/\",\n" +
+				"  \"tab\\u0009here/\",\n" +
+				"  \"café/naïve-日本/\",\n" +
+				"]"},
 		},
 		{
 			name: "a keep answer, the exclude list left alone",
@@ -76,6 +105,19 @@ func TestEditedReleaseLines_AreTheListsAsTheEditLeavesThem(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// An answer the list already holds, as one the person wrote by hand while a run went
+// on, shows once, the others after it, though the edit would append it again.
+func TestEditedReleaseLines_ShowAnAnswerTheListHoldsOnce(t *testing.T) {
+	t.Parallel()
+
+	have := config.ReleaseGlobs{DiffExclude: []string{"specs/", "docs/design/"}}
+	got := config.EditedReleaseLines(have, config.ReleaseGlobs{DiffExclude: []string{"docs/design/", "dist/"}}, config.ReleaseGlobs{})
+
+	if want := []string{"diff_exclude = [\n  \"specs/\",\n  \"docs/design/\",\n  \"dist/\",\n]"}; !slices.Equal(got, want) {
+		t.Errorf("lines = %q, want %q", got, want)
 	}
 }
 

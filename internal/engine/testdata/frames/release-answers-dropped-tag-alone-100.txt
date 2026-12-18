@@ -6,8 +6,8 @@
  ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
  ●  check         1 flagged                                                                     0.7s
  │                ✓ docs/design/ excluded · design documents
- │                kept for this release only, and old/ matches no file: put the line below in
- │                .mint.toml by pull request, as the release branch takes no pushes
+ │                ↓ not written to .mint.toml yet, as push_branch = false · old/ matches no file ·
+ │                  asked at the end
  ●  notes         generated · accepted                                                          0.7s
  ●  record        nothing to record
  │
@@ -15,10 +15,11 @@
  │
  ●  push          v1.3.0 pushed                                                                 0.7s
  ●  publish       release published
+ ○  answers       left to you
  │
- ◆  v1.3.0        released                                                                      9.1s
+ ◆  v1.3.0        released                                                                      9.8s
                   https://github.com/acme/pigeon/releases/tag/v1.3.0
 
  next
-   Set this key whole in .mint.toml's [release] table by pull request, replacing any there:
+   With this run's answers, .mint.toml's [release] reads:
      diff_exclude = ["docs/design/"]

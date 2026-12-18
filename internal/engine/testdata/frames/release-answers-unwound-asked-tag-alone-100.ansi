@@ -1,0 +1,22 @@
+ mint ─ release                                                               ~/Code/pigeon · v0.1.2
+
+ ◇  v1.2.3        main @ 4f9c2e1
+ │
+ ●  version       v1.3.0 (minor bump)
+ ●  preflight     tree clean, on main, v1.3.0 free, origin in sync, gh signed in
+ ●  check         1 flagged                                                                     0.7s
+ │                ✓ docs/design/ excluded · design documents
+ │                ↓ not written to .mint.toml yet, as push_branch = false · asked at the end
+ ●  notes         generated · accepted                                                          0.7s
+ ●  record        nothing to record
+ │
+ ┿━━ point of no return ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ │
+ ✗  push          pushing tag "v1.3.0": push rejected: exit status 1                            0.7s
+ │                │  ! [rejected]        main -> main (fetch first)
+ │                │ error: failed to push some refs to 'https://github.com/acme/pigeon'
+ ↩  unwind        deleted tag v1.3.0
+ ?  Write this run's answers to .mint.toml? Nothing is committed, as push_branch = false
+ ┆  Y write   n leave it to me ›
+ ┆
+ ◇  v1.3.0                                                                                        0s

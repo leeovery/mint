@@ -321,3 +321,49 @@ func TestRelease_Autostash_AbortAfterAnswering_RecommitsOnlyTheAnswersThenRestor
 		})
 	}
 }
+
+// On a branch that takes pushes, a work tree whose .mint.toml reads as the run loaded
+// it no longer, here HEAD's docs/design/ entry the stashed edit took out, still gets
+// the answer appended, though the file holds it: the answers commit holds a change, as
+// git refuses a commit of none, and the release lands.
+func TestRelease_Autostash_AnAnswerTheStashedFileHoldsStillCommits(t *testing.T) {
+	t.Parallel()
+
+	const committed = "[release]\ndiff_exclude = [\"docs/design/\"]\n"
+	rec := answeringGates([]presenter.Choice{presenter.ChoiceExclude}, nil)
+	a := newAutostashedRelease(t, rec, "").released(stashPopped())
+	a.git.committed = committed
+
+	if err := a.release(t.Context()); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if len(a.git.answersCommits) != 1 {
+		t.Fatalf("answers commits = %d, want one", len(a.git.answersCommits))
+	}
+	if got := a.git.answersCommits[0]; got == committed {
+		t.Errorf("answers commit's .mint.toml =\n%s\nwant a change from HEAD's", got)
+	}
+	cfg := loadConfigText(t, a.git.answersCommits[0])
+	if want := []string{"docs/design/", "docs/design/"}; !slices.Equal(cfg.Release.DiffExclude, want) {
+		t.Errorf("answers commit [release].diff_exclude = %q, want %q", cfg.Release.DiffExclude, want)
+	}
+}
+
+// On a branch that takes pushes, the answers are committed as the check records them,
+// so the autostash is never read for whether it takes .mint.toml.
+func TestRelease_Autostash_OnABranchThatTakesPushes_NeverReadsWhetherItTakesTheConfig(t *testing.T) {
+	t.Parallel()
+
+	rec := answeringGates([]presenter.Choice{presenter.ChoiceExclude}, nil)
+	a := newAutostashedRelease(t, rec, stashedReleaseEdit).released(stashPopped())
+	a.f.SeedCall("git", configStashRead(a.git.root), ScriptedOut(" M .mint.toml\x00")) // answered, were it read
+
+	if err := a.release(t.Context()); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	if n := countCmd(a.f, "git", configStashRead(a.git.root)...); n != 0 {
+		t.Errorf("the read of whether the stash takes .mint.toml ran %d times, want none", n)
+	}
+}

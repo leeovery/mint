@@ -73,10 +73,11 @@ func readForAppend(path string) ([]byte, fs.FileMode, error) {
 	return src, info.Mode().Perm(), nil
 }
 
-// EditedReleaseLines is the key line of each [release] list EditReleaseGlobs would
+// EditedReleaseLines is the TOML text of each [release] list EditReleaseGlobs would
 // change, given have, the lists as loaded: the list's entries less every one drop
-// names for it, then add's globs, as the edit leaves them. A list add and drop leave
-// alone has no line.
+// names for it, then add's globs it doesn't hold already (notListed), each key whole
+// (listText): as the edit leaves them, but for an answer the list holds, which the edit
+// appends again. A list add and drop leave alone has no text.
 func EditedReleaseLines(have, add, drop ReleaseGlobs) []string {
 	var lines []string
 	for _, l := range []struct {
@@ -90,9 +91,33 @@ func EditedReleaseLines(have, add, drop ReleaseGlobs) []string {
 			continue
 		}
 		kept := slices.DeleteFunc(slices.Clone(l.have), func(e string) bool { return slices.Contains(l.drop, e) })
-		lines = append(lines, ListLine(l.key, append(kept, l.add...)))
+		lines = append(lines, listText(l.key, append(kept, notListed(l.add, kept)...)))
 	}
 	return lines
+}
+
+// notListed is globs less every one entries holds already, so an answer the list
+// holds, as one written by hand while a run went on, is never shown twice. Only the key
+// shown leaves it out: EditReleaseGlobs appends every answer, as a commit of them must
+// hold a change.
+func notListed(globs, entries []string) []string {
+	return slices.DeleteFunc(slices.Clone(globs), func(g string) bool { return slices.Contains(entries, g) })
+}
+
+// listText is the TOML text setting key to entries, each a basic string: ListLine
+// where entries hold one or none, else an array of a line per entry, each indented
+// two spaces and ending in a comma, so a long list never runs past a terminal's edge.
+func listText(key string, entries []string) string {
+	if len(entries) < 2 {
+		return ListLine(key, entries)
+	}
+	var b strings.Builder
+	b.WriteString(key + " = [\n")
+	for _, e := range entries {
+		b.WriteString("  " + basicString(e) + ",\n")
+	}
+	b.WriteString("]")
+	return b.String()
 }
 
 // ListLine is the TOML key/value line setting key to entries, each a basic string.
