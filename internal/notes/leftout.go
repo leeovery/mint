@@ -9,25 +9,35 @@ import (
 	"mint/internal/git"
 )
 
-// LeftOut is LeftOutOfRange over the forward path's range, lastTag..HEAD.
+// LeftOut is each path changed over the forward path's range, lastTag..HEAD, inside the
+// releasable that the diff_exclude tier leaves out of the notes (leftOut). Mint has not
+// written the version yet, so a change to an embedded-mode version file there is the
+// person's, listed where a glob covers it; a plain-mode one is a built-in exclusion,
+// never listed.
 func (a *Assembler) LeftOut(ctx context.Context, lastTag string) ([]string, error) {
-	return a.LeftOutOfRange(ctx, forwardRange(lastTag))
+	return a.leftOut(ctx, forwardRange(lastTag), false)
 }
 
-// LeftOutOfRange is each path changed over diffRange inside the releasable that the
-// diff_exclude tier leaves out of the notes, the configured globs and the Exclude
-// answers both, named as the exclusion check names paths: relative to the releasable's
-// folder, in git's order. A path the built-in always-excludes leave out, or the
-// configured version file in either mode, is bookkeeping, never listed, whatever glob also
-// matches it: an embedded-mode version file is source the notes read, but its one change
-// a range can hold that the glob covers is the version write. With no globs it reads
-// nothing.
+// LeftOutOfRelease is LeftOut over diffRange, a range up to the tag a release cut, as
+// regenerate reads one. The range holds mint's version write, so the version file is
+// never listed, in either mode.
+func (a *Assembler) LeftOutOfRelease(ctx context.Context, diffRange string) ([]string, error) {
+	return a.leftOut(ctx, diffRange, true)
+}
+
+// leftOut is each path changed over diffRange inside the releasable that the diff_exclude
+// tier leaves out of the notes, the configured globs and the Exclude answers both, named
+// as the exclusion check names paths: relative to the releasable's folder, in git's
+// order. A path the built-in always-excludes or a plain-mode version file leave out is
+// bookkeeping, never listed, whatever glob also matches it, and so, where versionWritten
+// says the range holds mint's version write, is the version file in either mode. With no
+// globs it reads nothing.
 //
 // It is for display alone. Its one read is a name-only diff of the releasable's folder,
 // renames read as the paths they leave and add, and each path is matched to the
 // exclusions here as git matches them (excludedBy), so the read's argv never grows with
 // the paths it finds.
-func (a *Assembler) LeftOutOfRange(ctx context.Context, diffRange string) ([]string, error) {
+func (a *Assembler) leftOut(ctx context.Context, diffRange string, versionWritten bool) ([]string, error) {
 	if len(a.exclude.Globs) == 0 {
 		return nil, nil
 	}
@@ -37,9 +47,10 @@ func (a *Assembler) LeftOutOfRange(ctx context.Context, diffRange string) ([]str
 	}
 	globbed := excludedBy(a.releasable, a.globExcludes())
 	builtin := excludedBy(a.releasable, builtinExcludePathspecs)
+	skipVersionFile := versionWritten || a.exclude.VersionPattern == ""
 	var paths []string
 	for _, path := range strings.Split(res.Stdout, "\x00") {
-		if path == "" || !a.releasable.Contains(path) || !globbed(path) || builtin(path) || a.isVersionFile(path) {
+		if path == "" || !a.releasable.Contains(path) || !globbed(path) || builtin(path) || skipVersionFile && a.isVersionFile(path) {
 			continue
 		}
 		paths = append(paths, releasableRelative(a.releasable, path))

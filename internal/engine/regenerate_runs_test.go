@@ -26,6 +26,7 @@ import (
 	"mint/internal/config"
 	"mint/internal/engine"
 	"mint/internal/git"
+	"mint/internal/notes"
 	"mint/internal/presenter"
 	"mint/internal/presenter/frametest"
 	"mint/internal/publish"
@@ -202,6 +203,18 @@ func versionNotes(empty ...string) func(context.Context, engine.RegenerateSource
 	}
 }
 
+// pointedNotes are versionNotes but for v1.1.0's, listing a breaking change, and
+// v1.2.0's, the maintenance line.
+func pointedNotes(ctx context.Context, source engine.RegenerateSource, res version.Resolution, pre string, sinks engine.NotesSinks) (string, error) {
+	switch res.Tag {
+	case "v1.1.0":
+		return breakingNotes, nil
+	case "v1.2.0":
+		return notes.StubBody(), nil
+	}
+	return versionNotes()(ctx, source, res, pre, sinks)
+}
+
 // tallNotes are versionNotes but for tag's, too tall for the terminal to hold.
 func tallNotes(tag string) func(context.Context, engine.RegenerateSource, version.Resolution, string, engine.NotesSinks) (string, error) {
 	short := versionNotes()
@@ -234,6 +247,7 @@ func (w *regenWorld) all(t *testing.T, n int, target engine.RegenerateTarget, no
 				Versions:      resolutions(n),
 				Project:       "pigeon",
 				TagPrefix:     "v",
+				Config:        w.cfg,
 				Yes:           w.deps.Yes,
 				Target:        target,
 				ReleaseBranch: "main",
@@ -326,6 +340,26 @@ var regenRuns = map[string]regenRun{
 		w.gh()
 		w.rebuilt(len(pigeonVersions), "v1.2.0")
 		return w.all(t, len(pigeonVersions), engine.RegenerateTargetBoth, versionNotes("v1.2.0"))
+	}},
+	// --all under -y, v1.1.0's notes listing a breaking change a minor falls short of and
+	// v1.2.0's the maintenance line, its every change under .github/, which the [release]
+	// list leaves out: each warns on its version's node once that is done, and plain
+	// prints each once, in its version's block.
+	"regenerate-all-pointed-yes-100": {yes: true, run: func(t *testing.T, w *regenWorld) error {
+		w.gh()
+		w.cfg.Release.DiffExclude = []string{".github/"}
+		seedLeftOut(w.f, "v1.1.0..v1.2.0", ".", ".github/workflows/build.yml", ".github/dependabot.yml")
+		seedLeftOut(w.f, "v1.2.0..v1.2.1", ".")
+		return w.all(t, 4, engine.RegenerateTargetRelease, pointedNotes)
+	}},
+	// The same with no provider to write releases to: each version's node ends on the
+	// skipped write's warning, and the notes' warnings still draw under it, labelled.
+	"regenerate-all-downgraded-pointed-yes-100": {yes: true, run: func(t *testing.T, w *regenWorld) error {
+		w.publisher = nil
+		w.cfg.Release.DiffExclude = []string{".github/"}
+		seedLeftOut(w.f, "v1.1.0..v1.2.0", ".", ".github/workflows/build.yml", ".github/dependabot.yml")
+		seedLeftOut(w.f, "v1.2.0..v1.2.1", ".")
+		return w.all(t, 4, engine.RegenerateTargetRelease, pointedNotes)
 	}},
 	// --all under -y whose third GitHub release can't be written.
 	"regenerate-all-failed-100": {yes: true, aborted: true, run: func(t *testing.T, w *regenWorld) error {

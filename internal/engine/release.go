@@ -868,7 +868,10 @@ func cutRelease(ctx context.Context, deps ReleaseDeps, opts ReleaseOptions) erro
 
 	p.ShowPlan(buildPlan(tag, cfg.Release))
 	view := releaseNotesView(deps, opts, assembler, state, kind, current, next, cfg.Release.TagPrefix, versionKey)
-	view.show(ctx, p, body)
+	if err := view.show(ctx, p, body); err != nil {
+		// A cancel while it read what the exclusions left out, which it surfaced.
+		return Unwind(ctx, deps, start, made, err)
+	}
 	hintLowerCap(p, stage.lowerCap(), releasable)
 	stage.showSuggestions(releasable, cfg.Release.DiffExclude)
 
@@ -2519,7 +2522,9 @@ func reviewGate(ctx context.Context, deps ReleaseDeps, regen reviewRegen, gate p
 			// Use the edited text VERBATIM — no re-parse, no re-validation — then
 			// re-render the notes and loop back to re-prompt.
 			body = edited
-			view.show(ctx, p, body)
+			if err := view.show(ctx, p, body); err != nil {
+				return "", err
+			}
 		case presenter.ChoiceRegen:
 			// Regenerate (only reachable on the four-choice gate): regenerate with a
 			// one-time context line, replace the body, re-show, and loop. Any failure
@@ -2582,7 +2587,9 @@ func regenerateBody(ctx context.Context, deps ReleaseDeps, regen reviewRegen, vi
 	}
 
 	// Re-show the regenerated notes so the user reviews them before the gate re-prompts.
-	view.show(ctx, p, regenerated)
+	if err := view.show(ctx, p, regenerated); err != nil {
+		return "", err
+	}
 	if regen.shown != nil {
 		regen.shown()
 	}

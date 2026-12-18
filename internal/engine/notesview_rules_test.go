@@ -131,6 +131,38 @@ func TestRelease_UnderYes_TheBreakingChangeWarnsInsteadOfShowingUnderTheNotes(t 
 	}
 }
 
+// Under -y what the exclusions left out warns on the notes node too, in place of the line
+// under them, so plain prints it once.
+func TestRelease_UnderYes_WhatTheExclusionsLeftOutWarnsInsteadOfShowingUnderTheNotes(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writeConfig(t, root, githubExcluded)
+	f := runner.NewFakeRunner()
+	seedReleaseFrom(f, root, "v1.2.3")
+	seedLeftOut(f, priorTag+"..HEAD", ".", ".github/workflows/build.yml", "src/main.go")
+	seedRecordTagPush(f, root)
+	rec := &presentertest.RecordingPresenter{}
+	deps := newDeps(rec, f)
+	deps.Yes = true
+
+	if err := engine.Release(t.Context(), deps, injectedNotes(engine.ReleaseOptions{Bump: version.BumpMinor}, notes.StubBody())); err != nil {
+		t.Fatalf("Release returned unexpected error: %v", err)
+	}
+
+	shown := indexOfKind(rec, presentertest.KindShowNotes)
+	if shown < 0 || rec.Events[shown].ShowNotes.LeftOut != nil {
+		t.Fatalf("events = %v, want the notes shown with no left-out line", rec.Kinds())
+	}
+	want := presenter.Warning{Key: "notes", Label: "notes", Message: "left out of the diff these notes read: .github/workflows/build.yml"}
+	if next := rec.Events[shown+1]; next.Kind != presentertest.KindWarn || next.Warn != want {
+		t.Errorf("after the notes = %+v, want the warning %+v", next, want)
+	}
+	if n := countKind(rec, presentertest.KindWarn); n != 1 {
+		t.Errorf("warnings = %d, want the one", n)
+	}
+}
+
 func TestRelease_ReviewAbortedOverABreakingChange_OffersTheVersionItCallsFor(t *testing.T) {
 	t.Parallel()
 

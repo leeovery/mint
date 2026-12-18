@@ -221,7 +221,7 @@ func freshLeftOut(r runner.CommandRunner, source RegenerateSource, releasable gi
 		return nil
 	}
 	assembler := notes.NewAssembler(r, releasable, notesExcludeConfig(cfg))
-	return func(ctx context.Context) ([]string, error) { return assembler.LeftOutOfRange(ctx, diffRange) }
+	return func(ctx context.Context) ([]string, error) { return assembler.LeftOutOfRelease(ctx, diffRange) }
 }
 
 // resolveFreshTransport mirrors the forward aiTransport seam: the injected transport

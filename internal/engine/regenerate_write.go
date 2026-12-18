@@ -164,12 +164,15 @@ type RegenerateWriteRequest struct {
 	// review shows both under the notes (notesView).
 	shortOf *presenter.Breaking
 	leftOut leftOutRead
+	// cancelled fails a --all version's node on a cancel of the left-out read (notesView);
+	// nil for a single version's, which fails its review's.
+	cancelled func(cause error) error
 }
 
 // view is how req's review shows its notes, under its version, with what mint points
 // out about them, the review unasked under -y.
 func (req RegenerateWriteRequest) view(yes bool) *notesView {
-	return &notesView{version: req.VersionKey, unasked: yes, shortOf: req.shortOf, leftOut: req.leftOut}
+	return &notesView{version: req.VersionKey, unasked: yes, shortOf: req.shortOf, leftOut: req.leftOut, cancelled: req.cancelled}
 }
 
 // reviewing is gate asked about the review: a single version's review node, which no
@@ -270,7 +273,9 @@ func gateRegenerate(ctx context.Context, deps ReleaseDeps, req RegenerateWriteRe
 	// prompt over an empty preview. Both the single-version (RegenerateWrite) and batch
 	// (gatePerVersion) fresh/reuse paths route through here, so one render covers both.
 	view := req.view(deps.Yes)
-	view.show(ctx, p, req.Body)
+	if err := view.show(ctx, p, req.Body); err != nil {
+		return "", err
+	}
 	hintLowerCap(p, req.LowerCap, req.Releasable)
 	switch req.Source {
 	case RegenerateSourceFresh:
